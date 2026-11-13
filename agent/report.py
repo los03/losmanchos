@@ -71,8 +71,11 @@ class TaskReport:
         if self.backups:
             lines.append(f"💾 {self.backups} yedek alındı")
 
-        # Sonuç
+        # Sonuç (LLM yorumu veya akıllı çıktı)
         if self.result:
-            lines.append(f"📌 {self.result[:200]}")
+            if "Mevcut çalışma dizinimiz" in self.result or "Dizin içeriği" in self.result:
+                lines.append(f"📌 {self.result}")
+            else:
+                lines.append(f"📌 {self.result[:300]}")
 
         return "\n".join(lines)

@@ -257,10 +257,9 @@ class DeepSeekClient:
                             yield text
 
                 if not got_text:
-                    print(f"  ⚠ [DEBUG] Completion boş döndü! SSE'den metin çıkarılamadı.")
-                    # Boş dönerse, 1 kez daha dene (ağ hatası veya rate limit olabilir)
+                    log.warning(f"API boş döndü (Deneme {attempt}/{CONFIG.max_retries}). Bekleniyor...")
                     if attempt < CONFIG.max_retries:
-                        time.sleep(1)
+                        time.sleep(3) # 3 saniye bekle
                         continue
                 return
 

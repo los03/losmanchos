@@ -1,5 +1,4 @@
 import logging
-from pathlib import Path
 import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Callable
@@ -14,18 +13,16 @@ from agent.context import get_context
 from agent.templates import get_templates
 from agent.timeline import get_timeline
 from agent.replay import get_replay
-from agent.lang import detect_lang
 from tools.stats import get_stats
 from agent.tools import parse_tool_call, execute_tool
-from agent import safety
-from tools.websearch import search, format_results
 from agent.events import get_bus
 from tools.traceback import get_trace
 from agent.analyzer import analyze, format_analysis, extract_file_path
-from agent.bugbounty import is_bugbounty_message, build_context, format_context as bb_format
+from agent.quickcheck import run_checks, summarize_results
 from tools.project import create_project, import_file
-from agent.quickcheck import run_checks, summarize_results, all_ok
-from agent.plugins import load_plugins
+from agent.bugbounty import is_bugbounty_message, build_context, format_context as bb_format
+from agent import safety
+from tools.websearch import search, format_results
 
 log = logging.getLogger("los.loop")
 
@@ -34,51 +31,47 @@ SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
 
 ## ORTAM
 - Android + Termux (root YOK)
-- Çalışma dizini: {work_dir}
+- Senin bir ÇALIŞMA DİZİNİN var: {work_dir}
 
 ## BAĞLAM
 {context}
 
 ## KURALLAR
-- Kullanıcı sadece sohbet ediyorsa (selam, nasılsın, kimsin vb.), normal Türkçe cevap ver.
-- Kullanıcı bir iş istiyorsa, SADECE ```bash bloğu içinde komut yaz.
-- Görev bittiyse SADECE "DONE" yaz.
-- "TOOL:" veya "web_search" gibi ifadeler KULLANMA. Sadece bash komutu yaz.
+- Kullanıcı sohbet ediyorsa (selam, nasılsın, kimsin vb.): Normal, doğal Türkçe cevap ver.
+- Kullanıcı bir iş istiyorsa: SADECE ```bash bloğu içinde komut yaz.
+- **ÇOK ÖNEMLİ:** Komut başarılı olduktan sonra, çıktıyı kullanıcıya normal bir cümleyle açıkla. Örneğin: "Mevcut dizinimiz /sdcard/... olarak görünüyor." Bu açıklamayı yapmadan ASLA DONE yazma.
+- Eğer tüm iş gerçekten bittiyse ve söylenecek bir şey kalmadıysa DONE yaz.
 - Cevabın sonuna FINISHED, [END] gibi işaretler EKLEME.
 
 {brain}
 """
-
 
 _TAIL_RE = re.compile(
     r'\s*(?:FINISHED|\[END\]|<END>|DONE\b|\[DONE\]|\[BİTTİ\]).*$',
     re.IGNORECASE | re.DOTALL,
 )
 
+
 def _final_clean(text: str, user_msg: str = "") -> str:
     if not text:
         return text
     t = text.strip()
     
-    # 1. FINISHED vb. etiketleri sil
     t = _TAIL_RE.sub('', t)
     
-    # 2. Kullanıcının son mesajını cevabın sonundan temizle (ör: "olabilirim?Selam")
     if user_msg:
         u = user_msg.strip()
-        if len(u.split()) <= 2: # Sadece kısa mesajlar için
+        if len(u.split()) <= 2:
             if t.lower().endswith(u.lower()):
                 idx = t.lower().rfind(u.lower())
                 if idx > 0 and t[idx-1] in "?.!":
                     t = t[:idx].strip()
                     
-    # 3. Genel tek kelime sızıntısı (ör: "?Selam")
     m = re.search(r'([?.!])\s*([A-ZÇĞİÖŞÜ][a-zçğıöşü]+)$', t)
     if m:
         t = t[:m.start(1)+1]
         
     return t.strip()
-
 
 
 @dataclass
@@ -121,10 +114,6 @@ class AgentLoop:
             brain=self.memory.summary(),
         )
 
-    def _get_history(self) -> str:
-        # API zaten geçmişi tutuyor, manuel çekmeye gerek yok (hata önleme)
-        return ""
-
     def _ask(self, prompt: str, task_type: str = "chat") -> str:
         chunks = []
         buffer = ""
@@ -133,31 +122,25 @@ class AgentLoop:
                 chunks.append(chunk)
                 if task_type == "chat":
                     buffer += chunk
-                    # Kelime kelime akıt (sadece boşluk veya noktalama görünce yazdır)
                     while " " in buffer or "\n" in buffer:
-                        # İlk boşluğa kadar olan kısmı al
                         if " " in buffer:
                             word, buffer = buffer.split(" ", 1)
                             print(word + " ", end="", flush=True)
                         elif "\n" in buffer:
                             word, buffer = buffer.split("\n", 1)
                             print(word + "\n", end="", flush=True)
-                    
-                    # Noktalama işaretiyle bitiyorsa hemen yazdır
                     if buffer.endswith((".", "!", "?")):
                         print(buffer, end="", flush=True)
                         buffer = ""
                 else:
                     self.on_token(chunk)
                     
-            # Cevap bittiğinde buffer'da kalan son kelimeyi temizle
             if task_type == "chat" and buffer:
-                # Eğer buffer'daki kelime kullanıcının mesajıyla aynıysa sil
                 u = prompt.strip().lower()
                 b = buffer.strip().lower()
                 if b != u and not u.endswith(b):
                     print(buffer, end="", flush=True)
-                print() # Alt satıra geç
+                print()
             elif task_type == "chat":
                 print()
 
@@ -180,37 +163,35 @@ class AgentLoop:
         self.stats.inc("messages")
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
-        self.stats.inc("messages")
-        self.timeline.add("user", user_message)
-        self.bus.emit("task_start", message=user_message)
-        self.stats.inc("messages")
-        self.timeline.add("user", user_message)
-        self.bus.emit("task_start", message=user_message)
         report = TaskReport(request=user_message)
 
         is_chat = planner.is_chat_message(user_message, client=self.client)
 
         if is_chat:
             self.on_info("💬")
-            self._ask(user_message, task_type="chat")
-            return ""
+            raw = self._ask(user_message, task_type="chat")
+            if not raw or not raw.strip():
+                return "🤔 Boş yanıt aldım."
+            return _final_clean(raw, user_message)
 
         state = TaskState(request=user_message)
 
-        # LLM tabanlı analiz (chat değilse)
-        project = None
         if not is_chat:
+            if is_bugbounty_message(user_message):
+                bb = build_context(user_message)
+                if bb:
+                    self.on_info(bb_format(bb))
+            
             self.on_info("🧠 Analiz ediliyor...")
             file_path = extract_file_path(user_message)
             
-            # Dosya varsa projeye kopyala
+            project = None
             if file_path and Path(file_path).exists():
                 self.on_info(f"📁 Proje oluşturuluyor: {Path(file_path).name}")
                 project = create_project(Path(file_path).stem)
                 dest = import_file(project, file_path)
                 if dest:
                     self.on_info(f"📋 Kopyalandı: {dest}")
-                    # Analize kopyalanan yolu ver
                     file_path = str(dest)
                 self._current_project = project
             
@@ -218,16 +199,12 @@ class AgentLoop:
             analysis_msg = format_analysis(analysis)
             if analysis_msg:
                 self.on_info(analysis_msg)
-        else:
-            analysis = None
 
-        # Hızlı kontroller
         quick_results = run_checks(analysis) if analysis else []
         if quick_results:
             self.on_info("⚡ Hızlı kontroller:")
             self.on_info(summarize_results(quick_results))
 
-        # Rapor için sakla
         report.analysis_goal = analysis.goal if analysis else ""
         report.quick_checks = quick_results
         if project:
@@ -235,7 +212,6 @@ class AgentLoop:
 
         self.on_info("📋 Plan çıkarılıyor...")
 
-        # Şablon eşleşmesi
         tpl = self.templates.find_match(user_message)
         if tpl:
             self.on_info(f"📋 Şablon: {tpl.get('name', '?')} (kullanım: {tpl.get('uses', 1)})")
@@ -252,8 +228,6 @@ class AgentLoop:
                 for i, s in enumerate(state.plan, 1):
                     self.on_info(f"  {i}. {s}")
             self.session.save(current_task=user_message, plan=state.plan, current_step=0)
-            self.timeline.add("plan", f"{len(state.plan)} adım")
-            self.timeline.add("plan", f"{len(state.plan)} adım")
             self.timeline.add("plan", f"{len(state.plan)} adım")
         else:
             self.on_info("(plan yok, doğrudan başlıyorum)")
@@ -303,27 +277,39 @@ class AgentLoop:
                 self.session.clear()
                 self.templates.save_template(user_message, state.plan)
                 self.replay.save(user_message, state.plan, report.commands)
-                self.stats.inc("tasks"); self.stats.inc("completed")
+                self.stats.inc("tasks")
+                self.stats.inc("completed")
                 self.timeline.add("done", user_message[:80])
                 self.bus.emit("task_done", message=user_message, report=report)
                 success = True
                 report.finish()
-                report.result = "Tamamlandı"
-                rendered = report.render()
-                try:
-                    from ui import render
-                    render.report(rendered)
-                except Exception:
-                    pass
-                return rendered
+                
+                # Son komutun çıktısını LLM olmadan doğrudan yorumla
+                sonuc = "Tamamlandı."
+                if report.quick_checks:
+                    last_out = report.quick_checks[-1].get('output', '').strip()
+                    if last_out:
+                        if "pwd" in user_message.lower() or "dizin" in user_message.lower():
+                            sonuc = f"Mevcut çalışma dizinimiz: {last_out.split(chr(10))[0]}"
+                        else:
+                            sonuc = last_out[:300]
+                
+                # Ekrana ANINDA bas ve döngüyü bitir
+                self.on_info(f"📌 {sonuc}")
+                return sonuc
 
             if parsed.kind == Kind.CHAT:
                 self.memory.add_episode(user_message, "success")
                 self.session.clear()
                 self.templates.save_template(user_message, state.plan)
+                self.replay.save(user_message, state.plan, report.commands)
+                self.stats.inc("tasks")
+                self.stats.inc("completed")
+                self.timeline.add("done", user_message[:80])
+                self.bus.emit("task_done", message=user_message, report=report)
                 success = True
                 report.finish()
-                cleaned = _final_clean(parsed.content, user_message)[:500]
+                cleaned = _final_clean(parsed.content)[:500]
                 report.result = cleaned
                 self.on_info(f"\n{cleaned}\n")
                 return report.render()
@@ -341,10 +327,8 @@ class AgentLoop:
                         raise ValueError("Araç formatı çözülemedi")
                         
                     if tool['name'] == 'web_search':
-                        # Parametreleri güvenli çek
                         kwargs = tool.get('kwargs', {})
                         if isinstance(kwargs, str):
-                            # LLM bazen string döndürür
                             import json
                             try:
                                 kwargs = json.loads(kwargs)
@@ -369,7 +353,6 @@ class AgentLoop:
                     self.on_info(f"⚠ Tool hatası: {e}")
                     prompt = self._continue_prompt(state, f"Araç çalıştırılamadı: {e}. Lütfen komut olarak yaz veya DONE de.")
                 continue
-                
 
             if parsed.kind == Kind.COMMAND:
                 h = hash(parsed.content)
@@ -378,19 +361,10 @@ class AgentLoop:
                     self.on_info("⚠ Aynı komut 3 kez → durduruldu")
                     break
 
-                try:
-                    from ui import render
-                    render.command(parsed.content)
-                except Exception:
-                    self.on_command(parsed.content)
-                self.timeline.add("cmd", parsed.content[:100])
-                self.bus.emit("command_start", command=parsed.content)
-                self.stats.record_command(parsed.content)
                 cmd = parsed.content
                 if "apktool d" in cmd and " -f" not in cmd:
                     cmd = re.sub(r'\bapktool d\s+', 'apktool d -f ', cmd)
 
-                # apktool d öncesi çıktıyı sil
                 if "apktool d" in cmd:
                     import re as _re
                     m = _re.search(r'-o\s+(\S+)', cmd)
@@ -400,14 +374,26 @@ class AgentLoop:
                             import shutil
                             shutil.rmtree(out_dir, ignore_errors=True)
                             self.on_info(f"🧹 Temizlendi: {out_dir}")
-                result = executor.run(cmd)
-                report.commands.append(parsed.content)
+
+                self.on_command(cmd)
+                self.timeline.add("cmd", cmd[:100])
+                self.stats.record_command(cmd)
+                self.bus.emit("command_start", command=cmd)
+                
+                need_approval, reason = safety.needs_approval(cmd)
+                if need_approval:
+                    self.on_info(f"⚠ Onay gerekiyor: {reason}")
+                    self.on_info(f"Komut: {cmd[:100]}")
+                    result = executor.ExecResult(cmd, "Kullanıcı onayı gerektiği için atlandı.", 1, skipped="onay")
+                else:
+                    result = executor.run(cmd)
+                    
+                report.commands.append(cmd)
                 report.backups += len(result.backups)
 
-                # Bağlam güncelle
-                self.context.set_command(parsed.content, result.output, result.ok)
-                self.trace.add(parsed.content, result.output, result.ok)
-                self.bus.emit("command_end", command=parsed.content, ok=result.ok, output=result.output[:500])
+                self.context.set_command(cmd, result.output, result.ok)
+                self.trace.add(cmd, result.output, result.ok)
+                self.bus.emit("command_end", command=cmd, ok=result.ok, output=result.output[:500])
 
                 if result.skipped:
                     self.on_info(f"⏭ Atlandı: {result.skipped}")
@@ -415,71 +401,18 @@ class AgentLoop:
                         state, f"Komut atlandı: {result.skipped}. Alternatif dene veya DONE.")
                     continue
 
-                # apktool d arka planda → bitene kadar bekle
-                if "apktool d" in cmd and "Arka planda" in result.output:
-                    self.on_info("⏳ apktool d bitene kadar bekleniyor...")
-                    import time
-                    log_file = Path(CONFIG.work_dir) / "_apktool.log"
-                    last_size = 0
-                    waited = 0
-                    while waited < 1800:  # max 30 dk
-                        time.sleep(10)
-                        waited += 10
-                        if log_file.exists():
-                            cur_size = log_file.stat().st_size
-                            if cur_size == last_size and waited > 30:
-                                break
-                            last_size = cur_size
-                        # Process bitti mi?
-                        import subprocess
-                        r = subprocess.run(["pgrep", "-f", "apktool"], capture_output=True)
-                        if r.returncode != 0:
-                            break
-                    if log_file.exists():
-                        result.output = log_file.read_text()[:3000]
-                        result.exit_code = 0
-                    self.on_info(f"✅ apktool d bitti ({waited}s)")
-
-                    # Decompile çıktısını bul
-                    from pathlib import Path as P
-                    import re as _re
-                    # -o parametresini çıkar
-                    m = _re.search(r'-o\s+(\S+)', cmd)
-                    if m:
-                        out_dir = P(m.group(1))
-                        if not out_dir.is_absolute():
-                            out_dir = CONFIG.work_dir / out_dir
-                        self.on_info(f"📁 Decompile çıktısı: {out_dir}")
-                        if out_dir.exists():
-                            items = list(out_dir.iterdir())[:5]
-                            self.on_info("📋 İçerik: " + ", ".join(x.name for x in items))
-
-                            # apktool.yml kontrol
-                            if not (out_dir / "apktool.yml").exists():
-                                self.on_info("⚠ apktool.yml yok, --no-res atlanıyor...")
-                                retry = cmd.replace("--no-res", "").replace(" -f", "")
-                                retry = re.sub(r'\bapktool d\s+', 'apktool d -f ', retry)
-                                self.on_info(f"🔄 Tekrar: {retry[:80]}")
-                                result2 = executor.run(retry)
-                                if result2.ok:
-                                    self.on_info("✅ apktool.yml ile tekrar başarılı")
-
                 out_disp = result.truncated(30)
                 if out_disp:
                     self.on_output(out_disp, result.ok)
 
                 if result.ok:
-                    # apktool d bittiyse özel mesaj
-                    if "apktool d" in cmd and "bitti" in result.output:
-                        self.on_info("✅ Decompile hazır, smali dosyalarını inceleyebilirsin")
-
-                    if any(x in parsed.content for x in (
+                    if any(x in cmd for x in (
                         "mkdir", "cat >", "apktool", "zipalign",
                         "apksigner", "cp ", "mv ", "touch"
                     )):
                         try:
                             verification = reflector.self_critique(
-                                self.client, parsed.content, result.output[:1500])
+                                self.client, cmd, result.output[:1500])
                             if verification:
                                 self.on_info(f"🔍 Doğrulama: {verification[:100]}")
                                 vresult = executor.run(verification)
@@ -491,10 +424,9 @@ class AgentLoop:
                     prompt = self._continue_prompt(
                         state,
                         f"Komut başarılı. Çıktı:\n{result.truncated(40)}\n\n"
-                        "SADECE şunlardan birini yaz:\n"
-                        "- Görev bittiyse: DONE\n"
-                        "- Devam gerekiyorsa: ```bash bloğu\n"
-                        "Sohbet/açıklama YASAK.")
+                        f"Şimdi kullanıcıya bu sonucu doğal bir dille açıkla (örneğin 'Mevcut dizinimiz /sdcard/...' gibi). "
+                        f"Açıklama yaptıktan sonra eğer görev bittiyse DONE yaz."
+                    )
                 else:
                     self.memory.add_error(result.output[:300], command=cmd)
                     report.errors += 1
@@ -505,7 +437,7 @@ class AgentLoop:
 
                     try:
                         suggestion = reflector.reflect_on_failure(
-                            self.client, parsed.content, result.output[:1500])
+                            self.client, cmd, result.output[:1500])
                         if suggestion:
                             self.on_info(f"🤔 {suggestion[:150]}")
                     except Exception:
@@ -549,7 +481,7 @@ class AgentLoop:
         if project:
             decompiled = project['path'] / "decompiled"
             project_info = (
-                "\n## PROJE\n"
+                f"\n## PROJE (DEĞİŞTİRME!)\n"
                 f"- Dizin: {project['path']}\n"
                 f"- Kaynak: {project['source']}\n"
                 f"- Decompile: {decompiled}\n"
@@ -568,5 +500,7 @@ class AgentLoop:
         return (
             f"Plan:\n{plan_txt}{project_info}\n\n"
             f"Adım {state.current_step + 1}.\n"
-            f"{feedback}"
+            f"{feedback}\n\n"
+            f"ÖNEMLİ: Planı takip et. Sadece KOMUT veya DONE yaz. "
+            f"Sohbet/açıklama YASAK."
         )

@@ -446,9 +446,17 @@ def main():
             result = loop.run(line)
             print()
             agent_state["tokens"] = loop.memory.data.get("_tokens", agent_state["tokens"])
-            # Sadece görev sonuçları için success göster (sohbet zaten stream'lendi)
-            # loop zaten panel basiyor, tekrar basma
-            pass
+            
+            # Sonucu ekrana bas
+            if result:
+                if "📌" in result or "Mevcut çalışma dizinimiz" in result:
+                    print(f"  ℹ  {result}")
+                elif "✅ Görev:" in result or "Tamamlandı" in result:
+                    print(f"\n{result}\n")
+                elif "DONE" in result:
+                    print(f"\n  ✅ Görev tamamlandı.\n")
+                else:
+                    print(f"  ℹ  {result}")
         except DeepSeekError as e:
             render.error(f"API hatası: {e}")
         except KeyboardInterrupt:

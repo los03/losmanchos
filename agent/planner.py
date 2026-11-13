@@ -18,25 +18,38 @@ CHAT_KEYWORDS = re.compile(
 )
 
 def is_chat_message(text: str, client: Optional[DeepSeekClient] = None) -> bool:
+    """Mesajın sohbet mi yoksa görev mi olduğuna LLM karar verir."""
     t = text.strip()
     if not t:
         return True
 
-    # Komut kelimeleri içeriyorsa GÖREV (uzun liste yok, en temel olanlar)
-    task_words = ["çalıştır", "calistir", "yap", "oluştur", "olustur", "sil", "göster", "goster", "bul", "ara", "tara", "analiz"]
-    if any(w in t.lower() for w in task_words):
-        return False
+    # Eğer client yoksa (test vs.) basit varsayım
+    if client is None:
+        return len(t) < 30
 
-    # Dosya yolu/uzantısı varsa GÖREV
-    if any(c in t for c in ("/", ".apk", ".py", ".sh", ".txt", ".json")):
-        return False
+    # LLM'e sor
+    prompt = f"""Kullanıcının mesajını sınıflandır.
+Mesaj: "{t}"
 
-    # Çok kısaysa SOHBET
-    if len(t) < 40:
-        return True
+Sadece şu iki kelimeden birini yaz:
+- CHAT (selamlaşma, nasılsın, kimsin, felsefi soru, geçmişi hatırlama)
+- TASK (sistem komutu, dosya arama, dizin öğrenme, analiz yapma, bug bounty)
 
-    # Geri kalan her şey GÖREV (analiz etsin)
-    return False
+Cevap:"""
+    try:
+        chunks = []
+        for chunk in client.complete(prompt, task_type="chat"):
+            chunks.append(chunk)
+        result = "".join(chunks).strip().upper()
+        if "TASK" in result:
+            return False
+        if "CHAT" in result:
+            return True
+    except Exception:
+        pass
+
+    # Hata olursa varsayılan
+    return len(t) < 30
 
 
 def generate_plan(client: DeepSeekClient, request: str) -> List[str]:
