@@ -1,105 +1,121 @@
 import logging
 import re
-from typing import List
+from typing import List, Optional
 
 from agent.client import DeepSeekClient
 
 log = logging.getLogger("los.planner")
 
 
-CHAT_KEYWORDS = re.compile(
-    r'\b(selam|merhaba|hey|hi|hello|naber|nasılsın|nasilsin|'
-    r'teşekkür|tesekkur|sağol|sagol|tamam|ok|peki|anladım|anladim|'
-    r'kimsin|adın|adin|ismin|ne yapabilirsin|yardım|yardim|'
-    r'naber|nbr|slm|selamlar|günaydın|gunaydin|iyi akşamlar|'
-    r'iyi geceler|hoşçakal|görüşürüz|gorusuruz)\b',
-    re.IGNORECASE,
-)
+# ═══════════════════════════════════════════════════════════
+# LLM tabanlı sınıflandırma — sabit liste YOK
+# ═══════════════════════════════════════════════════════════
+CLASSIFY_PROMPT = """Kullanıcının mesajını sınıflandır.
 
-CHAT_QUESTION = re.compile(
-    r'\b(nasıl|nasil|neden|niçin|nicin|nerede|nerde|kim|ne zaman|'
-    r'misin|mısın|musun|müsün|misin)\b',
-    re.IGNORECASE,
-)
+Mesaj: {message}
 
-_FINISH_RE = re.compile(
-    r'\s*(?:FINISHED|\[END\]|<END>|DONE\b|\[DONE\]).*$',
-    re.IGNORECASE | re.DOTALL,
-)
+SADECE şu iki kelimeden birini yaz:
+- CHAT (sohbet, selamlaşma, teşekkür, kimlik sorusu)
+- TASK (bir iş, komut, dosya işlemi, sistem bilgisi, analiz)
 
-
-def _clean(text: str) -> str:
-    return _FINISH_RE.sub('', text.strip()).strip()
+Kurallar:
+- "hangi dizindesin", "pwd", "dosya listele" → TASK
+- "selam", "nasılsın", "kimsin", "teşekkür" → CHAT
+- "logları temizle", "apk modla" → TASK
+- "neden böyle" → CHAT
+- "neden çalışmıyor" → TASK
+"""
 
 
-def is_chat_message(text: str) -> bool:
-    t = text.strip()
-    if not t:
+def is_chat_message(text: str, client: Optional[DeepSeekClient] = None) -> bool:
+    """
+    Mesaj sohbet mi, görev mi?
+    Eğer client verilmişse LLM'e sorar.
+    Verilmemişse basit heuristic kullanır (fallback).
+    """
+    text = text.strip()
+    if not text:
         return True
-    low = t.lower()
 
-    # 1. ÖNCE KOMUT KELİMESİ (en yüksek öncelik)
-    command_words = (
-        "çalıştır", "calistir", "yap", "oluştur", "olustur",
-        "sil", "kopyala", "taşı", "tasi", "indir", "kur",
-        "aç", "ac", "kapat", "göster", "goster", "bul",
-        "yükle", "yukle", "yaz", "düzenle", "duzenle",
-        "ekle", "değiştir", "degistir", "güncelle", "guncelle",
-        "temizle", "yeniden adlandır", "başlat", "baslat",
-        "durdur", "izle", "kontrol et", "listele",
+    # LLM varsa sor
+    if client is not None:
+        try:
+            chunks = []
+            for chunk in client.complete(
+                CLASSIFY_PROMPT.format(message=text),
+                task_type="chat",  # Hızlı model yeterli
+            ):
+                chunks.append(chunk)
+            result = "".join(chunks).strip().upper()
+            if "TASK" in result:
+                return False
+            if "CHAT" in result:
+                return True
+        except Exception as e:
+            log.warning(f"LLM sınıflandırma hatası: {e}")
+            # Fallback'e düş
+
+    # Fallback: basit heuristic
+    return _simple_heuristic(text)
+
+
+def _simple_heuristic(text: str) -> bool:
+    """LLM yoksa basit kural."""
+    text = text.strip()
+    if not text:
+        return True
+
+    # Çok kısa + selamlaşma
+    chat_kw = re.compile(
+        r'^(selam|merhaba|hey|hi|hello|naber|nasılsın|nasilsin|'
+        r'teşekkür|tesekkur|sağol|sagol|tamam|ok|peki|'
+        r'kimsin|adın|adin|ismin|yardım|yardim)\b',
+        re.IGNORECASE,
     )
-    if any(w in low for w in command_words):
-        return False
-
-    # 2. Dosya uzantısı → GÖREV
-    if any(c in t for c in (".apk", ".py", ".sh", ".txt", ".json", ".md", ".xml", ".zip")):
-        return False
-
-    # 3. Kod bloğu / run_command → GÖREV
-    if "```" in text or "<run_command>" in text:
-        return False
-
-    # 4. Path → GÖREV
-    if "/" in t:
-        return False
-
-    # 5. Kısa + sohbet kelimesi → SOHBET
-    if len(t) < 60 and CHAT_KEYWORDS.search(low):
+    if len(text) < 50 and chat_kw.search(text):
         return True
 
-    # 6. Soru + sohbet sorusu → SOHBET
-    if "?" in t and len(t) < 80 and CHAT_QUESTION.search(low):
-        return True
+    # Komut göstergeleri
+    task_kw = re.compile(
+        r'(çalıştır|calistir|yap|oluştur|olustur|sil|kopyala|taşı|tasi|'
+        r'indir|kur|aç|ac|kapat|göster|goster|bul|yükle|yukle|'
+        r'yaz|düzenle|duzenle|ekle|değiştir|degistir|güncelle|guncelle|'
+        r'temizle|başlat|baslat|durdur|izle|kontrol|listele|'
+        r'hangi|nerede|nerde|dizin|klasör|dosya|boyut|tarih|sürüm|versiyon)',
+        re.IGNORECASE,
+    )
+    if task_kw.search(text):
+        return False
 
-    # 7. Kimlik sorusu → SOHBET
-    if re.search(r'\b(sen|kendin|adın|adin)\b.*\b(kim|ne|nasıl|nasil)\b', low):
-        return True
+    # Dosya uzantısı, path, kod bloğu
+    if any(c in text for c in ("/", "```", ".apk", ".py", ".sh", ".txt", ".json", ".md")):
+        return False
 
-    # 8. Kısa + hiçbir şey yok → SOHBET
-    if len(t) < 40:
-        return True
+    # Uzun mesaj → görev olabilir
+    if len(text) > 60:
+        return False
 
-    # 9. Aksi halde → GÖREV
-    return False
+    return True
+
 
 def generate_plan(client: DeepSeekClient, request: str) -> List[str]:
-    if is_chat_message(request):
-        return []
-
+    """Görevi 2-4 ana adıma böl."""
     prompt = (
         "Görevi 2-4 ANA adıma böl. SADECE numaralı liste yaz:\n"
         "1. adım\n2. adım\n\n"
         "KURAL: Her adım tek bir eylem. Dosya yolu/komut yazma.\n"
-        "KURAL: 'komut çalıştır', 'ortamı hazırla', 'kontrol et' gibi "
-        "içi boş adımlar YASAK. Sadece somut, yapılabilir adımlar.\n\n"
+        "KURAL: 'komut çalıştır', 'ortamı hazırla' gibi içi boş adımlar YASAK.\n\n"
         f"Görev: {request}"
     )
 
     try:
         chunks = []
-        for chunk in client.complete(prompt):
+        for chunk in client.complete(prompt, task_type="plan"):
             chunks.append(chunk)
-        text = _clean("".join(chunks))
+        text = "".join(chunks).strip()
+
+        # FINISHED temizle
+        text = re.sub(r'\s*(?:FINISHED|\[END\]|<END>|DONE\b).*$', '', text, flags=re.IGNORECASE | re.DOTALL)
 
         steps = []
         for line in text.split("\n"):
@@ -107,7 +123,7 @@ def generate_plan(client: DeepSeekClient, request: str) -> List[str]:
             m = re.match(r'^\d+[.)]\s*(.+)$', line)
             if m:
                 step = m.group(1).strip()
-                step = _clean(step)
+                step = re.sub(r'\s*(?:FINISHED|\[END\]|<END>).*$', '', step, flags=re.IGNORECASE)
                 if step:
                     steps.append(step)
         return steps[:10]

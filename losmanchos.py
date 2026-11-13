@@ -10,6 +10,7 @@ from agent.client import DeepSeekClient, DeepSeekError
 from agent.loop import AgentLoop
 from agent import memory as mem_mod
 from ui import render
+from ui.split import get_split
 
 
 def setup_logging():
@@ -221,6 +222,69 @@ def handle_command(cmd: str, client, loop, agent_state):
         result = notify("Losmanchos", "Test bildirimi")
         render.info(result)
         return True
+    if name == "/apk":
+        from tools.apk_tools import check_tools, decompile, build, zipalign, sign, verify
+        parts = arg.split(None, 1)
+        if not parts:
+            tools = check_tools()
+            render.info("APK araçları:")
+            for t, ok in tools.items():
+                render.info(f"  {'OK' if ok else 'X'} {t}")
+            return True
+        sub = parts[0]
+        rest = parts[1] if len(parts) > 1 else ""
+        if sub == "d" and rest:
+            render.info(decompile(rest))
+        elif sub == "b" and rest:
+            render.info(build(rest))
+        elif sub == "zipalign" and rest:
+            render.info(zipalign(rest))
+        elif sub == "verify" and rest:
+            render.info(verify(rest))
+        else:
+            render.info("Kullanım: /apk [d|b|zipalign|verify] <dosya>")
+        return True
+    if name == "/debug":
+        CONFIG.quiet_mode = not CONFIG.quiet_mode
+        render.info(f"Debug: {'ON' if CONFIG.quiet_mode else 'OFF'}")
+        return True
+    if name == "/logrotate":
+        from tools.logs import rotate_if_needed
+        r = rotate_if_needed()
+        render.info(f"Log rotation: {'yapıldı' if r else 'gerek yok'}")
+        return True
+    if name == "/file":
+        from tools.file_ref import read_file
+        if not arg:
+            render.info("Kullanım: /file <yol>")
+        else:
+            render.info(read_file(arg))
+        return True
+    if name == "/dep":
+        from tools.depgraph import affected_by, file_refs
+        if not arg:
+            render.info("Kullanım: /dep <dosya>")
+        else:
+            parts = arg.split(None, 1)
+            if len(parts) > 1 and parts[0] == "refs":
+                render.info(file_refs(parts[1]))
+            else:
+                render.info(affected_by(parts[0]))
+        return True
+    if name == "/trace":
+        from tools.traceback import get_trace
+        render.info(get_trace().show(10))
+        return True
+    if name == "/paralel":
+        from agent.async_exec import run_parallel
+        if not arg:
+            render.info("Kullanım: /paralel cmd1 | cmd2 | cmd3")
+        else:
+            cmds = [c.strip() for c in arg.split("|") if c.strip()]
+            results = run_parallel(cmds)
+            for r in results:
+                render.info(f"{'OK' if r['ok'] else 'X'} {r['command'][:60]}")
+        return True
     if name == "/model":
         if arg in ("chat", "reasoner"):
             CONFIG.model = f"deepseek-{arg}"
@@ -279,16 +343,24 @@ def main():
             render.error(f"Oturum açılamadı: {e}")
             sys.exit(1)
 
+    def on_token(t):
+        pass  # Panel zaten gösteriyor, ham stream gerekmiyor
+
+    def on_info(t):
+        render.info(t)
+
     loop = AgentLoop(
         client,
-        on_token=lambda t: print(t, end="", flush=True),
-        on_info=lambda t: render.info(t),
+        on_token=on_token,
+        on_info=on_info,
     )
 
     agent_state = {"tokens": 0, "steps": 0, "history": []}
 
     from tools.net import is_online
     online = is_online(timeout=2)
+
+    # İki panelli TUI
     render.banner()
     render.status_bar(
         session_id=client.session_id or "",
@@ -297,6 +369,10 @@ def main():
         online=online,
     )
     render.menu()
+
+    split = get_split()
+
+    # AgentLoop'a TUI callback'leri bağla
 
     while True:
         try:
@@ -342,8 +418,8 @@ def main():
             print()
             agent_state["tokens"] = loop.memory.data.get("_tokens", agent_state["tokens"])
             # Sadece görev sonuçları için success göster (sohbet zaten stream'lendi)
-            if result and ("✅ Görev:" in result or "⚠ Görev" in result or "❌" in result):
-                render.info(result)
+            # loop zaten panel basiyor, tekrar basma
+            pass
         except DeepSeekError as e:
             render.error(f"API hatası: {e}")
         except KeyboardInterrupt:

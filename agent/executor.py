@@ -44,11 +44,82 @@ class ExecResult:
         )
 
 
-def run(command: str, cwd: Path = None, timeout: int = None) -> ExecResult:
+DRY_RUN_PATTERNS = [
+    r"\brm\s",
+    r"\bmv\s",
+    r">\s*\S",
+]
+
+DEP_PATTERNS = [
+    (r"\bapktool\b", "apktool"),
+    (r"\bzipalign\b", "zipalign"),
+    (r"\bapksigner\b", "apksigner"),
+    (r"\bkeytool\b", "keytool"),
+    (r"\bjava\b", "java"),
+    (r"\bgit\b", "git"),
+    (r"\bpip\b", "pip"),
+    (r"\bnode\b", "node"),
+]
+
+
+def _is_destructive(cmd: str) -> bool:
+    import re
+    return any(re.search(p, cmd) for p in DRY_RUN_PATTERNS)
+
+
+def _dry_run_preview(cmd: str) -> str:
+    import re
+    lines = ["🔍 Dry run:"]
+    for m in re.finditer(r"\b(rm|mv)\s+(-\w+\s+)?(\S+)", cmd):
+        target = m.group(3)
+        lines.append(f"  Hedef: {target}")
+        try:
+            p = Path(target) if target.startswith("/") else (CONFIG.work_dir / target)
+            if p.exists():
+                if p.is_file():
+                    lines.append(f"    Dosya: {p.stat().st_size} bayt")
+                else:
+                    lines.append(f"    Dizin: {len(list(p.iterdir()))} öğe")
+            else:
+                lines.append(f"    (yok)")
+        except Exception:
+            pass
+    return "\n".join(lines)
+
+
+def _check_deps(cmd: str) -> list:
+    import re, subprocess
+    missing = []
+    for pattern, tool in DEP_PATTERNS:
+        if re.search(pattern, cmd):
+            try:
+                r = subprocess.run(["which", tool], capture_output=True, timeout=3)
+                if r.returncode != 0:
+                    missing.append(tool)
+            except Exception:
+                pass
+    return missing
+
+
+def run(command: str, cwd: Path = None, timeout: int = None,
+        dry_run: bool = False) -> ExecResult:
     # Güvenlik
     ok, msg = safety.check(command)
     if not ok:
         return ExecResult(command, msg, 1, skipped=msg)
+
+    # Dry run
+    if dry_run or _is_destructive(command):
+        preview = _dry_run_preview(command)
+        return ExecResult(command, preview, 0, skipped="dry-run")
+
+    # Bağımlılık kontrolü
+    missing = _check_deps(command)
+    if missing:
+        return ExecResult(
+            command,
+            f"Eksik araç: {', '.join(missing)}. Kur: pkg install {' '.join(missing)}",
+            1, skipped=f"eksik: {', '.join(missing)}")
 
     # Ağ kontrolü
     if net_mod.needs_network(command) and not net_mod.is_online():

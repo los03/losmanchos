@@ -1,6 +1,8 @@
+"""Görev raporu — analiz + komutlar + sonuç."""
+
 import time
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Optional
 
 
 @dataclass
@@ -14,6 +16,8 @@ class TaskReport:
     errors: int = 0
     backups: int = 0
     result: str = ""
+    analysis_goal: str = ""
+    quick_checks: List[dict] = field(default_factory=list)
 
     def finish(self):
         self.end_time = time.time()
@@ -29,15 +33,41 @@ class TaskReport:
     def render(self) -> str:
         lines = []
         lines.append(f"✅ Görev: {self.request[:80]}")
+
+        # Analiz hedefi
+        if self.analysis_goal:
+            lines.append(f"🎯 {self.analysis_goal[:120]}")
+
+        # Süre / token
         lines.append(f"⏱ {self.duration()} | {self.steps} adım | ~{self.tokens} token")
+
+        # Hızlı kontroller
+        if self.quick_checks:
+            lines.append("⚡ Hızlı kontroller:")
+            for qc in self.quick_checks:
+                icon = "✅" if qc.get("ok") else "❌"
+                cmd = qc.get("command", "")[:60]
+                out = qc.get("output", "")[:80].replace("\n", " ")
+                lines.append(f"   {icon} {cmd}")
+                if out:
+                    lines.append(f"      → {out}")
+
+        # Komutlar
         if self.commands:
             lines.append(f"🔧 {len(self.commands)} komut çalıştırıldı")
             for c in self.commands[-5:]:
                 lines.append(f"   ⚡ {c[:80]}")
+
+        # Hatalar
         if self.errors:
             lines.append(f"⚠ {self.errors} hata, düzeltildi")
+
+        # Yedek
         if self.backups:
             lines.append(f"💾 {self.backups} yedek alındı")
+
+        # Sonuç
         if self.result:
             lines.append(f"📌 {self.result[:200]}")
+
         return "\n".join(lines)

@@ -52,31 +52,10 @@ def status_bar(session_id: str = "", tokens: int = 0,
                steps: int = 0, model: str = "chat",
                online: bool = True):
     sid = session_id[:8] if session_id else "—"
-    net = "🟢" if online else "🔴"
+    net = "ON" if online else "OFF"
     model_short = "reasoner" if "reasoner" in model else "chat"
-
-    # Tek satır, kompakt
-    line = Text()
-    line.append(" 🔑 ", style="dim")
-    line.append(sid, style="bright_cyan")
-    line.append("  │  ", style="dim")
-    line.append(net, style="green" if online else "red")
-    line.append(" net", style="dim")
-    line.append("  │  ", style="dim")
-    line.append(("🧠 " if model_short == "reasoner" else "⚡ ") + model_short, style="yellow")
-    line.append("  │  ", style="dim")
-    line.append(str(tokens), style="green")
-    line.append(" tok", style="dim")
-    line.append("  │  ", style="dim")
-    line.append(str(steps), style="blue")
-    line.append(" adım", style="dim")
-
-    console.print(Panel(
-        Align.center(line),
-        border_style="bright_black",
-        box=box.ROUNDED,
-        padding=(0, 1),
-    ))
+    line = f"🔑 {sid}  |  {net}  |  {model_short}  |  {tokens} tok  |  {steps} adim"
+    console.print(f"[dim]{line}[/]")
     console.print()
 
 
@@ -243,3 +222,60 @@ def backup_list(backups: list):
     for i, b in enumerate(backups[:10], 1):
         table.add_row(str(i), b.get("name", "?"), b.get("date", "—"))
     console.print(table)
+
+
+def info(text: str):
+    console.print(f"  [dim]ℹ  {text}[/]")
+
+
+def user_msg(text: str):
+    console.print()
+    console.print(Panel(
+        Text(text, style="bright_white"),
+        title="[bold blue]👤 Sen[/]",
+        title_align="left",
+        border_style="blue",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+
+
+def ai_text(text: str):
+    if not text.strip():
+        return
+    console.print()
+    console.print(Panel(
+        Markdown(text),
+        title="[bold green]🤖 Los[/]",
+        title_align="left",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+
+
+def output(text: str, ok: bool = True):
+    if not text.strip():
+        return
+    style = "bright_white" if ok else "red"
+    icon = "📤" if ok else "❌"
+    console.print(Panel(
+        Text(text, style=style),
+        title=f"[bold {'green' if ok else 'red'}]{icon} {'Çıktı' if ok else 'Hata'}[/]",
+        title_align="left",
+        border_style="green" if ok else "red",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+
+
+def command(text: str):
+    console.print()
+    console.print(Panel(
+        Syntax(text, "bash", theme="monokai", line_numbers=False),
+        title="[bold yellow]⚡ Komut[/]",
+        title_align="left",
+        border_style="yellow",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))

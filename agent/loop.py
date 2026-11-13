@@ -16,6 +16,10 @@ from agent.replay import get_replay
 from agent.lang import detect_lang
 from tools.stats import get_stats
 from agent.tools import parse_tool_call, execute_tool
+from agent.events import get_bus
+from tools.traceback import get_trace
+from agent.analyzer import analyze, format_analysis
+from agent.quickcheck import run_checks, summarize_results, all_ok
 from agent.plugins import load_plugins
 
 log = logging.getLogger("los.loop")
@@ -71,7 +75,9 @@ class TaskState:
 
 class AgentLoop:
     def __init__(self, client: DeepSeekClient, on_token: Callable[[str], None] = None,
-                 on_info: Callable[[str], None] = None):
+                 on_info: Callable[[str], None] = None,
+                 on_command: Callable[[str], None] = None,
+                 on_output: Callable[[str, bool], None] = None):
         self.client = client
         self.memory = mem_mod.Memory()
         self.context = get_context()
@@ -80,8 +86,12 @@ class AgentLoop:
         self.timeline = get_timeline()
         self.replay = get_replay()
         self.stats = get_stats()
+        self.bus = get_bus()
+        self.trace = get_trace()
         self.on_token = on_token or (lambda t: None)
         self.on_info = on_info or (lambda t: None)
+        self.on_command = on_command or (lambda c: None)
+        self.on_output = on_output or (lambda o, ok: None)
         self.stop_requested = False
 
     def _system_prompt(self) -> str:
@@ -118,13 +128,18 @@ class AgentLoop:
         self.stop_requested = False
         self.stats.inc("messages")
         self.timeline.add("user", user_message)
+        self.bus.emit("task_start", message=user_message)
         self.stats.inc("messages")
         self.timeline.add("user", user_message)
+        self.bus.emit("task_start", message=user_message)
         self.stats.inc("messages")
         self.timeline.add("user", user_message)
+        self.bus.emit("task_start", message=user_message)
         report = TaskReport(request=user_message)
 
-        if planner.is_chat_message(user_message):
+        is_chat = planner.is_chat_message(user_message, client=self.client)
+
+        if is_chat:
             self.on_info("💬")
             try:
                 raw = self._ask_with_retry(user_message, task_type="chat")
@@ -140,6 +155,27 @@ class AgentLoop:
             return _final_clean(raw)
 
         state = TaskState(request=user_message)
+
+        # LLM tabanlı analiz (chat değilse)
+        if not is_chat:
+            self.on_info("🧠 Analiz ediliyor...")
+            analysis = analyze(self.client, user_message)
+            analysis_msg = format_analysis(analysis)
+            if analysis_msg:
+                self.on_info(analysis_msg)
+        else:
+            analysis = None
+
+        # Hızlı kontroller
+        quick_results = run_checks(analysis) if analysis else []
+        if quick_results:
+            self.on_info("⚡ Hızlı kontroller:")
+            self.on_info(summarize_results(quick_results))
+
+        # Rapor için sakla
+        report.analysis_goal = analysis.goal if analysis else ""
+        report.quick_checks = quick_results
+
         self.on_info("📋 Plan çıkarılıyor...")
 
         # Şablon eşleşmesi
@@ -212,6 +248,7 @@ class AgentLoop:
                 self.replay.save(user_message, state.plan, report.commands)
                 self.stats.inc("tasks"); self.stats.inc("completed")
                 self.timeline.add("done", user_message[:80])
+                self.bus.emit("task_done", message=user_message, report=report)
                 success = True
                 report.finish()
                 report.result = "Tamamlandı"
@@ -263,8 +300,9 @@ class AgentLoop:
                     from ui import render
                     render.command(parsed.content)
                 except Exception:
-                    self.on_info(f"⚡ {parsed.content[:120]}")
+                    self.on_command(parsed.content)
                 self.timeline.add("cmd", parsed.content[:100])
+                self.bus.emit("command_start", command=parsed.content)
                 self.stats.record_command(parsed.content)
                 result = executor.run(parsed.content)
                 report.commands.append(parsed.content)
@@ -272,6 +310,8 @@ class AgentLoop:
 
                 # Bağlam güncelle
                 self.context.set_command(parsed.content, result.output, result.ok)
+                self.trace.add(parsed.content, result.output, result.ok)
+                self.bus.emit("command_end", command=parsed.content, ok=result.ok, output=result.output[:500])
 
                 if result.skipped:
                     self.on_info(f"⏭ Atlandı: {result.skipped}")
@@ -281,11 +321,7 @@ class AgentLoop:
 
                 out_disp = result.truncated(30)
                 if out_disp:
-                    try:
-                        from ui import render
-                        render.output(out_disp, ok=result.ok)
-                    except Exception:
-                        self.on_info(out_disp)
+                    self.on_output(out_disp, result.ok)
 
                 if result.ok:
                     if any(x in parsed.content for x in (
