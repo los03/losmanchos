@@ -146,32 +146,30 @@ class DeepSeekClient:
             return None
 
     def _extract_text(self, d: dict) -> Optional[str]:
-        # 1. "o": "APPEND" ve "v" string ise
-        if d.get("o") == "APPEND" and isinstance(d.get("v"), str):
-            val = d.get("v")
-            # FINISHED ve benzeri etiketleri sil
-            val = val.replace("FINISHED", "").replace("[END]", "").replace("[DONE]", "")
-            return val if val else None
+        # Gelen JSON'dan metni çıkar
+        text = None
         
-        # 2. Doğrudan "v" string ise
-        v = d.get("v")
-        if isinstance(v, str) and v:
-            v = v.replace("FINISHED", "").replace("[END]", "").replace("[DONE]", "")
-            return v if v else None
-            
-        # 3. "v" içinde dict varsa (response -> fragments)
-        if isinstance(v, dict):
-            for frag in v.get("response", {}).get("fragments", []):
+        # 1. Standart append formatı
+        if d.get("o") == "APPEND" and isinstance(d.get("v"), str):
+            text = d.get("v")
+        # 2. Doğrudan v string ise
+        elif isinstance(d.get("v"), str):
+            text = d.get("v")
+        # 3. v dict ve fragments içeriyorsa
+        elif isinstance(d.get("v"), dict):
+            for frag in d.get("v").get("response", {}).get("fragments", []):
                 c = frag.get("content", "")
                 if c:
-                    return c
-                    
-        # 4. "type" text/content ise
-        if d.get("type") in ("text", "content", None):
-            c = d.get("content")
-            if isinstance(c, str) and c and d.get("type") != "error":
-                return c
-                
+                    text = c
+                    break
+        # 4. Doğrudan content alanı varsa
+        elif isinstance(d.get("content"), str) and d.get("type") != "error":
+            text = d.get("content")
+            
+        if text:
+            # Sadece bitiş etiketlerini temizle, boşluklara dokunma!
+            text = text.replace("FINISHED", "").replace("[END]", "")
+            return text
         return None
 
 
@@ -192,6 +190,16 @@ class DeepSeekClient:
     def complete(self, prompt: str, system_prompt: str = "",
                  parent_id: Optional[int] = None,
                  task_type: str = "chat") -> Iterator[str]:
+        try:
+            yield from self._complete_internal(prompt, system_prompt, parent_id, task_type)
+        except Exception as e:
+            # Hatayı gizle, sadece logla
+            log.error(f"API Hatası: {e}")
+            return
+
+    def _complete_internal(self, prompt: str, system_prompt: str = "",
+                           parent_id: Optional[int] = None,
+                           task_type: str = "chat") -> Iterator[str]:
         
         if not self.session_id:
             self.create_session()
@@ -262,9 +270,9 @@ class DeepSeekClient:
                 log.warning(f"Rate limit, {wait}s bekle ({attempt}/{CONFIG.max_retries})")
                 time.sleep(wait)
 
-            except (httpx.TimeoutException, httpx.HTTPStatusError) as e:
+            except Exception as e:
                 last_err = e
-                log.warning(f"Completion {attempt}/{CONFIG.max_retries}: {e}")
+                log.warning(f"Completion hatası {attempt}/{CONFIG.max_retries}: {e}")
                 if attempt < CONFIG.max_retries:
                     time.sleep(2 ** (attempt - 1))
 

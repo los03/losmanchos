@@ -15,27 +15,42 @@ FORBIDDEN = [
     (r"\brm\s+(-[rf]+\s+)?(/|/\*|~|~/\*|\$HOME|/sdcard|/system|/data)(\s|$)", "kritik silme"),
     (r"\bdd\s+.*of=/dev/(block|sd|mmc)", "dd cihaz yasak"),
     (r"\bmkfs\.", "mkfs yasak"),
-    (r"\bfind\s+/\s+.*-delete", "find / -delete yasak"),
-    (r"\bfind\s+/\s+", "find / yasak (çok yavaş, /sdcard kullan)"),
-    (r"\bfind\s+/-", "find / yasak"),
+    (r"\bfind\s+/\s", "find / yasak (çok yavaş)"),
+    (r"\bfind\s+\.\s", "find . yasak (yanlış dizin)"),
     (r">\s*/dev/(block|sd|mmc)", "/dev yazma yasak"),
     (r":\(\)\s*\{.*:\|:&", "fork bomb"),
     (r"\bchmod\s+-R\s+000\s+/", "chmod 000 / yasak"),
     (r"\bchown\s+-R\s+.*\s+/(\s|$)", "chown / yasak"),
     (r"\badb\s", "adb yasak (Termux'ta çalışmaz)"),
-    (r"^\s*cd\s+", "cd yasak (proje modu, mutlak yol kullan)"),
-    (r"\bcd\s+\S+\s*&&", "cd && yasak (yol kaybı)"),
-    (r"\bfind\s+\.\s", "find . yasak (yanlış dizin)"),
+]
+
+# Onay gerektiren tehlikeli komutlar
+APPROVAL_REQUIRED = [
+    (r"\brm\s", "Dosya silme"),
+    (r"\bmv\s", "Dosya taşıma"),
+    (r"\bapt\s+install\b", "Paket kurulumu"),
+    (r"\bpkg\s+install\b", "Paket kurulumu"),
+    (r"\bpip\s+install\b", "Python paket kurulumu"),
+    (r">\s*\S+", "Dosyaya yazma"),
 ]
 
 
 def check(command: str) -> tuple[bool, str]:
+    """Komut güvenli mi? (Yasaklıları kontrol et)"""
     for pattern, reason in FORBIDDEN:
         if re.search(pattern, command):
             return False, f"Yasak: {reason}"
     if _writes_outside(command):
         return False, "Yasak: work_dir dışına yazma"
     return True, ""
+
+
+def needs_approval(command: str) -> tuple[bool, str]:
+    """Komut onay gerektiriyor mu?"""
+    for pattern, reason in APPROVAL_REQUIRED:
+        if re.search(pattern, command):
+            return True, reason
+    return False, ""
 
 
 def _writes_outside(command: str) -> bool:

@@ -17,6 +17,8 @@ from agent.replay import get_replay
 from agent.lang import detect_lang
 from tools.stats import get_stats
 from agent.tools import parse_tool_call, execute_tool
+from agent import safety
+from tools.websearch import search, format_results
 from agent.events import get_bus
 from tools.traceback import get_trace
 from agent.analyzer import analyze, format_analysis, extract_file_path
@@ -37,15 +39,12 @@ SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
 ## BAĞLAM
 {context}
 
-## CEVAP FORMATI
-- Kullanıcı sohbet ediyorsa: Sadece normal Türkçe cevap ver.
-- Kullanıcı bir iş istiyorsa: Sadece ```bash bloğu içinde komut yaz.
-- Görev bittiyse: Sadece "DONE" yaz.
-
 ## KURALLAR
-- Sen GERÇEK bir ajanısın, dosya sistemine ve komut çalıştırmaya erişimin VAR.
-- "Ben yapay zeka asistanıyım, komut çalıştıramam, erişimim yok" DEME — KESİNLİKLE YASAK.
-- Kullanıcı senden komut çalıştırmanı isterse, ` ```bash ` bloğu içinde komutu yaz.
+- Kullanıcı sadece sohbet ediyorsa (selam, nasılsın, kimsin vb.), normal Türkçe cevap ver.
+- Kullanıcı bir iş istiyorsa, SADECE ```bash bloğu içinde komut yaz.
+- Görev bittiyse SADECE "DONE" yaz.
+- "TOOL:" veya "web_search" gibi ifadeler KULLANMA. Sadece bash komutu yaz.
+- Cevabın sonuna FINISHED, [END] gibi işaretler EKLEME.
 
 {brain}
 """
@@ -56,22 +55,26 @@ _TAIL_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
-def _final_clean(text: str) -> str:
+def _final_clean(text: str, user_msg: str = "") -> str:
     if not text:
         return text
     t = text.strip()
     
-    # 1. Sonundaki FINISHED ve benzeri işaretleri sil
+    # 1. FINISHED vb. etiketleri sil
     t = _TAIL_RE.sub('', t)
     
-    # 2. Kullanıcının yazdığı kelimenin tekrarını sil (ör: "... olabilirim?Selam")
-    # Genelde "FINISHED" silindikten sonra kalan son kelime kullanıcının mesajıdır.
-    # Bunu temizlemek için, son kelimenin kullanıcının mesajı olup olmadığını kontrol edeceğiz.
-    # Ancak bu fonksiyon sadece metni aldığı için kullanıcı mesajını bilmiyor.
-    # Sadece noktalama işaretinden sonra gelen tek kelimeleri (ör: "?Selam") temizleyelim.
-    m = re.search(r'([?.!])([A-Z][a-z]+)$', t)
+    # 2. Kullanıcının son mesajını cevabın sonundan temizle (ör: "olabilirim?Selam")
+    if user_msg:
+        u = user_msg.strip()
+        if len(u.split()) <= 2: # Sadece kısa mesajlar için
+            if t.lower().endswith(u.lower()):
+                idx = t.lower().rfind(u.lower())
+                if idx > 0 and t[idx-1] in "?.!":
+                    t = t[:idx].strip()
+                    
+    # 3. Genel tek kelime sızıntısı (ör: "?Selam")
+    m = re.search(r'([?.!])\s*([A-ZÇĞİÖŞÜ][a-zçğıöşü]+)$', t)
     if m:
-        # Eğer son kelime büyük harfle başlıyorsa ve öncesinde noktalama varsa, sil
         t = t[:m.start(1)+1]
         
     return t.strip()
@@ -119,90 +122,49 @@ class AgentLoop:
         )
 
     def _get_history(self) -> str:
-        """Son 10 mesajı API'den çek, prompt formatına çevir."""
-        try:
-            import httpx
-            from config import CONFIG
-            r = httpx.get(
-                f"{CONFIG.api_base}/chat/history_messages",
-                headers=self.client.headers,
-                params={"chat_session_id": self.client.session_id},
-                timeout=10,
-            )
-            if r.status_code != 200:
-                return ""
-            msgs = r.json().get("data", {}).get("biz_data", {}).get("chat_messages", []) or []
-            # Son 10 mesajı al
-            recent = msgs[-10:]
-            history = []
-            for m in recent:
-                role = "Kullanıcı" if m.get("role") == "user" else "Asistan"
-                # Mesaj içeriğini çek (fragments)
-                content = ""
-                for frag in m.get("fragments", []):
-                    content += frag.get("content", "")
-                if content:
-                    history.append(f"{role}: {content[:200]}")
-            return "\n".join(history)
-        except Exception as e:
-            return ""
+        # API zaten geçmişi tutuyor, manuel çekmeye gerek yok (hata önleme)
+        return ""
 
     def _ask(self, prompt: str, task_type: str = "chat") -> str:
         chunks = []
         buffer = ""
-        user_words = prompt.strip().lower().split()
-        
         try:
             for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type=task_type):
                 chunks.append(chunk)
-                
                 if task_type == "chat":
-                    # Gelen parçayı buffer'a ekle
                     buffer += chunk
+                    # Kelime kelime akıt (sadece boşluk veya noktalama görünce yazdır)
+                    while " " in buffer or "\n" in buffer:
+                        # İlk boşluğa kadar olan kısmı al
+                        if " " in buffer:
+                            word, buffer = buffer.split(" ", 1)
+                            print(word + " ", end="", flush=True)
+                        elif "\n" in buffer:
+                            word, buffer = buffer.split("\n", 1)
+                            print(word + "\n", end="", flush=True)
                     
-                    # Eğer buffer'ın sonu kullanıcının son kelimesiyle eşleşiyorsa, henüz basma (sızıntı olabilir)
-                    last_word = user_words[-1] if user_words else ""
-                    if last_word and buffer.strip().lower().endswith(last_word):
-                        continue # Basmayı bekle
-                    
-                    # Eğer eşleşmiyorsa, güvenle bas ve buffer'ı temizle
-                    # Ama cümlenin ortasında bölünmemesi için son kelimeyi hafızada tut
-                    words = buffer.split(" ")
-                    if len(words) > 1:
-                        # Son kelime hariç hepsini bas
-                        to_print = " ".join(words[:-1]) + " "
-                        # Sadece ekrana basılacak kısmı yazdır
-                        print(to_print, end="", flush=True)
-                        buffer = words[-1]
-                    else:
-                        # Tek kelime varsa bekle
-                        pass
+                    # Noktalama işaretiyle bitiyorsa hemen yazdır
+                    if buffer.endswith((".", "!", "?")):
+                        print(buffer, end="", flush=True)
+                        buffer = ""
                 else:
-                    # Görev modunda TUI'ye gönder
                     self.on_token(chunk)
                     
-            # Döngü bittiğinde, buffer'da kalan son kelimeyi temizleyip bas
-            if task_type == "chat":
-                final_text = buffer.strip()
-                # Son kelime kullanıcının kelimesiyse sil
-                if user_words and final_text.lower() == user_words[-1]:
-                    final_text = ""
-                elif user_words and final_text.lower().endswith(user_words[-1]):
-                    final_text = final_text[:-len(user_words[-1])].strip()
-                
-                # FINISHED temizliği
-                final_text = final_text.replace("FINISHED", "").strip()
-                
-                if final_text:
-                    print(final_text, end="", flush=True)
+            # Cevap bittiğinde buffer'da kalan son kelimeyi temizle
+            if task_type == "chat" and buffer:
+                # Eğer buffer'daki kelime kullanıcının mesajıyla aynıysa sil
+                u = prompt.strip().lower()
+                b = buffer.strip().lower()
+                if b != u and not u.endswith(b):
+                    print(buffer, end="", flush=True)
                 print() # Alt satıra geç
-                
+            elif task_type == "chat":
+                print()
+
             return "".join(chunks)
         except Exception as e:
-            if task_type == "chat":
-                print(f"\n  ⚠ API Hatası: {e}")
+            print(f"\n  ⚠ API Hatası: {e}")
             return ""
-
 
     def _ask_with_retry(self, prompt: str, retries: int = 2, task_type: str = "chat") -> str:
         for i in range(retries):
@@ -230,15 +192,8 @@ class AgentLoop:
 
         if is_chat:
             self.on_info("💬")
-            history = self._get_history()
-            full_prompt = user_message
-            if history:
-                full_prompt = f"Önceki konuşma geçmişi:\n{history}\n\nKullanıcı: {user_message}\nAsistan:"
-            
-            # _ask fonksiyonu zaten ekrana basıyor ve tamponluyor
-            self._ask(full_prompt, task_type="chat")
-            return "" # Ekrana basıldığı için boş dön
-
+            self._ask(user_message, task_type="chat")
+            return ""
 
         state = TaskState(request=user_message)
 
@@ -368,7 +323,7 @@ class AgentLoop:
                 self.templates.save_template(user_message, state.plan)
                 success = True
                 report.finish()
-                cleaned = _final_clean(parsed.content)[:500]
+                cleaned = _final_clean(parsed.content, user_message)[:500]
                 report.result = cleaned
                 self.on_info(f"\n{cleaned}\n")
                 return report.render()
@@ -380,16 +335,41 @@ class AgentLoop:
                 continue
 
             if parsed.kind == Kind.TOOL:
-                tool = parse_tool_call(parsed.content)
-                if tool:
-                    self.on_info(f"🔧 Tool: {tool['name']}")
-                    result = execute_tool(tool['name'], tool['kwargs'])
-                    self.on_info(result[:200])
-                    self.timeline.add("ok", f"tool:{tool['name']}")
-                    prompt = self._continue_prompt(state, f"Tool sonucu:\n{result[:200]}\n\nDevam et veya DONE.")
-                else:
-                    prompt = self._continue_prompt(state, "Tool formatı hatalı. Tekrar dene.")
+                try:
+                    tool = parse_tool_call(parsed.content)
+                    if not tool:
+                        raise ValueError("Araç formatı çözülemedi")
+                        
+                    if tool['name'] == 'web_search':
+                        # Parametreleri güvenli çek
+                        kwargs = tool.get('kwargs', {})
+                        if isinstance(kwargs, str):
+                            # LLM bazen string döndürür
+                            import json
+                            try:
+                                kwargs = json.loads(kwargs)
+                            except:
+                                kwargs = {}
+                                
+                        q = kwargs.get('query', '') or kwargs.get('q', '')
+                        if not q:
+                            raise ValueError("Arama kelimesi bulunamadı")
+                            
+                        self.on_info(f"🌐 İnternette aranıyor: {q}")
+                        res = search(q)
+                        result = format_results(res)
+                        self.on_info(f"Bulunan sonuç: {len(res)}")
+                        prompt = self._continue_prompt(state, f"Arama sonucu:\n{result[:800]}\n\nDevam et veya DONE.")
+                    else:
+                        self.on_info(f"Tool: {tool['name']}")
+                        result = execute_tool(tool['name'], kwargs)
+                        self.on_info(result[:200])
+                        prompt = self._continue_prompt(state, f"Tool sonucu: {result[:200]} - Devam et veya DONE.")
+                except Exception as e:
+                    self.on_info(f"⚠ Tool hatası: {e}")
+                    prompt = self._continue_prompt(state, f"Araç çalıştırılamadı: {e}. Lütfen komut olarak yaz veya DONE de.")
                 continue
+                
 
             if parsed.kind == Kind.COMMAND:
                 h = hash(parsed.content)
@@ -516,7 +496,7 @@ class AgentLoop:
                         "- Devam gerekiyorsa: ```bash bloğu\n"
                         "Sohbet/açıklama YASAK.")
                 else:
-                    self.memory.add_error(result.output[:300])
+                    self.memory.add_error(result.output[:300], command=cmd)
                     report.errors += 1
 
                     known = self.memory.lookup_solution(result.output)
