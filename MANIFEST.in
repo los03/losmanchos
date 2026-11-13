@@ -1,0 +1,11 @@
+include README.md
+include LICENSE
+include requirements.txt
+include install.sh
+recursive-include tests *.py
+global-exclude __pycache__
+global-exclude *.py[co]
+global-exclude state/*
+global-exclude *.token
+global-exclude pow_native
+global-exclude librscrypto.so

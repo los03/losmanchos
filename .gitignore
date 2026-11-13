@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual env
+venv/
+ENV/
+env/
+.venv
+
+# State (kişisel veri)
+state/
+*.log
+
+# Token
+token
+*.token
+deepseek_token.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Binary (kullanıcı kendi ekler)
+pow_native
+librscrypto.so
+*.so
+*.bin
+
+# Geçici
+*.tmp
+*.bak
+_tmp.py
+_sandbox.py

@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+import sys
+import logging
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from config import CONFIG
+from agent.client import DeepSeekClient, DeepSeekError
+from agent.loop import AgentLoop
+from agent import memory as mem_mod
+from ui import render
+
+
+def setup_logging():
+    logging.basicConfig(
+        filename=str(CONFIG.log_dir / "losmanchos.log"),
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
+
+def cmd_paste() -> str:
+    import subprocess
+    try:
+        r = subprocess.run(["termux-clipboard-get"], capture_output=True, text=True, timeout=5)
+        return r.stdout.strip()
+    except Exception:
+        return ""
+
+
+def read_multiline() -> str:
+    render.info("Çok satırlı mod — bitirmek için tek satır ']]]' yaz:")
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip() == "]]]":
+            break
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def handle_command(cmd: str, client, loop, agent_state):
+    parts = cmd.strip().split(None, 1)
+    name = parts[0]
+    arg = parts[1] if len(parts) > 1 else ""
+
+    if name in ("/exit", "/quit", "/q"):
+        render.info("Görüşürüz!")
+        sys.exit(0)
+    if name == "/new":
+        client.create_session()
+        agent_state["tokens"] = 0
+        agent_state["steps"] = 0
+        render.success(f"Yeni oturum: {client.session_id[:8]}")
+        return True
+    if name == "/status":
+        render.status(client.session_id or "", agent_state["tokens"], agent_state["steps"])
+        return True
+    if name == "/tokens":
+        render.info(f"Toplam token: ~{agent_state['tokens']}")
+        return True
+    if name == "/files":
+        render.info(f"Dizin: {CONFIG.work_dir}")
+        import subprocess
+        subprocess.run(["ls", "-lah", str(CONFIG.work_dir)])
+        return True
+    if name == "/memory":
+        m = mem_mod.Memory()
+        render.info("Bellek:")
+        print(m.summary() or "  (boş)")
+        return True
+    if name == "/hatirla":
+        if arg:
+            mem_mod.Memory().add_fact(arg)
+            render.success(f"Kaydedildi: {arg}")
+        return True
+    if name == "/log":
+        log_file = CONFIG.log_dir / "losmanchos.log"
+        if log_file.exists():
+            import subprocess
+            subprocess.run(["tail", "-n", "20", str(log_file)])
+        return True
+    if name == "/clear":
+        import os
+        os.system("clear")
+        render.banner()
+        render.menu()
+        return True
+    if name == "/undo":
+        from tools import backup
+        render.info(backup.restore_latest())
+        return True
+    if name == "/token":
+        import httpx
+        tok = client.token
+        render.info(f"Token: {tok[:20]}...{tok[-10:]}")
+        try:
+            r = httpx.get(
+                f"{CONFIG.api_base}/users/current",
+                headers=client.headers, timeout=10,
+            )
+            if r.status_code == 200 and r.json().get("code") == 0:
+                render.success("Geçerli")
+            else:
+                render.error(f"Geçersiz: HTTP {r.status_code}")
+                render.info("Yeni token: /sdcard/Download/deepseek_token.txt")
+        except Exception as e:
+            render.error(f"Kontrol hatası: {e}")
+        return True
+    if name == "/ozet":
+        # LLM ile oturumu özetle
+        try:
+            hist = agent_state.get("history", [])
+            if not hist:
+                render.info("Özetlenecek geçmiş yok")
+                return True
+            summary = "\n".join(hist[-20:])
+            chunks = []
+            for chunk in client.complete(
+                f"Bu oturumu 3-5 madde ile özetle:\n\n{summary[:4000]}",
+                task_type="chat"
+            ):
+                chunks.append(chunk)
+            render.info("".join(chunks))
+        except Exception as e:
+            render.error(f"Özet hatası: {e}")
+        return True
+    if name == "/stats":
+        import json
+        stats_file = CONFIG.state_dir / "stats.json"
+        st = {"messages": 0, "tasks": 0, "tokens": 0}
+        if stats_file.exists():
+            try: st = json.loads(stats_file.read_text())
+            except: pass
+        render.info(f"Mesaj: {st.get('messages',0)} | Görev: {st.get('tasks',0)} | Token: {st.get('tokens',0)}")
+        return True
+    if name == "/debug":
+        CONFIG.quiet_mode = not CONFIG.quiet_mode
+        render.info(f"Debug: {'ON' if CONFIG.quiet_mode else 'OFF'}")
+        return True
+    if name == "/sessiz":
+        CONFIG.quiet_mode = not CONFIG.quiet_mode
+        render.info(f"Sessiz mod: {'ON' if CONFIG.quiet_mode else 'OFF'}")
+        return True
+    if name == "/sablonlar":
+        from agent.templates import get_templates
+        t = get_templates()
+        if not t.data:
+            render.info("Şablon yok")
+        else:
+            for x in t.data[-5:]:
+                render.info(f"  • {x.get('name','?')} (kullanım: {x.get('uses',1)})")
+        return True
+    if name == "/gecmis":
+        hist = agent_state.get("history", [])
+        for h in hist[-10:]:
+            render.info(f"  {h}")
+        return True
+    if name == "/model":
+        if arg in ("chat", "reasoner"):
+            CONFIG.model = f"deepseek-{arg}"
+            render.success(f"Model: {CONFIG.model}")
+        else:
+            render.info(f"Aktif: {CONFIG.model}  (chat|reasoner)")
+        return True
+    if name == "/help":
+        render.menu()
+        return True
+    return False
+
+
+def main():
+    setup_logging()
+
+    if not CONFIG.token_file.exists():
+        render.error(f"Token yok: {CONFIG.token_file}")
+        render.info("echo 'TOKEN' > state/token && chmod 600 state/token")
+        sys.exit(1)
+
+    try:
+        client = DeepSeekClient()
+    except DeepSeekError as e:
+        render.error(str(e))
+        sys.exit(1)
+
+    # Token geçerlilik kontrolü
+    render.info("🔍 Token kontrol ediliyor...")
+    try:
+        import httpx
+        r = httpx.get(
+            f"{CONFIG.api_base}/users/current",
+            headers=client.headers, timeout=10,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            if data.get("code") == 0:
+                render.success("Token geçerli")
+            else:
+                render.error(f"Token geçersiz: {data.get('msg', data)}")
+                sys.exit(1)
+        elif r.status_code == 401:
+            render.error("Token süresi dolmuş — yeni token gerekli")
+            render.info("Token: /sdcard/Download/deepseek_token.txt")
+            sys.exit(1)
+        else:
+            render.warn(f"Token kontrolü: HTTP {r.status_code} (devam ediliyor)")
+    except Exception as e:
+        render.warn(f"Token kontrol edilemedi: {e}")
+
+    if not client.session_id:
+        try:
+            client.create_session()
+        except Exception as e:
+            render.error(f"Oturum açılamadı: {e}")
+            sys.exit(1)
+
+    loop = AgentLoop(
+        client,
+        on_token=lambda t: print(t, end="", flush=True),
+        on_info=lambda t: render.info(t),
+    )
+
+    agent_state = {"tokens": 0, "steps": 0, "history": []}
+
+    from tools.net import is_online
+    online = is_online(timeout=2)
+    render.banner()
+    render.status_bar(
+        session_id=client.session_id or "",
+        tokens=0, steps=0,
+        model=CONFIG.model,
+        online=online,
+    )
+    render.menu()
+
+    while True:
+        try:
+            prompt = "👤 Sen ▸ " if not CONFIG.quiet_mode else "▸ "
+            line = input(prompt)
+        except (EOFError, KeyboardInterrupt):
+            print()
+            render.info("Görüşürüz!")
+            break
+
+        if not line.strip():
+            continue
+
+        if line.strip() == "[[[":
+            line = read_multiline()
+            if not line.strip():
+                continue
+
+        if line.startswith("/"):
+            try:
+                if handle_command(line, client, loop, agent_state):
+                    continue
+            except SystemExit:
+                raise
+            except Exception as e:
+                render.error(f"Komut hatası: {e}")
+                continue
+            render.error(f"Bilinmeyen komut: {line}")
+            continue
+
+        if line.strip().lower() == "/paste":
+            pasted = cmd_paste()
+            if pasted:
+                line = pasted
+                render.info(f"📋 Panodan {len(pasted)} karakter alındı")
+            else:
+                render.warn("Pano boş veya termux-api yok")
+                continue
+
+        try:
+            print()  # stream'den sonra boş satır
+            result = loop.run(line)
+            print()
+            agent_state["tokens"] = loop.memory.data.get("_tokens", agent_state["tokens"])
+            # Sadece görev sonuçları için success göster (sohbet zaten stream'lendi)
+            if result and ("✅ Görev:" in result or "⚠ Görev" in result or "❌" in result):
+                render.info(result)
+        except DeepSeekError as e:
+            render.error(f"API hatası: {e}")
+        except KeyboardInterrupt:
+            loop.stop_requested = True
+            render.warn("Durduruldu")
+        except Exception as e:
+            render.error(f"Beklenmeyen hata: {e}")
+            logging.exception("main loop")
+
+
+if __name__ == "__main__":
+    main()
