@@ -160,6 +160,67 @@ def handle_command(cmd: str, client, loop, agent_state):
         for h in hist[-10:]:
             render.info(f"  {h}")
         return True
+    if name == "/timeline":
+        from agent.timeline import get_timeline
+        render.info(get_timeline().show(20))
+        return True
+    if name == "/stats":
+        from tools.stats import get_stats
+        s = get_stats().summary()
+        console_print = render.console.print
+        console_print(f"[bold cyan]📊 İstatistikler[/]")
+        console_print(f"  Mesaj: {s['messages']} | Görev: {s['tasks']} (✅{s['completed']} ❌{s['failed']})")
+        console_print(f"  Token: {s['tokens']} | Komut: {s['commands']} | Hata: {s['errors']}")
+        console_print(f"  Başarı: %{s['success_rate']} | Süre: {s['uptime_sec']//60}dk")
+        if s['top_commands']:
+            console_print("  En çok: " + ", ".join(f"{c}({n})" for c, n in s['top_commands']))
+        return True
+    if name == "/tekrarla":
+        from agent.replay import get_replay
+        r = get_replay()
+        if not arg:
+            for x in r.list()[-10:]:
+                render.info(f"  [{x['id']}] {x['date']}  {x['task'][:60]}")
+        else:
+            try:
+                idx = int(arg)
+                entry = r.get(idx)
+                if entry:
+                    render.info(f"Tekrarlanıyor: {entry['task']}")
+                    agent_state["history"].append(f"[replay] {entry['task']}")
+                    # İlk komutu çalıştır
+                    if entry.get("commands"):
+                        for c in entry["commands"][:3]:
+                            render.command(c)
+                else:
+                    render.error(f"ID yok: {idx}")
+            except ValueError:
+                render.error("Kullanım: /tekrarla <id>")
+        return True
+    if name == "/tools":
+        from tools.registry import get_registry
+        reg = get_registry()
+        tools = reg.list_tools()
+        if not tools:
+            render.info("Araç yok. tools/ altına .py koy.")
+        else:
+            for t in tools[:20]:
+                render.info(f"  • {t['name']} — {t['doc'][:60]}")
+        return True
+    if name == "/plugins":
+        from agent.plugins import get_commands
+        cmds = get_commands()
+        if not cmds:
+            render.info("Plugin yok. plugins/ altına .py koy.")
+        else:
+            for c in cmds:
+                render.info(f"  • {c}")
+        return True
+    if name == "/bildirim":
+        from tools.notify import notify
+        result = notify("Losmanchos", "Test bildirimi")
+        render.info(result)
+        return True
     if name == "/model":
         if arg in ("chat", "reasoner"):
             CONFIG.model = f"deepseek-{arg}"

@@ -11,6 +11,12 @@ from agent.report import TaskReport
 from agent.session import get_session
 from agent.context import get_context
 from agent.templates import get_templates
+from agent.timeline import get_timeline
+from agent.replay import get_replay
+from agent.lang import detect_lang
+from tools.stats import get_stats
+from agent.tools import parse_tool_call, execute_tool
+from agent.plugins import load_plugins
 
 log = logging.getLogger("los.loop")
 
@@ -71,6 +77,9 @@ class AgentLoop:
         self.context = get_context()
         self.session = get_session()
         self.templates = get_templates()
+        self.timeline = get_timeline()
+        self.replay = get_replay()
+        self.stats = get_stats()
         self.on_token = on_token or (lambda t: None)
         self.on_info = on_info or (lambda t: None)
         self.stop_requested = False
@@ -107,6 +116,12 @@ class AgentLoop:
 
     def run(self, user_message: str) -> str:
         self.stop_requested = False
+        self.stats.inc("messages")
+        self.timeline.add("user", user_message)
+        self.stats.inc("messages")
+        self.timeline.add("user", user_message)
+        self.stats.inc("messages")
+        self.timeline.add("user", user_message)
         report = TaskReport(request=user_message)
 
         if planner.is_chat_message(user_message):
@@ -144,6 +159,9 @@ class AgentLoop:
                 for i, s in enumerate(state.plan, 1):
                     self.on_info(f"  {i}. {s}")
             self.session.save(current_task=user_message, plan=state.plan, current_step=0)
+            self.timeline.add("plan", f"{len(state.plan)} adım")
+            self.timeline.add("plan", f"{len(state.plan)} adım")
+            self.timeline.add("plan", f"{len(state.plan)} adım")
         else:
             self.on_info("(plan yok, doğrudan başlıyorum)")
 
@@ -191,6 +209,9 @@ class AgentLoop:
                 self.memory.add_episode(user_message, "success")
                 self.session.clear()
                 self.templates.save_template(user_message, state.plan)
+                self.replay.save(user_message, state.plan, report.commands)
+                self.stats.inc("tasks"); self.stats.inc("completed")
+                self.timeline.add("done", user_message[:80])
                 success = True
                 report.finish()
                 report.result = "Tamamlandı"
@@ -220,8 +241,15 @@ class AgentLoop:
                 continue
 
             if parsed.kind == Kind.TOOL:
-                self.on_info(f"🔧 Tool: {parsed.content[:80]}")
-                prompt = self._continue_prompt(state, "Tool katmanı Faz 3'te.")
+                tool = parse_tool_call(parsed.content)
+                if tool:
+                    self.on_info(f"🔧 Tool: {tool['name']}")
+                    result = execute_tool(tool['name'], tool['kwargs'])
+                    self.on_info(result[:200])
+                    self.timeline.add("ok", f"tool:{tool['name']}")
+                    prompt = self._continue_prompt(state, f"Tool sonucu:\n{result[:200]}\n\nDevam et veya DONE.")
+                else:
+                    prompt = self._continue_prompt(state, "Tool formatı hatalı. Tekrar dene.")
                 continue
 
             if parsed.kind == Kind.COMMAND:
@@ -236,6 +264,8 @@ class AgentLoop:
                     render.command(parsed.content)
                 except Exception:
                     self.on_info(f"⚡ {parsed.content[:120]}")
+                self.timeline.add("cmd", parsed.content[:100])
+                self.stats.record_command(parsed.content)
                 result = executor.run(parsed.content)
                 report.commands.append(parsed.content)
                 report.backups += len(result.backups)
