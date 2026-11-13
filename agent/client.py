@@ -23,7 +23,18 @@ class RateLimitError(DeepSeekError):
 class DeepSeekClient:
     def __init__(self):
         self.token = self._load_token()
+        self.session_file = CONFIG.state_dir / "session_id.txt"
         self.session_id: Optional[str] = None
+        
+        # Kayıtlı oturum varsa yükle
+        if self.session_file.exists():
+            saved = self.session_file.read_text().strip()
+            if saved:
+                self.session_id = saved
+                print(f"  ℹ  Kayıtlı oturum bulundu: {saved[:8]}...")
+        else:
+            print("  ℹ  Yeni oturum açılacak...")
+
         self.headers = {
             "User-Agent": "DeepSeek/2.7.1 Android/37",
             "Accept": "application/json",
@@ -84,79 +95,21 @@ class DeepSeekClient:
             json.dumps(payload, separators=(",", ":")).encode()
         ).decode()
 
-    def _safe_extract_session(self, r: httpx.Response) -> Optional[str]:
-        """API yanıtından session ID çıkar, hata varsa None döner."""
+    def create_session(self) -> str:
+        r = httpx.post(
+            f"{CONFIG.api_base}/chat_session/create",
+            headers=self.headers, json={}, timeout=30,
+        )
+        r.raise_for_status()
+        self.session_id = r.json()["data"]["biz_data"]["chat_session"]["id"]
+        
         try:
-            data = r.json()
-        except Exception as e:
-            log.error(f"JSON parse hatası: {e}, text: {r.text[:200]}")
-            return None
-
-        if not isinstance(data, dict):
-            log.error(f"Beklenmeyen yanıt: {data}")
-            return None
-
-        # Normal yol
-        try:
-            return data["data"]["biz_data"]["chat_session"]["id"]
-        except (KeyError, TypeError):
+            self.session_file.write_text(self.session_id)
+            print(f"  ✅ Yeni oturum kaydedildi: {self.session_id[:8]}...")
+        except Exception:
             pass
-
-        # Hata mesajı var mı?
-        code = data.get("code")
-        msg = data.get("msg") or data.get("message") or ""
-        if code and code != 0:
-            log.error(f"API kodu {code}: {msg}")
-            if "rate" in str(msg).lower() or "sık" in str(msg) or "频繁" in str(msg):
-                raise RateLimitError(f"Rate limit: {msg}")
-            raise DeepSeekError(f"API hatası (kod {code}): {msg}")
-        if data.get("data") is None:
-            log.error(f"data null: {data}")
-            raise DeepSeekError(f"API boş yanıt: {msg or data}")
-        return None
-
-    def create_session(self, retries: int = 3) -> str:
-        last_err = None
-        for attempt in range(1, retries + 1):
-            try:
-                r = httpx.post(
-                    f"{CONFIG.api_base}/chat_session/create",
-                    headers=self.headers, json={}, timeout=30,
-                )
-
-                if r.status_code == 429:
-                    raise RateLimitError("HTTP 429 — rate limit")
-                if r.status_code == 401:
-                    # Token yenilemeyi dene
-                    log.warning("401 — token yenileniyor...")
-                    new_tok = CONFIG.get_token()
-                    if new_tok and new_tok != self.token:
-                        self.token = new_tok
-                        self.headers["authorization"] = f"Bearer {new_tok}"
-                        log.info("Token yenilendi, tekrar deneniyor")
-                        continue
-                    raise DeepSeekError("HTTP 401 — token geçersiz, /sdcard/Download/deepseek_token.txt güncelle")
-                if r.status_code >= 500:
-                    raise DeepSeekError(f"HTTP {r.status_code} — sunucu hatası")
-
-                r.raise_for_status()
-                sid = self._safe_extract_session(r)
-                if not sid:
-                    raise DeepSeekError(f"Session ID çıkarılamadı: {r.text[:300]}")
-                self.session_id = sid
-                return sid
-            except RateLimitError as e:
-                last_err = e
-                wait = 60 * attempt
-                log.warning(f"Rate limit, {wait}s bekle ({attempt}/{retries})")
-                time.sleep(wait)
-            except (httpx.TimeoutException, httpx.HTTPStatusError) as e:
-                last_err = e
-                log.warning(f"Session deneme {attempt}/{retries}: {e}")
-                if attempt < retries:
-                    time.sleep(5 * attempt)
-
-        raise DeepSeekError(f"Session açılamadı: {last_err}")
+            
+        return self.session_id
 
     def get_last_message_id(self) -> int:
         if not self.session_id:
@@ -166,8 +119,13 @@ class DeepSeekClient:
                 f"{CONFIG.api_base}/chat/history_messages",
                 headers=self.headers,
                 params={"chat_session_id": self.session_id},
-                timeout=30,
+                timeout=10,
             )
+            if r.status_code in (401, 403, 404):
+                print(f"  ⚠ Oturum geçersiz, yenisi açılıyor...")
+                self.create_session()
+                return 0
+                
             r.raise_for_status()
             data = r.json()
             if not isinstance(data, dict):
@@ -188,31 +146,34 @@ class DeepSeekClient:
             return None
 
     def _extract_text(self, d: dict) -> Optional[str]:
-        # Yeni format: APPEND
-        if d.get("o") == "APPEND":
-            v = d.get("v")
-            if isinstance(v, str) and v:
-                return v
-
-        # v string
+        # 1. "o": "APPEND" ve "v" string ise
+        if d.get("o") == "APPEND" and isinstance(d.get("v"), str):
+            val = d.get("v")
+            # FINISHED ve benzeri etiketleri sil
+            val = val.replace("FINISHED", "").replace("[END]", "").replace("[DONE]", "")
+            return val if val else None
+        
+        # 2. Doğrudan "v" string ise
         v = d.get("v")
         if isinstance(v, str) and v:
-            return v
-
-        # v dict → fragments
+            v = v.replace("FINISHED", "").replace("[END]", "").replace("[DONE]", "")
+            return v if v else None
+            
+        # 3. "v" içinde dict varsa (response -> fragments)
         if isinstance(v, dict):
             for frag in v.get("response", {}).get("fragments", []):
                 c = frag.get("content", "")
                 if c:
                     return c
-
-        # hint/text format
+                    
+        # 4. "type" text/content ise
         if d.get("type") in ("text", "content", None):
             c = d.get("content")
             if isinstance(c, str) and c and d.get("type") != "error":
                 return c
-
+                
         return None
+
 
     def _is_error(self, d: dict) -> Optional[str]:
         if d.get("type") == "error":
@@ -231,8 +192,7 @@ class DeepSeekClient:
     def complete(self, prompt: str, system_prompt: str = "",
                  parent_id: Optional[int] = None,
                  task_type: str = "chat") -> Iterator[str]:
-        from agent.router import pick_model
-        model = pick_model(task_type)
+        
         if not self.session_id:
             self.create_session()
 
@@ -246,7 +206,7 @@ class DeepSeekClient:
             "search_enabled": CONFIG.search,
             "audio_id": None,
             "preempt": False,
-            "model_type": model,
+            "model_type": None,
             "action": None,
         }
         if pid:
@@ -271,6 +231,7 @@ class DeepSeekClient:
                 ) as r:
                     r.raise_for_status()
                     for line in r.iter_lines():
+                        # DEBUG: Gelen ham veriyi göster
                         d = self._parse_sse_line(line)
                         if d is None:
                             continue
@@ -288,7 +249,11 @@ class DeepSeekClient:
                             yield text
 
                 if not got_text:
-                    log.warning("Completion boş döndü")
+                    print(f"  ⚠ [DEBUG] Completion boş döndü! SSE'den metin çıkarılamadı.")
+                    # Boş dönerse, 1 kez daha dene (ağ hatası veya rate limit olabilir)
+                    if attempt < CONFIG.max_retries:
+                        time.sleep(1)
+                        continue
                 return
 
             except RateLimitError as e:

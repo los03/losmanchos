@@ -1,4 +1,5 @@
 import logging
+from pathlib import Path
 import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Callable
@@ -18,7 +19,9 @@ from tools.stats import get_stats
 from agent.tools import parse_tool_call, execute_tool
 from agent.events import get_bus
 from tools.traceback import get_trace
-from agent.analyzer import analyze, format_analysis
+from agent.analyzer import analyze, format_analysis, extract_file_path
+from agent.bugbounty import is_bugbounty_message, build_context, format_context as bb_format
+from tools.project import create_project, import_file
 from agent.quickcheck import run_checks, summarize_results, all_ok
 from agent.plugins import load_plugins
 
@@ -35,18 +38,14 @@ SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
 {context}
 
 ## CEVAP FORMATI
-- KOMUT: SADECE ```bash bloğu içinde komut
-- SOHBET: Normal Türkçe (kod bloğu YOK)
-- BELLEK: "MEMORY: <bilgi>"
-- BİTTİ: SADECE "DONE"
+- Kullanıcı sohbet ediyorsa: Sadece normal Türkçe cevap ver.
+- Kullanıcı bir iş istiyorsa: Sadece ```bash bloğu içinde komut yaz.
+- Görev bittiyse: Sadece "DONE" yaz.
 
 ## KURALLAR
-- Kullanıcı selam/sohbet ediyorsa SADECE sohbet cevabı ver
-- Kullanıcı iş istiyorsa ```bash bloğu içinde komut yaz
-- Hata alırsan alternatif üret
-- Tüm iş bitince DONE yaz
-- Cevabın sonuna FINISHED/[END] EKLEME
-- Dosya içine yazma isteği varsa `touch` DEĞİL `cat > dosya <<EOF ... EOF` kullan
+- Sen GERÇEK bir ajanısın, dosya sistemine ve komut çalıştırmaya erişimin VAR.
+- "Ben yapay zeka asistanıyım, komut çalıştıramam, erişimim yok" DEME — KESİNLİKLE YASAK.
+- Kullanıcı senden komut çalıştırmanı isterse, ` ```bash ` bloğu içinde komutu yaz.
 
 {brain}
 """
@@ -57,11 +56,26 @@ _TAIL_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
-
 def _final_clean(text: str) -> str:
     if not text:
         return text
-    return _TAIL_RE.sub('', text.strip()).strip()
+    t = text.strip()
+    
+    # 1. Sonundaki FINISHED ve benzeri işaretleri sil
+    t = _TAIL_RE.sub('', t)
+    
+    # 2. Kullanıcının yazdığı kelimenin tekrarını sil (ör: "... olabilirim?Selam")
+    # Genelde "FINISHED" silindikten sonra kalan son kelime kullanıcının mesajıdır.
+    # Bunu temizlemek için, son kelimenin kullanıcının mesajı olup olmadığını kontrol edeceğiz.
+    # Ancak bu fonksiyon sadece metni aldığı için kullanıcı mesajını bilmiyor.
+    # Sadece noktalama işaretinden sonra gelen tek kelimeleri (ör: "?Selam") temizleyelim.
+    m = re.search(r'([?.!])([A-Z][a-z]+)$', t)
+    if m:
+        # Eğer son kelime büyük harfle başlıyorsa ve öncesinde noktalama varsa, sil
+        t = t[:m.start(1)+1]
+        
+    return t.strip()
+
 
 
 @dataclass
@@ -93,6 +107,7 @@ class AgentLoop:
         self.on_command = on_command or (lambda c: None)
         self.on_output = on_output or (lambda o, ok: None)
         self.stop_requested = False
+        self._current_project = None
 
     def _system_prompt(self) -> str:
         return SYSTEM_BASE.format(
@@ -103,18 +118,91 @@ class AgentLoop:
             brain=self.memory.summary(),
         )
 
+    def _get_history(self) -> str:
+        """Son 10 mesajı API'den çek, prompt formatına çevir."""
+        try:
+            import httpx
+            from config import CONFIG
+            r = httpx.get(
+                f"{CONFIG.api_base}/chat/history_messages",
+                headers=self.client.headers,
+                params={"chat_session_id": self.client.session_id},
+                timeout=10,
+            )
+            if r.status_code != 200:
+                return ""
+            msgs = r.json().get("data", {}).get("biz_data", {}).get("chat_messages", []) or []
+            # Son 10 mesajı al
+            recent = msgs[-10:]
+            history = []
+            for m in recent:
+                role = "Kullanıcı" if m.get("role") == "user" else "Asistan"
+                # Mesaj içeriğini çek (fragments)
+                content = ""
+                for frag in m.get("fragments", []):
+                    content += frag.get("content", "")
+                if content:
+                    history.append(f"{role}: {content[:200]}")
+            return "\n".join(history)
+        except Exception as e:
+            return ""
+
     def _ask(self, prompt: str, task_type: str = "chat") -> str:
         chunks = []
-        for chunk in self.client.complete(
-            prompt, system_prompt=self._system_prompt(), task_type=task_type
-        ):
-            chunks.append(chunk)
-        raw = "".join(chunks)
-        cleaned = _final_clean(raw)
-        if cleaned:
-            self.on_token(cleaned)
-            print()
-        return raw
+        buffer = ""
+        user_words = prompt.strip().lower().split()
+        
+        try:
+            for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type=task_type):
+                chunks.append(chunk)
+                
+                if task_type == "chat":
+                    # Gelen parçayı buffer'a ekle
+                    buffer += chunk
+                    
+                    # Eğer buffer'ın sonu kullanıcının son kelimesiyle eşleşiyorsa, henüz basma (sızıntı olabilir)
+                    last_word = user_words[-1] if user_words else ""
+                    if last_word and buffer.strip().lower().endswith(last_word):
+                        continue # Basmayı bekle
+                    
+                    # Eğer eşleşmiyorsa, güvenle bas ve buffer'ı temizle
+                    # Ama cümlenin ortasında bölünmemesi için son kelimeyi hafızada tut
+                    words = buffer.split(" ")
+                    if len(words) > 1:
+                        # Son kelime hariç hepsini bas
+                        to_print = " ".join(words[:-1]) + " "
+                        # Sadece ekrana basılacak kısmı yazdır
+                        print(to_print, end="", flush=True)
+                        buffer = words[-1]
+                    else:
+                        # Tek kelime varsa bekle
+                        pass
+                else:
+                    # Görev modunda TUI'ye gönder
+                    self.on_token(chunk)
+                    
+            # Döngü bittiğinde, buffer'da kalan son kelimeyi temizleyip bas
+            if task_type == "chat":
+                final_text = buffer.strip()
+                # Son kelime kullanıcının kelimesiyse sil
+                if user_words and final_text.lower() == user_words[-1]:
+                    final_text = ""
+                elif user_words and final_text.lower().endswith(user_words[-1]):
+                    final_text = final_text[:-len(user_words[-1])].strip()
+                
+                # FINISHED temizliği
+                final_text = final_text.replace("FINISHED", "").strip()
+                
+                if final_text:
+                    print(final_text, end="", flush=True)
+                print() # Alt satıra geç
+                
+            return "".join(chunks)
+        except Exception as e:
+            if task_type == "chat":
+                print(f"\n  ⚠ API Hatası: {e}")
+            return ""
+
 
     def _ask_with_retry(self, prompt: str, retries: int = 2, task_type: str = "chat") -> str:
         for i in range(retries):
@@ -126,6 +214,7 @@ class AgentLoop:
 
     def run(self, user_message: str) -> str:
         self.stop_requested = False
+        self._current_project = None
         self.stats.inc("messages")
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
@@ -141,25 +230,36 @@ class AgentLoop:
 
         if is_chat:
             self.on_info("💬")
-            try:
-                raw = self._ask_with_retry(user_message, task_type="chat")
-            except DeepSeekError as e:
-                if "rate" in str(e).lower() or "sık" in str(e).lower():
-                    return "⏱ Rate limit — biraz bekle, tekrar sor."
-                return f"❌ API hatası: {e}"
-            if not raw.strip():
-                return "🤔 Boş yanıt, tekrar sorar mısın?"
-            parsed = parser.classify(raw)
-            if parsed.kind == Kind.CHAT:
-                return _final_clean(parsed.content)
-            return _final_clean(raw)
+            history = self._get_history()
+            full_prompt = user_message
+            if history:
+                full_prompt = f"Önceki konuşma geçmişi:\n{history}\n\nKullanıcı: {user_message}\nAsistan:"
+            
+            # _ask fonksiyonu zaten ekrana basıyor ve tamponluyor
+            self._ask(full_prompt, task_type="chat")
+            return "" # Ekrana basıldığı için boş dön
+
 
         state = TaskState(request=user_message)
 
         # LLM tabanlı analiz (chat değilse)
+        project = None
         if not is_chat:
             self.on_info("🧠 Analiz ediliyor...")
-            analysis = analyze(self.client, user_message)
+            file_path = extract_file_path(user_message)
+            
+            # Dosya varsa projeye kopyala
+            if file_path and Path(file_path).exists():
+                self.on_info(f"📁 Proje oluşturuluyor: {Path(file_path).name}")
+                project = create_project(Path(file_path).stem)
+                dest = import_file(project, file_path)
+                if dest:
+                    self.on_info(f"📋 Kopyalandı: {dest}")
+                    # Analize kopyalanan yolu ver
+                    file_path = str(dest)
+                self._current_project = project
+            
+            analysis = analyze(self.client, user_message, file_path=file_path)
             analysis_msg = format_analysis(analysis)
             if analysis_msg:
                 self.on_info(analysis_msg)
@@ -175,6 +275,8 @@ class AgentLoop:
         # Rapor için sakla
         report.analysis_goal = analysis.goal if analysis else ""
         report.quick_checks = quick_results
+        if project:
+            report.project_name = project["name"]
 
         self.on_info("📋 Plan çıkarılıyor...")
 
@@ -201,7 +303,7 @@ class AgentLoop:
         else:
             self.on_info("(plan yok, doğrudan başlıyorum)")
 
-        prompt = self._initial_prompt(state)
+        prompt = self._initial_prompt(state, project=project)
         empty_count = 0
         success = False
 
@@ -304,7 +406,21 @@ class AgentLoop:
                 self.timeline.add("cmd", parsed.content[:100])
                 self.bus.emit("command_start", command=parsed.content)
                 self.stats.record_command(parsed.content)
-                result = executor.run(parsed.content)
+                cmd = parsed.content
+                if "apktool d" in cmd and " -f" not in cmd:
+                    cmd = re.sub(r'\bapktool d\s+', 'apktool d -f ', cmd)
+
+                # apktool d öncesi çıktıyı sil
+                if "apktool d" in cmd:
+                    import re as _re
+                    m = _re.search(r'-o\s+(\S+)', cmd)
+                    if m:
+                        out_dir = m.group(1)
+                        if out_dir.startswith("/"):
+                            import shutil
+                            shutil.rmtree(out_dir, ignore_errors=True)
+                            self.on_info(f"🧹 Temizlendi: {out_dir}")
+                result = executor.run(cmd)
                 report.commands.append(parsed.content)
                 report.backups += len(result.backups)
 
@@ -319,11 +435,64 @@ class AgentLoop:
                         state, f"Komut atlandı: {result.skipped}. Alternatif dene veya DONE.")
                     continue
 
+                # apktool d arka planda → bitene kadar bekle
+                if "apktool d" in cmd and "Arka planda" in result.output:
+                    self.on_info("⏳ apktool d bitene kadar bekleniyor...")
+                    import time
+                    log_file = Path(CONFIG.work_dir) / "_apktool.log"
+                    last_size = 0
+                    waited = 0
+                    while waited < 1800:  # max 30 dk
+                        time.sleep(10)
+                        waited += 10
+                        if log_file.exists():
+                            cur_size = log_file.stat().st_size
+                            if cur_size == last_size and waited > 30:
+                                break
+                            last_size = cur_size
+                        # Process bitti mi?
+                        import subprocess
+                        r = subprocess.run(["pgrep", "-f", "apktool"], capture_output=True)
+                        if r.returncode != 0:
+                            break
+                    if log_file.exists():
+                        result.output = log_file.read_text()[:3000]
+                        result.exit_code = 0
+                    self.on_info(f"✅ apktool d bitti ({waited}s)")
+
+                    # Decompile çıktısını bul
+                    from pathlib import Path as P
+                    import re as _re
+                    # -o parametresini çıkar
+                    m = _re.search(r'-o\s+(\S+)', cmd)
+                    if m:
+                        out_dir = P(m.group(1))
+                        if not out_dir.is_absolute():
+                            out_dir = CONFIG.work_dir / out_dir
+                        self.on_info(f"📁 Decompile çıktısı: {out_dir}")
+                        if out_dir.exists():
+                            items = list(out_dir.iterdir())[:5]
+                            self.on_info("📋 İçerik: " + ", ".join(x.name for x in items))
+
+                            # apktool.yml kontrol
+                            if not (out_dir / "apktool.yml").exists():
+                                self.on_info("⚠ apktool.yml yok, --no-res atlanıyor...")
+                                retry = cmd.replace("--no-res", "").replace(" -f", "")
+                                retry = re.sub(r'\bapktool d\s+', 'apktool d -f ', retry)
+                                self.on_info(f"🔄 Tekrar: {retry[:80]}")
+                                result2 = executor.run(retry)
+                                if result2.ok:
+                                    self.on_info("✅ apktool.yml ile tekrar başarılı")
+
                 out_disp = result.truncated(30)
                 if out_disp:
                     self.on_output(out_disp, result.ok)
 
                 if result.ok:
+                    # apktool d bittiyse özel mesaj
+                    if "apktool d" in cmd and "bitti" in result.output:
+                        self.on_info("✅ Decompile hazır, smali dosyalarını inceleyebilirsin")
+
                     if any(x in parsed.content for x in (
                         "mkdir", "cat >", "apktool", "zipalign",
                         "apksigner", "cp ", "mv ", "touch"
@@ -375,18 +544,49 @@ class AgentLoop:
         report.result = f"Tamamlanamadı ({state.current_step} adım)"
         return "⚠ " + report.render()
 
-    def _initial_prompt(self, state: TaskState) -> str:
+    def _initial_prompt(self, state: TaskState, project: dict = None) -> str:
         plan_txt = "\n".join(f"{i}. {s}" for i, s in enumerate(state.plan, 1)) or "(plan yok)"
+        project_info = ""
+        if project:
+            project_info = (
+                f"\n\n## PROJE BİLGİSİ\n"
+                f"- Proje dizini: {project['path']}\n"
+                f"- Kaynak dosya: {project['source']}\n"
+                f"- Çalışma dizini: {project['path']}\n"
+                f"\nTÜM KOMUTLARDA MUTLAK YOL KULLAN, `cwd` değiştirme!\n"
+                f"Örnek: `apktool d {project['source']} -o {project['path']}/decompiled`\n"
+            )
         return (
             f"Kullanıcı isteği: {state.request}\n\n"
-            f"Plan:\n{plan_txt}\n\n"
+            f"Plan:\n{plan_txt}{project_info}\n\n"
             f"İlk adımı uygula. Komut bloğu veya DONE yaz."
         )
 
-    def _continue_prompt(self, state: TaskState, feedback: str) -> str:
+    def _continue_prompt(self, state: TaskState, feedback: str, project: dict = None) -> str:
         plan_txt = "\n".join(f"{i}. {s}" for i, s in enumerate(state.plan, 1)) or "(plan yok)"
+        project = project or self._current_project
+        project_info = ""
+        if project:
+            decompiled = project['path'] / "decompiled"
+            project_info = (
+                "\n## PROJE\n"
+                f"- Dizin: {project['path']}\n"
+                f"- Kaynak: {project['source']}\n"
+                f"- Decompile: {decompiled}\n"
+                "\n## YOLLAR\n"
+                f"- smali: {decompiled}/smali/\n"
+                f"- smali_classes2: {decompiled}/smali_classes2/\n"
+                f"- smali_classes3: {decompiled}/smali_classes3/\n"
+                f"- Manifest: {decompiled}/AndroidManifest.xml\n"
+                "\n## YASAK\n"
+                "- cd, find /, find ., relatif yol YASAK\n"
+                "\n## ÖRNEK\n"
+                f"- ls -la {decompiled}/smali/\n"
+                f"- grep -r 'arama' {decompiled}/smali/\n"
+                f"- cat {decompiled}/AndroidManifest.xml\n"
+            )
         return (
-            f"Plan:\n{plan_txt}\n\n"
+            f"Plan:\n{plan_txt}{project_info}\n\n"
             f"Adım {state.current_step + 1}.\n"
             f"{feedback}"
         )

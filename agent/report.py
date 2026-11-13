@@ -18,6 +18,7 @@ class TaskReport:
     result: str = ""
     analysis_goal: str = ""
     quick_checks: List[dict] = field(default_factory=list)
+    project_name: str = ""
 
     def finish(self):
         self.end_time = time.time()
@@ -34,6 +35,10 @@ class TaskReport:
         lines = []
         lines.append(f"✅ Görev: {self.request[:80]}")
 
+        # Proje
+        if self.project_name:
+            lines.append(f"📁 Proje: {self.project_name}")
+        
         # Analiz hedefi
         if self.analysis_goal:
             lines.append(f"🎯 {self.analysis_goal[:120]}")

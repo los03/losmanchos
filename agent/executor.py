@@ -1,3 +1,4 @@
+import time
 import os
 import re
 import signal
@@ -45,9 +46,11 @@ class ExecResult:
 
 
 DRY_RUN_PATTERNS = [
-    r"\brm\s",
-    r"\bmv\s",
-    r">\s*\S",
+    r"^\s*rm\s",            # sadece başta rm
+    r"^\s*mv\s",            # sadece başta mv
+    r"^\s*cp\s+.*\s+\S+\s*$",  # cp (hedef üzerine yazma riski)
+    r"\s>\s*/\S",          # / ile başlayan dosyaya yazma
+    r"\s>>\s*/\S",         # append /'a
 ]
 
 DEP_PATTERNS = [
@@ -131,6 +134,31 @@ def run(command: str, cwd: Path = None, timeout: int = None,
 
     cwd = cwd or CONFIG.work_dir
     timeout = timeout or CONFIG.cmd_timeout
+
+    # apktool d/b arka planda mı?
+    background = "apktool d" in command or "apktool b" in command
+
+    if background:
+        # Arka planda çalıştır, log'a yaz
+        log_file = CONFIG.work_dir / "_apktool.log"
+        with open(log_file, "w") as lf:
+            proc = subprocess.Popen(
+                command,
+                shell=True,
+                cwd=str(cwd),
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                preexec_fn=os.setsid,
+            )
+        # Kısa bekle, başladı mı?
+        time.sleep(3)
+        if proc.poll() is None:
+            return ExecResult(command, f"⏳ Arka planda başladı (PID {proc.pid}). Log: {log_file}", 0)
+        else:
+            # Bitti (hızlı)
+            out = log_file.read_text() if log_file.exists() else ""
+            return ExecResult(command, out[:2000], proc.returncode)
 
     try:
         proc = subprocess.Popen(

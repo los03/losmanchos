@@ -16,10 +16,16 @@ FORBIDDEN = [
     (r"\bdd\s+.*of=/dev/(block|sd|mmc)", "dd cihaz yasak"),
     (r"\bmkfs\.", "mkfs yasak"),
     (r"\bfind\s+/\s+.*-delete", "find / -delete yasak"),
+    (r"\bfind\s+/\s+", "find / yasak (çok yavaş, /sdcard kullan)"),
+    (r"\bfind\s+/-", "find / yasak"),
     (r">\s*/dev/(block|sd|mmc)", "/dev yazma yasak"),
     (r":\(\)\s*\{.*:\|:&", "fork bomb"),
     (r"\bchmod\s+-R\s+000\s+/", "chmod 000 / yasak"),
     (r"\bchown\s+-R\s+.*\s+/(\s|$)", "chown / yasak"),
+    (r"\badb\s", "adb yasak (Termux'ta çalışmaz)"),
+    (r"^\s*cd\s+", "cd yasak (proje modu, mutlak yol kullan)"),
+    (r"\bcd\s+\S+\s*&&", "cd && yasak (yol kaybı)"),
+    (r"\bfind\s+\.\s", "find . yasak (yanlış dizin)"),
 ]
 
 

@@ -6,96 +6,51 @@ from agent.client import DeepSeekClient
 
 log = logging.getLogger("los.planner")
 
-
-# ═══════════════════════════════════════════════════════════
-# LLM tabanlı sınıflandırma — sabit liste YOK
-# ═══════════════════════════════════════════════════════════
-CLASSIFY_PROMPT = """Kullanıcının mesajını sınıflandır.
-
-Mesaj: {message}
-
-SADECE şu iki kelimeden birini yaz:
-- CHAT (sohbet, selamlaşma, teşekkür, kimlik sorusu)
-- TASK (bir iş, komut, dosya işlemi, sistem bilgisi, analiz)
-
-Kurallar:
-- "hangi dizindesin", "pwd", "dosya listele" → TASK
-- "selam", "nasılsın", "kimsin", "teşekkür" → CHAT
-- "logları temizle", "apk modla" → TASK
-- "neden böyle" → CHAT
-- "neden çalışmıyor" → TASK
-"""
-
+# Sohbet kelimeleri (hızlı yerel kontrol)
+CHAT_KEYWORDS = re.compile(
+    r'\b(selam|merhaba|hey|hi|hello|naber|nasılsın|nasilsin|'
+    r'teşekkür|tesekkur|sağol|sagol|tamam|ok|peki|anladım|anladim|'
+    r'kimsin|adın|adin|ismin|ne yapabilirsin|yardım|yardim|'
+    r'naber|nbr|slm|selamlar|günaydın|gunaydin|iyi akşamlar|'
+    r'iyi geceler|hoşçakal|görüşürüz|gorusuruz|hatırlıyor|hatirliyor|'
+    r'ne yapıyorsun|ne yapiyorsun|ne haber)\b',
+    re.IGNORECASE,
+)
 
 def is_chat_message(text: str, client: Optional[DeepSeekClient] = None) -> bool:
     """
     Mesaj sohbet mi, görev mi?
-    Eğer client verilmişse LLM'e sorar.
-    Verilmemişse basit heuristic kullanır (fallback).
+    LLM'e sormaz, doğrudan yerel regex ile karar verir (hızlıdır).
     """
-    text = text.strip()
-    if not text:
+    t = text.strip()
+    if not t:
         return True
 
-    # LLM varsa sor
-    if client is not None:
-        try:
-            chunks = []
-            for chunk in client.complete(
-                CLASSIFY_PROMPT.format(message=text),
-                task_type="chat",  # Hızlı model yeterli
-            ):
-                chunks.append(chunk)
-            result = "".join(chunks).strip().upper()
-            if "TASK" in result:
-                return False
-            if "CHAT" in result:
-                return True
-        except Exception as e:
-            log.warning(f"LLM sınıflandırma hatası: {e}")
-            # Fallback'e düş
-
-    # Fallback: basit heuristic
-    return _simple_heuristic(text)
-
-
-def _simple_heuristic(text: str) -> bool:
-    """LLM yoksa basit kural."""
-    text = text.strip()
-    if not text:
-        return True
-
-    # Çok kısa + selamlaşma
-    chat_kw = re.compile(
-        r'^(selam|merhaba|hey|hi|hello|naber|nasılsın|nasilsin|'
-        r'teşekkür|tesekkur|sağol|sagol|tamam|ok|peki|'
-        r'kimsin|adın|adin|ismin|yardım|yardim)\b',
-        re.IGNORECASE,
+    # 1. Komut/Görev kelimeleri içeriyorsa -> GÖREV
+    task_keywords = re.compile(
+        r'\b(çalıştır|calistir|yap|oluştur|olustur|sil|kopyala|taşı|tasi|indir|kur|'
+        r'aç|ac|kapat|göster|goster|bul|yükle|yukle|yaz|düzenle|duzenle|'
+        r'ekle|değiştir|degistir|güncelle|guncelle|temizle|başlat|baslat|'
+        r'durdur|izle|kontrol|listele|tara|keşfet|kesfet|analiz|ara)\b',
+        re.IGNORECASE
     )
-    if len(text) < 50 and chat_kw.search(text):
+    if task_keywords.search(t):
+        return False
+
+    # 2. Dosya yolu, uzantı veya kod bloğu varsa -> GÖREV
+    if any(c in t for c in ("/", "```", ".apk", ".py", ".sh", ".txt", ".json", ".md", ".exe", ".zip")):
+        return False
+
+    # 3. Sohbet kelimesi geçiyorsa -> SOHBET
+    if CHAT_KEYWORDS.search(t.lower()):
         return True
 
-    # Komut göstergeleri
-    task_kw = re.compile(
-        r'(çalıştır|calistir|yap|oluştur|olustur|sil|kopyala|taşı|tasi|'
-        r'indir|kur|aç|ac|kapat|göster|goster|bul|yükle|yukle|'
-        r'yaz|düzenle|duzenle|ekle|değiştir|degistir|güncelle|guncelle|'
-        r'temizle|başlat|baslat|durdur|izle|kontrol|listele|'
-        r'hangi|nerede|nerde|dizin|klasör|dosya|boyut|tarih|sürüm|versiyon)',
-        re.IGNORECASE,
-    )
-    if task_kw.search(text):
-        return False
+    # 4. Çok kısa mesajlar (30 karakterden az) -> SOHBET
+    if len(t) < 30:
+        return True
 
-    # Dosya uzantısı, path, kod bloğu
-    if any(c in text for c in ("/", "```", ".apk", ".py", ".sh", ".txt", ".json", ".md")):
-        return False
-
-    # Uzun mesaj → görev olabilir
-    if len(text) > 60:
-        return False
-
-    return True
+    # 5. Uzun ve komut kelimesi yok -> GÖREV (Analiz edilsin)
+    return False
 
 
 def generate_plan(client: DeepSeekClient, request: str) -> List[str]:

@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 import sys
 import logging
+
+# Ok tuşları düzgün çalışsın
+try:
+    import readline
+except ImportError:
+    pass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -53,7 +59,14 @@ def handle_command(cmd: str, client, loop, agent_state):
         render.info("Görüşürüz!")
         sys.exit(0)
     if name == "/new":
+        # Eski oturumu sil
+        if client.session_file.exists():
+            client.session_file.unlink()
+        
+        # Yeni oturum aç
+        client.session_id = None
         client.create_session()
+        
         agent_state["tokens"] = 0
         agent_state["steps"] = 0
         render.success(f"Yeni oturum: {client.session_id[:8]}")
@@ -400,8 +413,24 @@ def main():
             except Exception as e:
                 render.error(f"Komut hatası: {e}")
                 continue
-            render.error(f"Bilinmeyen komut: {line}")
-            continue
+            # Bilinmeyen / komut → dosya yolu mu kontrol et
+            import os
+            first_word = line.split()[0] if line.split() else ""
+            is_path = (
+                first_word.startswith("/") and (
+                    os.path.exists(first_word) or
+                    any(x in first_word.lower() for x in [
+                        ".apk", ".zip", ".py", ".sh", ".txt", ".json",
+                        "download", "sdcard", "storage", "dahili", "los_work"
+                    ])
+                )
+            )
+            if is_path:
+                # Dosya yolu → normal görev olarak devam et
+                pass
+            else:
+                render.error(f"Bilinmeyen komut: {line}")
+                continue
 
         if line.strip().lower() == "/paste":
             pasted = cmd_paste()
