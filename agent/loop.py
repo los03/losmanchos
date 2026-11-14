@@ -213,14 +213,31 @@ for res in results:
             if result.output:
                 self.on_info(f"📊 Test Çıktısı:\n{result.output[:1000]}")
                 
-                # LLM'e yorumlat
-                prompt = f"İşte test sonuçları:\n{result.output[:2000]}\n\nLütfen bu sonuçları bir güvenlik araştırmacısı gibi yorumla. 'ZAFİYET BULUNDU' varsa belirt, yoksa 'Açık bulunamadı' de."
-                raw = self._ask(prompt, task_type="chat")
+                # LLM'e yorumlat (Doğrudan client.complete kullan, buffer yok)
+                prompt = (
+                    f"İşte test sonuçları:\n{result.output[:2000]}\n\n"
+                    f"Lütfen bu sonuçları bir güvenlik araştırmacısı gibi detaylıca yorumla. "
+                    f"Eğer 'ZAFİYET BULUNDU' varsa, zafiyetin türünü, etkisini ve çözüm önerilerini belirt. "
+                    f"Yoksa 'Açık bulunamadı' de. Cevabını yarım bırakma, tam ve detaylı yaz."
+                )
+                
+                chunks = []
+                try:
+                    for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type="chat"):
+                        chunks.append(chunk)
+                    raw = "".join(chunks)
+                except Exception as e:
+                    raw = f"LLM Hatası: {e}"
+                
+                # Sonucu rapor kutusuna al
+                from ui.render import report_box
+                report_box(raw)
+                
                 return raw
             
             return "Test tamamlandı ancak çıktı alınamadı."
 
-        is_chat = planner.is_chat_message(user_message, client=self.client)
+        is_chat = planner.is_chat_message(self, user_message) if False else planner.is_chat_message(user_message, client=self.client)(user_message, client=self.client)
 
         if is_chat:
             self.on_info("💬")

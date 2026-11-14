@@ -279,3 +279,31 @@ def command(text: str):
         box=box.ROUNDED,
         padding=(0, 1),
     ))
+
+
+def report_box(text: str):
+    """Raporu renkli, çerçeveli bir kutu içinde göster."""
+    if not text.strip():
+        return
+    
+    # Rapor içeriğini renklendirmek için basit işaretlemeler
+    styled_text = text
+    styled_text = styled_text.replace("ZAFİYET BULUNDU", "[bold red]ZAFİYET BULUNDU[/]")
+    styled_text = styled_text.replace("Açık bulunamadı", "[bold green]Açık bulunamadı[/]")
+    styled_text = styled_text.replace("Reflected XSS", "[bold yellow]Reflected XSS[/]")
+    styled_text = styled_text.replace("SQL Injection", "[bold yellow]SQL Injection[/]")
+    styled_text = styled_text.replace("Çözüm Önerileri", "[bold cyan]Çözüm Önerileri[/]")
+    styled_text = styled_text.replace("Etkisi", "[bold magenta]Etkisi[/]")
+    styled_text = styled_text.replace("Kök Neden", "[bold magenta]Kök Neden[/]")
+
+    console.print()
+    console.print(Panel(
+        Text.from_markup(styled_text),
+        title="[bold bright_white on blue] 📊 GÜVENLİK RAPORU [/]",
+        title_align="center",
+        border_style="bright_green",
+        box=box.DOUBLE,
+        padding=(1, 2),
+    ))
+    console.print()
+
