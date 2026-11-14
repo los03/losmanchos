@@ -30,6 +30,7 @@ JSON şeması:
 }}
 
 Kurallar:
+- **ARAÇLARI SEN SEÇ:** Sana verilmiş bir araç listesi YOK. İhtiyacın olan araçları (nmap, subfinder, nuclei, curl, python3 vb.) kendin belirle. Hangi aracın kurulu olup olmadığını düşünme, sadece stratejini yaz.
 - quick_checks: en fazla 3 komut, her biri 10 saniyede bitmeli. Sadece kurulu olma ihtimali yüksek araçları kullan (dig, curl, python3).
 - Dosya yolu MUTLAK olsun (/sdcard/... gibi).
 - `adb` komutları YASAK (Termux'ta çalışmaz).
