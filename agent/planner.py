@@ -18,38 +18,39 @@ CHAT_KEYWORDS = re.compile(
 )
 
 def is_chat_message(text: str, client: Optional[DeepSeekClient] = None) -> bool:
-    """Mesajın sohbet mi yoksa görev mi olduğuna LLM karar verir."""
     t = text.strip()
     if not t:
         return True
 
-    # Eğer client yoksa (test vs.) basit varsayım
-    if client is None:
-        return len(t) < 30
+    # 1. KESİN GÖREV KELİMELERİ (en yüksek öncelik)
+    task_keywords = re.compile(
+        r'\b(çalıştır|calistir|tara|keşfet|kesfet|analiz|bul|açık|acik|'
+        r'test|zafiyet|yükle|yukle|kur|sil|kopyala|göster|goster|liste|'
+        r'pwd|ls|cd|cat|grep|find|nmap|sqlmap|nuclei|subfinder)\b',
+        re.IGNORECASE
+    )
+    if task_keywords.search(t):
+        return False  # GÖREV
 
-    # LLM'e sor
-    prompt = f"""Kullanıcının mesajını sınıflandır.
-Mesaj: "{t}"
+    # 2. SORU KELİMELERİ (sohbet)
+    question_keywords = re.compile(
+        r'\b(nedir|nasıl|nasil|kim|hangi|niçin|nicin|ne işe yarar|'
+        r'ne iyi gelir|anlat|açıkla|acikla|öğret|ogret)\b',
+        re.IGNORECASE
+    )
+    if question_keywords.search(t):
+        return True  # SOHBET
 
-Sadece şu iki kelimeden birini yaz:
-- CHAT (selamlaşma, nasılsın, kimsin, felsefi soru, geçmişi hatırlama)
-- TASK (sistem komutu, dosya arama, dizin öğrenme, analiz yapma, bug bounty)
+    # 3. Dosya yolu/uzantısı varsa GÖREV
+    if any(c in t for c in ("/", "```", ".apk", ".py", ".sh", ".txt", ".json")):
+        return False
 
-Cevap:"""
-    try:
-        chunks = []
-        for chunk in client.complete(prompt, task_type="chat"):
-            chunks.append(chunk)
-        result = "".join(chunks).strip().upper()
-        if "TASK" in result:
-            return False
-        if "CHAT" in result:
-            return True
-    except Exception:
-        pass
+    # 4. Çok kısaysa SOHBET
+    if len(t) < 30:
+        return True
 
-    # Hata olursa varsayılan
-    return len(t) < 30
+    # 5. Geri kalan her şey GÖREV (analiz etsin)
+    return False
 
 
 def generate_plan(client: DeepSeekClient, request: str) -> List[str]:
