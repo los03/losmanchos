@@ -20,31 +20,22 @@ Dosya: {file_path}
 JSON şeması:
 {{
   "goal": "kullanıcının gerçek hedefi (1 cümle)",
-  "domain": "hangi alan (apk/network/python/file/system/git/media/web_recon/web_vuln/api_test/genel)",
+  "domain": "hangi alan (web_recon/web_vuln/api_test/apk/file/system/genel)",
   "quick_checks": [
     "hızlı kontrol komutu 1 (maksimum 10 saniye)",
     "hızlı kontrol komutu 2"
   ],
   "strategy": "genel yaklaşım (1-2 cümle)",
-  "risks": ["risk 1", "risk 2"],
-  "next_if_ok": "kontroller başarılıysa sonraki adım",
-  "next_if_fail": "kontroller başarısızsa sonraki adım"
+  "risks": ["risk 1", "risk 2"]
 }}
 
 Kurallar:
-- quick_checks: en fazla 3 komut, her biri 10 saniyede bitmeli
-- Tüm dosyayı/dizini tarama, hedefli ol
-- Dosya yolu MUTLAK olsun (/sdcard/... gibi)
-- `adb` komutları YASAK (Termux'ta çalışmaz)
-- `find /` YASAK (çok yavaş)
-
-## BUG BOUNTY UZMANI GİBİ DÜŞÜN
-Eğer istek bir web sitesi taraması, subdomain keşfi, port tarama veya zafiyet analizi ise:
-- Kategoriyi SEN belirle (web_recon, web_vuln, api_test, android_recon vb.)
-- Kullanacağın araçları SEN seç (subfinder, nmap, nuclei, curl, dig, ffuf vb.)
-- ÖNEMLİ: Komut çalıştırmadan önce araçların kurulu olup olmadığını `which araç_adi` ile kontrol etmeyi quick_checks'e ekle.
-- Eğer araç yoksa, nasıl kurulacağını (ör: pkg install nmap) stratejiye yaz.
-- Sadece yetkili olduğun hedeflere saldır. Rate limit'e dikkat et.
+- quick_checks: en fazla 3 komut, her biri 10 saniyede bitmeli. Sadece kurulu olma ihtimali yüksek araçları kullan (dig, curl, python3).
+- Dosya yolu MUTLAK olsun (/sdcard/... gibi).
+- `adb` komutları YASAK (Termux'ta çalışmaz).
+- `find /` YASAK (çok yavaş).
+- Eğer özel bir araç (nmap, nuclei, subfinder) kurulu değilse, bunu bash veya python3 ile nasıl taklit edebileceğini (ör: curl ile port kontrolü, socket ile banner grabbing) stratejiye yaz.
+- Kullanıcı açıkça yasalara uygun olduğunu belirttiyse "Yasal izin" riskini listeye ekleme.
 """
 
 

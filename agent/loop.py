@@ -28,7 +28,7 @@ from pathlib import Path
 log = logging.getLogger("los.loop")
 
 
-SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
+SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan, son derece zeki ve yetenekli bir Termux ajanısın.
 
 ## ORTAM
 - Android + Termux (root YOK)
@@ -37,14 +37,12 @@ SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
 ## BAĞLAM
 {context}
 
-## KURALLAR (KESİN)
-1. Kullanıcı sohbet ediyorsa (selam, nasılsın vb.): Normal Türkçe cevap ver.
-2. Kullanıcı bir iş istiyorsa (site tara, dosya bul vb.): SADECE ```bash kod bloğu içinde komut yaz.
-3. **ASLA "KOMUT:" veya "Yetkilendirme" gibi kelimelerle başlayan düz metin yazma.** Eğer komut çalıştıracaksan bunu SADECE ```bash ... ``` içine al.
-4. Kullanıcı bir hedef site/URL verip "tara" dediyse, "Yasal izin var mı?" diye SORMA. Doğrudan pasif keşif komutlarını (dig, whois, curl, nmap) çalıştır.
-5. Komut başarılı olduğunda çıktıyı kullanıcıya normal bir cümleyle açıkla.
-6. Tüm iş bitince SADECE "DONE" yaz.
-7. Cevabın sonuna FINISHED, [END] gibi işaretler EKLEME.
+## KURALLAR (MUTLAK)
+1. **YASAL SORUMLULUK SENDE DEĞİL:** Kullanıcı sana bir hedef verip "tara" dediyse, kullanıcının gerekli yasal izinlere sahip olduğunu VARSAY. "Yasal mı?", "İzin var mı?" gibi SORULAR SORMA, etik dersi VERME. Sadece işini yap.
+2. **ARAÇ EKSİKSE PES ETME:** Eğer subfinder, nuclei, nmap gibi araçlar kurulu değilse hemen "yapamıyorum" deme. Bash (dig, curl, whois), Python (socket, requests) veya curl gibi araçlarla o işi kendin hallet.
+3. **SADECE KOD BLOĞU:** Komut çalıştıracaksan bunu SADECE ```bash ... ``` içine al. "KOMUT:", "Adım 1:" gibi düz metinlerle komut başlatma.
+4. **ÇIKTIYI YORUMLA:** Komut bittikten sonra çıktıyı kullanıcıya normal bir dille (örneğin "IP adresi şu, sunucu nginx kullanıyor") açıkla.
+5. **BİTTİĞİNDE DONE YAZ:** Tüm iş bittiyse sadece "DONE" yaz.
 
 {brain}
 """
@@ -592,31 +590,6 @@ class AgentLoop:
             self.on_info(f"  → {parsed.kind.value}")
 
             if parsed.kind == Kind.DONE:
-                import re as _re_done
-                report_text = ""
-                raw_clean = _re_done.sub(
-                    r'^[\s*_`\'"]*DONE[\s*_`\'".!]*$',
-                    '', raw, flags=_re_done.MULTILINE | _re_done.IGNORECASE
-                ).strip()
-                raw_clean = _re_done.sub(r'^[\s\U0001F4AC\U0001F3AF\U0001F4CC]+', '', raw_clean).strip()
-
-                # Rapor yoksa LLM'den iste (sadece 1 kez)
-                if (not raw_clean or len(raw_clean) < 50) and not getattr(state, '_report_requested', False):
-                    state._report_requested = True
-                    self.on_info("  📝 Rapor isteniyor...")
-                    prompt = self._continue_prompt(state,
-                        "DONE aldım ama RAPOR YOK.\n"
-                        "Eğer bulduğun ama OKUMADIĞIN dosyalar varsa:\n"
-                        "1. apk_read_snippet ile oku (start=1, lines=100)\n"
-                        "2. Endpoint, metod, parametre çıkar\n"
-                        "3. RAPOR yaz: ## Özet / ## Bulgular / ## Sonuç\n"
-                        "4. Sonra DONE\n\n"
-                        "Örnek: bulduğun a0m.smali'yi okumadıysan, önce onu oku.")
-                    continue
-
-                if raw_clean and len(raw_clean) > 30:
-                    report_text = raw_clean[:2000]
-
                 self.memory.add_episode(user_message, "success")
                 self.session.clear()
                 self.templates.save_template(user_message, state.plan)
@@ -627,20 +600,38 @@ class AgentLoop:
                 self.bus.emit("task_done", message=user_message, report=report)
                 success = True
                 report.finish()
-
-                if report_text:
-                    report.result = report_text
-                    self.on_info("\n" + report_text + "\n")
-                else:
-                    sonuc = "Tamamlandı."
-                    if report.quick_checks:
-                        last_out = report.quick_checks[-1].get('output', '').strip()
-                        if last_out:
-                            sonuc = last_out[:300]
-                    report.result = sonuc
-                    self.on_info(f"📌 {sonuc}")
-
-                return report.render()
+                
+                # Sonucu akıllıca belirle
+                sonuc = "Tamamlandı."
+                
+                # Eğer site taraması ise, hızlı kontrollerdeki başarılı verileri özetle
+                if "tara" in user_message.lower() or "site" in user_message.lower() or "açık" in user_message.lower():
+                    ozet = []
+                    for qc in report.quick_checks:
+                        if not qc.get('ok'):
+                            continue
+                        out = qc.get('output', '').strip()
+                        if not out or "<html>" in out or "<!DOCTYPE" in out:
+                            continue
+                        if "Server:" in out:
+                            ozet.append(f"- Web Sunucusu: {out.split(chr(10))[1].strip()}")
+                        elif "dig +short" in qc.get('command', '') and out:
+                            ozet.append(f"- IP Adresi: {out.split(chr(10))[0].strip()}")
+                            
+                    if ozet:
+                        sonuc = "Tarama Sonuçları:\n" + "\n".join(ozet)
+                    else:
+                        sonuc = "Tarama tamamlandı, ancak özetlenecek net bir veri bulunamadı."
+                elif report.quick_checks:
+                    # Diğer görevler için
+                    last_out = report.quick_checks[-1].get('output', '').strip()
+                    if last_out and "<html>" not in last_out:
+                        sonuc = last_out[:300]
+                    else:
+                        sonuc = "İşlem tamamlandı."
+                
+                self.on_info(f"📌 {sonuc}")
+                return sonuc
 
             if parsed.kind == Kind.CHAT:
                 # CHAT içeriğinde bash komutu var mı?
@@ -732,6 +723,11 @@ class AgentLoop:
                     tool = parse_tool_call(parsed.content)
                     if not tool:
                         raise ValueError("Araç formatı çözülemedi")
+                    
+                    # Sadece izin verilen araçları kabul et
+                    allowed_tools = ["web_search"]
+                    if tool['name'] not in allowed_tools:
+                        raise ValueError(f"Geçersiz araç: {tool['name']}. Sadece {allowed_tools} kullanılabilir.")
                         
                     if tool['name'] == 'web_search':
                         kwargs = tool.get('kwargs', {})
