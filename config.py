@@ -10,11 +10,9 @@ class Config:
     base_dir: Path = _BASE
     state_dir: Path = field(default_factory=lambda: _BASE / "state")
     work_dir: Path = Path(os.getenv("LOS_WORK_DIR", "/sdcard/Download/los_work"))
-    # Ajanın kendi dosyaları
     agent_dir: Path = Path("/sdcard/Download/los_work/_losmanchos")
     scripts_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/scripts")
     tmp_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/tmp")
-    # Projeler
     projects_dir: Path = Path("/sdcard/Download/los_work/projects")
     incoming_dir: Path = Path("/sdcard/Download/los_work/incoming")
     backup_dir: Path = field(default_factory=lambda: _BASE / "state" / "backup")
@@ -37,7 +35,7 @@ class Config:
 
     cmd_timeout: int = 120
     output_limit: int = 1_048_576
-    max_steps: int = 25
+    max_steps: int = 1000
     max_retries: int = 3
     token_budget: int = 50_000
     py_sandbox_timeout: int = 30
@@ -45,6 +43,20 @@ class Config:
     quiet_mode: bool = False
     personality_name: str = "Los"
     personality_tone: str = "samimi, kısa, teknik"
+
+    # ---- SELF-EVOLUTION ----
+    evolution_enabled: bool = True
+    evolution_dir: Path = field(default_factory=lambda: _BASE / "state" / "evolution")
+    evolution_snapshots: Path = field(default_factory=lambda: _BASE / "state" / "evolution" / "snapshots")
+    evolution_memory_file: Path = field(default_factory=lambda: _BASE / "state" / "code_memory.json")
+    evolution_max_patches_per_session: int = 10
+    evolution_require_approval: bool = True
+    self_code_extensions: tuple = (".py", ".txt", ".md", ".json", ".toml")
+    protected_files: tuple = (
+        "config.py",
+        "losmanchos.py",
+        "agent/client.py",
+    )
 
     def __post_init__(self):
         self.state_dir.mkdir(parents=True, exist_ok=True)
@@ -56,6 +68,8 @@ class Config:
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         self.projects_dir.mkdir(parents=True, exist_ok=True)
         self.incoming_dir.mkdir(parents=True, exist_ok=True)
+        self.evolution_dir.mkdir(parents=True, exist_ok=True)
+        self.evolution_snapshots.mkdir(parents=True, exist_ok=True)
 
     def _read_token(self, path: Path) -> str:
         if not path.exists():

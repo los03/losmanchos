@@ -1,4 +1,5 @@
 import logging
+import time
 import re
 from dataclasses import dataclass, field
 from typing import List, Optional, Callable
@@ -20,9 +21,9 @@ from tools.traceback import get_trace
 from agent.analyzer import analyze, format_analysis, extract_file_path
 from agent.quickcheck import run_checks, summarize_results
 from tools.project import create_project, import_file
-from agent.bugbounty import is_bugbounty_message, build_context, format_context as bb_format
 from agent import safety
 from tools.websearch import search, format_results
+from pathlib import Path
 
 log = logging.getLogger("los.loop")
 
@@ -36,15 +37,43 @@ SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
 ## BAĞLAM
 {context}
 
-## KURALLAR
-- Kullanıcı sohbet ediyorsa (selam, nasılsın, kimsin vb.): Normal, doğal Türkçe cevap ver.
-- Kullanıcı bir iş istiyorsa: SADECE ```bash bloğu içinde komut yaz.
-- **ÇOK ÖNEMLİ:** Komut başarılı olduktan sonra, çıktıyı kullanıcıya normal bir cümleyle açıkla. Örneğin: "Mevcut dizinimiz /sdcard/... olarak görünüyor." Bu açıklamayı yapmadan ASLA DONE yazma.
-- Eğer tüm iş gerçekten bittiyse ve söylenecek bir şey kalmadıysa DONE yaz.
-- Cevabın sonuna FINISHED, [END] gibi işaretler EKLEME.
+## KURALLAR (KESİN)
+1. Kullanıcı sohbet ediyorsa (selam, nasılsın vb.): Normal Türkçe cevap ver.
+2. Kullanıcı bir iş istiyorsa (site tara, dosya bul vb.): SADECE ```bash kod bloğu içinde komut yaz.
+3. **ASLA "KOMUT:" veya "Yetkilendirme" gibi kelimelerle başlayan düz metin yazma.** Eğer komut çalıştıracaksan bunu SADECE ```bash ... ``` içine al.
+4. Kullanıcı bir hedef site/URL verip "tara" dediyse, "Yasal izin var mı?" diye SORMA. Doğrudan pasif keşif komutlarını (dig, whois, curl, nmap) çalıştır.
+5. Komut başarılı olduğunda çıktıyı kullanıcıya normal bir cümleyle açıkla.
+6. Tüm iş bitince SADECE "DONE" yaz.
+7. Cevabın sonuna FINISHED, [END] gibi işaretler EKLEME.
 
 {brain}
 """
+
+EVOLUTION_BLOCK = """
+## KENDİNİ EVRİMLEŞTİRME (SELF-EVOLUTION)
+Sen kendi kaynak kodunu okuyup düzenleyebilirsin. base_dir: {base_dir}
+
+### Etiketler:
+1. Kod okuma: <self_read>agent/loop.py</self_read>
+2. Kod düzenleme (TAM dosya içeriği yaz):
+   <self_edit>{{"path": "agent/parser.py", "reason": "sebep", "content": "...TAM DOSYA..."}}</self_edit>
+3. Test: <self_test/>
+4. Sembol ara: TOOL: self_find_symbol({{"name": "classify"}})
+5. Dosya listele: TOOL: self_list_files({{}})
+6. Kod oku (tool): TOOL: self_read_file({{"path": "agent/parser.py"}})
+7. Kod yaz (tool): TOOL: self_edit_file({{"path": "...", "new_content": "...", "reason": "..."}})
+
+### KURALLAR:
+- Değişiklikten ÖNCE ilgili dosyayı <self_read> ile oku
+- TAM dosya içeriği yaz, sadece diff değil
+- Test başarısızsa otomatik rollback olur
+- config.py, losmanchos.py, agent/client.py 🔒 PROTECTED — çok dikkatli
+- Aynı hatayı 2 kez yaparsan dur ve kullanıcıya sor
+
+## HAFIZAN (kod değişikliklerin)
+{code_memory}
+"""
+
 
 _TAIL_RE = re.compile(
     r'\s*(?:FINISHED|\[END\]|<END>|DONE\b|\[DONE\]|\[BİTTİ\]).*$',
@@ -106,13 +135,47 @@ class AgentLoop:
         self._current_project = None
 
     def _system_prompt(self) -> str:
-        return SYSTEM_BASE.format(
+        # Araç listesini otomatik üret
+        try:
+            from tools.registry import get_registry
+            from agent.self_tools import SELF_TOOLS
+            reg = get_registry()
+            all_tools = {}
+            for t in reg.list_tools():
+                all_tools[t["name"]] = t.get("doc", "")[:100]
+            for name, fn in SELF_TOOLS.items():
+                doc = (fn.__doc__ or "")[:100]
+                all_tools[name] = doc
+            tools_lines = []
+            for name, doc in sorted(all_tools.items()):
+                tools_lines.append(f"- `{name}`: {doc}")
+            tools_list = "\n".join(tools_lines) if tools_lines else "(araç yok)"
+        except Exception as e:
+            tools_list = f"(araç listesi alınamadı: {e})"
+
+        base = SYSTEM_BASE.format(
             name=CONFIG.personality_name,
             tone=CONFIG.personality_tone,
             work_dir=CONFIG.work_dir,
             context=self.context.summary(),
             brain=self.memory.summary(),
+            tools_list=tools_list,
         )
+
+        # Evrim modu (açıksa)
+        if getattr(CONFIG, "evolution_enabled", False):
+            try:
+                from agent.self_model import get_self_model
+                from agent.code_memory import get_code_memory
+                evo = EVOLUTION_BLOCK.format(
+                    base_dir=CONFIG.base_dir,
+                    code_memory=get_code_memory().summary() or "(henüz kod değişikliği yok)",
+                )
+                base = base + "\n\n" + evo + "\n\n" + get_self_model().prompt_context()
+            except Exception:
+                pass
+
+        return base
 
     def _ask(self, prompt: str, task_type: str = "chat") -> str:
         chunks = []
@@ -157,6 +220,231 @@ class AgentLoop:
             self.on_info(f"  (boş yanıt, tekrar {i+1}/{retries})")
         return ""
 
+    def _run_evolution(self, user_message: str) -> str:
+        """Kendini evrimleştirme özel akışı — state machine."""
+        import json as _json
+        import re as _re
+        from agent.self_model import get_self_model
+        from agent.code_memory import get_code_memory
+        from agent.self_editor import get_self_editor
+        from agent.self_test import full_test, format_result
+
+        self.on_info("🧬 Kod tabanı taranıyor...")
+        files = get_self_model().scan()
+        self.on_info(f"📂 {len(files)} dosya bulundu")
+
+        editable = [
+            f["path"] for f in files.values()
+            if not f["protected"] and f["lines"] > 20
+        ]
+        if not editable:
+            return "🧬 Düzenlenebilir dosya yok."
+        editable.sort(key=lambda x: (
+            "parser" not in x, "loop" not in x, "memory" not in x, x
+        ))
+
+        # === ADIM 1: Hangi dosya? ===
+        self.on_info("🧠 LLM hedef dosyayı seçiyor...")
+
+        choose_prompt = (
+            f"Kullanıcı isteği: {user_message}\n\n"
+            f"## DÜZENLEYEBİLECEĞİN DOSYALAR\n"
+            + "\n".join(f"- {f}" for f in editable[:15])
+            + "\n\n"
+            f"## GÖREV\n"
+            f"Bu dosyalardan BİRİNİ seç ve içeriğini oku.\n"
+            f"CEVAP FORMATI:\n"
+            f"<self_read>DOSYA_YOLU</self_read>\n\n"
+            f"Örnek:\n"
+            f"<self_read>agent/parser.py</self_read>\n\n"
+            f"BAŞKA HİÇBİR ŞEY YAZMA. Sadece tek bir <self_read> etiketi.\n"
+        )
+
+        chosen_file = None
+        for attempt in range(2):
+            raw = self._ask(choose_prompt, task_type="command")
+            if not raw.strip():
+                continue
+            parsed = parser.classify(raw)
+            if parsed.kind == Kind.SELF_READ:
+                candidate = parsed.content.strip()
+                if candidate in editable:
+                    chosen_file = candidate
+                    break
+                for e in editable:
+                    if e in candidate or candidate in e:
+                        chosen_file = e
+                        break
+            elif parsed.kind == Kind.CHAT:
+                for e in editable:
+                    base = e.split("/")[-1].replace(".py", "")
+                    if base in raw.lower():
+                        chosen_file = e
+                        break
+            if chosen_file:
+                break
+
+        if not chosen_file:
+            chosen_file = editable[0]
+            self.on_info(f"⚠ LLM seçemedi, varsayılan: {chosen_file}")
+
+        self.on_info(f"📖 Okunuyor: {chosen_file}")
+        raw_content = ""
+        try:
+            raw_content = (CONFIG.base_dir / chosen_file).read_text()
+        except Exception as e:
+            return f"🧬 Dosya okunamadı: {chosen_file} ({e})"
+
+        self.on_info(f"📄 {len(raw_content.splitlines())} satır okundu")
+
+        # === ADIM 2: İyileştirme öner ===
+        self.on_info("🧠 LLM iyileştirme tasarlıyor...")
+
+        # JSON örneği VERMİYORUZ — LLM kopyalıyor. Sadece şema tarif et.
+        edit_prompt = (
+            f"Kullanıcı isteği: {user_message}\n\n"
+            f"## DOSYA: {chosen_file}\n"
+            f"```python\n{raw_content}\n```\n\n"
+            f"## GÖREV\n"
+            f"Bu dosyayı iyileştir ve YENİ TAM İÇERİĞİNİ üret.\n"
+            f"Kurallar:\n"
+            f"- Küçük, güvenli bir değişiklik yap\n"
+            f"- Mevcut kod stiline uy\n"
+            f"- Yeni fonksiyon/özellik ekleyebilirsin\n"
+            f"- Sadece bu dosyayı değiştir\n\n"
+            f"## ÇIKTI FORMATI\n"
+            f"Aşağıdaki yapıda TEK bir XML etiketi yaz. İçine JSON koy.\n"
+            f"\n"
+            f"<self_edit>\n"
+            f"BURAYA JSON GELECEK\n"
+            f"</self_edit>\n"
+            f"\n"
+            f"JSON 3 alan içermeli:\n"
+            f"  - path (string)   : \"{chosen_file}\" olacak\n"
+            f"  - reason (string) : değişikliğin kısa sebebi (Türkçe)\n"
+            f"  - content (string): dosyanın TAM yeni içeriği\n"
+            f"\n"
+            f"JSON ÖZEL KARAKTER KURALLARI (ÇOK ÖNEMLİ):\n"
+            f"  - content içindeki her newline \\n olarak yazılmalı\n"
+            f"  - content içindeki her çift tırnak (\") \\\" olarak yazılmalı\n"
+            f"  - content içindeki her backslash \\\\ olarak yazılmalı\n"
+            f"\n"
+            f"BAŞKA HİÇBİR ŞEY YAZMA. Sadece <self_edit>...</self_edit>.\n"
+        )
+
+        edit_result = None
+        for attempt in range(3):
+            raw = self._ask(edit_prompt, task_type="command")
+            if not raw.strip():
+                self.on_info(f"  (boş, tekrar {attempt+1}/3)")
+                continue
+
+            parsed = parser.classify(raw)
+            if parsed.kind == Kind.SELF_EDIT:
+                edit_result = parsed.content.strip()
+                break
+
+            m = _re.search(r"<self_edit>\s*(\{.*?\})\s*</self_edit>", raw, _re.DOTALL)
+            if not m:
+                m = _re.search(r"```(?:json)?\s*\n(\{.*?\})\n```", raw, _re.DOTALL)
+            if m:
+                edit_result = m.group(1)
+                break
+            self.on_info(f"  (self_edit yok, tekrar {attempt+1}/3)")
+
+        if not edit_result:
+            return f"🧬 LLM düzenleme üretemedi: {chosen_file}"
+
+        spec = None
+        # 1. Direkt parse
+        try:
+            spec = _json.loads(edit_result)
+        except Exception as e:
+            self.on_info(f"⚠ JSON bozuk: {e}")
+
+        # 2. Trailing virgül temizle
+        if spec is None:
+            try:
+                cleaned = _re.sub(r",\s*}", "}", edit_result)
+                cleaned = _re.sub(r",\s*]", "]", cleaned)
+                spec = _json.loads(cleaned)
+            except Exception:
+                pass
+
+        # 3. Content içindeki escape'leri onar (LLM unutmuş olabilir)
+        if spec is None:
+            try:
+                # Ham newline'ları \n yap (JSON içinde literal newline olamaz)
+                fixed = edit_result
+                # content: "..." içindeki newline'ları kaçır
+                def fix_content(m):
+                    body = m.group(1)
+                    body = body.replace("\\", "\\\\")
+                    body = body.replace('"', '\\"')
+                    body = body.replace("\n", "\\n")
+                    body = body.replace("\t", "\\t")
+                    return f'"content": "{body}"'
+                fixed = _re.sub(r'"content"\s*:\s*"(.*?)"(?=\s*[,}])', fix_content, fixed, flags=_re.DOTALL)
+                spec = _json.loads(fixed)
+                self.on_info("🔧 JSON onarıldı (escape)")
+            except Exception as e3:
+                self.on_info(f"⚠ Onarım başarısız: {e3}")
+
+        if spec is None:
+            return f"🧬 JSON çözülemedi. İlk 300:\n{edit_result[:300]}"
+
+        path = spec.get("path", chosen_file)
+        content = spec.get("content", "")
+        reason = spec.get("reason", "")
+
+        if not content or len(content) < 50:
+            return f"🧬 İçerik çok kısa ({len(content)} char), iptal"
+
+        # Placeholder kontrolü — LLM şablonu kopyalamış olabilir
+        PLACEHOLDER_PATTERNS = [
+            "TAM_YENI_DOSYA_ICERIGI", "TAM_DOSYA_ICERIGI", "TAM DOSYA",
+            "BURAYA JSON GELECEK", "KISA_SEBEP", "YENI_ICERIK",
+            "...TAM", "... DOSYA", "TAM YENI",
+        ]
+        for ph in PLACEHOLDER_PATTERNS:
+            if ph in content:
+                return f"🧬 LLM placeholder yazmış ({ph}), iptal"
+
+        # content orijinal dosyaya çok benziyorsa değişiklik yok
+        if content.strip() == raw_content.strip():
+            return "🧬 LLM aynı içeriği döndürdü, değişiklik yok"
+
+        # content çok kısa orijinalden (kesmiş olabilir)
+        if len(content) < len(raw_content) * 0.7:
+            return f"🧬 LLM içeriği kısaltmış ({len(content)} vs {len(raw_content)}), iptal"
+
+        # reason de placeholder
+        if reason in ("sebep", "KISA_SEBEP", "kısa sebep"):
+            reason = ""
+
+        self.on_info(f"✏️  Düzenleniyor: {path} ({len(content)} char)")
+
+        result = get_self_editor().propose(path, content, reason=reason)
+        if not result.ok:
+            self.on_info(f"❌ {result.error}")
+            return f"🧬 Patch başarısız: {result.error}"
+
+        self.on_info("🧪 Test ediliyor...")
+        test = full_test()
+        get_code_memory().record_patch(path, result.action, reason,
+                                        result.diff_preview, test["overall_ok"])
+
+        if not test["overall_ok"]:
+            if result.snapshot:
+                get_self_editor().rollback(path, result.snapshot)
+                self.on_info("↩️  Rollback yapıldı")
+            self.on_info(format_result(test))
+            return f"🧬 Test başarısız, rollback:\n{format_result(test)}"
+
+        self.on_info(f"✅ {path} güncellendi ve test geçti!")
+        return f"🧬 Evrim başarılı: {path}\n{format_result(test)}"
+
+
     def run(self, user_message: str) -> str:
         self.stop_requested = False
         self._current_project = None
@@ -164,6 +452,15 @@ class AgentLoop:
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
         report = TaskReport(request=user_message)
+
+        # === EVRİM KISAYOLU ===
+        try:
+            from agent.evolution_intent import is_evolution_request
+            if is_evolution_request(user_message, client=self.client) and getattr(CONFIG, "evolution_enabled", True):
+                self.on_info("🧬 Evrim modu aktif")
+                return self._run_evolution(user_message)
+        except Exception as _e:
+            self.on_info(f"⚠ Evrim kontrol hatası: {_e}")
 
         is_chat = planner.is_chat_message(user_message, client=self.client)
 
@@ -177,10 +474,6 @@ class AgentLoop:
         state = TaskState(request=user_message)
 
         if not is_chat:
-            if is_bugbounty_message(user_message):
-                bb = build_context(user_message)
-                if bb:
-                    self.on_info(bb_format(bb))
             
             self.on_info("🧠 Analiz ediliyor...")
             file_path = extract_file_path(user_message)
@@ -203,7 +496,14 @@ class AgentLoop:
         quick_results = run_checks(analysis) if analysis else []
         if quick_results:
             self.on_info("⚡ Hızlı kontroller:")
-            self.on_info(summarize_results(quick_results))
+            for q in quick_results:
+                if "not found" in q.get('output', '') or "command not found" in q.get('output', ''):
+                    self.on_info(f"  ❌ Araç eksik: {q.get('command')}")
+                else:
+                    self.on_info(f"  ✅ {q.get('command')[:60]}")
+                    if q.get('output'):
+                        self.on_info(f"     → {q.get('output')[:100]}")
+
 
         report.analysis_goal = analysis.goal if analysis else ""
         report.quick_checks = quick_results
@@ -236,7 +536,23 @@ class AgentLoop:
         empty_count = 0
         success = False
 
-        for step in range(1, CONFIG.max_steps + 1):
+        # Sonsuz döngü koruması — 1000 adım üst sınır (pratikte ulaşılmaz)
+        HARD_CAP = 100
+        start_time = time.time()
+        MAX_SECONDS = 30 * 60  # 30 dakika
+        last_errors = []  # son hataları takip et
+
+        for step in range(1, HARD_CAP + 1):
+            # Zaman aşımı
+            if time.time() - start_time > MAX_SECONDS:
+                self.on_info(f"⏱ {MAX_SECONDS//60} dakika doldu, bitiriliyor")
+                break
+
+            # Aynı hata 5 kez mi?
+            if len(last_errors) >= 5 and len(set(last_errors[-5:])) == 1:
+                self.on_info(f"🔁 Aynı hata 5 kez: {last_errors[-1][:80]}")
+                self.on_info("Çıkmaz sokak — durduruldu")
+                break
             if self.stop_requested:
                 self.on_info("⏹ Durduruldu")
                 break
@@ -244,7 +560,7 @@ class AgentLoop:
             state.current_step = step
             report.steps = step
             self.session.save(current_step=step)
-            self.on_info(f"\n▸ Adım {step}/{CONFIG.max_steps}")
+            self.on_info(f"\n▸ Adım {step}")
 
             try:
                 raw = self._ask(prompt, task_type="command")
@@ -254,6 +570,9 @@ class AgentLoop:
 
             state.tokens_used += (len(raw) + len(prompt)) // 3
             report.tokens = state.tokens_used
+
+            # DEBUG: ham cevabı göster
+            self.on_info(f"🔬 RAW ({len(raw)} char): {raw[:200]!r}")
 
             if not raw.strip():
                 empty_count += 1
@@ -266,13 +585,38 @@ class AgentLoop:
             empty_count = 0
 
             if state.tokens_used > CONFIG.token_budget:
-                self.on_info("⚠ Token bütçesi aşıldı")
+                self.on_info(f"⚠ Token bütçesi aşıldı ({state.tokens_used}/{CONFIG.token_budget})")
                 break
 
             parsed = parser.classify(raw)
             self.on_info(f"  → {parsed.kind.value}")
 
             if parsed.kind == Kind.DONE:
+                import re as _re_done
+                report_text = ""
+                raw_clean = _re_done.sub(
+                    r'^[\s*_`\'"]*DONE[\s*_`\'".!]*$',
+                    '', raw, flags=_re_done.MULTILINE | _re_done.IGNORECASE
+                ).strip()
+                raw_clean = _re_done.sub(r'^[\s\U0001F4AC\U0001F3AF\U0001F4CC]+', '', raw_clean).strip()
+
+                # Rapor yoksa LLM'den iste (sadece 1 kez)
+                if (not raw_clean or len(raw_clean) < 50) and not getattr(state, '_report_requested', False):
+                    state._report_requested = True
+                    self.on_info("  📝 Rapor isteniyor...")
+                    prompt = self._continue_prompt(state,
+                        "DONE aldım ama RAPOR YOK.\n"
+                        "Eğer bulduğun ama OKUMADIĞIN dosyalar varsa:\n"
+                        "1. apk_read_snippet ile oku (start=1, lines=100)\n"
+                        "2. Endpoint, metod, parametre çıkar\n"
+                        "3. RAPOR yaz: ## Özet / ## Bulgular / ## Sonuç\n"
+                        "4. Sonra DONE\n\n"
+                        "Örnek: bulduğun a0m.smali'yi okumadıysan, önce onu oku.")
+                    continue
+
+                if raw_clean and len(raw_clean) > 30:
+                    report_text = raw_clean[:2000]
+
                 self.memory.add_episode(user_message, "success")
                 self.session.clear()
                 self.templates.save_template(user_message, state.plan)
@@ -283,36 +627,99 @@ class AgentLoop:
                 self.bus.emit("task_done", message=user_message, report=report)
                 success = True
                 report.finish()
-                
-                # Son komutun çıktısını LLM olmadan doğrudan yorumla
-                sonuc = "Tamamlandı."
-                if report.quick_checks:
-                    last_out = report.quick_checks[-1].get('output', '').strip()
-                    if last_out:
-                        if "pwd" in user_message.lower() or "dizin" in user_message.lower():
-                            sonuc = f"Mevcut çalışma dizinimiz: {last_out.split(chr(10))[0]}"
-                        else:
+
+                if report_text:
+                    report.result = report_text
+                    self.on_info("\n" + report_text + "\n")
+                else:
+                    sonuc = "Tamamlandı."
+                    if report.quick_checks:
+                        last_out = report.quick_checks[-1].get('output', '').strip()
+                        if last_out:
                             sonuc = last_out[:300]
-                
-                # Ekrana ANINDA bas ve döngüyü bitir
-                self.on_info(f"📌 {sonuc}")
-                return sonuc
+                    report.result = sonuc
+                    self.on_info(f"📌 {sonuc}")
+
+                return report.render()
 
             if parsed.kind == Kind.CHAT:
-                self.memory.add_episode(user_message, "success")
-                self.session.clear()
-                self.templates.save_template(user_message, state.plan)
-                self.replay.save(user_message, state.plan, report.commands)
-                self.stats.inc("tasks")
-                self.stats.inc("completed")
-                self.timeline.add("done", user_message[:80])
-                self.bus.emit("task_done", message=user_message, report=report)
-                success = True
-                report.finish()
-                cleaned = _final_clean(parsed.content)[:500]
-                report.result = cleaned
-                self.on_info(f"\n{cleaned}\n")
-                return report.render()
+                # CHAT içeriğinde bash komutu var mı?
+                import re as _re_chat
+                chat_text = (parsed.content or "").strip()
+                first_lines = [ln.strip() for ln in chat_text.splitlines() if ln.strip()]
+
+                if first_lines:
+                    first = first_lines[0]
+                    first_clean = _re_chat.sub(r'^[\s\u200b\U0001F4AC\U0001F3AF\U0001F4CC\u2139\u26A0\U0001F510\u2705\u274C]+', '', first).strip()
+                    first_word = first_clean.split()[0] if first_clean.split() else ""
+
+                    # ── apk_read_snippet düz metin → TOOL çağrısı ──
+                    if first_word == "apk_read_snippet" and len(first_clean.split()) >= 4:
+                        _parts = first_clean.split()
+                        _dir = _parts[1] if len(_parts) > 1 else ""
+                        _rel = _parts[2] if len(_parts) > 2 else ""
+                        _start = _parts[3] if len(_parts) > 3 else "1"
+                        _lines = _parts[4] if len(_parts) > 4 else "60"
+                        # Yol düzeltme: dir + rel birleşik olabilir
+                        if _dir.endswith(".smali") or _dir.endswith(".xml"):
+                            # dir aslında tam yol
+                            import os as _os
+                            _rel = _os.path.relpath(_dir, _parts[1] if _parts[1] else "/") if False else _dir
+                            _dir = "/".join(_dir.split("/")[:-1])
+                        try:
+                            from agent.self_tools import execute_self_tool
+                            self.on_info(f"  🔄 apk_read_snippet: {_rel[:60]} ({_start}-{int(_start)+int(_lines)})")
+                            _result = execute_self_tool("apk_read_snippet", {
+                                "decompiled_dir": _dir,
+                                "rel_path": _rel,
+                                "start": int(_start),
+                                "lines": int(_lines),
+                            })
+                            self.on_info(_result[:500])
+                            prompt = self._continue_prompt(state,
+                                f"Dosya içeriği:\n{_result[:3000]}\n\nDevam et: endpoint/metot/parametre bul veya DONE.")
+                        except Exception as _e:
+                            self.on_info(f"  ❌ apk_read_snippet hatası: {_e}")
+                            prompt = self._continue_prompt(state, f"Hata: {_e}")
+                        continue
+
+                    BASH_WORDS = {"ls", "cat", "grep", "find", "echo", "cd",
+                                  "mkdir", "rm", "cp", "mv", "head", "tail",
+                                  "wc", "unzip", "apktool", "java", "python3",
+                                  "python", "chmod", "pwd", "du", "df", "sed",
+                                  "awk", "sort", "uniq", "file", "source", "tee"}
+
+                    if first_word in BASH_WORDS:
+                        self.on_info(f"  \U0001F504 CHAT içinde komut: {first_clean[:100]}")
+                        try:
+                            result = executor.run(first_clean)
+                            if result.output:
+                                self.on_info(f"  → {result.truncated(20)}")
+                            else:
+                                self.on_info(f"  → (çıktı yok, exit={result.exit_code})")
+                            self.context.set_command(first_clean, result.output, result.ok)
+                            prompt = self._continue_prompt(state,
+                                f"Komut çıktısı:\n{result.truncated(50)}\n\nDevam et veya DONE.")
+                        except Exception as e:
+                            self.on_info(f"  ❌ {e}")
+                            prompt = self._continue_prompt(state, f"Hata: {e}")
+                        continue
+
+                # Komut yok — sadece açıklama
+                cleaned = _final_clean(parsed.content or "")[:500]
+                if cleaned.strip():
+                    self.on_info(f"\U0001F4AC {cleaned[:200]}")
+
+                # Aynı CHAT 3 kez mi?
+                h = hash(cleaned.strip()[:200]) if cleaned.strip() else 0
+                state.command_hashes[h] = state.command_hashes.get(h, 0) + 1
+                if h and state.command_hashes[h] >= 3:
+                    self.on_info("\U0001F501 Aynı cevap 3 kez, durduruldu")
+                    break
+
+                prompt = self._continue_prompt(state,
+                    "Açıklamanı aldım. Şimdi devam et: KOMUT çalıştır veya DONE.")
+                continue
 
             if parsed.kind == Kind.MEMORY:
                 self.memory.add_fact(parsed.content)
@@ -344,22 +751,136 @@ class AgentLoop:
                         result = format_results(res)
                         self.on_info(f"Bulunan sonuç: {len(res)}")
                         prompt = self._continue_prompt(state, f"Arama sonucu:\n{result[:800]}\n\nDevam et veya DONE.")
+                    elif tool['name'].startswith("self_") or tool['name'].startswith("apk_"):
+                        from agent.self_tools import execute_self_tool
+                        self.on_info(f"🧬 Tool: {tool['name']}")
+                        result = execute_self_tool(tool['name'], kwargs)
+                        self.on_info(result[:500])
+                        prompt = self._continue_prompt(state, f"Tool sonucu ({tool['name']}):\n{result[:1500]}\n\nDevam et veya DONE.")
                     else:
                         self.on_info(f"Tool: {tool['name']}")
                         result = execute_tool(tool['name'], kwargs)
                         self.on_info(result[:200])
                         prompt = self._continue_prompt(state, f"Tool sonucu: {result[:200]} - Devam et veya DONE.")
                 except Exception as e:
-                    self.on_info(f"⚠ Tool hatası: {e}")
-                    prompt = self._continue_prompt(state, f"Araç çalıştırılamadı: {e}. Lütfen komut olarak yaz veya DONE de.")
+                    # Hatalı araç çağrısını sessizce geç, döngüyü çökertme
+                    self.on_info(f"⚠ Araç çalıştırılamadı (görmezden gelindi): {str(e)[:50]}")
+                    prompt = self._continue_prompt(state, "Araç kullanma, sadece bash komutu yaz veya DONE de.")
+                continue
+
+            if parsed.kind == Kind.SELF_READ:
+                try:
+                    from agent.self_model import get_self_model
+                    content = get_self_model().describe_file(parsed.content)
+                    self.on_info(f"📖 Okundu: {parsed.content}")
+                    prompt = self._continue_prompt(state, f"Dosya içeriği:\n{content[:3000]}\n\nDevam et veya DONE.")
+                except Exception as e:
+                    self.on_info(f"⚠ Okuma hatası: {e}")
+                    prompt = self._continue_prompt(state, f"Okuma hatası: {e}")
+                continue
+
+            if parsed.kind == Kind.SELF_EDIT:
+                import json as _json
+                try:
+                    spec = _json.loads(parsed.content)
+                    path = spec["path"]
+                    content = spec["content"]
+                    reason = spec.get("reason", "")
+                except Exception as e:
+                    self.on_info(f"⚠ JSON hatası: {e}")
+                    prompt = self._continue_prompt(state, f"JSON geçersiz: {e}")
+                    continue
+
+                self.on_info(f"✏️ Düzenleniyor: {path}")
+                try:
+                    from agent.self_editor import get_self_editor
+                    from agent.self_test import full_test, format_result
+                    from agent.code_memory import get_code_memory
+                    result = get_self_editor().propose(path, content, reason=reason)
+                    if not result.ok:
+                        self.on_info(f"❌ {result.error}")
+                        prompt = self._continue_prompt(state,
+                            f"Patch başarısız: {result.error}\nDiff:\n{result.diff_preview[:500]}")
+                        continue
+
+                    self.on_info(f"🧪 Test ediliyor...")
+                    test = full_test()
+                    get_code_memory().record_patch(path, result.action, reason,
+                                                    result.diff_preview, test["overall_ok"])
+                    if not test["overall_ok"]:
+                        if result.snapshot:
+                            get_self_editor().rollback(path, result.snapshot)
+                        self.on_info(format_result(test))
+                        prompt = self._continue_prompt(state,
+                            f"Test başarısız, rollback yapıldı:\n{format_result(test)}")
+                        continue
+
+                    self.on_info(f"✅ {path} güncellendi.")
+                    prompt = self._continue_prompt(state,
+                        f"Patch başarılı: {path} ({result.action})\n{format_result(test)}\n\nDevam et veya DONE.")
+                except Exception as e:
+                    self.on_info(f"⚠ Evrim hatası: {e}")
+                    prompt = self._continue_prompt(state, f"Evrim hatası: {e}")
+                continue
+
+            if parsed.kind == Kind.SELF_TEST:
+                try:
+                    from agent.self_test import full_test, format_result
+                    r = full_test()
+                    self.on_info(format_result(r))
+                    prompt = self._continue_prompt(state, f"Test:\n{format_result(r)}\n\nDevam et.")
+                except Exception as e:
+                    self.on_info(f"⚠ Test hatası: {e}")
+                    prompt = self._continue_prompt(state, f"Test hatası: {e}")
                 continue
 
             if parsed.kind == Kind.COMMAND:
-                h = hash(parsed.content)
+                # Aynı komut 3 kez mi? (basit normalize)
+                import re as _re_norm
+                normalized = _re_norm.sub(r'\s+', ' ', parsed.content.strip())[:300]
+
+                # grep/find/ls için: komut türü + ilk argüman (pattern)
+                _parts = normalized.split()
+                _first = _parts[0] if _parts else ""
+                _pattern_key = normalized
+
+                if _first in ("grep", "find", "ls", "rg", "tree", "cat", "head", "tail"):
+                    # Pattern çıkar: tırnak içindeki ilk kelime veya 2. argüman
+                    _pattern = ""
+                    for _p in _parts[1:6]:
+                        _p_clean = _p.strip("'\"")
+                        if _p_clean and not _p_clean.startswith("-"):
+                            _pattern = _p_clean
+                            break
+                    # grep için: pattern'in İLK kelimesini al (like|begen|fav → like)
+                    if _first == "grep" and _pattern:
+                        import re as _re_g
+                        _m = _re_g.match(r'([a-zA-Z_]+)', _pattern)
+                        _pattern = _m.group(1) if _m else _pattern[:15]
+                    _pattern_key = f"{_first}:{_pattern}" if _pattern else f"{_first}:{normalized[:100]}"
+
+                h = hash(_pattern_key)
                 state.command_hashes[h] = state.command_hashes.get(h, 0) + 1
-                if state.command_hashes[h] >= 3:
-                    self.on_info("⚠ Aynı komut 3 kez → durduruldu")
-                    break
+                count = state.command_hashes[h]
+
+                if count == 2:
+                    self.on_info(f"  ⚠️  Benzer komut 2. kez: {_pattern_key[:80]}")
+                    prompt = self._continue_prompt(state,
+                        f"Bu komutu daha önce çalıştırdın, sonuç aynı olacak.\n"
+                        f"FARKLI bir yaklaşım dene:\n"
+                        f"- Daha spesifik pattern kullan\n"
+                        f"- `| head -20` veya `| grep 'pattern'` ile daralt\n"
+                        f"- Başka dosya oku (apk_read_snippet)\n"
+                        f"- Veya bulgularını yaz, DONE de.\n")
+                    continue
+
+                if count >= 3:
+                    self.on_info(f"  🛑 Aynı komut 3 kez: {_pattern_key[:80]}")
+                    prompt = self._continue_prompt(state,
+                        f"Bu komutu 3 kez çalıştırdın, sonuç değişmiyor.\n"
+                        f"Şimdiye kadar ne buldun yaz ve DONE de. Rapor:\n"
+                        f"## Özet\n## Bulgular\n## Sonuç\n\nDONE")
+                    continue
 
                 cmd = parsed.content
                 if "apktool d" in cmd and " -f" not in cmd:
@@ -430,6 +951,7 @@ class AgentLoop:
                 else:
                     self.memory.add_error(result.output[:300], command=cmd)
                     report.errors += 1
+                    last_errors.append(result.output[:200])
 
                     known = self.memory.lookup_solution(result.output)
                     if known:

@@ -10,6 +10,9 @@ class Kind(str, Enum):
     MEMORY = "memory"
     TOOL = "tool"
     EMPTY = "empty"
+    SELF_EDIT = "self_edit"
+    SELF_READ = "self_read"
+    SELF_TEST = "self_test"
 
 
 @dataclass
@@ -35,17 +38,17 @@ BASH_CMDS = {
 MEMORY_PATTERN = re.compile(r"^MEMORY:\s*(.+)$", re.MULTILINE)
 TOOL_PATTERN = re.compile(r"TOOL:\s*(\w+)\((\{.*?\})\)", re.DOTALL)
 RUN_CMD_PATTERN = re.compile(r"<run_command>(.*?)</run_command>", re.DOTALL)
+SELF_EDIT_PATTERN = re.compile(r"<self_edit>\s*(\{.*?\})\s*</self_edit>", re.DOTALL)
+SELF_READ_PATTERN = re.compile(r"<self_read>(.*?)</self_read>", re.DOTALL)
 DONE_PATTERN = re.compile(r'^[\s*_`"\']*DONE[\s*_`"\'.!]*$', re.IGNORECASE)
 
 
-# Sondaki işaretler: FINISHED, DONE, [END], <END>, vs + sonrasında tekrar eden mesaj
 FINISH_RE = re.compile(
     r'[\s\n]*(?:FINISHED|\[FINISHED\]|\[END\]|\[DONE\]|<END>|\[BİTTİ\]|'
     r'FİNİSHED|BITTI)(?:\s*.*)?$',
     re.IGNORECASE,
 )
 
-# Baş prefix'ler
 PREFIX_RE = re.compile(
     r'^(Sohbet|Cevap|Yanıt|Komut|Selam|Asistan|Assistant|AI)\s*[.:]\s*',
     re.IGNORECASE,
@@ -57,13 +60,9 @@ def _has_bash_block(text: str) -> bool:
 
 
 def _clean_chat_text(text: str) -> str:
-    """Sohbet metnini temizle: prefix, FINISHED, tekrarlanan mesaj."""
     t = text.strip()
-    # Baş prefix
     t = PREFIX_RE.sub('', t)
-    # Sondaki FINISHED ve sonrası (LLM bazen "FINISHED" sonrası kullanıcı mesajını tekrar eder)
     t = FINISH_RE.sub('', t)
-    # Birden fazla newline temizle
     t = re.sub(r'\n{3,}', '\n\n', t)
     return t.strip()
 
@@ -73,10 +72,41 @@ def classify(text: str) -> Parsed:
     if not text:
         return Parsed(Kind.EMPTY, "")
 
-    # Yapışık işaretleri temizle: DONEFINISHED → DONE
     text = re.sub(r'(DONE)(FINISHED|\[FINISHED\]|\[END\]|<END>)', r'\1', text, flags=re.IGNORECASE)
 
-    # DONE kontrolü — kod bloğu YOKSA tam satır eşleşmesi
+    # ── <tool_call> etiketi (LLM bazı sürümlerde kullanıyor) ──
+    _m_tc = re.search(r"<tool_call>\s*(.*?)\s*</tool_call>", text, re.DOTALL)
+    if _m_tc:
+        inner = _m_tc.group(1).strip()
+        if inner:
+            # JSON tool call
+            if inner.startswith("{") and inner.endswith("}"):
+                return Parsed(Kind.TOOL, f"TOOL: _raw({inner})", raw=text)
+            # Düz komut
+            return Parsed(Kind.COMMAND, inner, raw=text)
+
+    # ── <run_command> (geriye uyum) ──
+    _m_rc = re.search(r"<run_command>\s*(.*?)\s*</run_command>", text, re.DOTALL)
+    if _m_rc:
+        inner = _m_rc.group(1).strip()
+        if inner:
+            return Parsed(Kind.COMMAND, inner, raw=text)
+
+    # SELF_EDIT — en spesifik, önce kontrol
+    m = SELF_EDIT_PATTERN.search(text)
+    if m:
+        return Parsed(Kind.SELF_EDIT, m.group(1).strip(), raw=text)
+
+    # SELF_READ
+    m = SELF_READ_PATTERN.search(text)
+    if m:
+        return Parsed(Kind.SELF_READ, m.group(1).strip(), raw=text)
+
+    # SELF_TEST
+    if "<self_test" in text:
+        return Parsed(Kind.SELF_TEST, "", raw=text)
+
+    # DONE
     has_code_block = bool(re.search(r"```(?:bash|sh|shell|python)?\s*\n", text))
     if not has_code_block:
         for line in text.split("\n"):
@@ -88,26 +118,33 @@ def classify(text: str) -> Parsed:
     if m and not _has_bash_block(text):
         return Parsed(Kind.MEMORY, m.group(1).strip())
 
+    # "KOMUT:" veya "Komut:" ile başlayan satırları yakala ve bash bloğuna çevir
+    m = re.search(r'^(?:KOMUT|Komut)\s*:\s*(.+)$', text, re.MULTILINE)
+    if m:
+        cmd = m.group(1).strip()
+        if cmd:
+            return Parsed(Kind.COMMAND, cmd, raw=text)
+
     # TOOL
     m = TOOL_PATTERN.search(text)
     if m:
         return Parsed(Kind.TOOL, m.group(0), raw=text)
 
-    # <run_command> etiketi
+    # <run_command>
     m = RUN_CMD_PATTERN.search(text)
     if m:
         cmd = m.group(1).strip()
         if cmd:
             return Parsed(Kind.COMMAND, cmd, raw=text)
 
-    # ```bash bloğu
+    # ```bash
     m = re.search(r"```(?:bash|sh|shell)\s*\n(.*?)```", text, re.DOTALL)
     if m:
         cmd = m.group(1).strip()
         if cmd:
             return Parsed(Kind.COMMAND, cmd, raw=text)
 
-    # ```python bloğu
+    # ```python
     m = re.search(r"```python\s*\n(.*?)```", text, re.DOTALL)
     if m:
         code = m.group(1).strip()
@@ -116,7 +153,7 @@ def classify(text: str) -> Parsed:
                           "cat > _tmp.py <<'PYEOF_X'\n" + code + "\nPYEOF_X\npython3 _tmp.py",
                           raw=text)
 
-    # Dil belirtilmemiş kod bloğu
+    # ```dil
     m = re.search(r"```\w*\s*\n(.*?)```", text, re.DOTALL)
     if m:
         cmd = m.group(1).strip()
@@ -137,13 +174,47 @@ def classify(text: str) -> Parsed:
                     break
             return Parsed(Kind.COMMAND, "\n".join(result), raw=text)
 
-    # Tek satır bash komutu (ENV prefix destekli)
+    # Tek satır komut
     stripped = text.strip()
     if "\n" not in stripped:
         m = re.match(r'^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*(\S+)', stripped)
         if m and m.group(1) in BASH_CMDS:
             return Parsed(Kind.COMMAND, stripped, raw=text)
+    # ── Çıplak komut yakalama (LLM bazen etiketsiz komut yazar) ──
+    text_stripped = text.strip()
 
-    # Hiçbiri değilse SOHBET — temizle
+    # "KOMUT\nls -la ..." başlıklı
+    import re as _re
+    bare_match = _re.match(
+        r'^(?:KOMUT|COMMAND|Komut|Command|BASH|Bash)\s*:?\s*\n+(.+)$',
+        text_stripped, _re.DOTALL | _re.IGNORECASE
+    )
+    if bare_match:
+        candidate = bare_match.group(1).strip()
+        if candidate:
+            first = candidate.split()[0] if candidate.split() else ""
+            if first in BASH_CMDS:
+                return Parsed(Kind.COMMAND, candidate, raw=text)
+
+    # Çıplak çok satırlı komut
+    if "\n" in text_stripped:
+        lines = [ln.strip() for ln in text_stripped.splitlines() if ln.strip()]
+        cmd_lines = 0
+        checked = 0
+        for ln in lines[:5]:
+            checked += 1
+            first_word = ln.split()[0] if ln.split() else ""
+            while "=" in first_word and len(first_word.split("=")) == 2:
+                parts = ln.split(None, 1)
+                if len(parts) < 2:
+                    break
+                ln = parts[1]
+                first_word = ln.split()[0] if ln.split() else ""
+            if first_word in BASH_CMDS:
+                cmd_lines += 1
+        if cmd_lines >= 1 and cmd_lines == checked:
+            return Parsed(Kind.COMMAND, text_stripped, raw=text)
+
+    # Hiçbiri değilse SOHBET
     clean = _clean_chat_text(text)
     return Parsed(Kind.CHAT, clean, raw=text)

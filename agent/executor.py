@@ -190,8 +190,35 @@ def run(command: str, cwd: Path = None, timeout: int = None,
 
     out = ANSI_RE.sub("", out or "")
     out = san_mod.clean(out)
-    if len(out) > CONFIG.output_limit:
+
+    # ── Akıllı çıktı sınırı ──
+    # grep/find/ls büyük listeler döndürür → LLM boğulur.
+    # Kısa özet + "filtrele" talimatı ver.
+    SMART_LIMIT = 30
+    lines = out.split("\n") if out else []
+    first_word = (command.strip().split() or [""])[0]
+
+    # cat/head/tail/sed: büyük dosya → apk_read_snippet öner
+    if (first_word in ("cat", "head", "tail", "sed", "awk")
+            and len(lines) > SMART_LIMIT):
+        head = lines[:SMART_LIMIT]
+        rest = len(lines) - SMART_LIMIT
+        out = "\n".join(head) + (
+            f"\n\n⚠️  TOPLAM: {len(lines)} satır (ilk {SMART_LIMIT} gösterildi)\n"
+            f"💡 TÜM dosyayı okuma! `apk_read_snippet` ile hedefli oku (start, lines)."
+        )
+    elif (first_word in ("grep", "find", "ls", "rg", "tree")
+            and len(lines) > SMART_LIMIT):
+        head = lines[:SMART_LIMIT]
+        rest = len(lines) - SMART_LIMIT
+        out = "\n".join(head) + (
+            f"\n\n⚠️  TOPLAM: {len(lines)} satır (ilk {SMART_LIMIT} gösterildi, "
+            f"{rest} daha var)\n"
+            f"💡 Daha SPESİFİK pattern dene veya `| head -20` / `| grep 'pattern'` ekle."
+        )
+    elif len(out) > CONFIG.output_limit:
         out = out[:CONFIG.output_limit] + "\n... (çıktı sınırı aşıldı)"
+
     if timed_out:
         out += f"\n⏱ Zaman aşımı ({timeout}s)"
     if backups:

@@ -305,6 +305,63 @@ def handle_command(cmd: str, client, loop, agent_state):
         else:
             render.info(f"Aktif: {CONFIG.model}  (chat|reasoner)")
         return True
+    if name == "/self":
+        from agent.self_model import get_self_model
+        from agent.code_memory import get_code_memory
+        parts = arg.split(None, 1)
+        sub = parts[0] if parts else ""
+        rest = parts[1] if len(parts) > 1 else ""
+
+        if sub == "tree" or sub == "":
+            files = get_self_model().scan()
+            render.console.print(f"[bold cyan]🧬 Kod Tabanı ({len(files)} dosya)[/]")
+            for f in sorted(files.values(), key=lambda x: x["path"]):
+                prot = " 🔒" if f["protected"] else ""
+                render.console.print(f"  [cyan]{f['path']}[/]{prot}  [dim]({f['lines']} satır)[/]")
+            return True
+
+        if sub == "read" and rest:
+            render.console.print(get_self_model().describe_file(rest))
+            return True
+
+        if sub == "find" and rest:
+            render.console.print(get_self_model().find_symbol(rest))
+            return True
+
+        if sub == "test":
+            from agent.self_test import full_test, format_result
+            r = full_test()
+            render.console.print(format_result(r))
+            return True
+
+        if sub == "memory":
+            render.console.print(get_code_memory().summary(20) or "(boş)")
+            return True
+
+        if sub == "patches":
+            for p in get_code_memory().data["patches"][-10:]:
+                render.console.print(f"  • {p['file']} — {p['reason'][:60]}")
+            return True
+
+        if sub == "enable":
+            CONFIG.evolution_enabled = True
+            CONFIG.evolution_require_approval = True
+            render.success("Evrim: ON (onay gerekli)")
+            return True
+
+        if sub == "yolo":
+            CONFIG.evolution_enabled = True
+            CONFIG.evolution_require_approval = False
+            render.warn("⚠ YOLO MOD: Onay sorulmayacak! (rollback hâlâ var)")
+            return True
+
+        if sub == "off":
+            CONFIG.evolution_enabled = False
+            render.info("Evrim: OFF")
+            return True
+
+        render.info("/self [tree|read|find|test|memory|patches|enable|yolo|off]")
+        return True
     if name == "/help":
         render.menu()
         return True
@@ -312,6 +369,27 @@ def handle_command(cmd: str, client, loop, agent_state):
 
 
 def main():
+    # Self-evolution onay callback
+    try:
+        from agent.evolution_gate import set_approval_callback
+
+        def _approval_cb(file, action, diff, reason):
+            render.console.print(f"\n[bold yellow]🧬 KENDİ KODUNU DEĞİŞTİRMEK İSTİYOR[/]")
+            render.console.print(f"  Dosya: [cyan]{file}[/]")
+            render.console.print(f"  Eylem: [yellow]{action}[/]")
+            if reason:
+                render.console.print(f"  Sebep: {reason[:200]}")
+            render.console.print(f"\n[dim]{diff[:1500]}[/]\n")
+            try:
+                ans = input("Onaylıyor musun? [e/H] ▸ ").strip().lower()
+                return ans in ("e", "evet", "y", "yes")
+            except (EOFError, KeyboardInterrupt):
+                return False
+
+        set_approval_callback(_approval_cb)
+    except Exception:
+        pass
+
     setup_logging()
 
     if not CONFIG.token_file.exists():

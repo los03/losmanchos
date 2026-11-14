@@ -23,9 +23,10 @@ CATEGORIES = {
         "prompt": "API test: endpoint keşfi, auth bypass, IDOR, rate limit",
     },
     "android_recon": {
-        "keywords": ["android", "apk", "mobil", "mobile", "smali", "dex", "frida", "objection"],
+        "keywords": ["bug bounty", "pentest", "sızma testi", "reverse engineering",
+                     "hardcoded secret", "ssl pinning bypass", "root detection bypass"],
         "tools": ["apktool", "jadx", "frida", "objection", "mobsf"],
-        "prompt": "Android: APK analizi, hardcoded secret, SSL pinning, root detection",
+        "prompt": "Android güvenlik analizi",
     },
     "android_vuln": {
         "keywords": ["android vuln", "intent", "broadcast", "provider", "exported", "deeplink"],

@@ -21,31 +21,54 @@ FORBIDDEN = [
     (r":\(\)\s*\{.*:\|:&", "fork bomb"),
     (r"\bchmod\s+-R\s+000\s+/", "chmod 000 / yasak"),
     (r"\bchown\s+-R\s+.*\s+/(\s|$)", "chown / yasak"),
-    (r"\badb\s", "adb yasak (Termux'ta çalışmaz)"),
+    (r"(?:^|[|;&]\s*)adb\s", "adb yasak (Termux'ta çalışmaz)"),
 ]
 
-# Onay gerektiren tehlikeli komutlar
 APPROVAL_REQUIRED = [
     (r"\brm\s", "Dosya silme"),
     (r"\bmv\s", "Dosya taşıma"),
     (r"\bapt\s+install\b", "Paket kurulumu"),
     (r"\bpkg\s+install\b", "Paket kurulumu"),
     (r"\bpip\s+install\b", "Python paket kurulumu"),
-    (r">\s*\S+", "Dosyaya yazma"),
+    # Sadece gerçek dosya yazma (2> / 2>&1 hariç)
+    (r"(?<![0-9&])>\s*(?!/dev/)\S+", "Dosyaya yazma"),
 ]
 
 
-def check(command: str) -> tuple[bool, str]:
-    """Komut güvenli mi? (Yasaklıları kontrol et)"""
+_EVOLUTION_MODE = {"active": False}
+
+
+def set_evolution_mode(active: bool):
+    """Ajan kendi kodunu düzenlerken çağrılır."""
+    _EVOLUTION_MODE["active"] = active
+
+
+def is_evolution_mode() -> bool:
+    return _EVOLUTION_MODE["active"]
+
+
+def check(command: str) -> tuple:
+    """Komut güvenli mi?"""
     for pattern, reason in FORBIDDEN:
         if re.search(pattern, command):
             return False, f"Yasak: {reason}"
-    if _writes_outside(command):
+
+    # Evrim modu: base_dir'e yazma serbest
+    if not is_evolution_mode() and _writes_outside(command):
         return False, "Yasak: work_dir dışına yazma"
+
+    # Evrim modunda bile: kendi kodunu rm -rf ile silme
+    if is_evolution_mode():
+        base_str = str(CONFIG.base_dir)
+        if re.search(r"\brm\s+-rf?\s+" + re.escape(base_str), command):
+            return False, "Yasak: kendi kodunu silme"
+        if re.search(r"\brm\s+-rf?\s+\.(\s|$)", command):
+            return False, "Yasak: cwd silme"
+
     return True, ""
 
 
-def needs_approval(command: str) -> tuple[bool, str]:
+def needs_approval(command: str) -> tuple:
     """Komut onay gerektiriyor mu?"""
     for pattern, reason in APPROVAL_REQUIRED:
         if re.search(pattern, command):
@@ -56,6 +79,7 @@ def needs_approval(command: str) -> tuple[bool, str]:
 def _writes_outside(command: str) -> bool:
     work = str(CONFIG.work_dir.resolve())
     backup = str(CONFIG.backup_dir.resolve())
+    base = str(CONFIG.base_dir.resolve())
 
     for op in ("rm", "mv", "cp"):
         m = re.search(rf"\b{op}\s+((?:-[rf]+\s+)?)(\S+(?:\s+\S+)*)", command)
@@ -70,7 +94,7 @@ def _writes_outside(command: str) -> bool:
             try:
                 p = Path(t).resolve() if t.startswith("/") else (CONFIG.work_dir / t).resolve()
                 ps = str(p)
-                if not (ps.startswith(work) or ps.startswith(backup)):
+                if not (ps.startswith(work) or ps.startswith(backup) or ps.startswith(base)):
                     if t.startswith("/") or ".." in t:
                         return True
             except Exception:
@@ -83,7 +107,7 @@ def _writes_outside(command: str) -> bool:
         try:
             p = Path(t).resolve() if t.startswith("/") else (CONFIG.work_dir / t).resolve()
             ps = str(p)
-            if not (ps.startswith(work) or ps.startswith(backup)):
+            if not (ps.startswith(work) or ps.startswith(backup) or ps.startswith(base)):
                 if t.startswith("/") or ".." in t:
                     return True
         except Exception:

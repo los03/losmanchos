@@ -53,23 +53,25 @@ class Memory:
         self.data["procedural"] = self.data["procedural"][-50:]
         self._flush()
 
-    def add_error(self, err: str, solution: str = ""):
+    def add_error(self, err: str, solution: str = "", command: str = ""):
         err = err.strip()
         if not err:
             return
-        # İlk satırı al (traceback yerine)
         first_line = err.split("\n")[0][:200]
         for e in self.data["errors"]:
             if e.get("error") == first_line:
                 e["occurrences"] = e.get("occurrences", 1) + 1
                 if solution:
                     e["solution"] = solution
+                if command:
+                    e["command"] = command[:200]
                 e["last_seen"] = time.time()
                 self._flush()
                 return
         self.data["errors"].append({
             "error": first_line,
             "solution": solution,
+            "command": command[:200] if command else "",
             "occurrences": 1,
             "last_seen": time.time(),
         })

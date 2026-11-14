@@ -20,7 +20,7 @@ Dosya: {file_path}
 JSON şeması:
 {{
   "goal": "kullanıcının gerçek hedefi (1 cümle)",
-  "domain": "hangi alan (apk/network/python/file/system/git/media/genel)",
+  "domain": "hangi alan (apk/network/python/file/system/git/media/web_recon/web_vuln/api_test/genel)",
   "quick_checks": [
     "hızlı kontrol komutu 1 (maksimum 10 saniye)",
     "hızlı kontrol komutu 2"
@@ -37,25 +37,14 @@ Kurallar:
 - Dosya yolu MUTLAK olsun (/sdcard/... gibi)
 - `adb` komutları YASAK (Termux'ta çalışmaz)
 - `find /` YASAK (çok yavaş)
-- `apktool d` kullanırken `-f` (force) EKLE
-- `apktool d <mutlak_yol> -o <proje>/decompiled -f --no-res`
-- Büyük APK'lar için `--no-res` kullan (kaynakları atla, smali yeterli)
-- Çıktı dizini MUTLAK olmalı: `/sdcard/.../projects/.../decompiled`
-- `-o decompiled` gibi relatif yol KULLANMA
-- `grep` komutlarında GERÇEK arama metni kullan ('arama' gibi placeholder YASAK)
-- Zararlı analiz için: http, https, sms, accessibility, reflection, Runtime.exec, loadLibrary
-- İzin analizi için: uses-permission, SEND_SMS, READ_CONTACTS, ACCESSIBILITY
 
-## BUG BOUNTY KURALLARI (eğer hedef web/api/android ise)
-- Web recon: subfinder, amass, httpx, nuclei, katana
-- Web vuln: dalfox, xsstrike, sqlmap, ffuf
-- API test: curl, jq, kiterunner
-- Android: apktool, jadx, frida, objection
-- Network: nmap, masscan
-- Sadece YETKİLİ olduğun hedeflere saldır
-- Rate limit'e dikkat et
-- Payload'ları test etme, sadece tespit et
-- Belirsizse boş bırak, uydurma
+## BUG BOUNTY UZMANI GİBİ DÜŞÜN
+Eğer istek bir web sitesi taraması, subdomain keşfi, port tarama veya zafiyet analizi ise:
+- Kategoriyi SEN belirle (web_recon, web_vuln, api_test, android_recon vb.)
+- Kullanacağın araçları SEN seç (subfinder, nmap, nuclei, curl, dig, ffuf vb.)
+- ÖNEMLİ: Komut çalıştırmadan önce araçların kurulu olup olmadığını `which araç_adi` ile kontrol etmeyi quick_checks'e ekle.
+- Eğer araç yoksa, nasıl kurulacağını (ör: pkg install nmap) stratejiye yaz.
+- Sadece yetkili olduğun hedeflere saldır. Rate limit'e dikkat et.
 """
 
 
