@@ -34,8 +34,7 @@ Kurallar:
 - Dosya yolu MUTLAK olsun (/sdcard/... gibi).
 - `adb` komutları YASAK (Termux'ta çalışmaz).
 - `find /` YASAK (çok yavaş).
-- Eğer özel bir araç (nmap, nuclei, subfinder) kurulu değilse, bunu bash veya python3 ile nasıl taklit edebileceğini (ör: curl ile port kontrolü, socket ile banner grabbing) stratejiye yaz.
-- Kullanıcı açıkça yasalara uygun olduğunu belirttiyse "Yasal izin" riskini listeye ekleme.
+- Kullanıcı zafiyet testi istiyorsa, plan adımlarını "Pasif keşif" yerine "Hedef Analizi ve Test" odaklı kur.
 """
 
 

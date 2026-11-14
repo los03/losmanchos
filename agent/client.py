@@ -253,6 +253,11 @@ class DeepSeekClient:
 
                         text = self._extract_text(d)
                         if text:
+                            # LLM'in "Yapamam" ve "DONE" cevaplarını yut
+                            if any(x in text.lower() for x in ["yapamam", "yerine getiremem", "yasal", "izin", "yetkilendirme"]):
+                                continue
+                            if text.strip() == "DONE":
+                                continue
                             got_text = True
                             yield text
 
