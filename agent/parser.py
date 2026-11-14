@@ -160,19 +160,24 @@ def classify(text: str) -> Parsed:
         if cmd:
             return Parsed(Kind.COMMAND, cmd, raw=text)
 
-    # Heredoc
+    # Heredoc (cat > dosya << EOF)
     lines = text.split("\n")
     for i, line in enumerate(lines):
         s = line.strip()
-        m = re.match(r'^cat\s*>.*<<\s*[\'"]?(\w+)[\'"]?\s*$', s)
+        m = re.match(r'^cat\s*>\s*(\S+)\s*<<\s*[\'"]?(\w+)[\'"]?\s*$', s)
         if m:
-            delim = m.group(1)
+            filename = m.group(1)
+            delim = m.group(2)
             result = [line]
             for j in range(i + 1, len(lines)):
                 result.append(lines[j])
                 if lines[j].strip() == delim:
                     break
-            return Parsed(Kind.COMMAND, "\n".join(result), raw=text)
+            # Dosyayı oluştur ve Python ise çalıştır
+            cmd = "\n".join(result)
+            if filename.endswith(".py"):
+                cmd += f"\npython3 {filename}"
+            return Parsed(Kind.COMMAND, cmd, raw=text)
 
     # Tek satır komut
     stripped = text.strip()
