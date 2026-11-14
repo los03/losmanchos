@@ -190,19 +190,22 @@ class DeepSeekClient:
     def complete(self, prompt: str, system_prompt: str = "",
                  parent_id: Optional[int] = None,
                  task_type: str = "chat") -> Iterator[str]:
-        try:
-            yield from self._complete_internal(prompt, system_prompt, parent_id, task_type)
-        except Exception as e:
-            # Hatayı gizle, sadece logla
-            log.error(f"API Hatası: {e}")
-            return
-
-    def _complete_internal(self, prompt: str, system_prompt: str = "",
-                           parent_id: Optional[int] = None,
-                           task_type: str = "chat") -> Iterator[str]:
-        
         if not self.session_id:
             self.create_session()
+
+        # Oturum geçerli mi kontrol et ve gerekirse yenile
+        try:
+            r = httpx.get(
+                f"{CONFIG.api_base}/chat/history_messages",
+                headers=self.headers,
+                params={"chat_session_id": self.session_id},
+                timeout=5,
+            )
+            if r.status_code in (401, 403, 404):
+                print(f"  ⚠ Oturum geçersiz ({r.status_code}), yeni oturum açılıyor...")
+                self.create_session()
+        except Exception:
+            pass
 
         pid = parent_id if parent_id is not None else self.get_last_message_id()
 
@@ -239,32 +242,34 @@ class DeepSeekClient:
                 ) as r:
                     r.raise_for_status()
                     for line in r.iter_lines():
-                        # DEBUG: Gelen ham veriyi göster
-                        d = self._parse_sse_line(line)
-                        if d is None:
+                        if not line.startswith("data: "):
+                            continue
+                        try:
+                            d = json.loads(line[6:])
+                        except json.JSONDecodeError:
                             continue
 
-                        err = self._is_error(d)
-                        if err:
-                            if self._is_rate_limit(d):
-                                raise RateLimitError(err)
-                            log.warning(f"SSE hata: {err}")
-                            continue
-
-                        text = self._extract_text(d)
-                        if text:
-                            # LLM'in "Yapamam" ve "DONE" cevaplarını yut
-                            if any(x in text.lower() for x in ["yapamam", "yerine getiremem", "yasal", "izin", "yetkilendirme"]):
-                                continue
-                            if text.strip() == "DONE":
-                                continue
+                        v = d.get("v", "")
+                        if "p" in d and d.get("o") == "APPEND" and isinstance(v, str):
                             got_text = True
-                            yield text
+                            yield v
+                            continue
+                        if "p" in d:
+                            continue
+                        if isinstance(v, str):
+                            got_text = True
+                            yield v
+                        elif isinstance(v, dict):
+                            for frag in v.get("response", {}).get("fragments", []):
+                                c = frag.get("content", "")
+                                if c:
+                                    got_text = True
+                                    yield c
 
                 if not got_text:
                     log.warning(f"API boş döndü (Deneme {attempt}/{CONFIG.max_retries}). Bekleniyor...")
                     if attempt < CONFIG.max_retries:
-                        time.sleep(3) # 3 saniye bekle
+                        time.sleep(3)
                         continue
                 return
 
@@ -274,9 +279,9 @@ class DeepSeekClient:
                 log.warning(f"Rate limit, {wait}s bekle ({attempt}/{CONFIG.max_retries})")
                 time.sleep(wait)
 
-            except Exception as e:
+            except (httpx.TimeoutException, httpx.HTTPStatusError) as e:
                 last_err = e
-                log.warning(f"Completion hatası {attempt}/{CONFIG.max_retries}: {e}")
+                log.warning(f"Completion {attempt}/{CONFIG.max_retries}: {e}")
                 if attempt < CONFIG.max_retries:
                     time.sleep(2 ** (attempt - 1))
 

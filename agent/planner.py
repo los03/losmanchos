@@ -17,7 +17,7 @@ CHAT_KEYWORDS = re.compile(
     re.IGNORECASE,
 )
 
-def is_chat_message(text: str, client: Optional[DeepSeekClient] = None) -> bool:
+def is_chat_message(text: str, client=None) -> bool:
     t = text.strip()
     if not t:
         return True
