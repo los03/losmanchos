@@ -88,8 +88,9 @@ def _is_destructive(cmd: str) -> bool:
         return False
     # Geri kalanlar için dry-run kontrolü
     return any(re.search(p, cmd) for p in DRY_RUN_PATTERNS)
+
+
 def _dry_run_preview(cmd: str) -> str:
-    import re
     lines = ["🔍 Dry run:"]
     for m in re.finditer(r"\b(rm|mv)\s+(-\w+\s+)?(\S+)", cmd):
         target = m.group(3)
