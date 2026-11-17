@@ -96,6 +96,42 @@ class SelfEditor:
             return PatchResult(False, rel, "blocked", error=".. yasak")
 
         target = self.base / rel
+
+        # ZORUNLU BOYUT KONTROLU: yeni icerik cok kucukse REDDET
+        if target.exists():
+            _old_text = target.read_text(encoding="utf-8", errors="replace")
+            _size_ratio = len(new_content) / max(1, len(_old_text))
+            if _size_ratio < 0.5:
+                return PatchResult(
+                    False, rel, "rejected",
+                    error=f"GUVENLIK: yeni icerik eski icerigin %{_size_ratio*100:.0f}'i. Dosya yok edilmesin diye REDDEDILDI."
+                )
+
+        # KUCUK DEGISIKLIK: patch_file ile yap (token limiti sorunu cozumu)
+        if target.exists():
+            try:
+                import difflib
+                _old = target.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+                _new = new_content.splitlines(keepends=True)
+                _sm = difflib.SequenceMatcher(None, _old, _new)
+                _changes = [(t, i1, i2, j1, j2) for t, i1, i2, j1, j2 in _sm.get_opcodes() if t != "equal"]
+                _size_ratio = len(new_content) / max(1, len(target.read_text(encoding="utf-8", errors="replace")))
+                if 0 < len(_changes) <= 10 and 0.5 < _size_ratio < 2.0:
+                    from agent.self_tools import patch_file
+                    _ok = True
+                    for _t, _i1, _i2, _j1, _j2 in _changes:
+                        _ob = "".join(_old[_i1:_i2])
+                        _nb = "".join(_new[_j1:_j2])
+                        if _ob and _nb:
+                            try:
+                                patch_file(rel, _ob, _nb)
+                            except Exception as _pe:
+                                _ok = False
+                                break
+                    if _ok:
+                        return PatchResult(True, rel, "patched", error="")
+            except Exception:
+                pass
         try:
             target.resolve().relative_to(self.base.resolve())
         except ValueError:
@@ -137,7 +173,11 @@ class SelfEditor:
 
         try:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(new_content)
+            # GUVENLIK: tam yazma yerine patch_file kullan
+            if len(new_content) < len(target.read_text(encoding="utf-8", errors="replace")) * 0.5:
+                return PatchResult(False, rel, "rejected", error="GUVENLIK: tam yazma reddedildi (cok kucuk)")
+            # GUVENLIK: tam yazma YASAK. Sadece patch_file kullan.
+            return PatchResult(False, rel, "rejected", error="GUVENLIK: tam dosya yazma reddedildi. patch_file kullanin.")
         except Exception as e:
             return PatchResult(False, rel, action, error=f"yazma: {e}")
 
@@ -172,3 +212,14 @@ def get_self_editor() -> SelfEditor:
     if _EDITOR is None:
         _EDITOR = SelfEditor()
     return _EDITOR
+
+    def patch(self, path, old, new, count=1):
+        """Tek bir blogu degistir. Tum dosyayi istemez."""
+        try:
+            from agent import self_tools as _T
+            result = _T.patch_file(path, old, new, count=count)
+            print("  [patch] " + result)
+            return True
+        except Exception as exc:
+            print("  [patch] HATA: " + str(exc))
+            return False

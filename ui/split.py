@@ -1,5 +1,6 @@
 """Basit iki bölüm — sohbet ve komut ayrı görünsün."""
 
+import sys
 from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
@@ -13,6 +14,7 @@ class SimpleSplit:
 
     def user(self, text: str):
         console.print(f"\n[bold blue]👤 Sen:[/] {text[:200]}")
+        sys.stdout.flush()
 
     def ai(self, text: str):
         if not text.strip():
@@ -28,7 +30,9 @@ class SimpleSplit:
 
     def cmd(self, command: str):
         console.print(f"\n[yellow]┌─ ⚡ Komut ─────────────────────[/]")
+        sys.stdout.flush()
         console.print(f"[yellow]│[/] [bright_white]{command[:200]}[/]")
+        sys.stdout.flush()
 
     def output(self, text: str, ok: bool = True):
         style = "bright_white" if ok else "red"
@@ -36,19 +40,25 @@ class SimpleSplit:
         for line in text.split("\n")[:10]:
             if line.strip():
                 console.print(f"[{style}]{icon} {line[:200]}[/]")
+                sys.stdout.flush()
         console.print("[yellow]└────────────────────────────────[/]")
+        sys.stdout.flush()
 
     def status(self, msg: str):
         console.print(f"[dim]  ℹ  {msg[:200]}[/]")
+        sys.stdout.flush()
 
     def success(self, msg: str):
         console.print(f"[bold green]  ✅ {msg[:200]}[/]")
+        sys.stdout.flush()
 
     def error(self, msg: str):
         console.print(f"[bold red]  ❌ {msg[:200]}[/]")
+        sys.stdout.flush()
 
     def warn(self, msg: str):
         console.print(f"[bold yellow]  ⚠  {msg[:200]}[/]")
+        sys.stdout.flush()
 
 
 _SPLIT = None

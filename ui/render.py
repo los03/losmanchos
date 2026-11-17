@@ -18,36 +18,83 @@ console = Console()
 # ═══════════════════════════════════════════════════════════
 # BANNER — Gradient + modern
 # ═══════════════════════════════════════════════════════════
-def banner():
+def banner(session_id: str = "", work_dir: str = "", model: str = "",
+           memory_count: int = 0, token_budget: int = 0):
+    """Termux uyumlu, kompakt banner. Ekran genisligi ~50 karakter varsayar."""
     console.print()
+
+    # 1) ASCII logo (ortalanmis, sabit genislik)
     art = Text()
-    art.append("  ██╗     ██████╗ ███████╗\n", style="bold cyan")
-    art.append("  ██║     ██╔═══██╗██╔════╝\n", style="bold cyan")
-    art.append("  ██║     ██║   ██║███████╗\n", style="bold blue")
-    art.append("  ██║     ██║   ██║╚════██║\n", style="bold blue")
-    art.append("  ███████╗╚██████╔╝███████║\n", style="bold magenta")
+    art.append("  ██╗     ██████╗ ███████╗\n", style="bold bright_cyan")
+    art.append("  ██║    ██╔═══██╗██╔════╝\n", style="bold bright_blue")
+    art.append("  ██║    ██║   ██║███████╗\n", style="bold bright_blue")
+    art.append("  ██║    ██║   ██║╚════██║\n", style="bold bright_magenta")
+    art.append("  ███████╗╚██████╔╝███████║\n", style="bold bright_magenta")
     art.append("  ╚══════╝ ╚═════╝ ╚══════╝\n", style="bold magenta")
 
     console.print(Panel(
         Align.center(art),
-        border_style="cyan",
+        border_style="bright_cyan",
         box=box.DOUBLE,
-        padding=(1, 2),
+        padding=(0, 1),
     ))
 
-    subtitle = Text()
-    subtitle.append("🧠 LOSMANCHOS", style="bold bright_cyan")
-    subtitle.append("  ·  ", style="dim")
-    subtitle.append("Termux Otonom Ajan", style="italic bright_white")
-    subtitle.append("  ·  ", style="dim")
-    subtitle.append("v2.0", style="dim")
-    console.print(Align.center(subtitle))
+    # 2) Alt baslik (kisa, tek satir)
+    t = Text()
+    t.append("🧠 ", style="bold bright_yellow")
+    t.append("LOSMANCHOS", style="bold bright_white")
+    t.append("  ·  ", style="dim")
+    t.append("Termux Otonom Ajan", style="italic bright_cyan")
+    console.print(Align.center(t))
+
+    # 3) Bilgi satiri (kompakt)
+    info = Text()
+    sid = (session_id[:8] if session_id else "yeni")
+    info.append("🔑 ", style="dim")
+    info.append(sid, style="bright_white")
+    if token_budget > 0:
+        info.append("  ·  ", style="dim")
+        info.append("⚡ ", style="dim")
+        info.append(f"{token_budget}", style="bright_white")
+    console.print(Align.center(info))
+
+    # 4) Calisma dizini (kisaltilmis, ayri satir)
+    wd = work_dir or "—"
+    if len(wd) > 40:
+        wd = "…" + wd[-39:]
+    wdt = Text()
+    wdt.append("📁 ", style="dim")
+    wdt.append(wd, style="bright_white")
+    console.print(Align.center(wdt))
+
+    # 5) Ayirici (kisa)
+    console.print(Align.center(Text("─" * 40, style="dim cyan")))
     console.print()
 
 
-# ═══════════════════════════════════════════════════════════
-# STATUS BAR — Oturum, token, model, adım
-# ═══════════════════════════════════════════════════════════
+def banner_compact(session_id: str = ""):
+    """Cok kisa banner (yeniden baslatmalarda)."""
+    t = Text()
+    t.append("  🧠 ", style="bold bright_yellow")
+    t.append("LOSMANCHOS", style="bold bright_white")
+    t.append("  ·  ", style="dim")
+    sid = (session_id[:8] if session_id else "")
+    if sid:
+        t.append(f"oturum {sid}", style="dim")
+    console.print(t)
+
+
+def banner_compact():
+    """Kisa banner (yeniden baslatmalarda)."""
+    t = Text()
+    t.append("  🧠 LOSMANCHOS ", style="bold bright_cyan")
+    t.append("v2.1", style="bold bright_yellow")
+    t.append("  ·  ", style="dim")
+    t.append("Termux Otonom Ajan", style="dim italic")
+    console.print(t)
+    console.print()
+
+
 def status_bar(session_id: str = "", tokens: int = 0,
                steps: int = 0, model: str = "chat",
                online: bool = True):
@@ -281,7 +328,7 @@ def command(text: str):
     ))
 
 
-def report_box(text: str):
+def report_box(text: str, title: str = "📊 GÜVENLİK RAPORU", bg: str = "on grey11"):
     """Raporu renkli, çerçeveli bir kutu içinde göster."""
     if not text.strip():
         return
@@ -297,13 +344,16 @@ def report_box(text: str):
     styled_text = styled_text.replace("Kök Neden", "[bold magenta]Kök Neden[/]")
 
     console.print()
+    # LLM metnindeki { } karakterleri rich format specifier sanilmasin
+    safe_text = styled_text.replace("{", "{{").replace("}", "}}")
     console.print(Panel(
-        Text.from_markup(styled_text),
-        title="[bold bright_white on blue] 📊 GÜVENLİK RAPORU [/]",
+        Text.from_markup(safe_text),
+        title=f"[bold bright_white on blue] {title} [/]",
         title_align="center",
         border_style="bright_green",
         box=box.DOUBLE,
         padding=(1, 2),
+        style=bg,
     ))
     console.print()
 

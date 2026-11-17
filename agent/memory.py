@@ -93,14 +93,38 @@ class Memory:
                 return
 
     def lookup_solution(self, err: str) -> str:
+        """Gecmiste ayni/benzer hataya bulunan cozumu dondur."""
         if not err:
             return ""
-        err_low = err.lower()[:200]
+
+        err_low = err.lower()[:500]
+        err_words = set(w for w in err_low.split() if len(w) > 3)
+
         best = ""
+        best_score = 0.0
         for e in self.data["errors"]:
-            if e.get("solution") and e.get("error", "").lower() in err_low:
-                if len(e.get("solution", "")) > len(best):
-                    best = e["solution"]
+            sol = e.get("solution", "")
+            if not sol:
+                continue
+            past_err = (e.get("error", "") or "").lower()
+            past_words = set(w for w in past_err.split() if len(w) > 3)
+
+            # 1) Alt string eslesmesi (en guclu)
+            if past_err and past_err in err_low:
+                if len(sol) > len(best):
+                    best = sol
+                continue
+
+            # 2) Kelime bazli Jaccard benzerligi
+            if err_words and past_words:
+                inter = len(err_words & past_words)
+                union = len(err_words | past_words)
+                score = inter / union if union else 0.0
+                # En az 2 ortak kelime ve %40 benzerlik
+                if inter >= 2 and score >= 0.4 and score > best_score:
+                    best_score = score
+                    best = sol
+
         return best
 
     def summary(self) -> str:

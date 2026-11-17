@@ -45,10 +45,21 @@ class TemplateStore:
     def save_template(self, task: str, plan: List[str]):
         if not task or not plan:
             return
-        key_words = " ".join(w for w in task.lower().split()[:3] if len(w) > 3)
-        if not key_words:
+        # Gecersiz planlari kaydetme (a, b gibi tek harfli cop)
+        valid = [s for s in plan if len(s.strip()) >= 8 and not s.strip() in ("a", "b", "c", "d")]
+        if len(valid) < 2:
+            return
+        plan = valid
+        # Anlamsiz tetikleyicileri engelle
+        bad_triggers = {"ciktisindaki", "çıktısındaki", "dosyalari", "dosyaları",
+                        "listele", "goster", "göster", "yorumla", "bulunan"}
+        key_words = " ".join(w for w in task.lower().split()[:3]
+                             if len(w) > 3 and w not in bad_triggers)
+        if not key_words or len(key_words) < 8:
             return
         trigger = "|".join(key_words.split()[:2])
+        if trigger in bad_triggers:
+            return
 
         for t in self.data:
             if t.get("trigger") == trigger:

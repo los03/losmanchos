@@ -1,3 +1,4 @@
+import json
 import re
 from dataclasses import dataclass
 from enum import Enum
@@ -13,6 +14,7 @@ class Kind(str, Enum):
     SELF_EDIT = "self_edit"
     SELF_READ = "self_read"
     SELF_TEST = "self_test"
+    READ_RANGE = "read_range"
 
 
 @dataclass
@@ -40,6 +42,7 @@ TOOL_PATTERN = re.compile(r"TOOL:\s*(\w+)\((\{.*?\})\)", re.DOTALL)
 RUN_CMD_PATTERN = re.compile(r"<run_command>(.*?)</run_command>", re.DOTALL)
 SELF_EDIT_PATTERN = re.compile(r"<self_edit>\s*(\{.*?\})\s*</self_edit>", re.DOTALL)
 SELF_READ_PATTERN = re.compile(r"<self_read>(.*?)</self_read>", re.DOTALL)
+READ_RANGE_PATTERN = re.compile(r"<read_range>\s*(\{.*?\})\s*</read_range>", re.DOTALL)
 DONE_PATTERN = re.compile(r'^[\s*_`"\']*DONE[\s*_`"\'.!]*$', re.IGNORECASE)
 
 
@@ -72,6 +75,17 @@ def classify(text: str) -> Parsed:
     if not text:
         return Parsed(Kind.EMPTY, "")
 
+    # _DONE_FIRST: LLM "DONE"u ```bash blogu icine yazsa bile DONE say.
+    _raw_l = text.strip().lower()
+    if _raw_l == "done" or _raw_l.endswith("\ndone") or _raw_l.startswith("done\n"):
+        _inner = text
+        if "```" in _inner:
+            _m = re.search(r"```(?:bash|sh)?\s*\n?(.*?)```", _inner, re.DOTALL | re.IGNORECASE)
+            if _m:
+                _inner = _m.group(1).strip()
+        if _inner.strip().upper() == "DONE":
+            return Parsed(kind=Kind.DONE, content="DONE")
+
     text = re.sub(r'(DONE)(FINISHED|\[FINISHED\]|\[END\]|<END>)', r'\1', text, flags=re.IGNORECASE)
 
     # ── <tool_call> etiketi (LLM bazı sürümlerde kullanıyor) ──
@@ -79,10 +93,21 @@ def classify(text: str) -> Parsed:
     if _m_tc:
         inner = _m_tc.group(1).strip()
         if inner:
-            # JSON tool call
+            m_name = re.search(r"<tool_name>\s*(\w+)\s*</tool_name>", inner)
+            m_params = re.search(r"<parameters>\s*(\{.*?\})\s*</parameters>", inner, re.DOTALL)
+            if m_name:
+                name = m_name.group(1)
+                params = m_params.group(1) if m_params else "{}"
+                return Parsed(Kind.TOOL, f"TOOL: {name}({params})", raw=text)
             if inner.startswith("{") and inner.endswith("}"):
-                return Parsed(Kind.TOOL, f"TOOL: _raw({inner})", raw=text)
-            # Düz komut
+                try:
+                    obj = json.loads(inner)
+                    name = obj.get("name") or obj.get("tool")
+                    params = obj.get("parameters") or obj.get("args") or {}
+                    if name:
+                        return Parsed(Kind.TOOL, f"TOOL: {name}({json.dumps(params)})", raw=text)
+                except json.JSONDecodeError:
+                    pass
             return Parsed(Kind.COMMAND, inner, raw=text)
 
     # ── <run_command> (geriye uyum) ──
@@ -96,6 +121,11 @@ def classify(text: str) -> Parsed:
     m = SELF_EDIT_PATTERN.search(text)
     if m:
         return Parsed(Kind.SELF_EDIT, m.group(1).strip(), raw=text)
+
+    # READ_RANGE (spesifik, once kontrol)
+    m = READ_RANGE_PATTERN.search(text)
+    if m:
+        return Parsed(Kind.READ_RANGE, m.group(1).strip(), raw=text)
 
     # SELF_READ
     m = SELF_READ_PATTERN.search(text)

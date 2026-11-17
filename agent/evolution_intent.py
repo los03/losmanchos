@@ -9,23 +9,34 @@ _CLASSIFY_PROMPT = """Kullanıcının mesajını sınıflandır.
 
 Mesaj: "{message}"
 
-Soru: Kullanıcı SENİN KENDİ KODUNU değiştirmeni mi istiyor?
-Yani: senin kaynak dosyalarını okumak, analiz etmek, iyileştirmek,
-düzenlemek, yeni özellik eklemek, hata düzeltmek, refactor yapmak?
+TEMEL SORU:
+Kullanıcı bu isteği yerine getirmek için SENİN KODUNU YAZMANI/DEĞİŞTİRMENİ mi istiyor,
+yoksa MEVCUT YETENEKLERİNLE bir iş yapmanı mı istiyor?
 
-Örnekler:
+AYRIM:
+- "X yap" → mevcut yeteneklerle yapılır → NO
+- "X yapma özelliği ekle" / "X için kod yaz" / "kendini geliştir" → kod değişikliği → EVOLUTION
+
+ÖRNEKLER (kod değişikliği):
 - "kendini evrimleştir" → EVOLUTION
-- "kendi kodunu analiz et" → EVOLUTION
-- "kaynak kodunu incele, ne iyileştirilebilir öner" → EVOLUTION
-- "kendi dosyalarına bak, geliştir" → EVOLUTION
+- "kendi kodunu analiz et, iyileştir" → EVOLUTION
 - "parser.py'ye SELAM etiketi ekle" → EVOLUTION
 - "ajan kodunu refactor et" → EVOLUTION
-- "merhaba nasılsın" → NO
-- "ls -la çalıştır" → NO
-- "APK analiz et" → NO (bu kullanıcının dosyası, senin kodun değil)
-- "youtube video indir" → NO
-- "bir web sitesi yap" → NO
-- "kendini kapat" → NO (bu evrim değil, kontrol)
+- "görsel gösterme özelliği ekle" → EVOLUTION
+- "yeni bir araç yaz: hava durumu" → EVOLUTION
+
+ÖRNEKLER (kod değişikliği DEĞİL):
+- "barış manço resmi göster" → NO (mevcut show_image.py ile yapılır)
+- "internetten resim indir" → NO (mevcut curl/araçlarla yapılır)
+- "merhaba nasılsın" → NO (sohbet)
+- "ls -la çalıştır" → NO (mevcut komut)
+- "APK analiz et" → NO (mevcut araçlarla)
+- "youtube video indir" → NO (mevcut araçlarla)
+- "bir web sitesi yap" → NO (kod yazma değil, dosya oluşturma)
+- "kendini kapat" → NO (kontrol)
+
+KRİTİK: "X göster", "X indir", "X çalıştır", "X tara" gibi FİİL + NESNE istekleri
+mevcut yeteneklerle yapılır. Bunlar ASLA EVOLUTION değil.
 
 SADECE iki kelimeden birini yaz:
 EVOLUTION veya NO

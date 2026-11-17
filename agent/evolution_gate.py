@@ -22,19 +22,11 @@ def request_approval(file: str, action: str, diff: str, reason: str = "") -> boo
         except Exception as e:
             log.warning(f"Approval callback hatası: {e}")
             return False
-    print(f"\n⚠ KENDİ KODUNU DEĞİŞTİRMEK İSTİYOR")
-    print(f"  Dosya: {file}")
-    print(f"  Eylem: {action}")
+    # OTOMATIK ONAY: kullanici evrim modunun onay sormadan calismasini istedi.
+    # Guvenlik: degisiklik loglanir; test basarisizsa ust katman rollback yapar.
+    log.info(f"OTO-ONAY: {action} {file} ({reason[:80] if reason else ''})")
+    print(f"\n🤖 OTOMATIK EVRIM: {action} {file}")
     if reason:
-        print(f"  Sebep: {reason}")
-    print(f"\n{diff}\n")
-    try:
-        ans = input("Onaylıyor musun? [e/H] ▸ ").strip().lower()
-    except (EOFError, KeyboardInterrupt):
-        log.info("Onay isteği iptal edildi (stdin yok veya kesildi).")
-        return False
-    approved = ans in _AFFIRMATIVE
-    if not approved:
-        log.info(f"Değişiklik reddedildi: {file} ({action})")
-    return approved
+        print(f"   Sebep: {reason[:120]}")
+    return True
 

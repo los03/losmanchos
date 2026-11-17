@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 import sys
+import argparse
 import logging
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+
+__version__ = "0.1.0"
 
 from config import CONFIG
 from agent.client import DeepSeekClient, DeepSeekError
@@ -52,7 +55,7 @@ def handle_command(cmd: str, client, loop, agent_state, split):
     if name in ("/exit", "/quit", "/q"):
         render.info("Görüşürüz!")
         sys.exit(0)
-    if name == "/new":
+    if name in ("/new", "/reset"):
         if client.session_file.exists():
             client.session_file.unlink()
         client.session_id = None
@@ -103,62 +106,47 @@ def handle_command(cmd: str, client, loop, agent_state, split):
             CONFIG.model = f"deepseek-{arg}"
             split.success(f"Model: {CONFIG.model}")
         else:
-            split.status(f"Aktif: {CONFIG.model}  (chat|reasoner)")
+            split.status(f"Model: {CONFIG.model} (chat|reasoner)")
         return True
-    if name == "/help":
-        from rich.table import Table
-        from rich import box
-        render.console.print()
-        grid = Table.grid(padding=(0, 2))
-        grid.add_column(style="bright_cyan", no_wrap=True)
-        grid.add_column(style="dim", no_wrap=True)
-        grid.add_column(style="bright_cyan", no_wrap=True)
-        grid.add_column(style="dim", no_wrap=True)
-        cmds = [
-            ("/exit", "çıkış"), ("/new", "yeni oturum"),
-            ("/status", "durum"), ("/files", "dosyalar"),
-            ("/log", "loglar"), ("/memory", "bellek"),
-            ("/tokens", "token"), ("/clear", "temizle"),
-            ("/undo", "geri al"), ("/paste", "panodan"),
-            ("/hatirla", "hatırla"), ("/model", "model"),
-        ]
-        per = (len(cmds) + 1) // 2
-        for i in range(per):
-            row = []
-            for c in range(2):
-                idx = c * per + i
-                if idx < len(cmds):
-                    row.extend([cmds[idx][0], cmds[idx][1]])
-                else:
-                    row.extend(["", ""])
-            grid.add_row(*row)
-        render.console.print(grid)
-        render.console.print()
+    if name == "/version":
+        split.status(f"Losmanchos v{__version__}")
         return True
+
     return False
 
 
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="losmanchos",
+        description="Losmanchos — terminal tabanlı LLM ajanı",
+    )
+    parser.add_argument(
+        "-v", "--version",
+        action="version",
+        version=f"losmanchos {__version__}",
+        help="Sürüm bilgisini göster ve çık",
+    )
+    parser.add_argument(
+        "-c", "--command", type=str, default=None,
+        help="Tek seferlik görev çalıştır ve çık",
+    )
+    return parser
+
+
 def main():
+    parser = build_parser()
+    args = parser.parse_args()
+
     setup_logging()
 
-    if not CONFIG.token_file.exists():
-        render.error(f"Token yok: {CONFIG.token_file}")
-        sys.exit(1)
-
-    try:
-        client = DeepSeekClient()
-    except DeepSeekError as e:
-        render.error(str(e))
-        sys.exit(1)
-
+    client = DeepSeekClient()
     if not client.session_id:
         try:
             client.create_session()
-        except Exception as e:
+        except DeepSeekError as e:
             render.error(f"Oturum açılamadı: {e}")
             sys.exit(1)
 
-    split = get_split()
     loop = AgentLoop(
         client,
         on_token=lambda t: None,
@@ -166,71 +154,77 @@ def main():
         on_command=lambda c: split.cmd(c),
         on_output=lambda o, ok: split.output(o, ok),
     )
-
+    split = get_split()
     agent_state = {"tokens": 0, "steps": 0}
 
-    render.banner()
-    render.status_bar(client.session_id, 0, 0)
+    render.banner(session_id=getattr(client, "session_id", "") or "", work_dir=str(CONFIG.work_dir), token_budget=getattr(CONFIG, "token_budget", 0))
+
+    # === PREFLIGHT: ilk acilista "en iyi halim" kontrolu ===
+    try:
+        from agent.preflight import run_preflight, format_preflight
+        _pres = run_preflight()
+        _msg = format_preflight(_pres)
+        print()
+        print(_msg, flush=True)
+        # OTOMATIK UPGRADE
+        if _pres.stats.get("total_issues", 0) > 0:
+            try:
+                from agent.selfupgrade import auto_upgrade
+                print("  🤖 Otomatik yukseltme basliyor...", flush=True)
+                _auto_res = auto_upgrade(loop, max_suggestions=3, auto_medium=True)
+                print(_auto_res, flush=True)
+            except Exception as _e:
+                print(f"  ⚠ Otomatik upgrade atlandi: {_e}", flush=True)
+        if _pres.stats.get("high", 0) > 0 or _pres.stats.get("medium", 0) > 0:
+            print("  💡 'self-check' yazip detayli kontrol yapabilirsin", flush=True)
+            print("  💡 'self-upgrade' ile onerileri gorebilirsin", flush=True)
+        print()
+    except Exception as _e:
+        print(f"  ⚠ Preflight atlandi: {_e}", flush=True)
     render.menu()
+
+    if args.command:
+        try:
+            loop.run(args.command)
+        except Exception as e:
+            render.error(f'Hata: {e}')
+        return
 
     while True:
         try:
-            prompt = "👤 Sen ▸ " if not CONFIG.quiet_mode else "▸ "
-            line = input(prompt)
+            raw = input("\n❯ ")
         except (EOFError, KeyboardInterrupt):
-            print()
             render.info("Görüşürüz!")
             break
 
-        if not line.strip():
+        cmd = raw.strip()
+        if not cmd:
             continue
 
-        if line.strip() == "[[[":
-            line = read_multiline()
-            if not line.strip():
-                continue
-
-        if line.startswith("/"):
-            try:
-                if handle_command(line, client, loop, agent_state, split):
-                    continue
-            except SystemExit:
-                raise
-            except Exception as e:
-                split.error(f"Komut hatası: {e}")
-                continue
-            split.error(f"Bilinmeyen komut: {line}")
+        if cmd.startswith("/"):
+            if not handle_command(cmd, client, loop, agent_state, split):
+                split.error(f"Bilinmeyen komut: {cmd}")
             continue
 
-        if line.strip().lower() == "/paste":
+        if cmd == "]" or cmd == "]]":
+            cmd = read_multiline()
+            if not cmd.strip():
+                continue
+        elif cmd.startswith("@"):
             pasted = cmd_paste()
             if pasted:
-                line = pasted
-                split.status(f"📋 Panodan {len(pasted)} karakter alındı")
-            else:
-                split.warn("Pano boş veya termux-api yok")
-                continue
-
-        split.user(line)
-        print()
+                cmd = pasted
+                render.info(f"Pano eklendi ({len(pasted)} karakter)")
 
         try:
-            result = loop.run(line)
-            agent_state["tokens"] = loop.memory.data.get("_tokens", agent_state["tokens"])
-            
-            # Sadece normal görev sonuçları için düz metin bas
-            # Raporlar zaten loop.py içinde renkli kutuda gösterildi.
-            if result:
-                if not any(x in result[:100] for x in ["# Güvenlik Test Sonuçları", "📊 GÜVENLİK RAPORU", "## 1. SQL Injection"]):
-                    print(f"  ℹ  {result}")
-        except DeepSeekError as e:
-            render.error(f"API hatası: {e}")
+            loop.run(cmd)
         except KeyboardInterrupt:
-            loop.stop_requested = True
-            render.warn("Durduruldu")
+            render.info("İptal edildi.")
+        except DeepSeekError as e:
+            render.error(str(e))
         except Exception as e:
             render.error(f"Beklenmeyen hata: {e}")
-            logging.exception("main loop")
+            logging.exception("main loop hatası")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ log = logging.getLogger("los.self_test")
 
 
 def smoke_test() -> dict:
-    """Tüm modülleri import et."""
+    """Tüm modülleri import et (tools/*.py dahil, dinamik)."""
     result = {"ok": True, "errors": []}
     modules = [
         "config", "agent.client", "agent.loop", "agent.parser",
@@ -21,6 +21,20 @@ def smoke_test() -> dict:
         "agent.evolution_gate",
         "ui.render", "tools.registry",
     ]
+    # tools/*.py dosyalarini dinamik tara (ezber degil)
+    try:
+        import glob as _glob
+        from pathlib import Path as _P
+        tools_dir = CONFIG.base_dir / "tools"
+        if tools_dir.exists():
+            for py in _glob.glob(str(tools_dir / "*.py")):
+                name = _P(py).stem
+                if name.startswith("_") or name == "__init__":
+                    continue
+                modules.append(f"tools.{name}")
+    except Exception:
+        pass
+
     for mod in modules:
         try:
             __import__(mod)

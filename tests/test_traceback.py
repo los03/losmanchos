@@ -1,4 +1,4 @@
-from tools.traceback import get_trace
+from tools.trace import get_trace
 
 
 def test_trace_show_empty():

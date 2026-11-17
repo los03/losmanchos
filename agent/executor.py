@@ -49,9 +49,22 @@ DRY_RUN_PATTERNS = [
     r"^\s*rm\s",            # sadece başta rm
     r"^\s*mv\s",            # sadece başta mv
     r"^\s*cp\s+.*\s+\S+\s*$",  # cp (hedef üzerine yazma riski)
-    r"\s>\s*/\S",          # / ile başlayan dosyaya yazma
-    r"\s>>\s*/\S",         # append /'a
+    # /dev/null, /dev/stdout, /dev/stderr, /tmp, \$HOME guvenli — muaf
+    r"\s>\s*/(?!dev/(null|stdout|stderr)|tmp/)",  # / ile baslayan (guvenli olanlar haric)
+    r"\s>>\s*/(?!dev/(null|stdout|stderr)|tmp/)",
 ]
+
+# Salt-okunur analiz komutlari — dry-run'a hic takilmaz
+SAFE_READONLY_PREFIXES = (
+    "jadx ", "apktool d", "apktool b", "aapt ", "unzip -l", "unzip -p",
+    "zipinfo ", "file ", "grep ", "find ", "ls ", "cat ", "head ", "tail ",
+    "wc ", "sed -n", "awk ", "strings ", "which ", "readlink ",
+)
+
+
+def _is_safe_readonly(cmd: str) -> bool:
+    c = cmd.strip().lower()
+    return any(c.startswith(p) for p in SAFE_READONLY_PREFIXES)
 
 DEP_PATTERNS = [
     (r"\bapktool\b", "apktool"),
@@ -72,6 +85,9 @@ def _is_destructive(cmd: str) -> bool:
     shutil.rmtree, subprocess gibi tehlikeli çağrılar ayrıca kontrol edilir.
     """
     import re
+    # Salt-okunur analiz komutlari guvenli
+    if _is_safe_readonly(cmd):
+        return False
     # cat > dosya << EOF komutları güvenlidir, dry-run gerektirmez
     if re.search(r"cat\s*>.*<<", cmd):
         return False

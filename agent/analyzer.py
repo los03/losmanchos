@@ -16,6 +16,7 @@ ANALYZE_PROMPT = """Kullanıcının isteğini analiz et. JSON formatında yaz.
 
 İstek: {request}
 Dosya: {file_path}
+Çalışma dizini (cwd): {cwd}
 
 JSON şeması:
 {{
@@ -75,26 +76,49 @@ def analyze(client: DeepSeekClient, request: str, file_path: str = "") -> Analys
 
     try:
         chunks = []
-        prompt = ANALYZE_PROMPT.format(request=request, file_path=file_path)
+        try:
+            from config import CONFIG as _C
+            _cwd = str(_C.work_dir)
+        except Exception:
+            _cwd = "(bilinmiyor)"
+        prompt = ANALYZE_PROMPT.format(request=request, file_path=file_path, cwd=_cwd)
         if bb_info:
             prompt = prompt + bb_info
         for chunk in client.complete(prompt, task_type="reasoner"):
             chunks.append(chunk)
         text = "".join(chunks)
 
-        # JSON çıkar
-        m = re.search(r'\{.*\}', text, re.DOTALL)
-        if not m:
-            log.warning("Analiz JSON çıkmadı")
-            return Analysis()
+        # Bos ise chat ile tekrar dene (reasoner bazen bos doner)
+        if not text.strip():
+            chunks = []
+            try:
+                for chunk in client.complete(prompt, task_type="chat"):
+                    chunks.append(chunk)
+                text = "".join(chunks)
+            except Exception:
+                pass
 
-        data = json.loads(m.group(0))
+        # JSON çıkar — akilli yöntem (intent.py'deki _extract_json)
+        # LLM bazen "aciklama + JSON" yazar; _extract_json dengeli parantez arar.
+        try:
+            from agent.intent import _extract_json
+            data = _extract_json(text)
+        except Exception as e:
+            log.warning(f"Analiz JSON çıkmadı: {e}")
+            return Analysis()
         # find / yasak
         checks = []
+        slow_cmds = ["find /", "find /sdcard", "du -sh /sdcard", "du -sh /",
+                     "nmap ", "sqlmap ", "gobuster ", "ffuf ", "dirb "]
+        import re as _re
         for c in data.get("quick_checks", []):
-            if "find /" in c or "find /sdcard" in c:
-                continue  # çok yavaş
-            checks.append(c)
+            if any(s in c for s in slow_cmds):
+                continue  # cok yavas
+            # __version__ print'lerini kaldir (qrcode gibi paketlerde yok)
+            c = _re.sub(r';?\s*print\([^)]*__version__[^)]*\)', '', c)
+            c = c.strip()
+            if c:
+                checks.append(c)
         return Analysis(
             goal=data.get("goal", ""),
             domain=data.get("domain", "genel"),
@@ -112,7 +136,6 @@ def format_analysis(a: Analysis) -> str:
     """Analizi okunabilir formatta döndür."""
     if not a.is_valid():
         return ""
-
     lines = [f"🎯 Hedef: {a.goal}"]
     if a.domain and a.domain != "genel":
         lines.append(f"   Alan: {a.domain}")

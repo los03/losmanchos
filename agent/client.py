@@ -83,11 +83,17 @@ class DeepSeekClient:
         nonce = result.stdout.strip()
         if not nonce:
             raise DeepSeekError(f"PoW boş nonce: {result.stderr[:200]}")
+        try:
+            answer = int(nonce)
+        except (ValueError, TypeError):
+            raise DeepSeekError(
+                f"PoW geçersiz nonce (sayı değil): {nonce[:100]!r}"
+            )
         payload = {
             "algorithm": ch["algorithm"],
             "challenge": ch["challenge"],
             "salt": ch["salt"],
-            "answer": int(nonce),
+            "answer": answer,
             "signature": ch["signature"],
             "target_path": ch["target_path"],
         }
@@ -130,10 +136,14 @@ class DeepSeekClient:
             data = r.json()
             if not isinstance(data, dict):
                 return 0
-            msgs = (data.get("data") or {}).get("biz_data", {}).get("chat_messages", []) or []
+            _bd = (data.get("data") or {}).get("biz_data")
+            if not _bd:
+                print("  ⚠ Oturum geçersiz, yenisi açılıyor..."); self.create_session(); return 0
+            msgs = _bd.get("chat_messages") or []
             user_msgs = [m for m in msgs if m.get("role") == "user"]
             return user_msgs[-1]["message_id"] if user_msgs else 0
         except Exception as e:
+            import traceback; traceback.print_exc()
             log.warning(f"history_messages: {e}")
             return 0
 
@@ -190,6 +200,19 @@ class DeepSeekClient:
     def complete(self, prompt: str, system_prompt: str = "",
                  parent_id: Optional[int] = None,
                  task_type: str = "chat") -> Iterator[str]:
+        import traceback
+        # --- command modu: LLM'i "sadece bash blogu" uretmeye zorla ---
+        if task_type == "command":
+            cmd_rule = (
+                "SEN KOMUT URETICISISIN. Cevabin SADECE ```bash ... ``` blogu olsun.\n"
+                "YASAK: 'Öneri:', 'TASK', 'Ancak', 'Sorun', 'Düşünce', 'Yapılacak:', "
+                "'Şu komutu çalıştır', aciklama cumlesi, soru sorma, plan anlatma.\n"
+                "SADECE komut(lar). Istek bitince veya yapilacak sey yoksa sadece DONE yaz.\n"
+                "Termux ayari = ~/.termux/colors.properties veya ~/.termux/termux.properties + termux-reload-settings.\n"
+                "ANSI escape (\\033[...) ve 'clear' ile kandirma YASAK.\n"
+            )
+            system_prompt = (system_prompt + "\n\n" + cmd_rule) if system_prompt else cmd_rule
+
         if not self.session_id:
             self.create_session()
 
@@ -213,7 +236,7 @@ class DeepSeekClient:
             "chat_session_id": self.session_id,
             "prompt": prompt,
             "ref_file_ids": [],
-            "thinking_enabled": CONFIG.thinking,
+            "thinking_enabled": True,  # LLM dusunsun: en dogru yolu secsin
             "search_enabled": CONFIG.search,
             "audio_id": None,
             "preempt": False,
@@ -224,6 +247,10 @@ class DeepSeekClient:
             body["parent_message_id"] = int(pid)
         if system_prompt:
             body["system_prompt"] = system_prompt
+
+        # ── Ic monolog sizmasin: TUM task_type'lar icin thinking KAPALI ──
+        # (chat dahil; kullanici ic monolog degil cevap gormeli)
+        body["thinking_enabled"] = False
 
         last_err = None
         for attempt in range(1, CONFIG.max_retries + 1):
@@ -247,6 +274,14 @@ class DeepSeekClient:
                         try:
                             d = json.loads(line[6:])
                         except json.JSONDecodeError:
+                            continue
+
+                        # ── Thinking stream'ini atla (ic monolog sizmasin) ──
+                        if d.get("type") == "thinking":
+                            continue
+                        if d.get("p") == "thinking_content":
+                            continue
+                        if d.get("o") == "THINKING":
                             continue
 
                         v = d.get("v", "")

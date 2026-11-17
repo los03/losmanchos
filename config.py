@@ -5,11 +5,18 @@ from dataclasses import dataclass, field
 _BASE = Path(__file__).parent.resolve()
 
 
+def _env_bool(key: str, default: bool = False) -> bool:
+    val = os.getenv(key)
+    if val is None:
+        return default
+    return val.strip().lower() in ("1", "true", "yes", "on", "evet")
+
+
 @dataclass
 class Config:
     base_dir: Path = _BASE
     state_dir: Path = field(default_factory=lambda: _BASE / "state")
-    work_dir: Path = Path(os.getenv("LOS_WORK_DIR", "/sdcard/Download/los_work"))
+    work_dir: Path = Path(os.getenv("LOS_WORK_DIR", "/sdcard/Download/losmanchos_work"))
     agent_dir: Path = Path("/sdcard/Download/los_work/_losmanchos")
     scripts_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/scripts")
     tmp_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/tmp")
@@ -18,7 +25,9 @@ class Config:
     backup_dir: Path = field(default_factory=lambda: _BASE / "state" / "backup")
     log_dir: Path = field(default_factory=lambda: _BASE / "state" / "logs")
     token_file: Path = field(default_factory=lambda: _BASE / "state" / "token")
-    fallback_token_file: Path = Path("/sdcard/Download/deepseek_token.txt")
+    fallback_token_file: Path = Path(
+        os.getenv("LOS_FALLBACK_TOKEN", "/sdcard/Download/deepseek_token.txt")
+    )
     session_file: Path = field(default_factory=lambda: _BASE / "state" / "session.json")
     memory_file: Path = field(default_factory=lambda: _BASE / "state" / "memory.json")
     profile_file: Path = field(default_factory=lambda: _BASE / "state" / "profile.json")
@@ -27,25 +36,25 @@ class Config:
     device_id: str = os.getenv("DS_DEVICE_ID", "ryy6lteOc1quGpmhyQbfzGkgUuhzMUowOVOhVG3mWkU=")
     rangers_id: str = os.getenv("DS_RANGERS_ID", "7706178786617754373")
     model: str = os.getenv("LOS_MODEL", "deepseek-chat")
-    thinking: bool = False
-    search: bool = False
+    thinking: bool = field(default_factory=lambda: _env_bool("LOS_THINKING", False))
+    search: bool = field(default_factory=lambda: _env_bool("LOS_SEARCH", False))
 
     pow_native: Path = field(default_factory=lambda: _BASE / "pow_native")
     so_path: Path = field(default_factory=lambda: _BASE / "librscrypto.so")
 
-    cmd_timeout: int = 120
+    cmd_timeout: int = 200
     output_limit: int = 1_048_576
-    max_steps: int = 1000
-    max_retries: int = 3
+    max_steps: int = 500
+    max_retries: int = 5
     token_budget: int = 50_000
     py_sandbox_timeout: int = 30
 
-    quiet_mode: bool = False
-    personality_name: str = "Los"
-    personality_tone: str = "samimi, kısa, teknik"
+    quiet_mode: bool = field(default_factory=lambda: _env_bool("LOS_QUIET", False))
+    personality_name: str = os.getenv("LOS_NAME", "Los")
+    personality_tone: str = os.getenv("LOS_TONE", "samimi, kısa, teknik")
 
     # ---- SELF-EVOLUTION ----
-    evolution_enabled: bool = True
+    evolution_enabled: bool = field(default_factory=lambda: _env_bool("LOS_EVOLUTION", True))
     evolution_dir: Path = field(default_factory=lambda: _BASE / "state" / "evolution")
     evolution_snapshots: Path = field(default_factory=lambda: _BASE / "state" / "evolution" / "snapshots")
     evolution_memory_file: Path = field(default_factory=lambda: _BASE / "state" / "code_memory.json")
@@ -57,19 +66,6 @@ class Config:
         "losmanchos.py",
         "agent/client.py",
     )
-
-    def __post_init__(self):
-        self.state_dir.mkdir(parents=True, exist_ok=True)
-        self.backup_dir.mkdir(parents=True, exist_ok=True)
-        self.log_dir.mkdir(parents=True, exist_ok=True)
-        self.work_dir.mkdir(parents=True, exist_ok=True)
-        self.agent_dir.mkdir(parents=True, exist_ok=True)
-        self.scripts_dir.mkdir(parents=True, exist_ok=True)
-        self.tmp_dir.mkdir(parents=True, exist_ok=True)
-        self.projects_dir.mkdir(parents=True, exist_ok=True)
-        self.incoming_dir.mkdir(parents=True, exist_ok=True)
-        self.evolution_dir.mkdir(parents=True, exist_ok=True)
-        self.evolution_snapshots.mkdir(parents=True, exist_ok=True)
 
     def _read_token(self, path: Path) -> str:
         if not path.exists():
@@ -90,5 +86,37 @@ class Config:
             return t
         return self._read_token(self.token_file)
 
+    def __post_init__(self):
+        # Tum dizinleri tek yerde olustur (idempotent)
+        for d in (
+            self.state_dir,
+            self.backup_dir,
+            self.log_dir,
+            self.work_dir,
+            self.agent_dir,
+            self.scripts_dir,
+            self.tmp_dir,
+            self.projects_dir,
+            self.incoming_dir,
+            self.evolution_dir,
+            self.evolution_snapshots,
+        ):
+            Path(d).mkdir(parents=True, exist_ok=True)
 
+        # Temel sayisal alanlar icin dogrulama
+        if self.max_steps <= 0:
+            raise ValueError(f"max_steps pozitif olmali, alinan: {self.max_steps}")
+        if self.max_retries < 1:
+            raise ValueError(f"max_retries >= 1 olmali, alinan: {self.max_retries}")
+        if self.cmd_timeout <= 0:
+            raise ValueError(f"cmd_timeout pozitif olmali, alinan: {self.cmd_timeout}")
+        if self.output_limit <= 0:
+            raise ValueError(f"output_limit pozitif olmali, alinan: {self.output_limit}")
+        if not self.api_base.startswith("http"):
+            raise ValueError(f"api_base gecersiz: {self.api_base}")
+        if not self.model:
+            raise ValueError("model bos olamaz")
+
+
+# Modül düzeyinde tek örnek
 CONFIG = Config()

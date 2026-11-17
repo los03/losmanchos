@@ -19,7 +19,7 @@ class Context:
                 pass
         return {
             "current_dir": str(CONFIG.work_dir),
-            "last_command": "", "last_output": "", "last_error": "",
+            "last_command": "", "last_block": "", "last_output": "", "last_error": "",
             "recent_files": [], "started_at": time.time(),
         }
 
@@ -31,6 +31,10 @@ class Context:
 
     def update_dir(self, new_dir: str):
         self.data["current_dir"] = new_dir
+        self.save()
+
+    def set_block(self, block: str):
+        self.data["last_block"] = (block or "")[:5000]
         self.save()
 
     def set_command(self, cmd: str, output: str, ok: bool):

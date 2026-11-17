@@ -15,6 +15,8 @@ EN_WORDS = re.compile(
     re.IGNORECASE,
 )
 
+TR_CHARS = set("çğıöşüÇĞİÖŞÜ")
+
 
 def detect_lang(text: str) -> str:
     if not text:
@@ -24,6 +26,13 @@ def detect_lang(text: str) -> str:
     if tr >= en:
         return "tr"
     return "en"
+
+
+def is_turkish(text: str) -> bool:
+    """Metin Türkçe karakter (ç,ğ,ı,ö,ş,ü) içeriyor mu kontrol eder."""
+    if not text:
+        return False
+    return any(ch in TR_CHARS for ch in text)
 
 
 def lang_instruction(lang: str) -> str:

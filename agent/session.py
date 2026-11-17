@@ -10,19 +10,32 @@ class SessionState:
         self.file = CONFIG.state_dir / "session_state.json"
         self.data = self._load()
 
+    def _ensure_dir(self):
+        try:
+            self.file.parent.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            pass
+
     def _load(self) -> dict:
-        if self.file.exists():
-            try:
-                return json.loads(self.file.read_text())
-            except Exception:
-                pass
+        try:
+            if self.file.exists():
+                raw = self.file.read_text(encoding="utf-8")
+                data = json.loads(raw)
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
         return {}
 
     def save(self, **kwargs):
         self.data.update(kwargs)
         self.data["updated_at"] = time.time()
+        self._ensure_dir()
         try:
-            self.file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+            self.file.write_text(
+                json.dumps(self.data, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
         except Exception:
             pass
 
@@ -32,20 +45,41 @@ class SessionState:
     def clear(self):
         self.data = {}
         try:
-            self.file.unlink(missing_ok=True)
+            if self.file.exists():
+                self.file.unlink()
+        except Exception:
+            pass
+
+    def reset(self):
+        """Testler için: belleği ve dosyayı tamamen sıfırla."""
+        self.data = {}
+        try:
+            if self.file.exists():
+                self.file.unlink()
         except Exception:
             pass
 
     def is_recoverable(self, max_age_seconds: int = 3600) -> bool:
-        if not self.data.get("current_task"):
+        task = self.data.get("current_task")
+        if not task:
             return False
-        age = time.time() - self.data.get("updated_at", 0)
-        return age < max_age_seconds and self.data.get("current_step", 0) > 0
+        try:
+            step = int(self.data.get("current_step", 0) or 0)
+        except (TypeError, ValueError):
+            step = 0
+        if step <= 0:
+            return False
+        updated = self.data.get("updated_at", 0)
+        try:
+            age = time.time() - float(updated)
+        except (TypeError, ValueError):
+            return False
+        return age < max_age_seconds
 
     def resume_info(self) -> str:
         task = self.data.get("current_task", "")
         step = self.data.get("current_step", 0)
-        plan = self.data.get("plan", [])
+        plan = self.data.get("plan", []) or []
         if not task:
             return ""
         plan_txt = "\n".join(f"  {i}. {s}" for i, s in enumerate(plan, 1))
@@ -60,3 +94,12 @@ def get_session() -> SessionState:
     if _SESSION is None:
         _SESSION = SessionState()
     return _SESSION
+
+
+def reset_session() -> SessionState:
+    """Singleton'ı sıfırlar; testlerde izolasyon için kullanılır."""
+    global _SESSION
+    if _SESSION is not None:
+        _SESSION.reset()
+    _SESSION = None
+    return get_session()

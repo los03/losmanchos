@@ -63,3 +63,41 @@ librscrypto.so
 *.bak
 _tmp.py
 _sandbox.py
+
+# Baska projelere ait cikti dosyalari
+chatgpt_out/
+Yai_out/
+*.tar.gz
+*.broken
+*.step*
+*.disabled
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+state/logs/
+
+# Ajan yedekleri (birikiyor)
+*.bak
+*.bak_*
+*.bak2
+*.bak3
+*.bak_dryrun
+*.bak_resultoutput
+*.bak_testciktisi
+*.broken
+*.broken2
+*.broken4
+*.broken_*
+*.step*
+*.disabled
+
+# Yanlis isimli dosyalar
+_destructive*
+aynı
+yeni
+
+# APK ve imzalar
+*.apk
+*.idsig
+chatgpt.apk

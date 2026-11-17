@@ -219,6 +219,17 @@ class APKNavigator:
         if count > 1:
             return f"⚠ Metin {count} kez geçiyor — daha fazla bağlam ver"
 
+        # Snapshot
+        import shutil, time
+        from config import CONFIG
+        snap_dir = CONFIG.state_dir / "apk_snapshots" / time.strftime("%Y%m%d_%H%M%S")
+        try:
+            snap_dir.mkdir(parents=True, exist_ok=True)
+            snap_file = snap_dir / Path(rel_path).name
+            shutil.copy2(p, snap_file)
+        except Exception as e:
+            return f"❌ Snapshot: {e}"
+
         new_content = content.replace(old_text, new_text, 1)
 
         # Snapshot
