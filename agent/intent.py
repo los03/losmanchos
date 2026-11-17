@@ -20,6 +20,19 @@ _EVOLUTION_PATHS = (
     r'\b(agent|tools|ui)/\w+',
 )
 
+# Kendini gelistirme ifadeleri
+_EVOLUTION_EXPRESSIONS = (
+    r'\bkendini\s*g[eü]ncel+[ey]?[r]?\b',
+    r'\bkendini\s*g[eü]li[şs]tir\b',
+    r'\bkendini\s*iyile[şs]tir\b',
+    r'\bkendini\s*d[eü]zelt\b',
+    r'\bevrimle[şs]\b',
+    r'\bevrim\s*modu\b',
+    r'\bkendi\s*kodunu\b',
+    r'\bsenin\s*kodun\b',
+    r'\bajan\s*kodunu\b',
+)
+
 # Kok dizinde var olan .py dosyalari (config.py, losmanchos.py zaten var;
 # bunlara self_tools.py, executor.py vb. de eklensin diye dinamik dolduracagiz)
 _BARE_PY_NAMES = set()
@@ -43,8 +56,29 @@ def _known_agent_py() -> set:
     return _BARE_PY_NAMES
 
 
+_UI_COMMAND_PATTERNS = (
+    r'^/upgrade', r'^/preflight', r'^/help', r'^/reset', r'^/model',
+    r'^/search', r'^/exit', r'^/quit', r'^/clear',
+    r'^/diff', r'^/rollback', r'^/snapshots', r'^/evolve',
+)
+
+
+def _force_ui_command(message: str) -> bool:
+    """Slash komutlari UI_COMMAND'a zorla."""
+    msg = message.strip().lower()
+    for pat in _UI_COMMAND_PATTERNS:
+        if re.match(pat, msg):
+            return True
+    return False
+
+
 def _force_evolution(message: str) -> bool:
-    """Mesajda kendi kod tabanina isaret eden bir yol/dosya adi geciyorsa EVOLUTION."""
+    """Mesajda kendi kod tabanina isaret eden yol/dosya/ifade geciyorsa EVOLUTION."""
+    # 1) Ifade tetikleyicileri (kendini guncelle, evrimles, vb.)
+    for pat in _EVOLUTION_EXPRESSIONS:
+        if re.search(pat, message, re.IGNORECASE):
+            return True
+    # 2) Yol/dosya tetikleyicileri
     for pat in _EVOLUTION_PATHS:
         if re.search(pat, message, re.IGNORECASE):
             return True
@@ -420,6 +454,17 @@ def _extract_json(raw: str) -> dict:
 def classify_intent(text: str, client=None) -> str:
     """LLM hem karar verir hem gerekirse tanimlari gunceller."""
     _t = text.strip() if text else ""
+
+    # ═══ Slash komutlari → UI_COMMAND (on kontrol) ═══
+    if _t.startswith("/") and _force_ui_command(_t):
+        log.info(f"force_ui_command: {_t.split()[0]}")
+        return "UI_COMMAND"
+
+    # ═══ Ifade/yol tetikleyicisi → EVOLUTION (on kontrol) ═══
+    if _force_evolution(_t):
+        log.info(f"force_evolution: {_t[:60]}")
+        return "EVOLUTION"
+
     # Tek sayi (1-9) veya kisa secim -> TASK (baglamda secenek varsa)
     if _t.isdigit() and 1 <= int(_t) <= 9:
         try:

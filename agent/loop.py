@@ -1542,8 +1542,41 @@ class AgentLoop:
 
     def _handle_ui_command(self, user_message: str) -> str:
         """Arayuz komutu: LLM UI_COMMAND dedi. LLM'e nasil yapilacagini sor."""
-        # Bilinen: ekran/sohbet temizleme
         msg = user_message.lower().strip()
+
+        # ═══ /upgrade: preflight + selfupgrade (kullanici onayli) ═══
+        if msg.startswith("/upgrade") or "kendini gelistir" in msg or "kendini iyilestir" in msg:
+            try:
+                from agent.preflight import run_preflight, format_preflight
+                from agent.selfupgrade import auto_upgrade, format_auto_result
+
+                self.on_info("🔍 Preflight calisiyor...")
+                pres = run_preflight()
+                self.on_info(f"   {len(pres.issues)} sorun bulundu")
+                if pres.issues:
+                    # Onizleme
+                    self.on_info("\n" + format_preflight(pres)[:1500])
+                    # Otomatik uygula (low/info/medium, high haric)
+                    self.on_info("\n🤖 Otomatik yukseltme basliyor...")
+                    res = auto_upgrade(self, max_suggestions=3, auto_medium=True)
+                    out = format_auto_result(res)
+                    self.on_info(out[:2000])
+                    return out
+                else:
+                    return "✅ Sorun yok, en iyi halindeyim."
+            except Exception as e:
+                return f"❌ /upgrade hata: {e}"
+
+        # ═══ /preflight: sadece kontrol, uygulama yok ═══
+        if msg.startswith("/preflight") or "kontrol et" in msg and "kendini" in msg:
+            try:
+                from agent.preflight import run_preflight, format_preflight
+                pres = run_preflight()
+                return format_preflight(pres)
+            except Exception as e:
+                return f"❌ /preflight hata: {e}"
+
+        # Bilinen: ekran/sohbet temizleme
         clear_words = ["temizle", "sil", "clear", "yeni bolum", "yeni bölüm", "sifirla", "sıfırla"]
 
         if any(w in msg for w in clear_words) and any(w in msg for w in ["sohbet", "ekran", "üst", "ust", "chat"]):
@@ -1640,6 +1673,17 @@ class AgentLoop:
                 _web_ctx = ""
                 self.on_info(f"   ⚠ Internet aramasi: {_we}")
 
+        # LLM'den uzmanlik al (ezber yok, LLM her seferinde uretir)
+        _exp_ctx = ""
+        try:
+            from agent.expert import get_expertise, format_expertise
+            self.on_info("   🎓 LLM'den uzmanlik aliniyor...")
+            _exp = get_expertise(user_message, self.client)
+            _exp_ctx = format_expertise(_exp)
+            self.on_info(f"   🎓 Alan: {_exp['domain']} ({len(_exp.get('methodology', []))} adim)")
+        except Exception as _ee:
+            self.on_info(f"   ⚠ Uzmanlik alinamadi: {_ee}")
+
         # Birikimli gecmis — her turda LLM'e gidecek
         history = []
         # Okuma sayaci (self_read dongusunu kir)
@@ -1651,6 +1695,7 @@ class AgentLoop:
             f"## GECMIS DEGISIKLIKLERIN\n{mem_ctx}\n\n"
             f"{_git_ctx}\n\n"
             f"{('## INTERNET ARAMASI\n' + _web_ctx + '\n\n') if _web_ctx else ''}"
+            f"{(_exp_ctx + '\n\n') if _exp_ctx else ''}"
             f"## ARAÇLAR\n"
             f"- Dosya okumak icin: <self_read>agent/foo.py</self_read>\n"
             f"- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):\n"

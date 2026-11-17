@@ -40,7 +40,10 @@ BASH_CMDS = {
 MEMORY_PATTERN = re.compile(r"^MEMORY:\s*(.+)$", re.MULTILINE)
 TOOL_PATTERN = re.compile(r"TOOL:\s*(\w+)\((\{.*?\})\)", re.DOTALL)
 RUN_CMD_PATTERN = re.compile(r"<run_command>(.*?)</run_command>", re.DOTALL)
-SELF_EDIT_PATTERN = re.compile(r"<self_edit>\s*(\{.*?\})\s*</self_edit>", re.DOTALL)
+SELF_EDIT_PATTERN = re.compile(
+    r"<(?:self_edit|self_edit_file)>\s*(\{.*?\})\s*</(?:self_edit|self_edit_file)>",
+    re.DOTALL
+)
 SELF_READ_PATTERN = re.compile(r"<self_read>(.*?)</self_read>", re.DOTALL)
 READ_RANGE_PATTERN = re.compile(r"<read_range>\s*(\{.*?\})\s*</read_range>", re.DOTALL)
 DONE_PATTERN = re.compile(r'^[\s*_`"\']*DONE[\s*_`"\'.!]*$', re.IGNORECASE)

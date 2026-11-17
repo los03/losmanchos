@@ -111,6 +111,31 @@ def handle_command(cmd: str, client, loop, agent_state, split):
     if name == "/version":
         split.status(f"Losmanchos v{__version__}")
         return True
+    if name == "/upgrade":
+        try:
+            from agent.preflight import run_preflight, format_preflight
+            from agent.selfupgrade import auto_upgrade, format_auto_result
+            split.status("🔍 Preflight calisiyor...")
+            pres = run_preflight()
+            split.status(f"   {len(pres.issues)} sorun bulundu")
+            if pres.issues:
+                print(format_preflight(pres)[:1500])
+                split.status("🤖 Otomatik yukseltme basliyor...")
+                res = auto_upgrade(loop, max_suggestions=3, auto_medium=True)
+                print(format_auto_result(res)[:2000])
+            else:
+                split.success("Sorun yok, en iyi halindeyim.")
+        except Exception as e:
+            split.error(f"/upgrade hata: {e}")
+        return True
+    if name == "/preflight":
+        try:
+            from agent.preflight import run_preflight, format_preflight
+            pres = run_preflight()
+            print(format_preflight(pres))
+        except Exception as e:
+            split.error(f"/preflight hata: {e}")
+        return True
 
     return False
 
