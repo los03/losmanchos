@@ -143,8 +143,7 @@ class DeepSeekClient:
             user_msgs = [m for m in msgs if m.get("role") == "user"]
             return user_msgs[-1]["message_id"] if user_msgs else 0
         except Exception as e:
-            import traceback; traceback.print_exc()
-            log.warning(f"history_messages: {e}")
+            log.warning("history_messages alinamadi: %s", e)
             return 0
 
     def _parse_sse_line(self, line: str) -> Optional[dict]:
