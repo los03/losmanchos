@@ -812,11 +812,18 @@ class AgentLoop:
                 # LLM "yaptım/değiştirdim/güncelledim" diyor ama tool çağrısı yok mu?
                 _claim_words = ("düzenledim", "değiştirdim", "güncelledim",
                                 "uyguladım", "yazdım", "ekledim", "kaydettim",
-                                "düzelttim", "patchledim", "tamamladım")
+                                "düzelttim", "patchledim", "tamamladım",
+                                "kurdum", "kurdum", "kuruldu", "yükledim",
+                                "yüklendi", "güncellendi", "değişti",
+                                "düzeltildi", "uygulandı", "yazıldı",
+                                "eklendi", "kaydedildi")
                 _content_lc = (parsed.content or "").lower()
                 _has_claim = any(w in _content_lc for w in _claim_words)
                 # Son 3 adımda gerçek bir edit/command tool çağrısı var mı?
-                _recent_tools = getattr(state, "_recent_tools", [])
+                try:
+                    _recent_tools = getattr(state, "_recent_tools", [])
+                except NameError:
+                    _recent_tools = []
                 _recent_edits = [t for t in _recent_tools[-3:]
                                  if t in ("self_edit", "self_edit_file", "write_file",
                                           "run_command", "apply_patch", "exec")]
@@ -1719,8 +1726,7 @@ class AgentLoop:
 
         # Git raporu (son commit'ler, TODO, test eksikleri)
         try:
-            from config import CONFIG as _C
-            _git_ctx = full_report(_C.base_dir)
+            _git_ctx = full_report(CONFIG.base_dir)
             self.on_info(f"   📊 Git raporu: {len(_git_ctx)} karakter")
         except Exception as _ge:
             _git_ctx = f"(git raporu alinamadi: {_ge})"
@@ -1911,12 +1917,15 @@ class AgentLoop:
                     continue
 
             if parsed.kind == Kind.SELF_EDIT:
-                # ═══ recent_tools: self_edit kaydet ═══
-                if not hasattr(state, "_recent_tools"):
-                    state._recent_tools = []
-                state._recent_tools.append("self_edit")
-                if len(state._recent_tools) > 20:
-                    state._recent_tools = state._recent_tools[-20:]
+                # ═══ recent_tools: self_edit kaydet (sadece state varsa) ═══
+                try:
+                    if not hasattr(state, "_recent_tools"):
+                        state._recent_tools = []
+                    state._recent_tools.append("self_edit")
+                    if len(state._recent_tools) > 20:
+                        state._recent_tools = state._recent_tools[-20:]
+                except NameError:
+                    pass  # evrim modunda state yok, sorun degil
                 # self_edit: old/new (diff) veya content (tam) modu
                 import json, difflib
                 _ok = False
@@ -1942,7 +1951,6 @@ class AgentLoop:
                     # ═ MOD 2: tam icerik ═
                     elif _p and _c:
                         from pathlib import Path
-                        from config import CONFIG
                         t = CONFIG.base_dir / _p
                         if t.exists():
                             _old_text = t.read_text(encoding='utf-8', errors='replace')
@@ -1981,20 +1989,19 @@ class AgentLoop:
                 # ═══ PATCH SONRASI: TEST + ROLLBACK + COMMIT ═══
                 if _ok and _p:
                     try:
-                        from config import CONFIG as _C
                         from agent.test_runner import full_test, git_commit_file
                         from agent.code_memory import get_code_memory
 
-                        _target = _C.base_dir / _p
+                        _target = CONFIG.base_dir / _p
                         self.on_info(f'  🧪 Testler calisiyor: {_p}')
-                        _test_ok, _test_msg = full_test(_target, _C.base_dir)
+                        _test_ok, _test_msg = full_test(_target, CONFIG.base_dir)
 
                         if not _test_ok:
                             self.on_info(f'  ❌ TEST BASARISIZ: {_test_msg[:200]}')
                             import subprocess as _sp
                             _rb = _sp.run(
                                 ["git", "checkout", "--", _p],
-                                cwd=str(_C.base_dir),
+                                cwd=str(CONFIG.base_dir),
                                 capture_output=True, text=True, timeout=10,
                             )
                             if _rb.returncode == 0:
@@ -2018,7 +2025,7 @@ class AgentLoop:
                         else:
                             self.on_info(f'  ✓ Testler OK: {_test_msg[:100]}')
                             _cm_ok, _cm_msg = git_commit_file(
-                                _target, _C.base_dir,
+                                _target, CONFIG.base_dir,
                                 f"evrim: {_p} ({_mode})"
                             )
                             if _cm_ok:

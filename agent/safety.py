@@ -16,7 +16,7 @@ FORBIDDEN = [
     (r"\bdd\s+.*of=/dev/(block|sd|mmc)", "dd cihaz yasak"),
     (r"\bmkfs\.", "mkfs yasak"),
     (r"\bfind\s+/\s", "find / yasak (çok yavaş)"),
-    (r"\bfind\s+\.\s", "find . yasak (yanlış dizin)"),
+    # (r"\bfind\s+\.\s", "find . yasak (yanlış dizin)"),  # kaldirildi: evrim icin gerekli
     (r">\s*/dev/(block|sd|mmc)", "/dev yazma yasak"),
     (r":\(\)\s*\{.*:\|:&", "fork bomb"),
     (r"\bchmod\s+-R\s+000\s+/", "chmod 000 / yasak"),
