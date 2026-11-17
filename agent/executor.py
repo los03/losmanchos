@@ -83,14 +83,17 @@ def _is_destructive(cmd: str) -> bool:
 
     Python3 muafiyeti KALDIRILDI — `python3 -c` içinde os.remove,
     shutil.rmtree, subprocess gibi tehlikeli çağrılar ayrıca kontrol edilir.
+    Süreç öldürme komutları (kill/pkill/killall) dry-run korumasındadır.
     """
-    import re
     # Salt-okunur analiz komutlari guvenli
     if _is_safe_readonly(cmd):
         return False
     # cat > dosya << EOF komutları güvenlidir, dry-run gerektirmez
     if re.search(r"cat\s*>.*<<", cmd):
         return False
+    # Süreç öldürme komutları — dry-run koruması (kullanıcı onayı gerekir)
+    if re.search(r"^\s*(kill|pkill|killall)\b", cmd):
+        return True
     # python3 -c ile tehlikeli çağrılar (os.remove, shutil, subprocess, eval, exec)
     if re.search(r"python3?\s+(-c|-m)\s", cmd):
         dangerous_py = re.search(
