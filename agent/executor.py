@@ -66,13 +66,25 @@ DEP_PATTERNS = [
 
 
 def _is_destructive(cmd: str) -> bool:
-    """Yıkıcı komut mu? (cat > dosya << EOF muaf)"""
+    """Yıkıcı komut mu? (cat > dosya << EOF muaf)
+
+    Python3 muafiyeti KALDIRILDI — `python3 -c` içinde os.remove,
+    shutil.rmtree, subprocess gibi tehlikeli çağrılar ayrıca kontrol edilir.
+    """
     import re
     # cat > dosya << EOF komutları güvenlidir, dry-run gerektirmez
     if re.search(r"cat\s*>.*<<", cmd):
         return False
-    # Python script çalıştırma güvenlidir
-    if re.search(r"python3\s+", cmd):
+    # python3 -c ile tehlikeli çağrılar (os.remove, shutil, subprocess, eval, exec)
+    if re.search(r"python3?\s+(-c|-m)\s", cmd):
+        dangerous_py = re.search(
+            r"\b(os\.remove|os\.rmdir|os\.unlink|os\.system|shutil\.rmtree|"
+            r"subprocess\.(run|call|Popen|check_output)|\beval\s*\(|\bexec\s*\()",
+            cmd,
+        )
+        if dangerous_py:
+            return True
+        # Sade script çalıştırma (python3 script.py) güvenli kabul edilir
         return False
     # Geri kalanlar için dry-run kontrolü
     return any(re.search(p, cmd) for p in DRY_RUN_PATTERNS)
