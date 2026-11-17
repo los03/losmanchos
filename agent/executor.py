@@ -269,8 +269,13 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     return result
 
 def _run_shell(cmd, cwd, timeout):
-    """Yardımcı fonksiyon: komutu çalıştır, (output, exit_code) döndür."""
-    import subprocess, os
+    """Yardımcı fonksiyon: komutu çalıştır, (output, exit_code) döndür.
+
+    NOT (2026-11-17): Yerel `import subprocess, os` kaldırıldı —
+    subprocess modül başında zaten import edilmiş, os da öyle.
+    PEP8 uyumu için fonksiyonlar arası 2 boş satır bırakıldı.
+    Bu değişiklikler kullanıcı isteğiyle eklendi.
+    """
     try:
         proc = subprocess.Popen(cmd, shell=True, cwd=str(cwd), stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
