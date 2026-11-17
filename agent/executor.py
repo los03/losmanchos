@@ -88,9 +88,14 @@ def _is_destructive(cmd: str) -> bool:
     # Salt-okunur analiz komutlari guvenli
     if _is_safe_readonly(cmd):
         return False
-    # cat > dosya << EOF komutları güvenlidir, dry-run gerektirmez
-    if re.search(r"cat\s*>.*<<", cmd):
-        return False
+    # cat > dosya << EOF — SADECE guvenli hedeflere yazimda muaf
+    # /etc, /bin, /usr, /boot gibi sistem dizinlerine yazim dry-run gerektirir
+    m = re.search(r"cat\s*>\s*(\S+).*<<", cmd)
+    if m:
+        target = m.group(1)
+        if re.match(r"^(/tmp/|\$HOME|~/|/sdcard/|/data/data/com\.termux)", target):
+            return False
+        # sistem dizinleri veya goreli yol -> dry-run
     # Süreç öldürme komutları — dry-run koruması (kullanıcı onayı gerekir)
     if re.search(r"^\s*(kill|pkill|killall)\b", cmd):
         return True
