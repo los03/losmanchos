@@ -1628,6 +1628,18 @@ class AgentLoop:
             _git_ctx = f"(git raporu alinamadi: {_ge})"
             self.on_info(f"   ⚠ Git raporu alinamadi: {_ge}")
 
+        # Internet aramasi (sadece ilk turda, kullanici istegi varsa)
+        _web_ctx = ""
+        if len(user_message) > 15 and any(w in user_message.lower() for w in ["ekle", "gelistir", "iyilestir", "ozellik", "feature"]):
+            try:
+                from agent.web_search import full_search
+                self.on_info("   🌐 Internet aranıyor...")
+                _web_ctx = full_search(user_message[:80])[:2000]
+                self.on_info(f"   🌐 Internet: {len(_web_ctx)} karakter")
+            except Exception as _we:
+                _web_ctx = ""
+                self.on_info(f"   ⚠ Internet aramasi: {_we}")
+
         # Birikimli gecmis — her turda LLM'e gidecek
         history = []
         # Okuma sayaci (self_read dongusunu kir)
@@ -1638,6 +1650,7 @@ class AgentLoop:
             f"## SENIN KOD TABANIN\n{context}\n\n"
             f"## GECMIS DEGISIKLIKLERIN\n{mem_ctx}\n\n"
             f"{_git_ctx}\n\n"
+            f"{('## INTERNET ARAMASI\n' + _web_ctx + '\n\n') if _web_ctx else ''}"
             f"## ARAÇLAR\n"
             f"- Dosya okumak icin: <self_read>agent/foo.py</self_read>\n"
             f"- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):\n"
@@ -1668,6 +1681,7 @@ class AgentLoop:
             f"- Basarili olunca gorev biter.\n\n"
             f"## KENDINI GELISTIRME GOREVI\n"
             f"1. GIT RAPORU'nu incele: TODO/FIXME, test eksikleri, sik degisen dosyalar ne anlatiyor?\n"
+            f"1b. INTERNET ARAMASI varsa: benzer projelerden/kutuphanelerden fikir al.\n"
             f"2. 3 somut oneri uret: 'agent/X.py dosyasina Y ekle' (kucuk, guvenli, test edilebilir).\n"
             f"3. En kritik ve guvenli olani sec ve FAZ 1-2-3 ile uygula.\n"
             f"4. Oncelik: guvenlik > bug > test > feature > refactor.\n"
