@@ -31,6 +31,8 @@ _EVOLUTION_EXPRESSIONS = (
     r'\bkendi\s*kodunu\b',
     r'\bsenin\s*kodun\b',
     r'\bajan\s*kodunu\b',
+    r'\bgerçekten\s+(g[üu]ncelle|yaz|d[eü]zelt|uygula)\b',
+    r'\b(kodu|dosyay[ıi]|executor|client)\s+(g[üu]ncelle|d[eü]zelt|yaz)\b',
 )
 
 # Kok dizinde var olan .py dosyalari (config.py, losmanchos.py zaten var;

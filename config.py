@@ -44,7 +44,11 @@ class Config:
 
     cmd_timeout: int = 200
     output_limit: int = 1_048_576
-    max_steps: int = 500
+    max_steps: int = 120              # guvenlik tavani (eski: 500)
+    task_base_steps: int = 30         # TASK taban
+    evolution_base_steps: int = 15    # EVOLUTION taban
+    stall_limit: int = 3              # ust uste ilerlemesiz adim -> DUR
+    progress_extension: int = 10      # her ilerlemede +10 adim
     max_retries: int = 5
     token_budget: int = 50_000
     py_sandbox_timeout: int = 30

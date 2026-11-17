@@ -625,7 +625,15 @@ class AgentLoop:
         empty_count = 0
         success = False
 
-        for step in range(1, CONFIG.max_steps + 1):
+        # ═══ Dinamik adim limiti ═══
+        _task_max = min(CONFIG.max_steps, CONFIG.task_base_steps)
+        _stall = 0
+        _last_sig = None
+        _progress_made = False
+
+        step = 0
+        while step < _task_max:
+            step += 1
             if self.stop_requested:
                 self.on_info("⏹ Durduruldu")
                 break
@@ -633,13 +641,27 @@ class AgentLoop:
             state.current_step = step
             report.steps = step
             self.session.save(current_step=step)
-            self.on_info(f"\n▸ Adım {step}/{CONFIG.max_steps}")
+            self.on_info(f"\n▸ Adım {step}/{_task_max}")
 
             try:
                 raw = self._ask(prompt, task_type="command")
             except DeepSeekError as e:
                 self.on_info(f"⚠ API: {e}")
                 break
+
+            # ═══ Ilerleme/durgunluk kontrolu ═══
+            _sig = (raw or "")[:120]
+            if _sig == _last_sig:
+                _stall += 1
+                if _stall >= CONFIG.stall_limit:
+                    self.on_info(f"  🛑 {_stall} adim ilerleme yok, durduruluyor")
+                    break
+            else:
+                _last_sig = _sig
+                _stall = 0
+                # Ilerleme var -> limit uzat (tavana kadar)
+                if _progress_made and _task_max < CONFIG.max_steps:
+                    _task_max = min(CONFIG.max_steps, _task_max + CONFIG.progress_extension)
 
             state.tokens_used += (len(raw) + len(prompt)) // 3
             report.tokens = state.tokens_used
@@ -786,6 +808,37 @@ class AgentLoop:
                 return sonuc
 
             if parsed.kind == Kind.CHAT:
+                # ═══ HALLUCINATION GUARD ═══
+                # LLM "yaptım/değiştirdim/güncelledim" diyor ama tool çağrısı yok mu?
+                _claim_words = ("düzenledim", "değiştirdim", "güncelledim",
+                                "uyguladım", "yazdım", "ekledim", "kaydettim",
+                                "düzelttim", "patchledim", "tamamladım")
+                _content_lc = (parsed.content or "").lower()
+                _has_claim = any(w in _content_lc for w in _claim_words)
+                # Son 3 adımda gerçek bir edit/command tool çağrısı var mı?
+                _recent_tools = getattr(state, "_recent_tools", [])
+                _recent_edits = [t for t in _recent_tools[-3:]
+                                 if t in ("self_edit", "self_edit_file", "write_file",
+                                          "run_command", "apply_patch", "exec")]
+                if _has_claim and not _recent_edits:
+                    self.on_info("  ⚠ LLM 'yaptım' dedi ama son adımlarda tool çağrısı yok — halüsinasyon olabilir")
+                    try:
+                        log.warning(f"Halüsinasyon tespit: {_content_lc[:200]}")
+                    except Exception:
+                        pass
+                    # Bir kez yeniden dene: gerçekten uygula veya açıkça 'yapmadım' de
+                    if not getattr(state, "_halluc_retry", False):
+                        state._halluc_retry = True
+                        self.on_info("  ↻ Gerçek uygulama için tekrar deneniyor...")
+                        prompt = (
+                            "Önceki yanıtında bir değişiklik yaptığını iddia ettin "
+                            "ama <self_edit>/<self_edit_file>/<run_command> çağrısı yoktu. "
+                            "Ya GERÇEKTEN uygula (uygun tool çağrısını yap), "
+                            "ya da açıkça 'yapmadım, sadece analiz ettim' diye belirt. "
+                            "Yalan söyleme."
+                        )
+                        continue
+
                 try:
                     self.context.data['last_assistant_msg'] = (parsed.content or '')[:2000]
                     self.context.save()
@@ -850,6 +903,12 @@ class AgentLoop:
                     from tools.registry import get_registry
                     _reg = get_registry()
                     _tool_name = tool['name']
+                    # ═══ recent_tools: araç çağrısını kaydet ═══
+                    if not hasattr(state, "_recent_tools"):
+                        state._recent_tools = []
+                    state._recent_tools.append(_tool_name)
+                    if len(state._recent_tools) > 20:
+                        state._recent_tools = state._recent_tools[-20:]
                     _available = [t['name'] for t in _reg.list_tools()]
                     if _tool_name not in _available:
                         raise ValueError(
@@ -871,6 +930,12 @@ class AgentLoop:
 
             if parsed.kind == Kind.COMMAND:
                 cmd = parsed.content
+                # ═══ recent_tools: komut çağrısını kaydet ═══
+                if not hasattr(state, "_recent_tools"):
+                    state._recent_tools = []
+                state._recent_tools.append("run_command")
+                if len(state._recent_tools) > 20:
+                    state._recent_tools = state._recent_tools[-20:]
 
                 h = hash(cmd)
                 state.command_hashes[h] = state.command_hashes.get(h, 0) + 1
@@ -1742,7 +1807,12 @@ class AgentLoop:
 
         # Evrim adim sayisi: gorev uzunluguna gore dinamik (6-20)
         # Ise gore dinamik: kisa is 10 tur, uzun is 60 tur
-        _evo_max = max(10, min(60, 10 + len(user_message) // 10))
+        _evo_max = max(
+            CONFIG.evolution_base_steps,
+            min(CONFIG.max_steps, CONFIG.evolution_base_steps + len(user_message) // 10)
+        )
+        _evo_stall = 0
+        _evo_last = None
         for step in range(1, _evo_max + 1):
             self.on_info(f"\n▸ Evrim adimi {step}/{_evo_max}")
 
@@ -1756,6 +1826,16 @@ class AgentLoop:
                 raw = self._ask(full_prompt, task_type="chat")
             except Exception as e:
                 return f"❌ LLM hatasi: {e}"
+            # ═══ Evrim durgunluk kontrolu ═══
+            _evo_sig = (raw or "")[:120]
+            if _evo_sig == _evo_last:
+                _evo_stall += 1
+                if _evo_stall >= CONFIG.stall_limit:
+                    self.on_info(f"  🛑 Evrim: {_evo_stall} adim ilerleme yok, durduruluyor")
+                    break
+            else:
+                _evo_last = _evo_sig
+                _evo_stall = 0
 
             if not raw.strip():
                 return "⚠ LLM bos yanit dondu."
@@ -1831,6 +1911,12 @@ class AgentLoop:
                     continue
 
             if parsed.kind == Kind.SELF_EDIT:
+                # ═══ recent_tools: self_edit kaydet ═══
+                if not hasattr(state, "_recent_tools"):
+                    state._recent_tools = []
+                state._recent_tools.append("self_edit")
+                if len(state._recent_tools) > 20:
+                    state._recent_tools = state._recent_tools[-20:]
                 # self_edit: old/new (diff) veya content (tam) modu
                 import json, difflib
                 _ok = False
