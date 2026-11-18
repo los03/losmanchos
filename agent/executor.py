@@ -78,7 +78,7 @@ DEP_PATTERNS = [
 ]
 
 
-def _is_destructive(cmd: str) -> bool:
+def _is_destructive_legacy(cmd: str) -> bool:
     """Yıkıcı komut mu? (cat > dosya << EOF muaf)
 
     Python3 muafiyeti KALDIRILDI — `python3 -c` içinde os.remove,
@@ -112,6 +112,40 @@ def _is_destructive(cmd: str) -> bool:
         return False
     # Geri kalanlar için dry-run kontrolü
     return any(re.search(p, cmd) for p in DRY_RUN_PATTERNS)
+
+
+BLOCK_PATTERNS = [
+    r"\brm\s+(-[a-zA-Z]+\s+)+(/|/\*|~|~/|~/\*|\$HOME|\$HOME/|/sdcard|/sdcard/|/sdcard/\*|/data|/data/)(\s|$|;|&)",
+    r"\bdd\b[^\n]*\bof=/dev/",
+    r"\bmkfs(\.\w+)?\b",
+    r":\(\)\s*\{",
+    r"\b(curl|wget)\b[^|;\n]*\|\s*(sudo\s+)?(ba|z)?sh\b",
+    r">\s*/dev/(sd[a-z]|block|mmcblk)",
+    r"\bchmod\s+-R\s+0?777\s+/(\s|$)",
+]
+
+
+def classify_risk(cmd: str) -> str:
+    """'safe' | 'confirm' | 'block'. block: geri donusu olmayan, hic calistirilmaz."""
+    for pat in BLOCK_PATTERNS:
+        if re.search(pat, cmd):
+            return "block"
+    return "confirm" if _is_destructive_legacy(cmd) else "safe"
+
+
+def _is_destructive(cmd: str) -> bool:
+    """Geriye uyumlu: confirm veya block -> True."""
+    return classify_risk(cmd) != "safe"
+
+
+def _risk_log(cmd: str, level: str) -> None:
+    try:
+        lf = Path(__file__).parent.parent / "state" / "risk.log"
+        lf.parent.mkdir(parents=True, exist_ok=True)
+        with open(lf, "a", encoding="utf-8") as f:
+            f.write(f"[{time.strftime('%Y-%m-%dT%H:%M:%S')}] {level} | {cmd[:200]!r}\n")
+    except Exception:
+        pass
 
 
 def _dry_run_preview(cmd: str) -> str:
@@ -154,8 +188,16 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     if not ok:
         return ExecResult(command, msg, 1, skipped=msg)
 
+    # Risk seviyesi
+    _risk = classify_risk(command)
+    if _risk == "block":
+        _risk_log(command, "BLOCK")
+        return ExecResult(command, "Komut engellendi (geri donusu olmayan islem)", 1, skipped="block")
+    if _risk == "confirm":
+        _risk_log(command, "CONFIRM")
+
     # Dry run
-    if dry_run or _is_destructive(command):
+    if dry_run or _risk != "safe":
         preview = _dry_run_preview(command)
         return ExecResult(command, preview, 0, skipped="dry-run")
 

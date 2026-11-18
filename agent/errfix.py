@@ -80,6 +80,8 @@ def run_with_recovery(act, cmd, run, ask, is_destructive, on_info, wd, max_attem
         res = run(cmd)
         if res.ok:
             return res, ("ok" if n == 1 else f"{n}. denemede cozuldu")
+        if getattr(res, "skipped", ""):
+            return res, "atlandi: " + str(res.skipped)[:60]
         cat, extra = classify(res)
         sig = _sig(cat, res)
         sigs[sig] = sigs.get(sig, 0) + 1
