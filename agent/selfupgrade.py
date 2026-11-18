@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Losmanchos self-upgrade.
 Kullanici onaylarsa, preflight onerilerini LLM ile uygular.
-Asla otomatik calismaz. Her degisiklikten once .bak alir.
+Acilista otomatik (CONFIG.auto_upgrade) veya onayla calisir. Her degisiklikten once .bak alir, hata olursa geri yukler.
 """
 from pathlib import Path
 from datetime import datetime
@@ -18,6 +18,17 @@ def _backup(rel_path: str) -> str:
     dst = src.with_name(src.name + f".bak_selfupgrade_{ts}")
     dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
     return str(dst)
+
+
+def _log(rel: str, msg: str, status: str) -> None:
+    try:
+        lf = BASE / "state" / "selfupgrade.log"
+        lf.parent.mkdir(parents=True, exist_ok=True)
+        line = f"[{datetime.now().isoformat()}] {rel} | {msg[:100]} | {status}".replace("\n", " ")
+        with open(lf, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
 
 
 def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
@@ -100,6 +111,7 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
             if bak and Path(bak).exists():
                 path.write_text(Path(bak).read_text(encoding="utf-8"), encoding="utf-8")
             err = (check.stderr or check.stdout or "").strip()[:300]
+            _log(rel, suggestion.message, "ROLLBACK import: " + err[:80])
             return f"Import hatasi, geri alindi: {err}"
 
         # Log
@@ -114,7 +126,13 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
 
         return f"✅ Uygulandi: {rel}\nYedek: {bak}"
     except Exception as e:
-        return f"Uygulama hatasi: {e}"
+        try:
+            if bak and Path(bak).exists():
+                path.write_text(Path(bak).read_text(encoding="utf-8"), encoding="utf-8")
+        except Exception:
+            pass
+        _log(rel, suggestion.message, f"HATA geri alindi: {e}")
+        return f"Uygulama hatasi (geri alindi): {e}"
 
 
 def upgrade_all(agent_loop, confirm=False) -> str:

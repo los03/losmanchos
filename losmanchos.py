@@ -195,7 +195,7 @@ def main():
         print()
         print(_msg, flush=True)
         # OTOMATIK UPGRADE
-        if _pres.stats.get("total_issues", 0) > 0:
+        if getattr(CONFIG, "auto_upgrade", True) and _pres.stats.get("total_issues", 0) > 0:
             try:
                 from agent.selfupgrade import auto_upgrade
                 print("  🤖 Otomatik yukseltme basliyor...", flush=True)

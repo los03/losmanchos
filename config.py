@@ -51,6 +51,7 @@ class Config:
     progress_extension: int = 10      # her ilerlemede +10 adim
     max_retries: int = 5
     token_budget: int = 50_000
+    auto_upgrade: bool = os.getenv("LOS_AUTO_UPGRADE", "1") != "0"
     py_sandbox_timeout: int = 30
 
     quiet_mode: bool = field(default_factory=lambda: _env_bool("LOS_QUIET", False))
