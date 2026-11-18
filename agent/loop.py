@@ -1451,11 +1451,18 @@ class AgentLoop:
         prompt = (
             f"Hedef: {target}\n"
             f"İstenen testler: {sorted(want)}\n\n"
-            f"Test sonuçları:\n{result_output[:2000]}\n\n"
-            f"Sen bir güvenlik araştırmacısısın. Bunları DÜRÜST ve NET yorumla:\n"
-            f"- Her bulgu için: tür, etki, önem (CVSS tahmini), çözüm önerisi\n"
-            f"- Bulunamayan testler için: 'Açık bulunamadı, ancak bu tam güvenlik anlamına gelmez' notu\n"
-            f"- Sadece yapılan testleri yorumla, yapılmayanları uydurma\n"
+            f"Test sonuçları (HAM VERİ):\n{result_output[:2000]}\n\n"
+            f"Sen bir güvenlik araştırmacısısın. Bunları DÜRÜST ve NET yorumla.\n\n"
+            f"KATI KURAL: Sadece yukarıdaki HAM VERİ'de yazılı olan şeye dayan (gerçek hata mesajları, "
+            f"denenen yollar/parametreler, HTTP kodları, bağlantı durumları). 'Açık bulunamadı ancak tam "
+            f"güvenlik anlamına gelmez', 'wordlist sınırlı olabilir', 'bu yüzeysel bir testtir' gibi "
+            f"EZBERLENMİŞ KALIP cümleler YAZMA. Böyle bir cümle yazmadan önce kendine sor: bu bilgi HAM "
+            f"VERİ'de var mı? Yoksa yazma.\n\n"
+            f"- Her bulgu için: tür, etki, önem (CVSS tahmini), çözüm önerisi — HAM VERİ'deki gerçek "
+            f"detaya (hata mesajı, yol, kod) atıfla.\n"
+            f"- Bulunamayan/başarısız testler için: HAM VERİ'deki gerçek nedeni yaz (örn. 'Recv failure: "
+            f"Connection reset by peer', 'wordlist aracı kurulu değil'), genel uyarı EKLEME.\n"
+            f"- Sadece yapılan testleri yorumla, yapılmayanları uydurma.\n"
             f"- Kısa tut (en fazla 8-10 madde). Türkçe yaz."
         )
 
