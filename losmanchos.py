@@ -108,6 +108,9 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         else:
             split.status(f"Model: {CONFIG.model} (chat|reasoner)")
         return True
+    if name == "/help":
+        render.menu()
+        return True
     if name == "/version":
         split.status(f"Losmanchos v{__version__}")
         return True

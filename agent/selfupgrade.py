@@ -68,11 +68,16 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
         # Onizleme
         return f"ONERI ({rel}):\n{new_code[:800]}\n... (onay icin 'uygula' yaz)"
 
+    # Boyut-kucalme korumasi: LLM dosyayi kissaltip/kesmis olabilir
+    if len(new_code) < 0.6 * len(current):
+        return (f"Yeni kod cok kucuk ({len(new_code)} < {current and int(0.6*len(current))} "
+                f"bayt beklenirdi), LLM dosyayi kesmis olabilir -- atlandi")
+
     # Yedek al
     bak = _backup(rel)
     try:
         # Py compile kontrolu
-        import py_compile, tempfile, os
+        import py_compile, tempfile, os, subprocess, sys as _sys
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
             f.write(new_code)
             tmp_path = f.name
@@ -83,21 +88,19 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
             return f"Yeni kod SYNTAX HATALI, uygulanmadi: {e}"
         os.unlink(tmp_path)
 
-        # Canli kontrol: import edilebiliyor mu?
-        try:
-            import importlib.util
-            spec = importlib.util.spec_from_file_location("_tmp_check", str(path.parent / path.name))
-            # Sadece syntax + import, calistirma
-            if spec and spec.loader:
-                pass  # yeterli, py_compile zaten gecti
-        except Exception as e:
+        # Gercek import testi: ayri bir Python surecinde modulu import etmeyi dene
+        path.write_text(new_code, encoding="utf-8")
+        mod_name = rel[:-3].replace("/", ".") if rel.endswith(".py") else rel
+        check = subprocess.run(
+            [_sys.executable, "-c", f"import {mod_name}"],
+            cwd=str(BASE), capture_output=True, text=True, timeout=30,
+        )
+        if check.returncode != 0:
             # Geri al
             if bak and Path(bak).exists():
-                Path(bak).read_text(encoding="utf-8")
                 path.write_text(Path(bak).read_text(encoding="utf-8"), encoding="utf-8")
-            return f"Import hatasi, geri alindi: {e}"
-
-        path.write_text(new_code, encoding="utf-8")
+            err = (check.stderr or check.stdout or "").strip()[:300]
+            return f"Import hatasi, geri alindi: {err}"
 
         # Log
         try:
