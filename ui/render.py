@@ -161,7 +161,7 @@ def plan(steps: list, current: int = 0):
         show_header=False,
         padding=(0, 1),
     )
-    table.add_column(justify="right", width=3)
+    table.add_column(justify="right", width=5, no_wrap=True)
     table.add_column()
     for i, s in enumerate(steps, 1):
         if i < current:
