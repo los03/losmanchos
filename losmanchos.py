@@ -213,7 +213,9 @@ def main():
 
     if args.command:
         try:
-            loop.run(args.command)
+            _r = loop.run(args.command)
+            if _r:
+                print(_r, flush=True)
         except Exception as e:
             render.error(f'Hata: {e}')
         return
@@ -245,7 +247,9 @@ def main():
                 render.info(f"Pano eklendi ({len(pasted)} karakter)")
 
         try:
-            loop.run(cmd)
+            _r = loop.run(cmd)
+            if _r:
+                print(_r, flush=True)
         except KeyboardInterrupt:
             render.info("İptal edildi.")
         except DeepSeekError as e:
