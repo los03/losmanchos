@@ -1310,6 +1310,7 @@ class AgentLoop:
                      "git", "cors", "redirect", "idor", "ratelimit", "ssrf", "jwt"}  # varsayilan: tam kapsam
 
         self.on_info(f"🔍 Hedef: {target}")
+
         self.on_info(f"🔍 Testler: {', '.join(sorted(want))}")
 
         # ═══ HIBRIT: RECON + LLM ANALIZ (tarama oncesi) ═══
@@ -1336,7 +1337,7 @@ class AgentLoop:
                 self.on_info(f"   crt.sh hata: {_e}")
             # wayback
             try:
-                _wb = recon_wayback(_domain, log=self.on_info, limit=200)
+                _wb = recon_wayback(_domain, log=self.on_info)
                 _recon["wayback"] = _wb
                 self.on_info(f"   wayback: {len(_wb)} URL")
             except Exception as _e:
@@ -1360,6 +1361,19 @@ class AgentLoop:
                 self.on_info(f"   LLM analiz hata: {_e}")
         except Exception as _re_err:
             self.on_info(f"⚠ Recon atlandi: {type(_re_err).__name__}: {_re_err}")
+
+        # ═══ YENI: muhakemeli motor (recon HAZIR, simdi cagir) ═══
+        try:
+            _extra = f"Istenen testler: {', '.join(sorted(want))}" if want else ""
+            _method_result = self._run_with_method(
+                user_message, target=target,
+                extra_context=_extra,
+                recon=_recon,
+            )
+            return _method_result
+        except Exception as _me:
+            import traceback; traceback.print_exc()
+            self.on_info(f"⚠ Yeni motor hata verdi, eski yola donuluyor: {_me}")
 
         # 3) Python test scripti
         want_lit = repr(sorted(want))
@@ -1668,12 +1682,20 @@ class AgentLoop:
                     "OZET: " + current_summary[:800] + "\n\n"
                     "SON BULGULAR: " + (current_findings or "")[:600] + "\n\n"
                     "SU AN: " + str(i) + ". turdayiz (max " + str(hard_cap) + ").\n\n"
+                    "KATI KURAL: 'tum kategoriler tamamlandi' veya buna benzer bir "
+                    "tamamlanma iddiasi yazma, EGER o kategoriye ait somut bir sonuc "
+                    "(Finding, HTTP yaniti, 'bulgu yok' notu) OZET veya SON BULGULAR "
+                    "icinde GECMIYORSA. Metinde hic adi gecmeyen bir test kategorisini "
+                    "'tamamlandi/yapildi' sayma - boyle bir kategori icin 'bu kategoriye "
+                    "ait veri yok, henuz calistirilmamis olabilir' de, ve bunu DUR degil "
+                    "DEVAM gerekcesi olarak kullan.\n\n"
                     "Karar ver: daha fazla iterasyon gerekli mi?\n"
                     "SADECE su iki formattan biriyle cevap ver:\n"
                     "DEVAM: <1-5 arasi sayi> <kisa neden>\n"
                     "veya\n"
                     "DUR: <kisa neden>\n\n"
-                    "DUR diyorsan neden yeterli oldugunu yaz. "
+                    "DUR diyorsan neden yeterli oldugunu yaz, VE yukaridaki OZET/SON "
+                    "BULGULAR icinde bu nedeni destekleyen somut bir referans ver. "
                     "DEVAM diyorsan kac tur daha gerektigini yaz."
                 )
                 try:
@@ -2189,3 +2211,69 @@ class AgentLoop:
             continue
 
         return f"Evrim tamamlanamadi ({_evo_max} tur denendi)."
+
+
+# ═══════════════════════════════════════════════════════════════
+# YENI: MethodRunner sarmalayici — muhakemeli test motoru
+# ═══════════════════════════════════════════════════════════════
+    def _run_with_method(self, user_message: str, target: str = "",
+                         extra_context: str = "", recon: dict = None) -> str:
+        """Genel muhakemeli gorev: expertise -> MethodRunner -> rapor.
+
+        Bu metot bug bounty'ye OZEL degil. Her gorev icin calisir:
+        kod duzeltme, veri analizi, guvenlik testi, arastirma...
+        Alan bilgisi expert.py'den gelir (LLM her seferinde uretir).
+        """
+        from agent.expert import get_expertise
+        from agent.method import MethodRunner
+
+        self.on_info("🎓 Uzmanlik cikariliyor (LLM)...")
+        _forced = None
+        _low = (user_message or "").lower()
+        if any(k in _low for k in ["bug bounty", "zafiyet", "sql", "xss", "pentest", "guvenlik", "security", "acik bul"]):
+            _forced = "security"
+
+        exp = get_expertise(user_message, self.client, force_domain=_forced)
+        self.on_info(f"   Alan: {exp.get('domain')}, {len(exp.get('steps', []))} adim")
+        try:
+            from ui import render
+            render.console.print("[green]✓ Metodoloji hazir[/]", highlight=False)
+        except Exception:
+            pass
+
+        full_task = user_message
+        if target:
+            full_task = f"{user_message}\n\nHedef: {target}"
+        if extra_context:
+            full_task = f"{full_task}\n\nBaglam: {extra_context}"
+
+        runner = MethodRunner(
+            client=self.client,
+            expertise=exp,
+            task=full_task,
+            on_info=self.on_info,
+            on_success=lambda s: self._green(s),
+            on_error=lambda s: self.on_info(s),
+            recon=recon,
+        )
+        result = runner.run()
+
+        try:
+            for note in runner.memory_notes:
+                if note and len(note) > 20:
+                    self.memory.add_fact(f"[method] {note[:300]}")
+            if runner.memory_notes:
+                self.on_success(f"   🧠 {len(runner.memory_notes)} not bellege yazildi")
+        except Exception:
+            pass
+
+        return result
+
+    def _green(self, s: str):
+        """Yesil basarili cikti."""
+        try:
+            from ui import render
+            render.console.print(f"[green]{s}[/]", highlight=False)
+        except Exception:
+            self.on_info(s)
+

@@ -253,15 +253,16 @@ def recon_crtsh(domain: str, log=print) -> list:
         log(f"  crt.sh hata: {e}")
     return sorted(subs)
 
-def recon_wayback(domain: str, log=print, limit=500) -> list:
-    """Wayback Machine'den geçmiş URL'ler."""
+def recon_wayback(domain: str, log=print, limit=None) -> list:
+    """Wayback Machine'den geçmiş URL'ler. limit=None -> sınırsız."""
     import urllib.request, ssl
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     urls = set()
     try:
-        api = f"http://web.archive.org/cdx/search/cdx?url=*.{domain}/*&output=json&limit={limit}&collapse=urlkey"
+        _limit_param = f"&limit={limit}" if limit else ""
+        api = f"http://web.archive.org/cdx/search/cdx?url=*.{domain}/*&output=json{_limit_param}&collapse=urlkey"
         req = urllib.request.Request(api, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=60, context=ctx) as resp:
             data = json.loads(resp.read().decode("utf-8", "ignore"))
