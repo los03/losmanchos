@@ -16,7 +16,7 @@ def _env_bool(key: str, default: bool = False) -> bool:
 class Config:
     base_dir: Path = _BASE
     state_dir: Path = field(default_factory=lambda: _BASE / "state")
-    work_dir: Path = Path(os.getenv("LOS_WORK_DIR", "/sdcard/Download/losmanchos_work"))
+    work_dir: Path = field(default_factory=lambda: Path(os.getenv("LOS_WORK_DIR", str(_BASE / "work"))))
     agent_dir: Path = Path("/sdcard/Download/los_work/_losmanchos")
     scripts_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/scripts")
     tmp_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/tmp")

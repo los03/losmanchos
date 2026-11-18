@@ -1605,7 +1605,7 @@ class AgentLoop:
                     ctx_block
                     + "Su somut guvenlik testi aksiyonunu UYGULA (yikici komut YASAK):\n"
                     + act + "\n\n"
-                    "Termux: /tmp YOK. Gecici dosya icin once 'mkdir -p /sdcard/Download/losmanchos_work' "
+                    f"Termux: /tmp YOK. Gecici dosya icin once 'mkdir -p {CONFIG.work_dir}' "
                     "ve oraya yaz.\n"
                     "Sadece su formatta cevap ver:\n"
                     "```bash\n<komut>\n```\n"
