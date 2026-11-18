@@ -242,8 +242,11 @@ class MethodRunner:
             "- Is bittiyse: 'decision':'dur'.\n"
             "- AYRICA 'finding' alani EKLE: bu adim bir BULGU (zafiyet/hata) gosteriyor mu?\n"
             '  {"finding": {"var": true/false, "severity": "info|low|medium|high|critical", '
-            '"type": "kisa_tip (cors_misconfig, xss_reflection, missing_hsts, sql_error, vs.)", '
+            '"type": "TEK_TIP (cors_misconfig, xss_reflection, missing_hsts, sql_error, vs.)", '
             '"evidence": "yanittan 1-2 cumle somut kanit"}}\n'
+            "  KURAL: 'type' MUTLAKA tek bir tip olsun. Birden fazla bulgu varsa "
+            "EN ONEMLI olani yaz (severity'ye gore); digerleri sonraki adimlarda "
+            "ayri raporlanir. 'a + b' veya 'a, b' gibi BIRLESTIRME YASAK.\n"
             "  Bulgu yoksa: {\"finding\": {\"var\": false}} yaz, baska alan gerekmez.\n"
             "- JSON disinda aciklama/markdown YAZMA."
         )
@@ -757,6 +760,20 @@ class MethodRunner:
             if r.observation.finding and r.observation.finding.get("var")
         ]
         # Ayni 'type' altinda grupla: en yuksek severity + en iyi kanit + tum adimlar
+        # NOT: LLM bazen "a + b" veya "a, b" yaziyor; ayri bulgulara bol.
+        import re as _re_type
+        _expanded = []
+        for step_idx, fnd, r in findings:
+            _raw_type = (fnd.get("type") or "?").strip()
+            _parts = [t.strip() for t in _re_type.split(r'\s*[+,/]\s*', _raw_type) if t.strip()]
+            if not _parts:
+                _parts = [_raw_type or "?"]
+            for _t in _parts:
+                _f2 = dict(fnd)
+                _f2["type"] = _t
+                _expanded.append((step_idx, _f2, r))
+        findings = _expanded
+
         grouped: dict = {}
         for step_idx, fnd, r in findings:
             typ = (fnd.get("type") or "?").strip().lower()
