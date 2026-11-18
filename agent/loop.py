@@ -228,6 +228,29 @@ _TAIL_RE = re.compile(
 def _final_clean(text: str, user_msg: str = "") -> str:
     if not text:
         return text
+    # JSON sizintisi: chat'te ham JSON geldiyse temizle (metnin herhangi bir yerinde)
+    _s0 = text.strip()
+    if '"kind"' in _s0 or '"finding"' in _s0:
+        import json as _js
+        # Durum A: Tum metin JSON
+        try:
+            _obj = _js.loads(_s0)
+            if isinstance(_obj, dict) and ("kind" in _obj or "finding" in _obj):
+                text = "⚠ Model JSON üretti (göz ardı edildi). Sorunu yeniden ifade eder misin?"
+                _s0 = ""  # asagi dusmesin
+        except Exception:
+            pass
+        # Durum B: JSON metin icinde gomulu -> { ... } blogunu cikar
+        if _s0:
+            import re as _rj
+            # Ilk { ile son } arasini sil (ic ice JSON dahil)
+            _cleaned = _rj.sub(r'\{.*\}', "", _s0, count=1).strip()
+            # Fazla bosluk/noktalama temizligi
+            _cleaned = _rj.sub(r'\s{2,}', " ", _cleaned).strip()
+            if _cleaned:
+                text = _cleaned
+            else:
+                text = "⚠ Model JSON üretti (göz ardı edildi). Sorunu yeniden ifade eder misin?"
     # CHAT temizligi: kod blogu ve echo
     import re as _rc
     text = _rc.sub(r"[\x60]{3}[a-zA-Z]*\n?", "", text)
@@ -329,6 +352,10 @@ class AgentLoop:
                 for frag in m.get("fragments", []):
                     content += frag.get("content", "")
                 if content:
+                    # JSON sizintisini filtrele (MethodRunner prompt'lari history'e girmesin)
+                    _cs = content.strip()
+                    if _cs.startswith("{") and ('"kind"' in _cs or '"finding"' in _cs):
+                        continue
                     if "```" in content:
                         limit = 2000
                     else:
