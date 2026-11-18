@@ -5,6 +5,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 from rich import box
+from rich.markup import escape
 from ui.render import NIGHT_MID, NIGHT_GOLD
 
 console = Console()
@@ -46,19 +47,19 @@ class SimpleSplit:
         sys.stdout.flush()
 
     def status(self, msg: str):
-        console.print(f"[dim]  ℹ  {msg[:200]}[/]")
+        console.print(f"[dim]  ℹ  {escape(msg[:200])}[/]")
         sys.stdout.flush()
 
     def success(self, msg: str):
-        console.print(f"[bold green]  ✅ {msg[:200]}[/]")
+        console.print(f"[bold green]  ✅ {escape(msg[:200])}[/]")
         sys.stdout.flush()
 
     def error(self, msg: str):
-        console.print(f"[bold red]  ❌ {msg[:200]}[/]")
+        console.print(f"[bold red]  ❌ {escape(msg[:200])}[/]")
         sys.stdout.flush()
 
     def warn(self, msg: str):
-        console.print(f"[bold yellow]  ⚠  {msg[:200]}[/]")
+        console.print(f"[bold yellow]  ⚠  {escape(msg[:200])}[/]")
         sys.stdout.flush()
 
 
