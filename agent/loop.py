@@ -1617,11 +1617,15 @@ class AgentLoop:
                     if m:
                         cmd = m.group(1).strip()
                         if cmd and not _is_destructive(cmd):
-                            res = executor.run(cmd)
+                            from agent.errfix import run_with_recovery
+                            res, _trace = run_with_recovery(
+                                act, cmd, executor.run,
+                                lambda _p: self._ask(_p, task_type="command"),
+                                _is_destructive, self.on_info, str(CONFIG.work_dir))
                             out = (res.output or "").strip()
                             if not out and not res.ok:
                                 out = "(cikti yok, kod " + str(res.exit_code) + ")"
-                            applied_summary.append(f"{act[:30]}: {out[:150]}")
+                            applied_summary.append(f"{act[:30]}: [{_trace}] {out[:150]}")
                             current_findings = (current_findings + "\n" + out)[:2000]
                         else:
                             applied_summary.append(f"{act[:30]}: riskli atlandi")
