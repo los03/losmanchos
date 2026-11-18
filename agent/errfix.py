@@ -2,6 +2,7 @@
 """Komut hatasi siniflandirma + kendini onaran calistirma."""
 import re
 import time
+from ui.code_display import activity
 
 PIP_MAP = {"bs4": "beautifulsoup4", "yaml": "pyyaml", "cv2": "opencv-python",
            "PIL": "pillow", "Crypto": "pycryptodome", "dns": "dnspython", "jwt": "pyjwt"}
@@ -77,7 +78,12 @@ def run_with_recovery(act, cmd, run, ask, is_destructive, on_info, wd, max_attem
     res = None
     n = 0
     for n in range(1, max_attempts + 1):
-        res = run(cmd)
+        _spin = activity(f"komut calisiyor (deneme {n}/{max_attempts})")
+        _spin.start()
+        try:
+            res = run(cmd)
+        finally:
+            _spin.stop()
         if res.ok:
             return res, ("ok" if n == 1 else f"{n}. denemede cozuldu")
         if getattr(res, "skipped", ""):
