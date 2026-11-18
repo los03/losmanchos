@@ -735,25 +735,55 @@ class MethodRunner:
             if r.decision:
                 lines.append(f"   karar: {r.decision}")
             lines.append("")
-        # ═══ BULGULAR (severity'ye gore sirali) ═══
+        # ═══ BULGULAR (severity'ye gore sirali, ayni tip TEK satir) ═══
         _sev_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
         findings = [
             (r.step_idx, r.observation.finding, r)
             for r in self.results
             if r.observation.finding and r.observation.finding.get("var")
         ]
-        findings.sort(key=lambda t: _sev_rank.get((t[1].get("severity") or "info").lower(), 5))
-        if findings:
-            lines.append("\n## BULGULAR (severity'ye gore)")
-            for step_idx, fnd, r in findings:
-                sev = (fnd.get("severity") or "info").upper()
-                typ = fnd.get("type") or "?"
-                ev = (fnd.get("evidence") or "").strip()
-                lines.append(f"  [{sev}] {typ}  (adim {step_idx + 1})")
-                if ev:
-                    lines.append(f"    kanit: {ev[:300]}")
-                if r.observation.payload_sent:
-                    lines.append(f"    payload: {r.observation.payload_sent[:120]}")
+        # Ayni 'type' altinda grupla: en yuksek severity + en iyi kanit + tum adimlar
+        grouped: dict = {}
+        for step_idx, fnd, r in findings:
+            typ = (fnd.get("type") or "?").strip().lower()
+            sev = (fnd.get("severity") or "info").strip().lower()
+            rank = _sev_rank.get(sev, 5)
+            ev = (fnd.get("evidence") or "").strip()
+            payload = (r.observation.payload_sent or "").strip()
+            if typ not in grouped:
+                grouped[typ] = {
+                    "type": typ,
+                    "severity": sev,
+                    "rank": rank,
+                    "evidence": ev,
+                    "payload": payload,
+                    "steps": [step_idx + 1],
+                }
+            else:
+                g = grouped[typ]
+                # daha yuksek severity kazanir
+                if rank < g["rank"]:
+                    g["severity"] = sev
+                    g["rank"] = rank
+                # daha uzun kanit kazanir
+                if len(ev) > len(g["evidence"]):
+                    g["evidence"] = ev
+                if not g["payload"] and payload:
+                    g["payload"] = payload
+                g["steps"].append(step_idx + 1)
+
+        deduped = sorted(grouped.values(), key=lambda g: g["rank"])
+        if deduped:
+            lines.append(f"\n## BULGULAR ({len(deduped)} benzersiz tip, {len(findings)} toplam)")
+            for g in deduped:
+                sev = g["severity"].upper()
+                typ = g["type"]
+                steps_s = ", ".join(f"adim {s}" for s in sorted(set(g["steps"])))
+                lines.append(f"  [{sev}] {typ}  ({steps_s})")
+                if g["evidence"]:
+                    lines.append(f"    kanit: {g['evidence'][:300]}")
+                if g["payload"]:
+                    lines.append(f"    payload: {g['payload'][:120]}")
             lines.append("")
 
         resolved = sum(1 for r in self.results if r.resolved)
