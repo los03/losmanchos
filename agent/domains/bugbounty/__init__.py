@@ -40,7 +40,7 @@ def recon(target: str, client=None, log=print) -> dict:
         log(f"  crt.sh hata: {e}")
 
     try:
-        out["wayback"] = recon_wayback(domain, log=log, limit=200)
+        out["wayback"] = recon_wayback(domain, log=log)  # limit=None -> sinirsiz
         log(f"  wayback: {len(out['wayback'])} URL")
     except Exception as e:
         log(f"  wayback hata: {e}")
