@@ -37,6 +37,7 @@ class Observation:
     reason: str = ""        # no_response sebebi: timeout / reset / dns / ssl / unknown
     payload_sent: str = ""  # ne gonderildi (reproducibility)
     extra: dict = field(default_factory=dict)
+    finding: dict = field(default_factory=dict)   # {var,severity,type,evidence}
 
 
 @dataclass
@@ -225,8 +226,15 @@ class MethodRunner:
             "- Ayni eylem 3 kez basarisiz -> 'atla'.\n"
             "- Adim bittiyse: 'decision':'devam', action 'sonraki adima gec'.\n"
             "- Is bittiyse: 'decision':'dur'.\n"
+            "- AYRICA 'finding' alani EKLE: bu adim bir BULGU (zafiyet/hata) gosteriyor mu?\n"
+            '  {"finding": {"var": true/false, "severity": "info|low|medium|high|critical", '
+            '"type": "kisa_tip (cors_misconfig, xss_reflection, missing_hsts, sql_error, vs.)", '
+            '"evidence": "yanittan 1-2 cumle somut kanit"}}\n'
+            "  Bulgu yoksa: {\"finding\": {\"var\": false}} yaz, baska alan gerekmez.\n"
             "- JSON disinda aciklama/markdown YAZMA."
         )
+        # ═══ BULGU DEGERLENDIRMESI: ayni prompt'a eklenmis finding alani ═══
+        # (LLM cevabinda "finding" objesi gelirse _parse_action ile alinir)
         raw = self._ask(prompt)
         return self._parse_action(raw)
 
@@ -465,6 +473,17 @@ class MethodRunner:
                 decision = self._next_action(sr, idx + 1)
                 sr.decision = decision.get("decision", "devam")
                 sr.next_action = decision.get("action", "")
+                _fnd = decision.get("finding") or {}
+                if _fnd.get("var"):
+                    sr.observation.finding = _fnd
+                    self.on_info(
+                        f"  🎯 BULGU [{_fnd.get('severity','?')}]: "
+                        f"{_fnd.get('type','?')} — {_fnd.get('evidence','')[:80]}"
+                    )
+                    self.memory_notes.append(
+                        f"BULGU[{_fnd.get('severity','?')}] {_fnd.get('type','?')}: "
+                        f"{_fnd.get('evidence','')[:200]}"
+                    )
                 if sr.decision == "dur":
                     self.on_info("  🛑 LLM 'dur' dedi")
                     break
@@ -706,6 +725,27 @@ class MethodRunner:
             if r.decision:
                 lines.append(f"   karar: {r.decision}")
             lines.append("")
+        # ═══ BULGULAR (severity'ye gore sirali) ═══
+        _sev_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
+        findings = [
+            (r.step_idx, r.observation.finding, r)
+            for r in self.results
+            if r.observation.finding and r.observation.finding.get("var")
+        ]
+        findings.sort(key=lambda t: _sev_rank.get((t[1].get("severity") or "info").lower(), 5))
+        if findings:
+            lines.append("\n## BULGULAR (severity'ye gore)")
+            for step_idx, fnd, r in findings:
+                sev = (fnd.get("severity") or "info").upper()
+                typ = fnd.get("type") or "?"
+                ev = (fnd.get("evidence") or "").strip()
+                lines.append(f"  [{sev}] {typ}  (adim {step_idx + 1})")
+                if ev:
+                    lines.append(f"    kanit: {ev[:300]}")
+                if r.observation.payload_sent:
+                    lines.append(f"    payload: {r.observation.payload_sent[:120]}")
+            lines.append("")
+
         resolved = sum(1 for r in self.results if r.resolved)
         lines.append(f"ÖZET: {resolved}/{len(self.results)} adim basarili")
         if self.memory_notes:
