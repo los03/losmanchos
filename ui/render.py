@@ -18,33 +18,66 @@ console = Console()
 # ═══════════════════════════════════════════════════════════
 # BANNER — Gradient + modern
 # ═══════════════════════════════════════════════════════════
+_NIGHT_PALETTE = ["#0b1d3a", "#14315c", "#1c4e80", "#2e6f95", "#d9a441", "#f4c430"]
+
+
+def _lerp_hex(c1: str, c2: str, t: float) -> str:
+    a = tuple(int(c1[i:i+2], 16) for i in (1, 3, 5))
+    b = tuple(int(c2[i:i+2], 16) for i in (1, 3, 5))
+    m = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    return f"#{m[0]:02x}{m[1]:02x}{m[2]:02x}"
+
+
+def _night_color(ratio: float) -> str:
+    n = len(_NIGHT_PALETTE) - 1
+    pos = ratio * n
+    i = min(int(pos), n - 1)
+    return _lerp_hex(_NIGHT_PALETTE[i], _NIGHT_PALETTE[i + 1], pos - i)
+
+
+def _star_line(width: int = 44) -> Text:
+    import random
+    chars = ["✦", "⋆", "·", "✧"]
+    t = Text()
+    for i in range(width):
+        c = random.choice(chars) if random.random() < 0.3 else " "
+        if c != " ":
+            col = _night_color(i / max(1, width - 1))
+            t.append(c, style=f"bold {col}")
+        else:
+            t.append(" ")
+    return t
+
+
 def banner(session_id: str = "", work_dir: str = "", model: str = "",
            memory_count: int = 0, token_budget: int = 0):
-    """Termux uyumlu, kompakt banner. Ekran genisligi ~50 karakter varsayar."""
+    """Termux uyumlu, 'Yildizli Gece' paletli banner. ~50 karakter genislik varsayar."""
+    console.print()
+    console.print(Align.center(_star_line()))
+
+    logo_lines = [
+        "██╗     ██████╗ ███████╗",
+        "██║    ██╔═══██╗██╔════╝",
+        "██║    ██║   ██║███████╗",
+        "██║    ██║   ██║╚════██║",
+        "███████╗╚██████╔╝███████║",
+        "╚══════╝ ╚═════╝ ╚══════╝",
+    ]
+    n = len(logo_lines) - 1
+    art = Text()
+    for i, line in enumerate(logo_lines):
+        col = _night_color(i / n if n else 0)
+        art.append("  " + line + "\n", style=f"bold {col}")
+    console.print(Align.center(art))
+    console.print(Align.center(_star_line()))
     console.print()
 
-    # 1) ASCII logo (ortalanmis, sabit genislik)
-    art = Text()
-    art.append("  ██╗     ██████╗ ███████╗\n", style="bold bright_cyan")
-    art.append("  ██║    ██╔═══██╗██╔════╝\n", style="bold bright_blue")
-    art.append("  ██║    ██║   ██║███████╗\n", style="bold bright_blue")
-    art.append("  ██║    ██║   ██║╚════██║\n", style="bold bright_magenta")
-    art.append("  ███████╗╚██████╔╝███████║\n", style="bold bright_magenta")
-    art.append("  ╚══════╝ ╚═════╝ ╚══════╝\n", style="bold magenta")
-
-    console.print(Panel(
-        Align.center(art),
-        border_style="bright_cyan",
-        box=box.DOUBLE,
-        padding=(0, 1),
-    ))
-
-    # 2) Alt baslik (kisa, tek satir)
+    # Alt baslik (kisa, tek satir)
     t = Text()
-    t.append("🧠 ", style="bold bright_yellow")
-    t.append("LOSMANCHOS", style="bold bright_white")
+    t.append("✦ ", style=f"bold {_NIGHT_PALETTE[-1]}")
+    t.append("LOSMANCHOS", style=f"bold {_NIGHT_PALETTE[-1]}")
     t.append("  ·  ", style="dim")
-    t.append("Termux Otonom Ajan", style="italic bright_cyan")
+    t.append("Termux Otonom Ajan", style=f"italic {_NIGHT_PALETTE[2]}")
     console.print(Align.center(t))
 
     # 3) Bilgi satiri (kompakt)
@@ -68,7 +101,7 @@ def banner(session_id: str = "", work_dir: str = "", model: str = "",
     console.print(Align.center(wdt))
 
     # 5) Ayirici (kisa)
-    console.print(Align.center(Text("─" * 40, style="dim cyan")))
+    console.print(Align.center(Text("─" * 40, style=f"dim {_NIGHT_PALETTE[2]}")))
     console.print()
 
 
