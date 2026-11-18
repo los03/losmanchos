@@ -76,9 +76,34 @@ Baska aciklama yazma, sadece JSON dondur."""
     }
 
 
+# ═══ Alan bazlı uyarılar ═══
+_DOMAIN_WARNINGS = {
+    "tıp": "⚠️ Bu bilgi tıbbi tavsiye değildir. Doktora danışın.",
+    "tip": "⚠️ Bu bilgi tıbbi tavsiye değildir. Doktora danışın.",
+    "hukuk": "⚠️ Bu hukuki tavsiye değildir. Avukata danışın.",
+    "finans": "⚠️ Yatırım tavsiyesi değildir. Kendi araştırmanızı yapın.",
+    "güvenlik": "⚠️ Sadece izinli hedeflerde test yapın.",
+    "guvenlik": "⚠️ Sadece izinli hedeflerde test yapın.",
+    "sağlık": "⚠️ Bu bilgi tıbbi tavsiye değildir. Doktora danışın.",
+    "saglik": "⚠️ Bu bilgi tıbbi tavsiye değildir. Doktora danışın.",
+}
+
+def _domain_warning(domain: str) -> str:
+    d = (domain or "").lower()
+    for k, v in _DOMAIN_WARNINGS.items():
+        if k in d:
+            return v
+    return ""
+
 def format_expertise(exp: dict) -> str:
     """Uzmanlik prompt'a eklenecek metne donustur."""
+    _warn = _domain_warning(exp.get("domain", ""))
+    _warn_line = (f"\n{_warn}\n" if _warn else "")
+
     lines = [f"## ALAN: {exp['domain'].upper()}", ""]
+    if _warn_line:
+        lines.append(_warn_line.strip())
+        lines.append("")
     lines.append("### METODOLOJI (ZORUNLU)")
     for i, step in enumerate(exp.get("methodology", []), 1):
         lines.append(f"  {i}. {step}")

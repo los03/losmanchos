@@ -4,6 +4,20 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Optional
 
+def _llm_complete(client, prompt: str, system_prompt: str = "", task_type: str = "chat") -> str:
+    """client.complete generator'ini string'e cevir."""
+    if not client:
+        return ""
+    try:
+        chunks = []
+        for chunk in client.complete(prompt, system_prompt=system_prompt, task_type=task_type):
+            if chunk:
+                chunks.append(chunk)
+        return "".join(chunks)
+    except Exception as e:
+        return ""
+
+
 
 # Bug bounty kategorileri
 CATEGORIES = {
@@ -119,4 +133,293 @@ def format_context(ctx: BugBountyContext) -> str:
     lines.append(f"   Strateji: {ctx.strategy}")
     if ctx.tools_needed:
         lines.append(f"   Araçlar: {', '.join(ctx.tools_needed[:5])}")
+    return "\n".join(lines)
+
+
+# ═══════════════════════════════════════════════════════════════
+# UZMAN MODU (HİBRİT)
+# ═══════════════════════════════════════════════════════════════
+
+import shutil, subprocess, json
+from pathlib import Path
+
+# --- Katman 1: Araç tespiti + kurulum ---
+_TOOL_CHECKS = {
+    "nmap":       {"pkg": "nmap", "pip": None, "go": None},
+    "subfinder":  {"pkg": None, "pip": None, "go": "github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest"},
+    "httpx":      {"pkg": None, "pip": None, "go": "github.com/projectdiscovery/httpx/cmd/httpx@latest"},
+    "katana":     {"pkg": None, "pip": None, "go": "github.com/projectdiscovery/katana/cmd/katana@latest"},
+    "gau":        {"pkg": None, "pip": None, "go": "github.com/lc/gau/v2/cmd/gau@latest"},
+    "ffuf":       {"pkg": None, "pip": None, "go": "github.com/ffuf/ffuf/v2@latest"},
+    "nuclei":     {"pkg": None, "pip": None, "go": "github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest"},
+    "whatweb":    {"pkg": "whatweb", "pip": None, "go": None},
+}
+
+def detect_tools() -> dict:
+    """Mevcut araçları tespit et."""
+    result = {}
+    for name in _TOOL_CHECKS:
+        result[name] = shutil.which(name) is not None
+    return result
+
+def install_tool(name: str, log=print) -> bool:
+    """Eksik aracı kur: önce pkg, sonra pip, sonra go."""
+    cfg = _TOOL_CHECKS.get(name)
+    if not cfg:
+        return False
+    # pkg
+    if cfg.get("pkg"):
+        try:
+            log(f"  📦 pkg install {cfg['pkg']}...")
+            subprocess.run(["pkg", "install", "-y", cfg["pkg"]],
+                           capture_output=True, timeout=120)
+            if shutil.which(name):
+                return True
+        except Exception as e:
+            log(f"    pkg hata: {e}")
+    # pip
+    if cfg.get("pip"):
+        try:
+            log(f"  📦 pip install {cfg['pip']}...")
+            subprocess.run(["pip", "install", cfg["pip"]],
+                           capture_output=True, timeout=120)
+            if shutil.which(name):
+                return True
+        except Exception as e:
+            log(f"    pip hata: {e}")
+    # go
+    if cfg.get("go"):
+        try:
+            log(f"  📦 go install {cfg['go']}...")
+            subprocess.run(["go", "install", cfg["go"]],
+                           capture_output=True, timeout=300)
+            gopath = subprocess.run(["go", "env", "GOPATH"],
+                                    capture_output=True, text=True).stdout.strip()
+            if gopath and (Path(gopath) / "bin" / name).exists():
+                return True
+        except Exception as e:
+            log(f"    go hata: {e}")
+    return False
+
+def ensure_tools(needed=("nmap", "subfinder", "httpx", "katana", "gau"),
+                 log=print) -> dict:
+    """Gerekli araçları kontrol et, eksikleri kur."""
+    status = detect_tools()
+    for tool in needed:
+        if not status.get(tool):
+            log(f"  🔧 {tool} yok, kuruluyor...")
+            ok = install_tool(tool, log=log)
+            status[tool] = ok
+            log(f"    {'✅' if ok else '❌'} {tool}")
+    return status
+
+
+# --- Katman 2: Recon pipeline ---
+def _run(cmd, timeout=60, log=None):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        if log and r.stderr:
+            log(f"    stderr: {r.stderr[:200]}")
+        return r.stdout.strip()
+    except Exception as e:
+        if log:
+            log(f"    komut hata: {e}")
+        return ""
+
+def recon_crtsh(domain: str, log=print) -> list:
+    """crt.sh'ten subdomain'leri çek."""
+    import urllib.request, ssl
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    subs = set()
+    try:
+        url = f"https://crt.sh/?q=%25.{domain}&output=json"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as resp:
+            data = json.loads(resp.read().decode("utf-8", "ignore"))
+        for item in data[:500]:
+            for name in (item.get("name_value") or "").split("\n"):
+                name = name.strip().lower()
+                if name and name.endswith(domain) and "*" not in name:
+                    subs.add(name)
+    except Exception as e:
+        log(f"  crt.sh hata: {e}")
+    return sorted(subs)
+
+def recon_wayback(domain: str, log=print, limit=500) -> list:
+    """Wayback Machine'den geçmiş URL'ler."""
+    import urllib.request, ssl
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    urls = set()
+    try:
+        api = f"http://web.archive.org/cdx/search/cdx?url=*.{domain}/*&output=json&limit={limit}&collapse=urlkey"
+        req = urllib.request.Request(api, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60, context=ctx) as resp:
+            data = json.loads(resp.read().decode("utf-8", "ignore"))
+        for row in data[1:]:
+            if len(row) >= 3:
+                urls.add(row[2])
+    except Exception as e:
+        log(f"  wayback hata: {e}")
+    return sorted(urls)
+
+def recon_nmap(host: str, log=print) -> list:
+    """nmap ile port tarama (top 20 port, hizli)."""
+    out = _run(["nmap", "-Pn", "-T4", "--top-ports", "20", host], timeout=60, log=log)
+    findings = []
+    for line in out.splitlines():
+        if "/tcp" in line or "/udp" in line:
+            findings.append(line.strip())
+    return findings
+
+def recon_subfinder(domain: str, log=print) -> list:
+    out = _run(["subfinder", "-d", domain, "-silent", "-all"], timeout=120, log=log)
+    return [l.strip() for l in out.splitlines() if l.strip()]
+
+def recon_httpx(hosts: list, log=print) -> list:
+    if not hosts:
+        return []
+    # httpx stdin'den okur
+    try:
+        p = subprocess.run(["httpx", "-silent", "-status-code", "-title", "-tech-detect"],
+                           input="\n".join(hosts), capture_output=True, text=True, timeout=180)
+        return [l.strip() for l in p.stdout.splitlines() if l.strip()]
+    except Exception as e:
+        log(f"  httpx hata: {e}")
+        return []
+
+def recon_katana(target: str, log=print, limit=200) -> list:
+    out = _run(["katana", "-u", target, "-silent", "-d", "2", "-jc"], timeout=180, log=log)
+    return [l.strip() for l in out.splitlines() if l.strip()][:limit]
+
+
+# --- Katman 3: LLM analiz + rapor ---
+def analyze_with_llm(recon: dict, client, log=print) -> dict:
+    """LLM recon sonuçlarını analiz etsin, ilginç endpoint'ler + test önerisi."""
+    if not client:
+        return {"summary": "", "interesting": [], "next_tests": []}
+    prompt = f"""Sen bir bug bounty uzmanısın. Aşağıdaki recon verilerini analiz et.
+Hedef: {recon.get('target')}
+Subdomain'ler: {recon.get('subdomains', [])[:30]}
+Wayback URL'leri (ilk 30): {recon.get('wayback', [])[:30]}
+Portlar: {recon.get('ports', [])[:20]}
+Tech: {recon.get('tech', {})}
+
+Yanıtı SADECE JSON olarak ver:
+{{
+  "summary": "kısa analiz (1-2 cümle)",
+  "interesting": ["ilginç subdomain/endpoint 1", "..."],
+  "next_tests": ["önerilen test 1 (örn: /admin IDOR dene)", "..."]
+}}"""
+    try:
+        raw = _llm_complete(client, prompt, system_prompt="Sen bir bug bounty uzmanisin. Sadece JSON dondur.")
+        # JSON ayıkla
+        m = re.search(r"\{.*\}", raw, re.DOTALL)
+        if m:
+            return json.loads(m.group(0))
+    except Exception as e:
+        log(f"  LLM analiz hata: {e}")
+    return {"summary": "", "interesting": [], "next_tests": []}
+
+def write_bug_report(target: str, findings: list, client, log=print) -> str:
+    """LLM HackerOne formatında rapor yazsın."""
+    if not client or not findings:
+        return ""
+    findings_text = "\n".join(
+        f"- [{f.severity}] {f.kind}: {f.detail}"
+        for f in findings if f.ok
+    )
+    prompt = f"""Sen bir bug bounty raporu yazıyorsun. Hedef: {target}
+
+Bulgular:
+{findings_text}
+
+Her bulgu için HackerOne formatında rapor yaz:
+### [Severity] Title
+**Description:** ...
+**Steps to Reproduce:** ...
+**Impact:** ...
+**Remediation:** ...
+
+Sadece en kritik 3 bulgu için yaz. Türkçe. Kısa ve net."""
+    try:
+        return _llm_complete(client, prompt, system_prompt="Sen deneyimli bir bug bounty raporu yazarsin. HackerOne formatinda, net ve kisa yaz.")
+    except Exception as e:
+        log(f"  Rapor hata: {e}")
+        return ""
+
+
+def run_expert_mode(target: str, client, scanner, log=print) -> str:
+    """Uzman modu: recon + LLM + tarama + rapor."""
+    from urllib.parse import urlparse
+    u = urlparse(target if "://" in target else "http://" + target)
+    domain = u.netloc.split(":")[0]
+    log(f"\n🔬 UZMAN MODU: {domain}")
+
+    # 1) Araçları hazırla
+    log("\n[1/4] Araç kontrolü...")
+    tools = ensure_tools(log=log)
+    log(f"  Mevcut: {[k for k,v in tools.items() if v]}")
+
+    # 2) Recon
+    log("\n[2/4] Recon başlıyor...")
+    recon = {"target": target, "domain": domain, "subdomains": [], "wayback": [],
+             "ports": [], "tech": {}}
+
+    log("  crt.sh...")
+    recon["subdomains"].extend(recon_crtsh(domain, log=log))
+
+    if tools.get("subfinder"):
+        log("  subfinder...")
+        recon["subdomains"].extend(recon_subfinder(domain, log=log))
+    recon["subdomains"] = sorted(set(recon["subdomains"]))
+
+    log("  wayback...")
+    recon["wayback"] = recon_wayback(domain, log=log)
+
+    if tools.get("nmap"):
+        log("  nmap...")
+        recon["ports"] = recon_nmap(domain, log=log)
+
+    if tools.get("httpx") and recon["subdomains"]:
+        log("  httpx...")
+        recon["httpx"] = recon_httpx(recon["subdomains"][:20], log=log)
+
+    # 3) LLM analiz
+    log("\n[3/4] LLM analiz...")
+    analysis = analyze_with_llm(recon, client, log=log)
+    log(f"  Özet: {analysis.get('summary', '-')[:100]}")
+    if analysis.get("interesting"):
+        log(f"  İlginç: {analysis['interesting'][:5]}")
+
+    # 4) Tarama
+    log("\n[4/4] Tarama...")
+    result = scanner.run()
+    found = [f for f in result.findings if f.ok]
+
+    # 5) Rapor
+    log("\n📝 Rapor yazılıyor...")
+    report = write_bug_report(target, found, client, log=log)
+
+    # Özet
+    lines = [
+        f"# Uzman Modu Raporu: {domain}",
+        "",
+        f"## Recon",
+        f"- Subdomain: {len(recon['subdomains'])}",
+        f"- Wayback URL: {len(recon['wayback'])}",
+        f"- Port: {len(recon['ports'])}",
+        "",
+        f"## LLM Analizi",
+        analysis.get("summary", "-"),
+        "",
+        f"## Bulgular ({len(found)})",
+    ]
+    for f in found:
+        lines.append(f"- [{f.severity}] {f.kind}: {f.detail[:100]}")
+    if report:
+        lines.extend(["", "## HackerOne Formatı Rapor", report])
     return "\n".join(lines)

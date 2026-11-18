@@ -315,17 +315,297 @@ class Scanner:
                 severity="info", ua_used=self.result.working_ua,
             ))
 
+    # ═══════════════════════════════════════════════════════════
+    # YENİ TEST KATEGORİLERİ (v2)
+    # ═══════════════════════════════════════════════════════════
+
+    def scan_subdomains(self):
+        """crt.sh + DNS ile alt alan adı keşfi."""
+        import json as _json
+        base = self.target.replace("https://", "").replace("http://", "").split("/")[0]
+        domain = base.split(":")[0]
+        found = []
+        # 1) crt.sh
+        try:
+            r = self.session.get(
+                f"https://crt.sh/?q=%25.{domain}&output=json",
+                timeout=self.timeout, verify=False,
+            )
+            if r and r.status_code == 200 and r.text.strip().startswith("["):
+                data = _json.loads(r.text)
+                subs = set()
+                for item in data[:200]:
+                    for name in (item.get("name_value") or "").split("\n"):
+                        name = name.strip().lower()
+                        if name and name.endswith(domain) and name != domain and "*" not in name:
+                            subs.add(name)
+                for sub in sorted(subs)[:30]:
+                    found.append(sub)
+        except Exception:
+            pass
+        # 2) Bilinen yaygın alt alanlar
+        common = ["api", "dev", "staging", "admin", "mail", "test", "beta",
+                  "app", "m", "www", "cdn", "static", "blog", "shop", "vpn"]
+        import socket
+        for prefix in common:
+            sub = f"{prefix}.{domain}"
+            try:
+                socket.gethostbyname(sub)
+                if sub not in found:
+                    found.append(sub)
+            except Exception:
+                continue
+        if found:
+            self.result.add(Finding(
+                kind="Subdomain Kesfi", ok=True,
+                detail=f"{len(found)} alt alan: " + ", ".join(found[:15]),
+                severity="info",
+            ))
+        else:
+            self.result.add(Finding(kind="Subdomain Kesfi", ok=False, detail="bulunamadi"))
+
+    def scan_api(self):
+        """API endpoint ve dokümantasyon keşfi."""
+        endpoints = [
+            "/api", "/api/", "/api/v1", "/api/v2", "/v1", "/v2",
+            "/graphql", "/graphiql", "/swagger.json", "/swagger-ui.html",
+            "/openapi.json", "/api-docs", "/docs", "/redoc",
+            "/.well-known/security.txt", "/.well-known/openid-configuration",
+        ]
+        found = []
+        for ep in endpoints:
+            try:
+                r = self._req(ep)
+                if r and r.status_code in (200, 201, 204, 301, 302, 401, 403):
+                    # 404 sayfası ile aynı mı?
+                    found.append(f"{ep} [{r.status_code}]")
+                    self.result.add(Finding(
+                        kind="API Endpoint", ok=True,
+                        detail=f"{ep} -> HTTP {r.status_code}",
+                        severity="info",
+                    ))
+            except Exception:
+                continue
+
+    def scan_tech(self):
+        """Tech fingerprint: Server, X-Powered-By, generator meta."""
+        try:
+            r = self._req("/")
+            if not r:
+                return
+            tech = []
+            for h in ("Server", "X-Powered-By", "X-Generator", "X-AspNet-Version",
+                      "X-Drupal-Cache", "X-WordPress-Cache"):
+                v = r.headers.get(h)
+                if v:
+                    tech.append(f"{h}: {v}")
+            # meta generator
+            import re as _re
+            m = _re.search(r'<meta[^>]+name=["\']generator["\'][^>]+content=["\']([^"\']+)',
+                           r.text, _re.I)
+            if m:
+                tech.append(f"meta generator: {m.group(1)}")
+            # favicon hash
+            try:
+                fav = self._req("/favicon.ico")
+                if fav and fav.status_code == 200 and fav.content:
+                    import hashlib, base64
+                    h = base64.encodebytes(hashlib.md5(fav.content).digest()).decode().strip()
+                    tech.append(f"favicon-md5: {h}")
+            except Exception:
+                pass
+            if tech:
+                self.result.add(Finding(
+                    kind="Tech Fingerprint", ok=True,
+                    detail="; ".join(tech), severity="info",
+                ))
+        except Exception:
+            pass
+
+    def scan_git(self):
+        """Hassas dosya keşfi: .git, .env, backup."""
+        sensitive = [
+            "/.git/config", "/.git/HEAD", "/.env", "/.env.local",
+            "/.env.backup", "/.env.production", "/backup.zip", "/backup.tar.gz",
+            "/db.sql", "/dump.sql", "/config.php.bak", "/.DS_Store",
+            "/composer.lock", "/package.json", "/.htaccess",
+        ]
+        for path in sensitive:
+            try:
+                r = self._req(path)
+                if not r:
+                    continue
+                # 404 ile aynı boyutta mı?
+                if r.status_code == 200 and len(r.text) > 5:
+                    # gerçekten içerik mi?
+                    low = r.text.lower()
+                    suspicious = any(k in low for k in [
+                        "[core]", "repositoryformatversion", "db_password",
+                        "db_host", "app_key", "secret_key", "<html", "<?php",
+                    ])
+                    if suspicious:
+                        self.result.add(Finding(
+                            kind="Hassas Dosya", ok=True,
+                            detail=f"{path} -> HTTP 200 ({len(r.text)} bayt)",
+                            evidence=r.text[:200].replace("\n", " "),
+                            severity="high",
+                        ))
+            except Exception:
+                continue
+
+    def scan_cors(self):
+        """CORS misconfiguration testi."""
+        try:
+            r = self._req("/", headers={"Origin": "https://evil.example.com"})
+            if not r:
+                return
+            acao = r.headers.get("Access-Control-Allow-Origin", "")
+            acac = r.headers.get("Access-Control-Allow-Credentials", "")
+            if "evil.example.com" in acao or acao == "*":
+                sev = "high" if acac.lower() == "true" else "medium"
+                self.result.add(Finding(
+                    kind="CORS Misconfig", ok=True,
+                    detail=f"ACAO: {acao} | ACAC: {acac}",
+                    severity=sev,
+                ))
+            else:
+                self.result.add(Finding(kind="CORS", ok=False, detail="yansima yok"))
+        except Exception:
+            pass
+
+    def scan_redirect(self):
+        """Open redirect testi."""
+        payloads = [
+            ("next", "//evil.example.com"),
+            ("url", "https://evil.example.com"),
+            ("redirect", "//evil.example.com"),
+            ("return", "//evil.example.com"),
+            ("returnUrl", "//evil.example.com"),
+            ("continue", "//evil.example.com"),
+        ]
+        for param, val in payloads:
+            try:
+                r = self._req("/", params={param: val})
+                if not r:
+                    continue
+                final = r.url or ""
+                if "evil.example.com" in final:
+                    self.result.add(Finding(
+                        kind="Open Redirect", ok=True,
+                        detail=f"?{param}={val} -> {final[:100]}",
+                        severity="medium",
+                    ))
+                    return
+            except Exception:
+                continue
+
+    def scan_idor(self):
+        """IDOR: /user/1 vs /user/2 farkı."""
+        candidates = ["/user/1", "/users/1", "/api/user/1", "/api/users/1",
+                      "/account/1", "/profile/1"]
+        for path in candidates:
+            try:
+                r1 = self._req(path)
+                r2 = self._req(path.replace("/1", "/2"))
+                if not r1 or not r2:
+                    continue
+                if r1.status_code == 200 and r2.status_code == 200 and len(r1.text) > 100:
+                    import difflib
+                    ratio = difflib.SequenceMatcher(None, r1.text, r2.text).ratio()
+                    if ratio < 0.85:
+                        self.result.add(Finding(
+                            kind="IDOR (şüpheli)", ok=True,
+                            detail=f"{path} ve {path.replace('/1','/2')} farkli icerik (benzerlik {ratio:.2f})",
+                            severity="medium",
+                        ))
+                        return
+            except Exception:
+                continue
+
+    def scan_ratelimit(self):
+        """Rate limit: 20 hızlı istek -> 429 var mı."""
+        codes = []
+        for _ in range(20):
+            try:
+                r = self._req("/")
+                if r:
+                    codes.append(r.status_code)
+            except Exception:
+                codes.append(0)
+        has_429 = 429 in codes
+        if not has_429 and len(codes) >= 15:
+            self.result.add(Finding(
+                kind="Rate Limit Yok", ok=True,
+                detail=f"20 istekte 429 yok (kodlar: {set(codes)})",
+                severity="low",
+            ))
+        elif has_429:
+            self.result.add(Finding(kind="Rate Limit", ok=False,
+                                    detail="429 goruldu (iyi)"))
+
+    def scan_ssrf(self):
+        """SSRF: ?url=, ?path=, ?file= parametreleri."""
+        payloads = [
+            ("url", "http://169.254.169.254/latest/meta-data/"),
+            ("path", "http://169.254.169.254/"),
+            ("file", "file:///etc/passwd"),
+            ("dest", "http://127.0.0.1:22/"),
+            ("target", "http://localhost:8080/"),
+        ]
+        for param, val in payloads:
+            try:
+                r = self._req("/", params={param: val})
+                if not r:
+                    continue
+                low = (r.text or "").lower()
+                if any(k in low for k in ["ami-id", "root:x:", "ssh-rsa", "ssh-ed25519"]):
+                    self.result.add(Finding(
+                        kind="SSRF (şüpheli)", ok=True,
+                        detail=f"?{param}={val}",
+                        evidence=r.text[:150], severity="critical",
+                    ))
+                    return
+            except Exception:
+                continue
+
+    def scan_jwt(self):
+        """JWT zayıflık: alg:none, zayıf secret."""
+        # Authorization header'da token yakala
+        try:
+            r = self._req("/")
+            if not r:
+                return
+            auth = r.headers.get("Authorization", "")
+            if not auth.lower().startswith("bearer "):
+                return
+            token = auth.split(" ", 1)[1]
+            parts = token.split(".")
+            if len(parts) != 3:
+                return
+            import base64, json as _json
+            def _b64d(x):
+                x += "=" * (-len(x) % 4)
+                return base64.urlsafe_b64decode(x)
+            header = _json.loads(_b64d(parts[0]))
+            if header.get("alg", "").lower() == "none":
+                self.result.add(Finding(kind="JWT alg:none", ok=True,
+                                        detail="header alg=none", severity="critical"))
+        except Exception:
+            pass
+
     def run(self, kinds=None):
         """Ana giris: istenen test turlerini calistir."""
         if not HAS_REQUESTS:
             self.result.add(Finding(kind="Sistem", ok=False, detail="requests kurulu degil"))
             return self.result
 
-        kinds = kinds or {"xss", "sqli", "headers", "dir"}
+        kinds = kinds or {"xss", "sqli", "headers", "dir", "subdomains",
+                            "api", "tech", "git", "cors", "redirect",
+                            "idor", "ratelimit", "ssrf", "jwt"}
         self.result.raw_log.append(f"UA rotasyonu basliyor ({len(UA_POOL)} UA)...")
         self._try_ua("/")
 
-        # Her test turu
+        # Eski testler
         if "headers" in kinds:
             self.scan_headers()
         if "xss" in kinds:
@@ -334,6 +614,27 @@ class Scanner:
             self.scan_sqli()
         if "dir" in kinds:
             self.scan_dir()
+        # Yeni testler (v2)
+        if "subdomains" in kinds:
+            self.scan_subdomains()
+        if "api" in kinds:
+            self.scan_api()
+        if "tech" in kinds:
+            self.scan_tech()
+        if "git" in kinds:
+            self.scan_git()
+        if "cors" in kinds:
+            self.scan_cors()
+        if "redirect" in kinds:
+            self.scan_redirect()
+        if "idor" in kinds:
+            self.scan_idor()
+        if "ratelimit" in kinds:
+            self.scan_ratelimit()
+        if "ssrf" in kinds:
+            self.scan_ssrf()
+        if "jwt" in kinds:
+            self.scan_jwt()
 
         return self.result
 

@@ -1277,13 +1277,83 @@ class AgentLoop:
             want.add("xss")
         if any(k in low for k in ["baslik", "başlık", "header", "csp", "hsts", "x-frame"]):
             want.add("headers")
-        if any(k in low for k in ["dizin", "directory", "listeleme", "listing", "robots", "git"]):
+        if any(k in low for k in ["dizin", "directory", "listeleme", "listing", "robots"]):
             want.add("dir")
+        if any(k in low for k in ["subdomain", "alt alan", "altdomain"]):
+            want.add("subdomains")
+        if any(k in low for k in ["api", "swagger", "graphql", "openapi"]):
+            want.add("api")
+        if any(k in low for k in ["tech", "teknoloji", "fingerprint", "stack"]):
+            want.add("tech")
+        if any(k in low for k in [".git", "env dosyasi", ".env", "backup", "hassas dosya", "leak"]):
+            want.add("git")
+        if any(k in low for k in ["cors"]):
+            want.add("cors")
+        if any(k in low for k in ["redirect", "yonlendirme", "acik yonlendirme", "open redirect"]):
+            want.add("redirect")
+        if any(k in low for k in ["idor"]):
+            want.add("idor")
+        if any(k in low for k in ["rate limit", "ratelimit", "hiz limiti"]):
+            want.add("ratelimit")
+        if any(k in low for k in ["ssrf"]):
+            want.add("ssrf")
+        if any(k in low for k in ["jwt", "token", "alg none"]):
+            want.add("jwt")
         if not want:
-            want = {"sqli", "xss", "headers"}  # varsayilan
+            want = {"sqli", "xss", "headers", "subdomains", "api", "tech",
+                     "git", "cors", "redirect", "idor", "ratelimit", "ssrf", "jwt"}  # varsayilan: tam kapsam
 
         self.on_info(f"🔍 Hedef: {target}")
         self.on_info(f"🔍 Testler: {', '.join(sorted(want))}")
+
+        # ═══ HIBRIT: RECON + LLM ANALIZ (tarama oncesi) ═══
+        _recon = None
+        try:
+            from agent.bugbounty import (
+                recon_crtsh, recon_wayback, recon_nmap,
+                detect_tools, analyze_with_llm,
+            )
+            from urllib.parse import urlparse as _urlparse
+            _u = _urlparse(target)
+            _domain = _u.netloc.split(":")[0] or target.replace("http://","").replace("https://","").split("/")[0]
+            _tools = detect_tools()
+            _recon = {"target": target, "domain": _domain,
+                      "subdomains": [], "wayback": [], "ports": []}
+            self.on_info(f"🔬 Recon basliyor: {_domain}")
+            self.on_info(f"   Araclar: {[k for k,v in _tools.items() if v] or 'yok'}")
+            # crt.sh
+            try:
+                _subs = recon_crtsh(_domain, log=self.on_info)
+                _recon["subdomains"].extend(_subs)
+                self.on_info(f"   crt.sh: {len(_subs)} subdomain")
+            except Exception as _e:
+                self.on_info(f"   crt.sh hata: {_e}")
+            # wayback
+            try:
+                _wb = recon_wayback(_domain, log=self.on_info, limit=200)
+                _recon["wayback"] = _wb
+                self.on_info(f"   wayback: {len(_wb)} URL")
+            except Exception as _e:
+                self.on_info(f"   wayback hata: {_e}")
+            # nmap (varsa)
+            if _tools.get("nmap"):
+                try:
+                    _ports = recon_nmap(_domain, log=self.on_info)
+                    _recon["ports"] = _ports
+                    self.on_info(f"   nmap: {len(_ports)} port")
+                except Exception as _e:
+                    self.on_info(f"   nmap hata: {_e}")
+            # LLM analiz
+            try:
+                _analysis = analyze_with_llm(_recon, self.client, log=self.on_info)
+                self.on_info(f"   LLM: {_analysis.get('summary','-')[:120]}")
+                if _analysis.get("interesting"):
+                    self.on_info(f"   Ilginc: {_analysis['interesting'][:5]}")
+                _recon["llm_analysis"] = _analysis
+            except Exception as _e:
+                self.on_info(f"   LLM analiz hata: {_e}")
+        except Exception as _re_err:
+            self.on_info(f"⚠ Recon atlandi: {type(_re_err).__name__}: {_re_err}")
 
         # 3) Python test scripti
         want_lit = repr(sorted(want))
@@ -1325,6 +1395,22 @@ class AgentLoop:
         self.on_info("🔍 Test Ciktisi:")
         for _ln in result_output.splitlines():
             self.on_info(_ln.replace("\r", ""))
+
+        # ═══ HIBRIT: LLM HackerOne raporu ═══
+        _bug_report = ""
+        try:
+            from agent.bugbounty import write_bug_report
+            _found = [f for f in scan.findings if getattr(f, "ok", False)]
+            if _found:
+                self.on_info("📝 HackerOne raporu yaziliyor...")
+                _bug_report = write_bug_report(target, _found, self.client, log=self.on_info)
+                if _bug_report:
+                    self.on_info("─" * 50)
+                    for _rl in _bug_report.splitlines()[:40]:
+                        self.on_info(_rl)
+                    self.on_info("─" * 50)
+        except Exception as _rep_err:
+            self.on_info(f"⚠ Rapor atlandi: {type(_rep_err).__name__}: {_rep_err}")
 
         # === ERISIM SORUNU: PLAN CIKAR ===
         try:
