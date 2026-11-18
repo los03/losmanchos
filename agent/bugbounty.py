@@ -254,24 +254,66 @@ def recon_crtsh(domain: str, log=print) -> list:
     return sorted(subs)
 
 def recon_wayback(domain: str, log=print, limit=None) -> list:
-    """Wayback Machine'den geçmiş URL'ler. limit=None -> sınırsız."""
-    import urllib.request, ssl
+    """Wayback Machine'den geçmiş URL'ler. limit=None -> sınırsız.
+
+    Retry: 3 deneme, exponential backoff (1s, 2s, 4s).
+    Schemas: https once, http fallback.
+    UAs: 3 farkli gercekci user-agent.
+    Retryable: 5xx, timeout, URLError. Non-retryable: 4xx.
+    """
+    import urllib.request, urllib.error, ssl, time
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    urls = set()
-    try:
-        _limit_param = f"&limit={limit}" if limit else ""
-        api = f"http://web.archive.org/cdx/search/cdx?url=*.{domain}/*&output=json{_limit_param}&collapse=urlkey"
-        req = urllib.request.Request(api, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60, context=ctx) as resp:
-            data = json.loads(resp.read().decode("utf-8", "ignore"))
-        for row in data[1:]:
-            if len(row) >= 3:
-                urls.add(row[2])
-    except Exception as e:
-        log(f"  wayback hata: {e}")
-    return sorted(urls)
+
+    _limit_param = f"&limit={limit}" if limit else ""
+    _path = f"cdx/search/cdx?url=*.{domain}/*&output=json{_limit_param}&collapse=urlkey"
+
+    _user_agents = [
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15",
+    ]
+    _schemas = ["https", "http"]
+
+    last_err = None
+    for attempt in range(3):
+        # Deneme basina: UA degistir, schema sirala
+        ua = _user_agents[attempt % len(_user_agents)]
+        # 2. ve 3. denemede schema sirasini ters cevir
+        schema = _schemas[attempt % len(_schemas)] if attempt < 2 else _schemas[0]
+        api = f"{schema}://web.archive.org/{_path}"
+        try:
+            req = urllib.request.Request(api, headers={"User-Agent": ua})
+            with urllib.request.urlopen(req, timeout=60, context=ctx) as resp:
+                raw = resp.read().decode("utf-8", "ignore")
+            data = json.loads(raw)
+            urls = set()
+            for row in data[1:]:
+                if len(row) >= 3:
+                    urls.add(row[2])
+            if urls:
+                if attempt > 0:
+                    log(f"  wayback: {len(urls)} URL ({attempt + 1}. denemede basarili)")
+                return sorted(urls)
+            # Bos dondu -> retryable (gecici bos olabilir)
+            last_err = "bos yanit"
+        except urllib.error.HTTPError as e:
+            last_err = f"HTTP {e.code}"
+            if 400 <= e.code < 500 and e.code not in (429,):
+                # Non-retryable 4xx (429 haric)
+                log(f"  wayback hata: {last_err} (retry yok)")
+                return []
+        except Exception as e:
+            last_err = f"{type(e).__name__}: {e}"
+
+        if attempt < 2:
+            _wait = 2 ** attempt  # 1, 2
+            log(f"  wayback deneme {attempt + 1}/3 basarisiz ({last_err}), {_wait}s sonra tekrar...")
+            time.sleep(_wait)
+
+    log(f"  wayback hata: 3 deneme basarisiz (son: {last_err})")
+    return []
 
 def recon_nmap(host: str, log=print) -> list:
     """nmap ile port tarama (top 20 port, hizli)."""
