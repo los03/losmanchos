@@ -5,6 +5,7 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 from rich import box
+from ui.render import NIGHT_MID, NIGHT_GOLD
 
 console = Console()
 
@@ -13,7 +14,7 @@ class SimpleSplit:
     """Sohbet ve komut ayrı renklerde, ayrı kutularda."""
 
     def user(self, text: str):
-        console.print(f"\n[bold blue]👤 Sen:[/] {text[:200]}")
+        console.print(f"\n[bold {NIGHT_MID}]👤 Sen:[/] {text[:200]}")
         sys.stdout.flush()
 
     def ai(self, text: str):
@@ -21,17 +22,17 @@ class SimpleSplit:
             return
         console.print(Panel(
             Text(text[:1000], style="bright_white"),
-            title="[bold green]🤖 Los[/]",
+            title=f"[bold {NIGHT_GOLD}]🤖 Los[/]",
             title_align="left",
-            border_style="green",
+            border_style=NIGHT_GOLD,
             box=box.ROUNDED,
             padding=(0, 1),
         ))
 
     def cmd(self, command: str):
-        console.print(f"\n[yellow]┌─ ⚡ Komut ─────────────────────[/]")
+        console.print(f"\n[{NIGHT_GOLD}]┌─ ⚡ Komut ─────────────────────[/]")
         sys.stdout.flush()
-        console.print(f"[yellow]│[/] [bright_white]{command[:200]}[/]")
+        console.print(f"[{NIGHT_GOLD}]│[/] [bright_white]{command[:200]}[/]")
         sys.stdout.flush()
 
     def output(self, text: str, ok: bool = True):
@@ -41,7 +42,7 @@ class SimpleSplit:
             if line.strip():
                 console.print(f"[{style}]{icon} {line[:200]}[/]")
                 sys.stdout.flush()
-        console.print("[yellow]└────────────────────────────────[/]")
+        console.print(f"[{NIGHT_GOLD}]└────────────────────────────────[/]")
         sys.stdout.flush()
 
     def status(self, msg: str):

@@ -21,6 +21,12 @@ console = Console()
 _NIGHT_PALETTE = ["#0b1d3a", "#14315c", "#1c4e80", "#2e6f95", "#d9a441", "#f4c430"]
 
 
+NIGHT_DEEP = _NIGHT_PALETTE[0]
+NIGHT_MID = _NIGHT_PALETTE[3]
+NIGHT_GOLD = _NIGHT_PALETTE[4]
+NIGHT_BRIGHT = _NIGHT_PALETTE[5]
+
+
 def _lerp_hex(c1: str, c2: str, t: float) -> str:
     a = tuple(int(c1[i:i+2], 16) for i in (1, 3, 5))
     b = tuple(int(c2[i:i+2], 16) for i in (1, 3, 5))
@@ -108,7 +114,7 @@ def banner(session_id: str = "", work_dir: str = "", model: str = "",
 def banner_compact(session_id: str = ""):
     """Cok kisa banner (yeniden baslatmalarda)."""
     t = Text()
-    t.append("  🧠 ", style="bold bright_yellow")
+    t.append("  ✦ ", style=f"bold {NIGHT_GOLD}")
     t.append("LOSMANCHOS", style="bold bright_white")
     t.append("  ·  ", style="dim")
     sid = (session_id[:8] if session_id else "")
@@ -148,10 +154,10 @@ def plan(steps: list, current: int = 0):
         return
     console.print()
     table = Table(
-        title="[bold cyan]📋 Plan[/]",
+        title=f"[bold {NIGHT_GOLD}]📋 Plan[/]",
         title_justify="left",
         box=box.ROUNDED,
-        border_style="cyan",
+        border_style=NIGHT_MID,
         show_header=False,
         padding=(0, 1),
     )
@@ -162,7 +168,7 @@ def plan(steps: list, current: int = 0):
             style = "dim green"
             icon = "✅"
         elif i == current:
-            style = "bold bright_cyan"
+            style = f"bold {NIGHT_GOLD}"
             icon = "▶"
         else:
             style = "dim"
@@ -178,7 +184,7 @@ def step(n: int, total: int, label: str = ""):
     bar = "▰" * n + "▱" * (total - n)
     console.print()
     console.print(Rule(
-        f"[bold bright_cyan]▸ Adım {n}/{total}[/] [dim]{label}[/]",
+        f"[bold {NIGHT_GOLD}]▸ Adım {n}/{total}[/] [dim]{label}[/]",
         style="bright_black",
     ))
 
@@ -195,7 +201,7 @@ def report(text: str):
         title="[bold green]📊 Rapor[/]",
         title_align="left",
         border_style="green",
-        box=box.DOUBLE,
+        box=box.ROUNDED,
         padding=(0, 1),
     ))
 
@@ -208,9 +214,9 @@ def menu():
     console.print()
     hint = Text()
     hint.append("💡 ", style="dim")
-    hint.append("Bir şey yaz", style="bright_cyan")
+    hint.append("Bir şey yaz", style=f"bold {NIGHT_GOLD}")
     hint.append(" veya ", style="dim")
-    hint.append("/help", style="bright_cyan")
+    hint.append("/help", style=f"bold {NIGHT_GOLD}")
     hint.append(" ile komutları gör", style="dim")
     console.print(Align.center(hint))
     console.print()
@@ -243,9 +249,9 @@ def command_history(history: list):
         console.print("[dim]Geçmiş boş[/]")
         return
     table = Table(
-        title="[bold cyan]📜 Komut Geçmişi[/]",
+        title=f"[bold {NIGHT_MID}]📜 Komut Geçmişi[/]",
         box=box.ROUNDED,
-        border_style="cyan",
+        border_style=NIGHT_MID,
     )
     table.add_column("#", style="dim", width=3)
     table.add_column("Komut", style="bright_white")
@@ -269,9 +275,9 @@ def file_list(files: list):
         console.print("[dim]Dosya yok[/]")
         return
     table = Table(
-        title="[bold cyan]📁 Dosyalar[/]",
+        title=f"[bold {NIGHT_MID}]📁 Dosyalar[/]",
         box=box.ROUNDED,
-        border_style="cyan",
+        border_style=NIGHT_MID,
     )
     table.add_column("Ad", style="bright_white")
     table.add_column("Boyut", style="yellow", justify="right")
@@ -293,9 +299,9 @@ def backup_list(backups: list):
         console.print("[dim]Yedek yok[/]")
         return
     table = Table(
-        title="[bold cyan]💾 Yedekler[/]",
+        title=f"[bold {NIGHT_MID}]💾 Yedekler[/]",
         box=box.ROUNDED,
-        border_style="cyan",
+        border_style=NIGHT_MID,
     )
     table.add_column("#", style="dim", width=3)
     table.add_column("Dosya", style="bright_white")
@@ -313,9 +319,9 @@ def user_msg(text: str):
     console.print()
     console.print(Panel(
         Text(text, style="bright_white"),
-        title="[bold blue]👤 Sen[/]",
+        title=f"[bold {NIGHT_MID}]👤 Sen[/]",
         title_align="left",
-        border_style="blue",
+        border_style=NIGHT_MID,
         box=box.ROUNDED,
         padding=(0, 1),
     ))
@@ -327,9 +333,9 @@ def ai_text(text: str):
     console.print()
     console.print(Panel(
         Markdown(text),
-        title="[bold green]🤖 Los[/]",
+        title=f"[bold {NIGHT_GOLD}]🤖 Los[/]",
         title_align="left",
-        border_style="green",
+        border_style=NIGHT_GOLD,
         box=box.ROUNDED,
         padding=(0, 1),
     ))
@@ -354,9 +360,9 @@ def command(text: str):
     console.print()
     console.print(Panel(
         Syntax(text, "bash", theme="monokai", line_numbers=False),
-        title="[bold yellow]⚡ Komut[/]",
+        title=f"[bold {NIGHT_GOLD}]⚡ Komut[/]",
         title_align="left",
-        border_style="yellow",
+        border_style=NIGHT_GOLD,
         box=box.ROUNDED,
         padding=(0, 1),
     ))
@@ -393,10 +399,10 @@ def report_box(text: str, title: str = "📊 GÜVENLİK RAPORU", bg: str = "on g
     safe_text = styled_text.replace("{", "{{").replace("}", "}}")
     console.print(Panel(
         Text.from_markup(safe_text),
-        title=f"[bold bright_white on blue] {title} [/]",
+        title=f"[bold bright_white on {NIGHT_DEEP}] {title} [/]",
         title_align="center",
-        border_style="bright_green",
-        box=box.DOUBLE,
+        border_style=NIGHT_GOLD,
+        box=box.ROUNDED,
         padding=(1, 2),
         style=bg,
     ))
