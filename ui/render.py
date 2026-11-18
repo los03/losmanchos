@@ -84,17 +84,6 @@ def banner_compact(session_id: str = ""):
     console.print(t)
 
 
-def banner_compact():
-    """Kisa banner (yeniden baslatmalarda)."""
-    t = Text()
-    t.append("  🧠 LOSMANCHOS ", style="bold bright_cyan")
-    t.append("v2.1", style="bold bright_yellow")
-    t.append("  ·  ", style="dim")
-    t.append("Termux Otonom Ajan", style="dim italic")
-    console.print(t)
-    console.print()
-
-
 def status_bar(session_id: str = "", tokens: int = 0,
                steps: int = 0, model: str = "chat",
                online: bool = True):
@@ -194,11 +183,23 @@ def menu():
     console.print()
 
 
+THEMES = {
+    "dark": {"primary": "bright_cyan", "accent": "bright_magenta"},
+    "mono": {"primary": "white", "accent": "bright_white"},
+}
+_current_theme = "dark"
+
+
 def set_theme(name: str) -> bool:
+    global _current_theme
     if name not in THEMES:
         return False
-    # Gelecekte tüm renkleri tema bazlı yap
+    _current_theme = name
     return True
+
+
+def current_theme() -> dict:
+    return THEMES[_current_theme]
 
 
 # ═══════════════════════════════════════════════════════════
@@ -342,6 +343,17 @@ def report_box(text: str, title: str = "📊 GÜVENLİK RAPORU", bg: str = "on g
     styled_text = styled_text.replace("Çözüm Önerileri", "[bold cyan]Çözüm Önerileri[/]")
     styled_text = styled_text.replace("Etkisi", "[bold magenta]Etkisi[/]")
     styled_text = styled_text.replace("Kök Neden", "[bold magenta]Kök Neden[/]")
+
+    import re as _re
+    _SEV_STYLE = {"critical": "bold bright_red", "high": "bold red",
+                  "medium": "bold yellow", "low": "bold blue", "info": "dim"}
+    def _sev_sub(m):
+        from rich.markup import escape as _esc
+        sev = m.group(1)
+        style = _SEV_STYLE.get(sev, "white")
+        return f"[{style}]{_esc(m.group(0))}[/]"
+    styled_text = _re.sub(r"\[(critical|high|medium|low|info)\|%\d+\]", _sev_sub, styled_text)
+    styled_text = styled_text.replace(" OLASI", " [bold yellow]OLASI[/]")
 
     console.print()
     # LLM metnindeki { } karakterleri rich format specifier sanilmasin
