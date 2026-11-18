@@ -2247,6 +2247,14 @@ class AgentLoop:
         if extra_context:
             full_task = f"{full_task}\n\nBaglam: {extra_context}"
 
+        _mem_summary = ""
+        try:
+            _mem_summary = self.memory.summary() or ""
+        except Exception:
+            pass
+        if _mem_summary:
+            self.on_info(f"   🧠 Memory'den {len(_mem_summary)} karakter baglam yuklendi")
+
         runner = MethodRunner(
             client=self.client,
             expertise=exp,
@@ -2255,6 +2263,7 @@ class AgentLoop:
             on_success=lambda s: self._green(s),
             on_error=lambda s: self.on_info(s),
             recon=recon,
+            memory_summary=_mem_summary,
         )
         result = runner.run()
 

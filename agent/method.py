@@ -55,11 +55,13 @@ class MethodRunner:
                  on_info: Callable[[str], None] = None,
                  on_success: Callable[[str], None] = None,
                  on_error: Callable[[str], None] = None,
-                 recon: dict = None):
+                 recon: dict = None,
+                 memory_summary: str = ""):
         self.client = client
         self.exp = expertise or {}
         self.task = task
         self.recon = recon or {}
+        self.memory_summary = (memory_summary or "").strip()
         self.steps = self.exp.get("steps", []) or []
         self.results: list[StepResult] = []
         self.memory_notes: list[str] = []
@@ -152,11 +154,15 @@ class MethodRunner:
         target = self._target_line()
         target_block = f"\n## HEDEF (SOMUT)\n{target}\n" if target else ""
         recon_block = self._recon_block()
+        _mem_block = ""
+        if self.memory_summary:
+            _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
         first_step = self.steps[0] if self.steps else {}
         prompt = (
             f"GOREV: {self.task}\n"
             f"{target_block}"
             f"{recon_block}\n"
+            f"{_mem_block}"
             f"{exp_txt}\n\n"
             f"SIMDI YAPILACAK: 1. adim -> {first_step.get('action', '-')}\n"
             f"  GOZLEM KRITERI: {first_step.get('observe', '-')}\n\n"
@@ -197,10 +203,14 @@ class MethodRunner:
         target = self._target_line()
         target_block = f"\n## HEDEF (SOMUT)\n{target}\n" if target else ""
         recon_block = self._recon_block()
+        _mem_block = ""
+        if self.memory_summary:
+            _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
         prompt = (
             f"GOREV: {self.task}\n"
             f"{target_block}"
             f"{recon_block}\n"
+            f"{_mem_block}"
             f"SIMDIKI ADIM ({step_idx + 1}/{len(self.steps)}): {step['action']}\n"
             f"  GOZLEM KRITERI: {step.get('observe', '-')}\n"
             f"  BITTI KRITERI: {step.get('done_when', '-')}\n"
