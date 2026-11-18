@@ -325,21 +325,26 @@ class Scanner:
         base = self.target.replace("https://", "").replace("http://", "").split("/")[0]
         domain = base.split(":")[0]
         found = []
-        # 1) crt.sh
+        # 1) crt.sh (bugbounty recon ile ortak onbellek: tek sorgu)
         try:
-            r = self.session.get(
-                f"https://crt.sh/?q=%25.{domain}&output=json",
-                timeout=self.timeout, verify=False,
-            )
-            if r and r.status_code == 200 and r.text.strip().startswith("["):
-                data = _json.loads(r.text)
-                subs = set()
-                for item in data[:200]:
-                    for name in (item.get("name_value") or "").split("\n"):
-                        name = name.strip().lower()
-                        if name and name.endswith(domain) and name != domain and "*" not in name:
-                            subs.add(name)
-                for sub in sorted(subs)[:30]:
+            from agent.crtcache import get as _cc_get, put as _cc_put
+            _raw = _cc_get(domain)
+            if _raw is None:
+                r = self.session.get(
+                    f"https://crt.sh/?q=%25.{domain}&output=json",
+                    timeout=self.timeout, verify=False,
+                )
+                if r and r.status_code == 200 and r.text.strip().startswith("["):
+                    data = _json.loads(r.text)
+                    _raw = set()
+                    for item in data[:200]:
+                        for name in (item.get("name_value") or "").split("\n"):
+                            name = name.strip().lower()
+                            if name and name.endswith(domain) and "*" not in name:
+                                _raw.add(name)
+                    _cc_put(domain, _raw)
+            if _raw:
+                for sub in sorted(n for n in _raw if n != domain)[:30]:
                     found.append(sub)
         except Exception:
             pass

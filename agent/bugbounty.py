@@ -233,6 +233,11 @@ def recon_crtsh(domain: str, log=print) -> list:
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
     subs = set()
+    from agent.crtcache import get as _cc_get, put as _cc_put
+    _c = _cc_get(domain)
+    if _c is not None:
+        log("  crt.sh: onbellekten")
+        return sorted(_c)
     try:
         url = f"https://crt.sh/?q=%25.{domain}&output=json"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -243,6 +248,7 @@ def recon_crtsh(domain: str, log=print) -> list:
                 name = name.strip().lower()
                 if name and name.endswith(domain) and "*" not in name:
                     subs.add(name)
+        _cc_put(domain, subs)
     except Exception as e:
         log(f"  crt.sh hata: {e}")
     return sorted(subs)
