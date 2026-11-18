@@ -335,7 +335,7 @@ def write_bug_report(target: str, findings: list, client, log=print) -> str:
     if not client or not findings:
         return ""
     findings_text = "\n".join(
-        f"- [{f.severity}] {f.kind}: {f.detail}"
+        f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail}"
         for f in findings if f.ok
     )
     prompt = f"""Sen bir bug bounty raporu yazıyorsun. Hedef: {target}
@@ -425,7 +425,7 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         f"## Bulgular ({len(found)})",
     ]
     for f in found:
-        lines.append(f"- [{f.severity}] {f.kind}: {f.detail[:100]}")
+        lines.append(f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail[:100]}")
     if report:
         lines.extend(["", "## HackerOne Formatı Rapor", report])
     return "\n".join(lines)

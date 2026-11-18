@@ -97,6 +97,7 @@ class Finding:
     evidence: str = ""
     severity: str = "info"   # critical/high/medium/low/info
     ua_used: str = ""
+    confidence: float = 0.5  # 0-1
 
 @dataclass
 class ScanResult:
@@ -109,11 +110,14 @@ class ScanResult:
     def add(self, f: Finding):
         self.findings.append(f)
 
+    def confirmed(self, min_conf: float = 0.6):
+        return [f for f in self.findings if f.ok and f.confidence >= min_conf]
+
     def summary(self) -> str:
         lines = [f"Hedef: {self.target}", f"UA: {self.working_ua or 'default'}"]
         for f in self.findings:
             state = "BULUNDU" if f.ok else "temiz"
-            sev = f" [{f.severity}]" if f.ok else ""
+            sev = (f" [{f.severity}|%{int(f.confidence*100)}]" + (" OLASI" if f.confidence < 0.5 else "")) if f.ok else ""
             lines.append(f"[{state}]{sev} {f.kind} -> {f.detail}")
         return "\n".join(lines)
 
@@ -255,7 +259,7 @@ class Scanner:
                         detail=f"GET {path}?{param}=<payload>",
                         url=self.target + path, payload=payload,
                         evidence=ev, severity="high",
-                        ua_used=self.result.working_ua,
+                        ua_used=self.result.working_ua, confidence=0.85,
                     ))
                     found = True
                     break
@@ -293,21 +297,72 @@ class Scanner:
                 severity="info", ua_used=self.result.working_ua,
             ))
 
+    def _baseline(self):
+        """Var olmayan yola istek at, soft-404 imzasini (kod, boyut, hash) kaydet."""
+        b = getattr(self, "_soft404", None)
+        if b is not None:
+            return b
+        import hashlib
+        b = {}
+        try:
+            r = self._req("/__los_404_probe__")
+            if r is not None and getattr(r, "text", None) is not None:
+                b = {"status": r.status_code, "len": len(r.text),
+                     "hash": hashlib.md5(r.text.encode("utf-8", "ignore")).hexdigest()}
+        except Exception:
+            b = {}
+        self._soft404 = b
+        return b
+
+    def _is_soft404(self, r) -> bool:
+        """Yanit, sahte-404 sayfasi imzasina uyuyor mu?"""
+        import hashlib
+        b = self._baseline()
+        if not b or b.get("status") != 200 or r.status_code != 200:
+            return False
+        h = hashlib.md5(r.text.encode("utf-8", "ignore")).hexdigest()
+        if h == b["hash"]:
+            return True
+        return abs(len(r.text) - b["len"]) <= max(30, int(0.05 * b["len"]))
+
     def scan_dir(self):
         """Pasif dizin/dosya kesfi."""
         probes = ["/robots.txt", "/.git/HEAD", "/backup.zip", "/.env",
                   "/admin/", "/sitemap.xml", "/.htaccess"]
         found = []
+        best = 0.0
+        validators = {
+            "/.git/HEAD": ("ref:",),
+            "/.env": ("=",),
+            "/robots.txt": ("user-agent", "disallow", "sitemap"),
+            "/sitemap.xml": ("<urlset", "<sitemapindex"),
+        }
         for p in probes:
             r = self._req(p)
-            if r and r.status_code == 200 and len(r.text) > 0:
-                found.append(f"{p} ({len(r.text)}b)")
+            if not (r and r.status_code == 200 and len(r.text) > 0):
+                continue
+            if self._is_soft404(r):
+                continue
+            low = r.text.lower()
+            if p in validators:
+                if not any(k in low for k in validators[p]):
+                    continue
+                conf = 0.9
+            elif p == "/backup.zip":
+                ctype = str((getattr(r, "headers", {}) or {}).get("content-type", "")).lower()
+                if "html" in ctype:
+                    continue
+                conf = 0.7
+            else:
+                conf = 0.5
+            best = max(best, conf)
+            found.append(f"{p} ({len(r.text)}b)")
         if found:
             self.result.add(Finding(
                 kind="Pasif Kesif", ok=True,
                 detail="Bulunan: " + ", ".join(found),
                 url=self.target, severity="low",
-                ua_used=self.result.working_ua,
+                ua_used=self.result.working_ua, confidence=best,
             ))
         else:
             self.result.add(Finding(
