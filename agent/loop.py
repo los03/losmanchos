@@ -1447,22 +1447,7 @@ class AgentLoop:
         if ua_log:
             self.on_info("🔍 UA: " + ua_log[:300])
 
-        # 4) Gecici dosyaya yaz + calistir
-        try:
-            fd, script_path = _tmp.mkstemp(suffix="_los_bb.py", prefix="los_", dir="/sdcard/Download" if _os.path.isdir("/sdcard/Download") else None)
-            with _os.fdopen(fd, "w", encoding="utf-8") as f:
-                f.write(test_code)
-        except Exception as e:
-            return f"⚠ Test scripti yazilamadi: {e}"
-
-        result = executor.run(f"python3 {script_path}")
-        result_output = result.output or ""
-        try:
-            _os.unlink(script_path)
-        except Exception:
-            pass
-
-        # 5) LLM yorumu
+        # 4) LLM yorumu (Scanner sonucu result_output'ta zaten hazir)
         prompt = (
             f"Hedef: {target}\n"
             f"İstenen testler: {sorted(want)}\n\n"
