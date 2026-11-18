@@ -1373,7 +1373,7 @@ class AgentLoop:
             self.on_info("🔍 Tarayici basliyor...")
             scanner = ParallelScanner(target, timeout=8, agent_loop=self, max_workers=10)
             self.on_info("🔍 Hedef kontrol ediliyor...")
-            scan = scanner.run(kinds=want, show_progress=True)
+            scan = scanner.run(kinds=want, show_progress=True, recon_context=_recon)
             self.on_info(f"🔍 Tarama bitti: {len(scan.findings)} bulgu")
 
             # Bulgulari string'e cevir (try ICINDE, except'ten ONCE)

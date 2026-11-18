@@ -4,6 +4,7 @@ Her test turu icin en iyi payload seti + UA rotasyonu + otomatik algilama.
 """
 import re
 import time
+import json
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -729,6 +730,7 @@ class ParallelScanner:
             _rq.packages.urllib3.disable_warnings()
             self.session = _rq.Session()
             self.session.trust_env = False
+        self._dir_reasons = {}
 
     def _req(self, path_or_url, params=None, method="GET"):
         if not self.session:
@@ -762,6 +764,47 @@ class ParallelScanner:
             pass
         return (path, param, payload, "", False)
 
+    def _llm_dir_candidates(self, recon_context):
+        """LLM'den, bu hedefe OZGU gerekceli dizin/dosya yolu adaylari iste.
+        Sabit wordlist YOK - bug bounty arastirmacisi gibi recon verisine
+        (wayback URL kaliplari, hedef yapisi) dayanarak akil yurutme."""
+        if not self.agent_loop or not hasattr(self.agent_loop, "_ask"):
+            return []
+        wayback = (recon_context or {}).get("wayback", [])[:40]
+        prompt = (
+            "Sen deneyimli bir bug bounty arastirmacisisin. Asagidaki hedefin "
+            "GERCEK verilerine bakarak, bu hedefe OZGU, mantikli dizin/dosya yolu "
+            "adaylari uret.\n\n"
+            f"Hedef: {self.target}\n"
+            f"Wayback'ten bilinen URL'ler (ornek): {wayback}\n\n"
+            "KATI KURAL: Genel/ezberlenmis bir wordlist dokme (rockyou, common.txt "
+            "tarzi) YAPMA. YUKARIDAKI gercek URL kaliplarina, isimlendirme "
+            "konvansiyonuna ve olasi framework/dil ipuclarina dayanarak akil yurut. "
+            "Ornek: URL'lerde .php uzantisi goruyorsan PHP'ye ozgu backup/config "
+            "isimlendirmelerini dusun; bir admin paneli isareti varsa varyantlarini "
+            "dusun. Veri yoksa veya anlamli bir cikarim yapamiyorsan BOS LISTE don, "
+            "uydurma.\n\n"
+            "Yanit SADECE JSON liste olarak ver, her eleman "
+            '{"path": "/...", "neden": "kisa gerekce, hangi veriye dayandigi"}:\n'
+            '[{"path": "/config.php.bak", "neden": "listproducts.php kalibi PHP '
+            'projesine isaret ediyor"}]\n'
+            "En fazla 15 aday uret."
+        )
+        try:
+            raw = self.agent_loop._ask(prompt, task_type="command")
+            m = re.search(r"\[.*\]", raw or "", re.DOTALL)
+            if not m:
+                return []
+            cands = json.loads(m.group(0))
+            out = []
+            for c in cands[:15]:
+                p = c.get("path", "") if isinstance(c, dict) else ""
+                if p and p.startswith("/"):
+                    out.append((p, c.get("neden", "")))
+            return out
+        except Exception:
+            return []
+
     def _one_dir(self, probe):
         try:
             r = self._req(probe)
@@ -785,7 +828,7 @@ class ParallelScanner:
             pass
         return ([], False)
 
-    def run(self, kinds=None, show_progress=True):
+    def run(self, kinds=None, show_progress=True, recon_context=None):
         kinds = kinds or {"xss", "sqli", "headers", "dir"}
         tasks = []
         if "headers" in kinds:
@@ -800,7 +843,13 @@ class ParallelScanner:
                 for payload in PAYLOADS["sqli"][:3]:
                     tasks.append(("sqli", (path, param, payload)))
         if "dir" in kinds:
-            for probe in ["/robots.txt", "/.git/HEAD", "/backup.zip", "/.env", "/admin/", "/sitemap.xml"]:
+            # Evrensel protokol dosyalari (ezber wordlist degil - her pentest'te bakilir)
+            for probe in ["/robots.txt", "/.git/HEAD", "/sitemap.xml"]:
+                tasks.append(("dir", probe))
+            # LLM'in bu hedefe OZGU, recon verisine dayali uretimi (bkz. _llm_dir_candidates)
+            llm_candidates = self._llm_dir_candidates(recon_context) if recon_context else []
+            for probe, why in llm_candidates:
+                self._dir_reasons[probe] = why
                 tasks.append(("dir", probe))
 
         total = len(tasks)
@@ -865,8 +914,10 @@ class ParallelScanner:
                 if ok:
                     with self.lock:
                         found_dir[0] += 1
-                        self.result.add(Finding(kind="Pasif Kesif", ok=True,
-                                                detail=f"{probe} ({size})", severity="low"))
+                        why = self._dir_reasons.get(probe, "")
+                        detail = f"{probe} ({size})" + (f" — {why}" if why else "")
+                        self.result.add(Finding(kind="Dizin Kesfi", ok=True,
+                                                detail=detail, severity="low"))
                 return kind
             return kind
 
