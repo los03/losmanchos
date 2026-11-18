@@ -334,10 +334,19 @@ def write_bug_report(target: str, findings: list, client, log=print) -> str:
     """LLM HackerOne formatında rapor yazsın."""
     if not client or not findings:
         return ""
+    confirmed = [f for f in findings if f.ok and getattr(f, "confidence", 0.5) >= 0.6]
+    maybe = [f for f in findings if f.ok and getattr(f, "confidence", 0.5) < 0.6]
     findings_text = "\n".join(
         f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail}"
-        for f in findings if f.ok
+        for f in confirmed
     )
+    if maybe:
+        findings_text += "\n\n(Dusuk guvenli, rapora DAHIL ETME, sadece bilgi icin:)\n" + "\n".join(
+            f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail}"
+            for f in maybe
+        )
+    if not confirmed:
+        return ""
     prompt = f"""Sen bir bug bounty raporu yazıyorsun. Hedef: {target}
 
 Bulgular:
@@ -424,8 +433,15 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         "",
         f"## Bulgular ({len(found)})",
     ]
-    for f in found:
+    _confirmed = [f for f in found if getattr(f, "confidence", 0.5) >= 0.6]
+    _maybe = [f for f in found if getattr(f, "confidence", 0.5) < 0.6]
+    for f in _confirmed:
         lines.append(f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail[:100]}")
+    if _maybe:
+        lines.append("")
+        lines.append(f"### Olasi / dogrulanmamis ({len(_maybe)})")
+        for f in _maybe:
+            lines.append(f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail[:100]}")
     if report:
         lines.extend(["", "## HackerOne Formatı Rapor", report])
     return "\n".join(lines)

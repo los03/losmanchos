@@ -194,17 +194,22 @@ class Scanner:
                 continue
             # Yansima var mi?
             if payload in r.text:
-                # Basit context kontrolu
-                sev = "medium"
-                if "<script>" in payload and "<script>" in r.text:
-                    sev = "high"
                 idx = r.text.find(payload)
+                before = r.text[max(0, idx - 40):idx]
                 evidence = r.text[max(0, idx - 50):idx + len(payload) + 50].replace("\n", " ")
+                # Baglam bazli guven: once attribute, sonra script etiketi, sonra duz metin
+                in_attr = re.search(r'=["\'][^"\'<>]*$', before)
+                if in_attr:
+                    sev, conf = "medium", 0.6
+                elif "<script>" in payload and "<script>" in r.text:
+                    sev, conf = "high", 0.8
+                else:
+                    sev, conf = "medium", 0.35
                 self.result.add(Finding(
                     kind="Reflected XSS", ok=True,
                     detail=f"{method} {path}?{param}=<payload>",
                     url=self.target + path, payload=payload,
-                    evidence=evidence, severity=sev,
+                    evidence=evidence, severity=sev, confidence=conf,
                     ua_used=self.result.working_ua,
                 ))
                 return True
@@ -573,10 +578,11 @@ class Scanner:
                     import difflib
                     ratio = difflib.SequenceMatcher(None, r1.text, r2.text).ratio()
                     if ratio < 0.85:
+                        conf = 0.7 if ratio < 0.5 else 0.4
                         self.result.add(Finding(
                             kind="IDOR (şüpheli)", ok=True,
                             detail=f"{path} ve {path.replace('/1','/2')} farkli icerik (benzerlik {ratio:.2f})",
-                            severity="medium",
+                            severity="medium", confidence=conf,
                         ))
                         return
             except Exception:
@@ -618,11 +624,14 @@ class Scanner:
                 if not r:
                     continue
                 low = (r.text or "").lower()
-                if any(k in low for k in ["ami-id", "root:x:", "ssh-rsa", "ssh-ed25519"]):
+                strong = [k for k in ("ami-id", "root:x:") if k in low]
+                weak = [k for k in ("ssh-rsa", "ssh-ed25519") if k in low]
+                if strong or weak:
+                    conf = 0.85 if strong else 0.4
                     self.result.add(Finding(
                         kind="SSRF (şüpheli)", ok=True,
                         detail=f"?{param}={val}",
-                        evidence=r.text[:150], severity="critical",
+                        evidence=r.text[:150], severity="critical", confidence=conf,
                     ))
                     return
             except Exception:
