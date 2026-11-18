@@ -950,7 +950,9 @@ class ParallelScanner:
                                     detail=f"{sum(1 for t in tasks if t[0]=='sqli')} denemede hata tabanli bulgu yok",
                                     severity="info"))
         if "dir" in kinds and found_dir[0] == 0:
-            self.result.add(Finding(kind="Pasif Kesif", ok=False,
-                                    detail="yok", severity="info"))
+            dir_total = sum(1 for t in tasks if t[0] == "dir")
+            self.result.add(Finding(kind="Dizin Kesfi", ok=False,
+                                    detail=f"{dir_total} yol denendi (3 standart + LLM uretimi), bulgu yok",
+                                    severity="info"))
 
         return self.result
