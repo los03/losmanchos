@@ -1,7 +1,0 @@
-HTTP/1.1 200 OK
-Server: Apache-Coyote/1.1
-Set-Cookie: JSESSIONID=000C4E237E1488D52492A5D70124118A; Path=/; Secure; HttpOnly
-Content-Type: text/html;charset=ISO-8859-1
-Transfer-Encoding: chunked
-Date: Tue, 17 Nov 2026 09:38:46 GMT
-

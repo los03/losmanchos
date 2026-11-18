@@ -1,7 +1,0 @@
-
-=== BAŞARILI SONUÇLAR (BTC/USD) ===
-1. Fiyat: 64.954$ | 24s değişim: %0,09 (yatay)
-2. 24s hacim: 32,1 milyar USD (likidite makul, hareketlilik zayıf)
-3. Direnç: 65.000$ | Destek: 64.000$ (kırılırsa 63.000$)
-4. Piyasa "bekle ve gör" modunda; hacim artışı ve 65.000$ kırılım teyidi beklenmeli.
-5. Temkinli duruş geçerli; stop ve seviye disiplini ön planda.
