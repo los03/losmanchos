@@ -5,7 +5,7 @@ Otomatik iyilestirme icin oneri listesi doner (kullanici onaylarsa uygulanir).
 """
 from pathlib import Path
 from dataclasses import dataclass, field
-from typing import List
+from typing import List, Tuple
 
 BASE = Path(__file__).parent.parent
 
@@ -22,6 +22,7 @@ class PreflightResult:
     ok: bool = True
     issues: List[Suggestion] = field(default_factory=list)
     stats: dict = field(default_factory=dict)
+    areas: dict = field(default_factory=dict)  # {area: (gecen, toplam)}
 
     def add(self, s: Suggestion):
         self.issues.append(s)
@@ -39,7 +40,9 @@ def _read(rel_path):
         return ""
 
 
-def check_scanner() -> List[Suggestion]:
+def check_scanner() -> Tuple[List[Suggestion], int]:
+    """Doner: (bulgu listesi, bu alanda yapilan TOPLAM kontrol sayisi)."""
+    TOTAL = 6
     out = []
     sc = _read("agent/scanner.py")
     if not sc:
@@ -47,11 +50,8 @@ def check_scanner() -> List[Suggestion]:
                               "agent/scanner.py yok veya okunamiyor",
                               auto_fixable=False,
                               fix_hint="Scanner modulu eksik, bug bounty calismaz"))
-        return out
+        return out, TOTAL
 
-    # Payload sayilari
-    import re
-    xss = len(re.findall(r'^\s+"<', sc, re.M))  # basit sayim
     has_sqli = "scan_sqli" in sc
     has_headers = "scan_headers" in sc
     has_dir = "scan_dir" in sc
@@ -76,15 +76,16 @@ def check_scanner() -> List[Suggestion]:
     if not has_ssrf:
         out.append(Suggestion("info", "scanner", "SSRF testi yok (eklenebilir)", True))
 
-    return out
+    return out, TOTAL
 
 
-def check_loop() -> List[Suggestion]:
+def check_loop() -> Tuple[List[Suggestion], int]:
+    TOTAL = 5
     out = []
     lp = _read("agent/loop.py")
     if not lp:
         out.append(Suggestion("high", "loop", "agent/loop.py yok", False))
-        return out
+        return out, TOTAL
 
     if "_iterative_improve" not in lp:
         out.append(Suggestion("medium", "loop", "Oz elestiri dongusu yok", True))
@@ -98,16 +99,15 @@ def check_loop() -> List[Suggestion]:
     if "_run_bugbounty_shortcut" in lp and lp.count("def _run_bugbounty_shortcut") > 1:
         out.append(Suggestion("high", "loop",
                               "Ayni isimde 2+ metot tanimi var (cakisma)", True))
-    return out
+    return out, TOTAL
 
 
-def check_intent() -> List[Suggestion]:
+def check_intent() -> Tuple[List[Suggestion], int]:
+    TOTAL = 1
     out = []
     it = _read("agent/intent.py")
     if not it:
-        return out
-    # Deterministik on kontrol VAR MI? (LLM farkli kelimeler kullanmis olabilir)
-    # Sinyaller: _bb_keywords listesi, "BUG_BOUNTY" return, "sql/xss" kelimelerinden herhangi biri
+        return out, TOTAL
     has_deterministic = (
         "_bb_keywords" in it
         or "DETERMINISTIK" in it
@@ -116,49 +116,55 @@ def check_intent() -> List[Suggestion]:
     if not has_deterministic:
         out.append(Suggestion("info", "intent",
                               "BUG_BOUNTY kelime bazli on kontrol zayif", True))
-    return out
+    return out, TOTAL
 
 
-def check_tests() -> List[Suggestion]:
+def check_tests() -> Tuple[List[Suggestion], int]:
+    TOTAL = 1
     out = []
     tests_dir = BASE / "tests"
     if not tests_dir.exists():
         out.append(Suggestion("low", "tests", "tests/ dizini yok", True))
-        return out
+        return out, TOTAL
     files = list(tests_dir.glob("test_*.py"))
     if len(files) < 2:
         out.append(Suggestion("info", "tests",
                               f"Sadece {len(files)} test dosyasi var; kapsam artirilabilir",
                               True))
-    return out
+    return out, TOTAL
 
 
-def check_state() -> List[Suggestion]:
+def check_state() -> Tuple[List[Suggestion], int]:
+    TOTAL = 1
     out = []
     state = BASE / "state"
     if not state.exists():
         out.append(Suggestion("low", "state", "state/ dizini yok", True))
-        return out
-    # Bozuk/temizlenmemis gecici dosyalar
+        return out, TOTAL
     tmp = list(state.glob("*.tmp")) + list(state.glob("*.part"))
     if tmp:
         out.append(Suggestion("low", "state",
                               f"{len(tmp)} adet gecici dosya (temizlenmeli)",
                               True))
-    return out
+    return out, TOTAL
 
 
 def run_preflight() -> PreflightResult:
     """Tum kontrolleri calistir."""
     res = PreflightResult()
     for checker in (check_scanner, check_loop, check_intent, check_tests, check_state):
+        area = checker.__name__.replace("check_", "")
         try:
-            for s in checker():
+            issues, total = checker()
+            for s in issues:
                 res.add(s)
+            failed = len(issues)
+            passed = max(total - failed, 0)
+            res.areas[area] = (passed, total)
         except Exception as e:
             res.add(Suggestion("medium", "preflight", f"{checker.__name__} hatasi: {e}"))
+            res.areas[area] = (0, 1)
 
-    # Sayilar
     res.stats = {
         "total_issues": len(res.issues),
         "high": len([s for s in res.issues if s.severity == "high"]),
@@ -170,9 +176,10 @@ def run_preflight() -> PreflightResult:
 
 
 def format_preflight(res: PreflightResult) -> str:
+    ozet = " · ".join(f"{area} {p}/{t}" for area, (p, t) in res.areas.items())
     if not res.issues:
-        return "✅ En iyi halindeyim. Sorun yok."
-    lines = [f"🩺 En iyi halim kontrolu: {res.stats['total_issues']} bulgu"]
+        return f"✅ En iyi halindeyim. Sorun yok. ({ozet})"
+    lines = [f"🩺 En iyi halim kontrolu: {res.stats['total_issues']} bulgu  ·  {ozet}"]
     for s in res.issues[:15]:
         icon = {"high": "🔴", "medium": "🟡", "low": "🟢", "info": "🔵"}.get(s.severity, "⚪")
         lines.append(f"  {icon} [{s.area}] {s.message}")

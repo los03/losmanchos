@@ -1739,7 +1739,7 @@ class AgentLoop:
                     self.on_info(out[:2000])
                     return out
                 else:
-                    return "✅ Sorun yok, en iyi halindeyim."
+                    return format_preflight(pres)
             except Exception as e:
                 return f"❌ /upgrade hata: {e}"
 

@@ -127,7 +127,7 @@ def handle_command(cmd: str, client, loop, agent_state, split):
                 res = auto_upgrade(loop, max_suggestions=3, auto_medium=True)
                 print(format_auto_result(res)[:2000])
             else:
-                split.success("Sorun yok, en iyi halindeyim.")
+                split.success(format_preflight(pres))
         except Exception as e:
             split.error(f"/upgrade hata: {e}")
         return True
