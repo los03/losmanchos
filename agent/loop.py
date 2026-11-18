@@ -550,6 +550,11 @@ class AgentLoop:
             pass
         self.on_info("🧠 Analiz ediliyor...")
         file_path = extract_file_path(user_message)
+        import re as _re_task
+        _tm = _re_task.search(r'(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', user_message or "")
+        _task_target = (_tm.group(1) if _tm else "").rstrip(".,;)")
+        if _task_target and not _task_target.startswith("http"):
+            _task_target = "http://" + _task_target
         
         project = None
         if file_path and Path(file_path).exists():
@@ -795,6 +800,7 @@ class AgentLoop:
                         findings=(state.last_output or "")[:500],
                         task_type="genel gorev",
                         max_iter=5,
+                        target=_task_target,
                     )
                     if _loop_log:
                         try:
