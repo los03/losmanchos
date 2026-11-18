@@ -88,7 +88,7 @@ def run_with_recovery(act, cmd, run, ask, is_destructive, on_info, wd, max_attem
         history.append((cmd, cat, _tail(res)))
         if n == max_attempts:
             break
-        on_info(f"   ♻ hata [{cat}] deneme {n}/{max_attempts}")
+        on_info(f"   ♻ hata [{cat}] deneme {n}/{max_attempts}: {_tail(res, 1)}")
 
         fix = _auto_fix(cat, extra, cmd, wd) if (cat, extra) not in auto_done else None
         if fix:
