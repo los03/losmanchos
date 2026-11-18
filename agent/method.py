@@ -222,6 +222,10 @@ class MethodRunner:
             + (f"  reason: {last_result.observation.reason}\n" if last_result.observation.reason else "")
             + (f"  status: {last_result.observation.status}\n" if last_result.observation.status else "")
             + (f"  payload: {last_result.observation.payload_sent[:150]}\n" if last_result.observation.payload_sent else "")
+            + (("  ⚠ UYARI: Onceki komutta TIRNAK DENGESIZDI. Yeni komutu basitlestir; "
+                "tirnak sayisini azalt, tek/cift tirnak tutarli kullan, gerekirse "
+                "python3 -c '...' yerine curl tercih et.\n")
+               if last_result.observation.extra.get("shell_quote_imbalance") else "")
             + self._format_observation_signals(last_result.observation)
             + f"\nKARAR: Bu gozleme gore sonraki SOMUT eylem ne?\n\n"
             "## KATI FORMAT KURALLARI\n"
@@ -367,6 +371,16 @@ class MethodRunner:
 
     def _exec_shell(self, action: str, payload: str) -> Observation:
         import subprocess
+        # curl kullaniyorsa -k (insecure) ekle — SSL cert sorunlari testte normal
+        # Ama zaten -k varsa tekrar ekleme
+        _a = action
+        if "curl " in _a and " -k " not in _a and " --insecure " not in _a:
+            # 'curl ' ile baslayan her yere -k ekle (birden fazla curl olabilir)
+            _a = _a.replace("curl ", "curl -k ", 1)
+            if _a != action:
+                # payload_sent degismesin, sadece calistirilan komut degissin
+                pass
+        action = _a
         # Tirnak dengesi kontrolu — dengesizse CALISTIRMA, LLM'e geri bildir
         if action.count("'") % 2 != 0 or action.count('"') % 2 != 0:
             return Observation(
