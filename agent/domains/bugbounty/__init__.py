@@ -10,7 +10,8 @@ from typing import Optional
 
 def register(registry):
     """DomainRegistry'ye 'security' adiyla kayit."""
-    registry.register("security", __import__(__name__, fromlist=["_"]))
+    import sys
+    registry.register("security", sys.modules[__name__])
 
 
 # ─── Recon (mevcut bugbounty.py'den) ─────────────────────────
