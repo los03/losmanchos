@@ -1497,14 +1497,30 @@ class AgentLoop:
 
     def _self_critique(self, task_summary: str, findings: str = "", task_type: str = "genel") -> str:
         """Gorev sonrasi oz elestiri: kalite, kapsam, aksiyon, sonraki adimlar."""
+        has_findings = bool(findings and findings.strip() and findings.strip() != "(bulgu yok)")
+        grounding_rule = (
+            "KATI KURAL: Sadece yukaridaki YAPILANLAR ve BULGULAR metninde YAZILI olan seye dayan. "
+            "Genel guvenlik tavsiyesi, 'egitim/test hedefi olabilir', 'temiz sonuc guvenli demek degildir', "
+            "'dar wordlist/kelime listesi olabilir' gibi EZBERLENMIS KALIP cumleler YAZMA. "
+            "Boyle bir cumle yazmadan once kendine sor: bu bilgi yukaridaki metinde var mi? Yoksa yazma.\n"
+        )
+        if not has_findings:
+            grounding_rule += (
+                "BULGU YOK: Bu durumda spekulasyon yapma. Sadece 'Bulgu bulunamadi, X taranmis olabilir "
+                "ama veri bunu dogrulamiyor' tarzinda NOTR bir cumle yaz, genel tavsiye EKLEME.\n"
+            )
         prompt = (
             "Bir gorevi bitirdin. Simdi KENDINI DURUSTCE ELESTIR.\n\n"
             "GOREV TURU: " + task_type + "\n"
             "YAPILANLAR:\n" + (task_summary or "(ozet yok)")[:1500] + "\n\n"
             "BULGULAR:\n" + (findings or "(bulgu yok)")[:1000] + "\n\n"
+            + grounding_rule + "\n"
             "Su 2 bolumu yanitla (Turkce, kisa):\n\n"
-            "1. KALITE_KAPSAM (en fazla 2 cumle): Isi yeterince iyi yaptim mi? Neyi atladim?\n\n"
+            "1. KALITE_KAPSAM (en fazla 2 cumle): Isi yeterince iyi yaptim mi? Neyi atladim? "
+            "SADECE yukaridaki veriye dayanarak cevap ver.\n\n"
             "2. AKSIYONLAR: Simdi uygulanabilir, SOMUT, TEK SATIRLIK aksiyonlari listele. "
+            "Her aksiyon YAPILANLAR/BULGULAR icindeki somut bir seye (parametre adi, yol, Finding) atif yapmali. "
+            "Genel/soyut aksiyon yazma ('daha fazla test et' GECERSIZ). "
             "Her satir '- ' ile baslasin ve bir FIIL icersin (test et, dene, kontrol et, incele, calistir, dogrula). "
             "En fazla 3 madde. Ornek:\n"
             "- Ayni parametrede farkli XSS payload varyantlarini dene\n"

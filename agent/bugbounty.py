@@ -308,6 +308,14 @@ def analyze_with_llm(recon: dict, client, log=print) -> dict:
     if not client:
         return {"summary": "", "interesting": [], "next_tests": []}
     prompt = f"""Sen bir bug bounty uzmanısın. Aşağıdaki recon verilerini analiz et.
+
+KATI KURAL: Sadece aşağıda listelenen subdomain/URL/port/tech verisine dayan. Genel güvenlik
+klişeleri yazma ("eğitim ortamı olabilir", "temiz sonuç güvenli demek değildir" gibi). Eğer bir
+liste boşsa (örn. subdomain yoksa) bunu "next_tests" veya "summary" içinde açıkça "veri yok" olarak
+belirt, spekülasyon yapma. "interesting" ve "next_tests" içindeki her madde, aşağıdaki verilerden
+en az birine (bir subdomain adı, bir URL, bir port) doğrudan referans vermeli; referanssız genel
+öneri YAZMA.
+
 Hedef: {recon.get('target')}
 Subdomain'ler: {recon.get('subdomains', [])[:30]}
 Wayback URL'leri (ilk 30): {recon.get('wayback', [])[:30]}
