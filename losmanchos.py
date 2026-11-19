@@ -25,10 +25,13 @@ def setup_logging():
 
 
 def cmd_paste() -> str:
+    """Termux panosundan metin okur. Pano bos/erişilemezse boş string döner."""
     import subprocess
     try:
         r = subprocess.run(["termux-clipboard-get"], capture_output=True, text=True, timeout=5)
         return r.stdout.strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+        return ""
     except Exception:
         return ""
 
