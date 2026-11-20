@@ -1,0 +1,110 @@
+[*] PoW challenge alınıyor...
+[*] PoW native ile çözülüyor...
+[+] nonce = 52348
+[*] Cevap akıyor...
+
+event: ready
+data: {"request_message_id":15,"response_message_id":16,"model_type":"default"}
+
+event: update_session
+data: {"updated_at":1794407745.3519628}
+
+data: {"v":{"response":{"message_id":16,"parent_id":15,"model":"","role":"ASSISTANT","thinking_enabled":false,"ban_edit":false,"ban_regenerate":false,"status":"WIP","incomplete_message":null,"accumulated_token_usage":0,"feedback":null,"inserted_at":1794407745.3416278,"search_enabled":false,"fragments":[{"id":2,"type":"RESPONSE","content":"Mer","references":[],"stage_id":1}],"conversation_mode":"DEFAULT","has_pending_fragment":false,"auto_continue":false,"search_triggered":false,"extra_search_providers":[]}}}
+
+data: {"p":"response/fragments/-1/content","o":"APPEND","v":"hab"}
+
+data: {"v":"a"}
+
+data: {"v":"!"}
+
+data: {"v":" "}
+
+data: {"v":"2"}
+
+data: {"v":" +"}
+
+data: {"v":" "}
+
+data: {"v":"2"}
+
+data: {"v":" ="}
+
+data: {"v":" **"}
+
+data: {"v":"4"}
+
+data: {"v":"**"}
+
+data: {"v":" ed"}
+
+data: {"v":"er"}
+
+data: {"v":"."}
+
+data: {"v":" 😊"}
+
+data: {"v":" Ba"}
+
+data: {"v":"ş"}
+
+data: {"v":"ka"}
+
+data: {"v":" bir"}
+
+data: {"v":" sor"}
+
+data: {"v":"un"}
+
+data: {"v":"uz"}
+
+data: {"v":" ol"}
+
+data: {"v":"urs"}
+
+data: {"v":"a"}
+
+data: {"v":" yard"}
+
+data: {"v":"ı"}
+
+data: {"v":"mc"}
+
+data: {"v":"ı"}
+
+data: {"v":" ol"}
+
+data: {"v":"m"}
+
+data: {"v":"akt"}
+
+data: {"v":"an"}
+
+data: {"v":" mut"}
+
+data: {"v":"l"}
+
+data: {"v":"ul"}
+
+data: {"v":"uk"}
+
+data: {"v":" du"}
+
+data: {"v":"yar"}
+
+data: {"v":"ım"}
+
+data: {"v":"!"}
+
+data: {"p":"response","o":"BATCH","v":[{"p":"accumulated_token_usage","v":96},{"p":"quasi_status","v":"FINISHED"}]}
+
+event: auto_tts_capability
+data: {"status":"ready"}
+
+data: {"p":"response/status","o":"SET","v":"FINISHED"}
+
+event: update_session
+data: {"updated_at":1794407745.6654859}
+
+event: close
+data: {"click_behavior":"none","auto_resume":false}
+

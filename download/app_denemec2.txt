@@ -1,0 +1,1 @@
+app: connected2.me (c2me) | paket: com.connected2.ozzy.c2m | xmpp: x.connected2.me:5222 | kullanici: (kayitli hesap gerekli) | sifre denemesi: asddsa03 | not: gercek hesap olmadan login basarisiz olur
