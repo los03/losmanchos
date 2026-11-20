@@ -1,0 +1,4818 @@
+\n\n# ==========================================
+# DOSYA: ./agent/__init__.py
+# ==========================================
+\n\n# ==========================================
+# DOSYA: ./agent/client.py
+# ==========================================
+import json
+import base64
+import subprocess
+import logging
+import time
+from typing import Iterator, Optional
+
+import httpx
+
+from config import CONFIG
+
+log = logging.getLogger("los.client")
+
+
+class DeepSeekError(Exception):
+    pass
+
+
+class RateLimitError(DeepSeekError):
+    pass
+
+
+class DeepSeekClient:
+    def __init__(self):
+        self.token = self._load_token()
+        self.session_file = CONFIG.state_dir / "session_id.txt"
+        self.session_id: Optional[str] = None
+        
+        # Kayıtlı oturum varsa yükle
+        if self.session_file.exists():
+            saved = self.session_file.read_text().strip()
+            if saved:
+                self.session_id = saved
+                print(f"  ℹ  Kayıtlı oturum bulundu: {saved[:8]}...")
+        else:
+            print("  ℹ  Yeni oturum açılacak...")
+
+        self.headers = {
+            "User-Agent": "DeepSeek/2.7.1 Android/37",
+            "Accept": "application/json",
+            "x-client-platform": "android",
+            "x-client-version": "2.7.1",
+            "x-client-locale": "tr",
+            "x-client-bundle-id": "com.deepseek.chat",
+            "x-client-timezone-offset": "10800",
+            "x-device-model": "SM-S931B",
+            "x-rangers-id": CONFIG.rangers_id,
+            "x-device-id": CONFIG.device_id,
+            "authorization": f"Bearer {self.token}",
+        }
+
+    def _load_token(self) -> str:
+        tok = CONFIG.get_token()
+        if not tok:
+            raise DeepSeekError("Token bulunamadı.")
+        return tok
+
+    def _pow_challenge(self, target: str = "/api/v0/chat/completion") -> dict:
+        r = httpx.post(
+            f"{CONFIG.api_base}/chat/create_pow_challenge",
+            headers=self.headers,
+            json={"target_path": target},
+            timeout=30,
+        )
+        r.raise_for_status()
+        data = r.json()
+        if "challenge" not in json.dumps(data):
+            raise DeepSeekError(f"PoW yanıtı geçersiz: {data}")
+        return data["data"]["biz_data"]["challenge"]
+
+    def _solve_pow(self, ch: dict) -> str:
+        if not CONFIG.pow_native.exists():
+            raise DeepSeekError(f"pow_native bulunamadı: {CONFIG.pow_native}")
+        base = f"{ch['salt']}_{ch['expire_at']}_"
+        try:
+            result = subprocess.run(
+                [str(CONFIG.pow_native), str(CONFIG.so_path), base,
+                 ch["challenge"], str(ch["difficulty"])],
+                capture_output=True, text=True, timeout=60,
+            )
+        except subprocess.TimeoutExpired:
+            raise DeepSeekError("PoW zaman aşımı")
+        nonce = result.stdout.strip()
+        if not nonce:
+            raise DeepSeekError(f"PoW boş nonce: {result.stderr[:200]}")
+        payload = {
+            "algorithm": ch["algorithm"],
+            "challenge": ch["challenge"],
+            "salt": ch["salt"],
+            "answer": int(nonce),
+            "signature": ch["signature"],
+            "target_path": ch["target_path"],
+        }
+        return base64.b64encode(
+            json.dumps(payload, separators=(",", ":")).encode()
+        ).decode()
+
+    def create_session(self) -> str:
+        r = httpx.post(
+            f"{CONFIG.api_base}/chat_session/create",
+            headers=self.headers, json={}, timeout=30,
+        )
+        r.raise_for_status()
+        self.session_id = r.json()["data"]["biz_data"]["chat_session"]["id"]
+        
+        try:
+            self.session_file.write_text(self.session_id)
+            print(f"  ✅ Yeni oturum kaydedildi: {self.session_id[:8]}...")
+        except Exception:
+            pass
+            
+        return self.session_id
+
+    def get_last_message_id(self) -> int:
+        if not self.session_id:
+            return 0
+        try:
+            r = httpx.get(
+                f"{CONFIG.api_base}/chat/history_messages",
+                headers=self.headers,
+                params={"chat_session_id": self.session_id},
+                timeout=10,
+            )
+            if r.status_code in (401, 403, 404):
+                print(f"  ⚠ Oturum geçersiz, yenisi açılıyor...")
+                self.create_session()
+                return 0
+                
+            r.raise_for_status()
+            data = r.json()
+            if not isinstance(data, dict):
+                return 0
+            msgs = (data.get("data") or {}).get("biz_data", {}).get("chat_messages", []) or []
+            user_msgs = [m for m in msgs if m.get("role") == "user"]
+            return user_msgs[-1]["message_id"] if user_msgs else 0
+        except Exception as e:
+            log.warning(f"history_messages: {e}")
+            return 0
+
+    def _parse_sse_line(self, line: str) -> Optional[dict]:
+        if not line.startswith("data: "):
+            return None
+        try:
+            return json.loads(line[6:])
+        except json.JSONDecodeError:
+            return None
+
+    def _extract_text(self, d: dict) -> Optional[str]:
+        # 1. "o": "APPEND" ve "v" string ise
+        if d.get("o") == "APPEND" and isinstance(d.get("v"), str):
+            val = d.get("v")
+            # FINISHED ve benzeri etiketleri sil
+            val = val.replace("FINISHED", "").replace("[END]", "").replace("[DONE]", "")
+            return val if val else None
+        
+        # 2. Doğrudan "v" string ise
+        v = d.get("v")
+        if isinstance(v, str) and v:
+            v = v.replace("FINISHED", "").replace("[END]", "").replace("[DONE]", "")
+            return v if v else None
+            
+        # 3. "v" içinde dict varsa (response -> fragments)
+        if isinstance(v, dict):
+            for frag in v.get("response", {}).get("fragments", []):
+                c = frag.get("content", "")
+                if c:
+                    return c
+                    
+        # 4. "type" text/content ise
+        if d.get("type") in ("text", "content", None):
+            c = d.get("content")
+            if isinstance(c, str) and c and d.get("type") != "error":
+                return c
+                
+        return None
+
+
+    def _is_error(self, d: dict) -> Optional[str]:
+        if d.get("type") == "error":
+            return d.get("content", "bilinmeyen hata")
+        if d.get("finish_reason") in ("rate_limit_reached", "content_filter"):
+            return f"{d.get('finish_reason')}: {d.get('content', '')}"
+        return None
+
+    def _is_rate_limit(self, d: dict) -> bool:
+        return (
+            d.get("finish_reason") == "rate_limit_reached"
+            or "rate_limit" in str(d.get("finish_reason", ""))
+            or "çok sık" in str(d.get("content", ""))
+        )
+
+    def complete(self, prompt: str, system_prompt: str = "",
+                 parent_id: Optional[int] = None,
+                 task_type: str = "chat") -> Iterator[str]:
+        
+        if not self.session_id:
+            self.create_session()
+
+        pid = parent_id if parent_id is not None else self.get_last_message_id()
+
+        body = {
+            "chat_session_id": self.session_id,
+            "prompt": prompt,
+            "ref_file_ids": [],
+            "thinking_enabled": CONFIG.thinking,
+            "search_enabled": CONFIG.search,
+            "audio_id": None,
+            "preempt": False,
+            "model_type": None,
+            "action": None,
+        }
+        if pid:
+            body["parent_message_id"] = int(pid)
+        if system_prompt:
+            body["system_prompt"] = system_prompt
+
+        last_err = None
+        for attempt in range(1, CONFIG.max_retries + 1):
+            try:
+                ch = self._pow_challenge()
+                pow_resp = self._solve_pow(ch)
+                headers = {**self.headers, "x-ds-pow-response": pow_resp}
+
+                got_text = False
+
+                with httpx.stream(
+                    "POST",
+                    f"{CONFIG.api_base}/chat/completion",
+                    headers=headers, json=body,
+                    timeout=httpx.Timeout(120, connect=30),
+                ) as r:
+                    r.raise_for_status()
+                    for line in r.iter_lines():
+                        # DEBUG: Gelen ham veriyi göster
+                        d = self._parse_sse_line(line)
+                        if d is None:
+                            continue
+
+                        err = self._is_error(d)
+                        if err:
+                            if self._is_rate_limit(d):
+                                raise RateLimitError(err)
+                            log.warning(f"SSE hata: {err}")
+                            continue
+
+                        text = self._extract_text(d)
+                        if text:
+                            got_text = True
+                            yield text
+
+                if not got_text:
+                    print(f"  ⚠ [DEBUG] Completion boş döndü! SSE'den metin çıkarılamadı.")
+                    # Boş dönerse, 1 kez daha dene (ağ hatası veya rate limit olabilir)
+                    if attempt < CONFIG.max_retries:
+                        time.sleep(1)
+                        continue
+                return
+
+            except RateLimitError as e:
+                last_err = e
+                wait = 60 * attempt
+                log.warning(f"Rate limit, {wait}s bekle ({attempt}/{CONFIG.max_retries})")
+                time.sleep(wait)
+
+            except (httpx.TimeoutException, httpx.HTTPStatusError) as e:
+                last_err = e
+                log.warning(f"Completion {attempt}/{CONFIG.max_retries}: {e}")
+                if attempt < CONFIG.max_retries:
+                    time.sleep(2 ** (attempt - 1))
+
+        raise DeepSeekError(f"Completion başarısız: {last_err}")
+\n\n# ==========================================
+# DOSYA: ./agent/safety.py
+# ==========================================
+import re
+from pathlib import Path
+
+from config import CONFIG
+
+
+FORBIDDEN = [
+    (r"\bsudo\b", "sudo yasak"),
+    (r"\bsu\b", "su yasak"),
+    (r"\bmount\b", "mount yasak"),
+    (r"\bumount\b", "umount yasak"),
+    (r"\breboot\b", "reboot yasak"),
+    (r"\bshutdown\b", "shutdown yasak"),
+    (r"\bpm\s+(uninstall|disable|clear)\b", "pm yasak"),
+    (r"\brm\s+(-[rf]+\s+)?(/|/\*|~|~/\*|\$HOME|/sdcard|/system|/data)(\s|$)", "kritik silme"),
+    (r"\bdd\s+.*of=/dev/(block|sd|mmc)", "dd cihaz yasak"),
+    (r"\bmkfs\.", "mkfs yasak"),
+    (r"\bfind\s+/\s+.*-delete", "find / -delete yasak"),
+    (r"\bfind\s+/\s+", "find / yasak (çok yavaş, /sdcard kullan)"),
+    (r"\bfind\s+/-", "find / yasak"),
+    (r">\s*/dev/(block|sd|mmc)", "/dev yazma yasak"),
+    (r":\(\)\s*\{.*:\|:&", "fork bomb"),
+    (r"\bchmod\s+-R\s+000\s+/", "chmod 000 / yasak"),
+    (r"\bchown\s+-R\s+.*\s+/(\s|$)", "chown / yasak"),
+    (r"\badb\s", "adb yasak (Termux'ta çalışmaz)"),
+    (r"^\s*cd\s+", "cd yasak (proje modu, mutlak yol kullan)"),
+    (r"\bcd\s+\S+\s*&&", "cd && yasak (yol kaybı)"),
+    (r"\bfind\s+\.\s", "find . yasak (yanlış dizin)"),
+]
+
+
+def check(command: str) -> tuple[bool, str]:
+    for pattern, reason in FORBIDDEN:
+        if re.search(pattern, command):
+            return False, f"Yasak: {reason}"
+    if _writes_outside(command):
+        return False, "Yasak: work_dir dışına yazma"
+    return True, ""
+
+
+def _writes_outside(command: str) -> bool:
+    work = str(CONFIG.work_dir.resolve())
+    backup = str(CONFIG.backup_dir.resolve())
+
+    for op in ("rm", "mv", "cp"):
+        m = re.search(rf"\b{op}\s+((?:-[rf]+\s+)?)(\S+(?:\s+\S+)*)", command)
+        if not m:
+            continue
+        args = m.group(2).split()
+        targets = args if op == "rm" else args[-1:]
+        for t in targets:
+            t = t.strip("'\"")
+            if t.startswith("-"):
+                continue
+            try:
+                p = Path(t).resolve() if t.startswith("/") else (CONFIG.work_dir / t).resolve()
+                ps = str(p)
+                if not (ps.startswith(work) or ps.startswith(backup)):
+                    if t.startswith("/") or ".." in t:
+                        return True
+            except Exception:
+                pass
+
+    for m in re.finditer(r">\s*(\S+)", command):
+        t = m.group(1).strip("'\"")
+        if t.startswith("/dev/"):
+            continue
+        try:
+            p = Path(t).resolve() if t.startswith("/") else (CONFIG.work_dir / t).resolve()
+            ps = str(p)
+            if not (ps.startswith(work) or ps.startswith(backup)):
+                if t.startswith("/") or ".." in t:
+                    return True
+        except Exception:
+            pass
+    return False
+\n\n# ==========================================
+# DOSYA: ./agent/parser.py
+# ==========================================
+import re
+from dataclasses import dataclass
+from enum import Enum
+
+
+class Kind(str, Enum):
+    COMMAND = "command"
+    CHAT = "chat"
+    DONE = "done"
+    MEMORY = "memory"
+    TOOL = "tool"
+    EMPTY = "empty"
+
+
+@dataclass
+class Parsed:
+    kind: Kind
+    content: str
+    raw: str = ""
+
+
+BASH_CMDS = {
+    "ls", "cd", "cat", "echo", "python", "python3", "bash", "sh",
+    "pwd", "mkdir", "touch", "rm", "cp", "mv", "grep", "find",
+    "chmod", "curl", "wget", "apt", "pkg", "pip", "npm", "git",
+    "java", "apktool", "apksigner", "zipalign", "aapt", "aapt2",
+    "unzip", "zip", "tar", "sed", "awk", "head", "tail", "wc",
+    "sort", "uniq", "diff", "printf", "base64", "du", "df",
+    "ps", "kill", "sleep", "test", "which", "whereis", "stat",
+    "ln", "readlink", "realpath", "timeout", "nohup", "nice",
+    "xargs", "tee", "tr", "cut", "paste", "join", "split",
+    "sha256sum", "md5sum", "openssl", "lsof", "ping",
+}
+
+MEMORY_PATTERN = re.compile(r"^MEMORY:\s*(.+)$", re.MULTILINE)
+TOOL_PATTERN = re.compile(r"TOOL:\s*(\w+)\((\{.*?\})\)", re.DOTALL)
+RUN_CMD_PATTERN = re.compile(r"<run_command>(.*?)</run_command>", re.DOTALL)
+DONE_PATTERN = re.compile(r'^[\s*_`"\']*DONE[\s*_`"\'.!]*$', re.IGNORECASE)
+
+
+# Sondaki işaretler: FINISHED, DONE, [END], <END>, vs + sonrasında tekrar eden mesaj
+FINISH_RE = re.compile(
+    r'[\s\n]*(?:FINISHED|\[FINISHED\]|\[END\]|\[DONE\]|<END>|\[BİTTİ\]|'
+    r'FİNİSHED|BITTI)(?:\s*.*)?$',
+    re.IGNORECASE,
+)
+
+# Baş prefix'ler
+PREFIX_RE = re.compile(
+    r'^(Sohbet|Cevap|Yanıt|Komut|Selam|Asistan|Assistant|AI)\s*[.:]\s*',
+    re.IGNORECASE,
+)
+
+
+def _has_bash_block(text: str) -> bool:
+    return bool(re.search(r"```(?:bash|sh|shell|python)?\s*\n", text))
+
+
+def _clean_chat_text(text: str) -> str:
+    """Sohbet metnini temizle: prefix, FINISHED, tekrarlanan mesaj."""
+    t = text.strip()
+    # Baş prefix
+    t = PREFIX_RE.sub('', t)
+    # Sondaki FINISHED ve sonrası (LLM bazen "FINISHED" sonrası kullanıcı mesajını tekrar eder)
+    t = FINISH_RE.sub('', t)
+    # Birden fazla newline temizle
+    t = re.sub(r'\n{3,}', '\n\n', t)
+    return t.strip()
+
+
+def classify(text: str) -> Parsed:
+    text = text.strip()
+    if not text:
+        return Parsed(Kind.EMPTY, "")
+
+    # Yapışık işaretleri temizle: DONEFINISHED → DONE
+    text = re.sub(r'(DONE)(FINISHED|\[FINISHED\]|\[END\]|<END>)', r'\1', text, flags=re.IGNORECASE)
+
+    # DONE kontrolü — kod bloğu YOKSA tam satır eşleşmesi
+    has_code_block = bool(re.search(r"```(?:bash|sh|shell|python)?\s*\n", text))
+    if not has_code_block:
+        for line in text.split("\n"):
+            if DONE_PATTERN.match(line.strip()):
+                return Parsed(Kind.DONE, "")
+
+    # MEMORY
+    m = MEMORY_PATTERN.search(text)
+    if m and not _has_bash_block(text):
+        return Parsed(Kind.MEMORY, m.group(1).strip())
+
+    # TOOL
+    m = TOOL_PATTERN.search(text)
+    if m:
+        return Parsed(Kind.TOOL, m.group(0), raw=text)
+
+    # <run_command> etiketi
+    m = RUN_CMD_PATTERN.search(text)
+    if m:
+        cmd = m.group(1).strip()
+        if cmd:
+            return Parsed(Kind.COMMAND, cmd, raw=text)
+
+    # ```bash bloğu
+    m = re.search(r"```(?:bash|sh|shell)\s*\n(.*?)```", text, re.DOTALL)
+    if m:
+        cmd = m.group(1).strip()
+        if cmd:
+            return Parsed(Kind.COMMAND, cmd, raw=text)
+
+    # ```python bloğu
+    m = re.search(r"```python\s*\n(.*?)```", text, re.DOTALL)
+    if m:
+        code = m.group(1).strip()
+        if code:
+            return Parsed(Kind.COMMAND,
+                          "cat > _tmp.py <<'PYEOF_X'\n" + code + "\nPYEOF_X\npython3 _tmp.py",
+                          raw=text)
+
+    # Dil belirtilmemiş kod bloğu
+    m = re.search(r"```\w*\s*\n(.*?)```", text, re.DOTALL)
+    if m:
+        cmd = m.group(1).strip()
+        if cmd:
+            return Parsed(Kind.COMMAND, cmd, raw=text)
+
+    # Heredoc
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        s = line.strip()
+        m = re.match(r'^cat\s*>.*<<\s*[\'"]?(\w+)[\'"]?\s*$', s)
+        if m:
+            delim = m.group(1)
+            result = [line]
+            for j in range(i + 1, len(lines)):
+                result.append(lines[j])
+                if lines[j].strip() == delim:
+                    break
+            return Parsed(Kind.COMMAND, "\n".join(result), raw=text)
+
+    # Tek satır bash komutu (ENV prefix destekli)
+    stripped = text.strip()
+    if "\n" not in stripped:
+        m = re.match(r'^(?:[A-Z_][A-Z0-9_]*=\S+\s+)*(\S+)', stripped)
+        if m and m.group(1) in BASH_CMDS:
+            return Parsed(Kind.COMMAND, stripped, raw=text)
+
+    # Hiçbiri değilse SOHBET — temizle
+    clean = _clean_chat_text(text)
+    return Parsed(Kind.CHAT, clean, raw=text)
+\n\n# ==========================================
+# DOSYA: ./agent/executor.py
+# ==========================================
+import time
+import os
+import re
+import signal
+import subprocess
+import logging
+from pathlib import Path
+
+from config import CONFIG
+from agent import safety
+from tools import backup as backup_mod
+from tools import net as net_mod
+from tools import sanitize as san_mod
+
+log = logging.getLogger("los.executor")
+
+ANSI_RE = re.compile(r"\x1b\[[0-9;]*[mGKHF]")
+
+
+class ExecResult:
+    def __init__(self, command: str, output: str, exit_code: int,
+                 timed_out: bool = False, skipped: str = ""):
+        self.command = command
+        self.output = output
+        self.exit_code = exit_code
+        self.timed_out = timed_out
+        self.skipped = skipped
+        self.backups = []
+
+    @property
+    def ok(self) -> bool:
+        return self.exit_code == 0 and not self.timed_out and not self.skipped
+
+    def truncated(self, lines: int = 40) -> str:
+        if not self.output:
+            return ""
+        out = self.output.split("\n")
+        if len(out) <= lines:
+            return self.output
+        half = lines // 2
+        return "\n".join(
+            out[:half]
+            + [f"... ({len(out) - lines} satır) ..."]
+            + out[-half:]
+        )
+
+
+DRY_RUN_PATTERNS = [
+    r"^\s*rm\s",            # sadece başta rm
+    r"^\s*mv\s",            # sadece başta mv
+    r"^\s*cp\s+.*\s+\S+\s*$",  # cp (hedef üzerine yazma riski)
+    r"\s>\s*/\S",          # / ile başlayan dosyaya yazma
+    r"\s>>\s*/\S",         # append /'a
+]
+
+DEP_PATTERNS = [
+    (r"\bapktool\b", "apktool"),
+    (r"\bzipalign\b", "zipalign"),
+    (r"\bapksigner\b", "apksigner"),
+    (r"\bkeytool\b", "keytool"),
+    (r"\bjava\b", "java"),
+    (r"\bgit\b", "git"),
+    (r"\bpip\b", "pip"),
+    (r"\bnode\b", "node"),
+]
+
+
+def _is_destructive(cmd: str) -> bool:
+    import re
+    return any(re.search(p, cmd) for p in DRY_RUN_PATTERNS)
+
+
+def _dry_run_preview(cmd: str) -> str:
+    import re
+    lines = ["🔍 Dry run:"]
+    for m in re.finditer(r"\b(rm|mv)\s+(-\w+\s+)?(\S+)", cmd):
+        target = m.group(3)
+        lines.append(f"  Hedef: {target}")
+        try:
+            p = Path(target) if target.startswith("/") else (CONFIG.work_dir / target)
+            if p.exists():
+                if p.is_file():
+                    lines.append(f"    Dosya: {p.stat().st_size} bayt")
+                else:
+                    lines.append(f"    Dizin: {len(list(p.iterdir()))} öğe")
+            else:
+                lines.append(f"    (yok)")
+        except Exception:
+            pass
+    return "\n".join(lines)
+
+
+def _check_deps(cmd: str) -> list:
+    import re, subprocess
+    missing = []
+    for pattern, tool in DEP_PATTERNS:
+        if re.search(pattern, cmd):
+            try:
+                r = subprocess.run(["which", tool], capture_output=True, timeout=3)
+                if r.returncode != 0:
+                    missing.append(tool)
+            except Exception:
+                pass
+    return missing
+
+
+def run(command: str, cwd: Path = None, timeout: int = None,
+        dry_run: bool = False) -> ExecResult:
+    # Güvenlik
+    ok, msg = safety.check(command)
+    if not ok:
+        return ExecResult(command, msg, 1, skipped=msg)
+
+    # Dry run
+    if dry_run or _is_destructive(command):
+        preview = _dry_run_preview(command)
+        return ExecResult(command, preview, 0, skipped="dry-run")
+
+    # Bağımlılık kontrolü
+    missing = _check_deps(command)
+    if missing:
+        return ExecResult(
+            command,
+            f"Eksik araç: {', '.join(missing)}. Kur: pkg install {' '.join(missing)}",
+            1, skipped=f"eksik: {', '.join(missing)}")
+
+    # Ağ kontrolü
+    if net_mod.needs_network(command) and not net_mod.is_online():
+        return ExecResult(command, "İnternet yok, komut ertelendi", 1,
+                          skipped="internet yok")
+
+    # Otomatik yedek (yıkıcıysa)
+    backups = backup_mod.auto_backup(command)
+
+    cwd = cwd or CONFIG.work_dir
+    timeout = timeout or CONFIG.cmd_timeout
+
+    # apktool d/b arka planda mı?
+    background = "apktool d" in command or "apktool b" in command
+
+    if background:
+        # Arka planda çalıştır, log'a yaz
+        log_file = CONFIG.work_dir / "_apktool.log"
+        with open(log_file, "w") as lf:
+            proc = subprocess.Popen(
+                command,
+                shell=True,
+                cwd=str(cwd),
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                preexec_fn=os.setsid,
+            )
+        # Kısa bekle, başladı mı?
+        time.sleep(3)
+        if proc.poll() is None:
+            return ExecResult(command, f"⏳ Arka planda başladı (PID {proc.pid}). Log: {log_file}", 0)
+        else:
+            # Bitti (hızlı)
+            out = log_file.read_text() if log_file.exists() else ""
+            return ExecResult(command, out[:2000], proc.returncode)
+
+    try:
+        proc = subprocess.Popen(
+            command,
+            shell=True,
+            cwd=str(cwd),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            text=True,
+            bufsize=1,
+            preexec_fn=os.setsid,
+        )
+    except Exception as e:
+        return ExecResult(command, f"Başlatma hatası: {e}", 1)
+
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+        code = proc.returncode
+        timed_out = False
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except Exception:
+            proc.kill()
+        out, _ = proc.communicate()
+        code = -1
+        timed_out = True
+
+    out = ANSI_RE.sub("", out or "")
+    out = san_mod.clean(out)
+    if len(out) > CONFIG.output_limit:
+        out = out[:CONFIG.output_limit] + "\n... (çıktı sınırı aşıldı)"
+    if timed_out:
+        out += f"\n⏱ Zaman aşımı ({timeout}s)"
+    if backups:
+        out += f"\n💾 {len(backups)} yedek alındı"
+
+    result = ExecResult(command, out.rstrip(), code, timed_out)
+    result.backups = backups
+    return result
+
+
+SANDBOX_FORBIDDEN = {
+    "subprocess", "socket", "urllib", "requests", "httpx", "ctypes",
+    "importlib", "eval", "exec", "__import__", "compile",
+}
+
+
+def run_python_sandbox(code: str) -> ExecResult:
+    for f in SANDBOX_FORBIDDEN:
+        if re.search(rf"\b{re.escape(f)}\b", code):
+            return ExecResult("run_python", f"Yasak: {f}", 1,
+                              skipped=f"yasak: {f}")
+    if re.search(r"\bos\.(system|remove|rmdir|unlink|spawn|exec)\b", code):
+        return ExecResult("run_python", "Yasak: os işlemi", 1,
+                          skipped="yasak os işlemi")
+
+    tmp = CONFIG.work_dir / "_sandbox.py"
+    try:
+        tmp.write_text(code)
+        return run(f"python3 {tmp.name}", timeout=CONFIG.py_sandbox_timeout)
+    except Exception as e:
+        return ExecResult("run_python", f"Hata: {e}", 1)
+\n\n# ==========================================
+# DOSYA: ./agent/memory.py
+# ==========================================
+import json
+import time
+import logging
+
+from config import CONFIG
+
+log = logging.getLogger("los.memory")
+
+
+def _load(path, default):
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text())
+    except Exception:
+        return default
+
+
+def _save(path, data):
+    try:
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    except Exception as e:
+        log.warning(f"Memory yazma: {e}")
+
+
+class Memory:
+    def __init__(self):
+        self.data = _load(CONFIG.memory_file, {
+            "semantic": [], "episodic": [], "procedural": [],
+            "errors": [], "templates": [],
+        })
+        for k in ("semantic", "episodic", "procedural", "errors", "templates"):
+            self.data.setdefault(k, [])
+
+    def add_fact(self, text: str):
+        if not text:
+            return
+        self.data["semantic"].append({"text": text, "ts": time.time()})
+        self.data["semantic"] = self.data["semantic"][-100:]
+        self._flush()
+
+    def add_episode(self, task: str, result: str):
+        self.data["episodic"].append({
+            "task": task[:500], "result": result[:100], "ts": time.time(),
+        })
+        self.data["episodic"] = self.data["episodic"][-50:]
+        self._flush()
+
+    def add_procedure(self, pattern: str, solution: str):
+        self.data["procedural"].append({
+            "pattern": pattern, "solution": solution, "ts": time.time(),
+        })
+        self.data["procedural"] = self.data["procedural"][-50:]
+        self._flush()
+
+    def add_error(self, err: str, solution: str = ""):
+        err = err.strip()
+        if not err:
+            return
+        # İlk satırı al (traceback yerine)
+        first_line = err.split("\n")[0][:200]
+        for e in self.data["errors"]:
+            if e.get("error") == first_line:
+                e["occurrences"] = e.get("occurrences", 1) + 1
+                if solution:
+                    e["solution"] = solution
+                e["last_seen"] = time.time()
+                self._flush()
+                return
+        self.data["errors"].append({
+            "error": first_line,
+            "solution": solution,
+            "occurrences": 1,
+            "last_seen": time.time(),
+        })
+        self.data["errors"] = self.data["errors"][-50:]
+        self._flush()
+
+    def learn_error_solution(self, err: str, solution: str):
+        """Hata çözüldükten sonra çağır — öğren."""
+        if not err or not solution:
+            return
+        first_line = err.split("\n")[0][:200]
+        for e in self.data["errors"]:
+            if e.get("error") == first_line:
+                e["solution"] = solution
+                e["ts_solved"] = time.time()
+                self._flush()
+                # Prosedürel belleğe de ekle
+                self.add_procedure(first_line, solution)
+                return
+
+    def lookup_solution(self, err: str) -> str:
+        if not err:
+            return ""
+        err_low = err.lower()[:200]
+        best = ""
+        for e in self.data["errors"]:
+            if e.get("solution") and e.get("error", "").lower() in err_low:
+                if len(e.get("solution", "")) > len(best):
+                    best = e["solution"]
+        return best
+
+    def summary(self) -> str:
+        parts = []
+        s = self.data["semantic"][-5:]
+        if s:
+            parts.append("## BİLDİKLERİN")
+            for f in s:
+                parts.append(f"- {f['text']}")
+        p = self.data["procedural"][-5:]
+        if p:
+            parts.append("## ÖĞRENDİĞİN ÇÖZÜMLER")
+            for f in p:
+                parts.append(f"- {f['pattern'][:80]} → {f['solution'][:80]}")
+        return "\n".join(parts)
+
+    def _flush(self):
+        _save(CONFIG.memory_file, self.data)
+\n\n# ==========================================
+# DOSYA: ./agent/planner.py
+# ==========================================
+import logging
+import re
+from typing import List, Optional
+
+from agent.client import DeepSeekClient
+
+log = logging.getLogger("los.planner")
+
+# Sohbet kelimeleri (hızlı yerel kontrol)
+CHAT_KEYWORDS = re.compile(
+    r'\b(selam|merhaba|hey|hi|hello|naber|nasılsın|nasilsin|'
+    r'teşekkür|tesekkur|sağol|sagol|tamam|ok|peki|anladım|anladim|'
+    r'kimsin|adın|adin|ismin|ne yapabilirsin|yardım|yardim|'
+    r'naber|nbr|slm|selamlar|günaydın|gunaydin|iyi akşamlar|'
+    r'iyi geceler|hoşçakal|görüşürüz|gorusuruz|hatırlıyor|hatirliyor|'
+    r'ne yapıyorsun|ne yapiyorsun|ne haber)\b',
+    re.IGNORECASE,
+)
+
+def is_chat_message(text: str, client: Optional[DeepSeekClient] = None) -> bool:
+    """
+    Mesaj sohbet mi, görev mi?
+    LLM'e sormaz, doğrudan yerel regex ile karar verir (hızlıdır).
+    """
+    t = text.strip()
+    if not t:
+        return True
+
+    # 1. Komut/Görev kelimeleri içeriyorsa -> GÖREV
+    task_keywords = re.compile(
+        r'\b(çalıştır|calistir|yap|oluştur|olustur|sil|kopyala|taşı|tasi|indir|kur|'
+        r'aç|ac|kapat|göster|goster|bul|yükle|yukle|yaz|düzenle|duzenle|'
+        r'ekle|değiştir|degistir|güncelle|guncelle|temizle|başlat|baslat|'
+        r'durdur|izle|kontrol|listele|tara|keşfet|kesfet|analiz|ara)\b',
+        re.IGNORECASE
+    )
+    if task_keywords.search(t):
+        return False
+
+    # 2. Dosya yolu, uzantı veya kod bloğu varsa -> GÖREV
+    if any(c in t for c in ("/", "```", ".apk", ".py", ".sh", ".txt", ".json", ".md", ".exe", ".zip")):
+        return False
+
+    # 3. Sohbet kelimesi geçiyorsa -> SOHBET
+    if CHAT_KEYWORDS.search(t.lower()):
+        return True
+
+    # 4. Çok kısa mesajlar (30 karakterden az) -> SOHBET
+    if len(t) < 30:
+        return True
+
+    # 5. Uzun ve komut kelimesi yok -> GÖREV (Analiz edilsin)
+    return False
+
+
+def generate_plan(client: DeepSeekClient, request: str) -> List[str]:
+    """Görevi 2-4 ana adıma böl."""
+    prompt = (
+        "Görevi 2-4 ANA adıma böl. SADECE numaralı liste yaz:\n"
+        "1. adım\n2. adım\n\n"
+        "KURAL: Her adım tek bir eylem. Dosya yolu/komut yazma.\n"
+        "KURAL: 'komut çalıştır', 'ortamı hazırla' gibi içi boş adımlar YASAK.\n\n"
+        f"Görev: {request}"
+    )
+
+    try:
+        chunks = []
+        for chunk in client.complete(prompt, task_type="plan"):
+            chunks.append(chunk)
+        text = "".join(chunks).strip()
+
+        # FINISHED temizle
+        text = re.sub(r'\s*(?:FINISHED|\[END\]|<END>|DONE\b).*$', '', text, flags=re.IGNORECASE | re.DOTALL)
+
+        steps = []
+        for line in text.split("\n"):
+            line = line.strip()
+            m = re.match(r'^\d+[.)]\s*(.+)$', line)
+            if m:
+                step = m.group(1).strip()
+                step = re.sub(r'\s*(?:FINISHED|\[END\]|<END>).*$', '', step, flags=re.IGNORECASE)
+                if step:
+                    steps.append(step)
+        return steps[:10]
+    except Exception as e:
+        log.warning(f"Plan üretilemedi: {e}")
+        return []
+\n\n# ==========================================
+# DOSYA: ./agent/loop.py
+# ==========================================
+import logging
+from pathlib import Path
+import re
+from dataclasses import dataclass, field
+from typing import List, Optional, Callable
+
+from config import CONFIG
+from agent.client import DeepSeekClient, DeepSeekError
+from agent import executor, parser, memory as mem_mod, planner, reflector
+from agent.parser import Kind
+from agent.report import TaskReport
+from agent.session import get_session
+from agent.context import get_context
+from agent.templates import get_templates
+from agent.timeline import get_timeline
+from agent.replay import get_replay
+from agent.lang import detect_lang
+from tools.stats import get_stats
+from agent.tools import parse_tool_call, execute_tool
+from agent.events import get_bus
+from tools.traceback import get_trace
+from agent.analyzer import analyze, format_analysis, extract_file_path
+from agent.bugbounty import is_bugbounty_message, build_context, format_context as bb_format
+from tools.project import create_project, import_file
+from agent.quickcheck import run_checks, summarize_results, all_ok
+from agent.plugins import load_plugins
+
+log = logging.getLogger("los.loop")
+
+
+SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan bir Termux ajanısın.
+
+## ORTAM
+- Android + Termux (root YOK)
+- Çalışma dizini: {work_dir}
+
+## BAĞLAM
+{context}
+
+## CEVAP FORMATI
+- Kullanıcı sohbet ediyorsa: Sadece normal Türkçe cevap ver.
+- Kullanıcı bir iş istiyorsa: Sadece ```bash bloğu içinde komut yaz.
+- Görev bittiyse: Sadece "DONE" yaz.
+
+## KURALLAR
+- Sen GERÇEK bir ajanısın, dosya sistemine ve komut çalıştırmaya erişimin VAR.
+- "Ben yapay zeka asistanıyım, komut çalıştıramam, erişimim yok" DEME — KESİNLİKLE YASAK.
+- Kullanıcı senden komut çalıştırmanı isterse, ` ```bash ` bloğu içinde komutu yaz.
+
+{brain}
+"""
+
+
+_TAIL_RE = re.compile(
+    r'\s*(?:FINISHED|\[END\]|<END>|DONE\b|\[DONE\]|\[BİTTİ\]).*$',
+    re.IGNORECASE | re.DOTALL,
+)
+
+def _final_clean(text: str) -> str:
+    if not text:
+        return text
+    t = text.strip()
+    
+    # 1. Sonundaki FINISHED ve benzeri işaretleri sil
+    t = _TAIL_RE.sub('', t)
+    
+    # 2. Kullanıcının yazdığı kelimenin tekrarını sil (ör: "... olabilirim?Selam")
+    # Genelde "FINISHED" silindikten sonra kalan son kelime kullanıcının mesajıdır.
+    # Bunu temizlemek için, son kelimenin kullanıcının mesajı olup olmadığını kontrol edeceğiz.
+    # Ancak bu fonksiyon sadece metni aldığı için kullanıcı mesajını bilmiyor.
+    # Sadece noktalama işaretinden sonra gelen tek kelimeleri (ör: "?Selam") temizleyelim.
+    m = re.search(r'([?.!])([A-Z][a-z]+)$', t)
+    if m:
+        # Eğer son kelime büyük harfle başlıyorsa ve öncesinde noktalama varsa, sil
+        t = t[:m.start(1)+1]
+        
+    return t.strip()
+
+
+
+@dataclass
+class TaskState:
+    request: str
+    plan: List[str] = field(default_factory=list)
+    current_step: int = 0
+    tokens_used: int = 0
+    command_hashes: dict = field(default_factory=dict)
+
+
+class AgentLoop:
+    def __init__(self, client: DeepSeekClient, on_token: Callable[[str], None] = None,
+                 on_info: Callable[[str], None] = None,
+                 on_command: Callable[[str], None] = None,
+                 on_output: Callable[[str, bool], None] = None):
+        self.client = client
+        self.memory = mem_mod.Memory()
+        self.context = get_context()
+        self.session = get_session()
+        self.templates = get_templates()
+        self.timeline = get_timeline()
+        self.replay = get_replay()
+        self.stats = get_stats()
+        self.bus = get_bus()
+        self.trace = get_trace()
+        self.on_token = on_token or (lambda t: None)
+        self.on_info = on_info or (lambda t: None)
+        self.on_command = on_command or (lambda c: None)
+        self.on_output = on_output or (lambda o, ok: None)
+        self.stop_requested = False
+        self._current_project = None
+
+    def _system_prompt(self) -> str:
+        return SYSTEM_BASE.format(
+            name=CONFIG.personality_name,
+            tone=CONFIG.personality_tone,
+            work_dir=CONFIG.work_dir,
+            context=self.context.summary(),
+            brain=self.memory.summary(),
+        )
+
+    def _get_history(self) -> str:
+        """Son 10 mesajı API'den çek, prompt formatına çevir."""
+        try:
+            import httpx
+            from config import CONFIG
+            r = httpx.get(
+                f"{CONFIG.api_base}/chat/history_messages",
+                headers=self.client.headers,
+                params={"chat_session_id": self.client.session_id},
+                timeout=10,
+            )
+            if r.status_code != 200:
+                return ""
+            msgs = r.json().get("data", {}).get("biz_data", {}).get("chat_messages", []) or []
+            # Son 10 mesajı al
+            recent = msgs[-10:]
+            history = []
+            for m in recent:
+                role = "Kullanıcı" if m.get("role") == "user" else "Asistan"
+                # Mesaj içeriğini çek (fragments)
+                content = ""
+                for frag in m.get("fragments", []):
+                    content += frag.get("content", "")
+                if content:
+                    history.append(f"{role}: {content[:200]}")
+            return "\n".join(history)
+        except Exception as e:
+            return ""
+
+    def _ask(self, prompt: str, task_type: str = "chat") -> str:
+        chunks = []
+        buffer = ""
+        user_words = prompt.strip().lower().split()
+        
+        try:
+            for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type=task_type):
+                chunks.append(chunk)
+                
+                if task_type == "chat":
+                    # Gelen parçayı buffer'a ekle
+                    buffer += chunk
+                    
+                    # Eğer buffer'ın sonu kullanıcının son kelimesiyle eşleşiyorsa, henüz basma (sızıntı olabilir)
+                    last_word = user_words[-1] if user_words else ""
+                    if last_word and buffer.strip().lower().endswith(last_word):
+                        continue # Basmayı bekle
+                    
+                    # Eğer eşleşmiyorsa, güvenle bas ve buffer'ı temizle
+                    # Ama cümlenin ortasında bölünmemesi için son kelimeyi hafızada tut
+                    words = buffer.split(" ")
+                    if len(words) > 1:
+                        # Son kelime hariç hepsini bas
+                        to_print = " ".join(words[:-1]) + " "
+                        # Sadece ekrana basılacak kısmı yazdır
+                        print(to_print, end="", flush=True)
+                        buffer = words[-1]
+                    else:
+                        # Tek kelime varsa bekle
+                        pass
+                else:
+                    # Görev modunda TUI'ye gönder
+                    self.on_token(chunk)
+                    
+            # Döngü bittiğinde, buffer'da kalan son kelimeyi temizleyip bas
+            if task_type == "chat":
+                final_text = buffer.strip()
+                # Son kelime kullanıcının kelimesiyse sil
+                if user_words and final_text.lower() == user_words[-1]:
+                    final_text = ""
+                elif user_words and final_text.lower().endswith(user_words[-1]):
+                    final_text = final_text[:-len(user_words[-1])].strip()
+                
+                # FINISHED temizliği
+                final_text = final_text.replace("FINISHED", "").strip()
+                
+                if final_text:
+                    print(final_text, end="", flush=True)
+                print() # Alt satıra geç
+                
+            return "".join(chunks)
+        except Exception as e:
+            if task_type == "chat":
+                print(f"\n  ⚠ API Hatası: {e}")
+            return ""
+
+
+    def _ask_with_retry(self, prompt: str, retries: int = 2, task_type: str = "chat") -> str:
+        for i in range(retries):
+            raw = self._ask(prompt, task_type=task_type)
+            if raw.strip():
+                return raw
+            self.on_info(f"  (boş yanıt, tekrar {i+1}/{retries})")
+        return ""
+
+    def run(self, user_message: str) -> str:
+        self.stop_requested = False
+        self._current_project = None
+        self.stats.inc("messages")
+        self.timeline.add("user", user_message)
+        self.bus.emit("task_start", message=user_message)
+        self.stats.inc("messages")
+        self.timeline.add("user", user_message)
+        self.bus.emit("task_start", message=user_message)
+        self.stats.inc("messages")
+        self.timeline.add("user", user_message)
+        self.bus.emit("task_start", message=user_message)
+        report = TaskReport(request=user_message)
+
+        is_chat = planner.is_chat_message(user_message, client=self.client)
+
+        if is_chat:
+            self.on_info("💬")
+            history = self._get_history()
+            full_prompt = user_message
+            if history:
+                full_prompt = f"Önceki konuşma geçmişi:\n{history}\n\nKullanıcı: {user_message}\nAsistan:"
+            
+            # _ask fonksiyonu zaten ekrana basıyor ve tamponluyor
+            self._ask(full_prompt, task_type="chat")
+            return "" # Ekrana basıldığı için boş dön
+
+
+        state = TaskState(request=user_message)
+
+        # LLM tabanlı analiz (chat değilse)
+        project = None
+        if not is_chat:
+            self.on_info("🧠 Analiz ediliyor...")
+            file_path = extract_file_path(user_message)
+            
+            # Dosya varsa projeye kopyala
+            if file_path and Path(file_path).exists():
+                self.on_info(f"📁 Proje oluşturuluyor: {Path(file_path).name}")
+                project = create_project(Path(file_path).stem)
+                dest = import_file(project, file_path)
+                if dest:
+                    self.on_info(f"📋 Kopyalandı: {dest}")
+                    # Analize kopyalanan yolu ver
+                    file_path = str(dest)
+                self._current_project = project
+            
+            analysis = analyze(self.client, user_message, file_path=file_path)
+            analysis_msg = format_analysis(analysis)
+            if analysis_msg:
+                self.on_info(analysis_msg)
+        else:
+            analysis = None
+
+        # Hızlı kontroller
+        quick_results = run_checks(analysis) if analysis else []
+        if quick_results:
+            self.on_info("⚡ Hızlı kontroller:")
+            self.on_info(summarize_results(quick_results))
+
+        # Rapor için sakla
+        report.analysis_goal = analysis.goal if analysis else ""
+        report.quick_checks = quick_results
+        if project:
+            report.project_name = project["name"]
+
+        self.on_info("📋 Plan çıkarılıyor...")
+
+        # Şablon eşleşmesi
+        tpl = self.templates.find_match(user_message)
+        if tpl:
+            self.on_info(f"📋 Şablon: {tpl.get('name', '?')} (kullanım: {tpl.get('uses', 1)})")
+            state.plan = self.templates.apply(tpl)
+        else:
+            state.plan = planner.generate_plan(self.client, user_message)
+
+        if state.plan:
+            try:
+                from ui import render
+                render.plan(state.plan, current=0)
+            except Exception:
+                self.on_info("Plan:")
+                for i, s in enumerate(state.plan, 1):
+                    self.on_info(f"  {i}. {s}")
+            self.session.save(current_task=user_message, plan=state.plan, current_step=0)
+            self.timeline.add("plan", f"{len(state.plan)} adım")
+            self.timeline.add("plan", f"{len(state.plan)} adım")
+            self.timeline.add("plan", f"{len(state.plan)} adım")
+        else:
+            self.on_info("(plan yok, doğrudan başlıyorum)")
+
+        prompt = self._initial_prompt(state, project=project)
+        empty_count = 0
+        success = False
+
+        for step in range(1, CONFIG.max_steps + 1):
+            if self.stop_requested:
+                self.on_info("⏹ Durduruldu")
+                break
+
+            state.current_step = step
+            report.steps = step
+            self.session.save(current_step=step)
+            self.on_info(f"\n▸ Adım {step}/{CONFIG.max_steps}")
+
+            try:
+                raw = self._ask(prompt, task_type="command")
+            except DeepSeekError as e:
+                self.on_info(f"⚠ API: {e}")
+                break
+
+            state.tokens_used += (len(raw) + len(prompt)) // 3
+            report.tokens = state.tokens_used
+
+            if not raw.strip():
+                empty_count += 1
+                self.on_info(f"  (boş yanıt {empty_count}/2)")
+                if empty_count >= 2:
+                    self.on_info("⚠ LLM boş yanıt, durdurdum")
+                    break
+                prompt = "Önceki yanıt boştu. Komut veya DONE yaz."
+                continue
+            empty_count = 0
+
+            if state.tokens_used > CONFIG.token_budget:
+                self.on_info("⚠ Token bütçesi aşıldı")
+                break
+
+            parsed = parser.classify(raw)
+            self.on_info(f"  → {parsed.kind.value}")
+
+            if parsed.kind == Kind.DONE:
+                self.memory.add_episode(user_message, "success")
+                self.session.clear()
+                self.templates.save_template(user_message, state.plan)
+                self.replay.save(user_message, state.plan, report.commands)
+                self.stats.inc("tasks"); self.stats.inc("completed")
+                self.timeline.add("done", user_message[:80])
+                self.bus.emit("task_done", message=user_message, report=report)
+                success = True
+                report.finish()
+                report.result = "Tamamlandı"
+                rendered = report.render()
+                try:
+                    from ui import render
+                    render.report(rendered)
+                except Exception:
+                    pass
+                return rendered
+
+            if parsed.kind == Kind.CHAT:
+                self.memory.add_episode(user_message, "success")
+                self.session.clear()
+                self.templates.save_template(user_message, state.plan)
+                success = True
+                report.finish()
+                cleaned = _final_clean(parsed.content)[:500]
+                report.result = cleaned
+                self.on_info(f"\n{cleaned}\n")
+                return report.render()
+
+            if parsed.kind == Kind.MEMORY:
+                self.memory.add_fact(parsed.content)
+                self.on_info(f"🧠 Belleğe kaydedildi")
+                prompt = self._continue_prompt(state, "Belleğe kaydedildi. Devam et.")
+                continue
+
+            if parsed.kind == Kind.TOOL:
+                tool = parse_tool_call(parsed.content)
+                if tool:
+                    self.on_info(f"🔧 Tool: {tool['name']}")
+                    result = execute_tool(tool['name'], tool['kwargs'])
+                    self.on_info(result[:200])
+                    self.timeline.add("ok", f"tool:{tool['name']}")
+                    prompt = self._continue_prompt(state, f"Tool sonucu:\n{result[:200]}\n\nDevam et veya DONE.")
+                else:
+                    prompt = self._continue_prompt(state, "Tool formatı hatalı. Tekrar dene.")
+                continue
+
+            if parsed.kind == Kind.COMMAND:
+                h = hash(parsed.content)
+                state.command_hashes[h] = state.command_hashes.get(h, 0) + 1
+                if state.command_hashes[h] >= 3:
+                    self.on_info("⚠ Aynı komut 3 kez → durduruldu")
+                    break
+
+                try:
+                    from ui import render
+                    render.command(parsed.content)
+                except Exception:
+                    self.on_command(parsed.content)
+                self.timeline.add("cmd", parsed.content[:100])
+                self.bus.emit("command_start", command=parsed.content)
+                self.stats.record_command(parsed.content)
+                cmd = parsed.content
+                if "apktool d" in cmd and " -f" not in cmd:
+                    cmd = re.sub(r'\bapktool d\s+', 'apktool d -f ', cmd)
+
+                # apktool d öncesi çıktıyı sil
+                if "apktool d" in cmd:
+                    import re as _re
+                    m = _re.search(r'-o\s+(\S+)', cmd)
+                    if m:
+                        out_dir = m.group(1)
+                        if out_dir.startswith("/"):
+                            import shutil
+                            shutil.rmtree(out_dir, ignore_errors=True)
+                            self.on_info(f"🧹 Temizlendi: {out_dir}")
+                result = executor.run(cmd)
+                report.commands.append(parsed.content)
+                report.backups += len(result.backups)
+
+                # Bağlam güncelle
+                self.context.set_command(parsed.content, result.output, result.ok)
+                self.trace.add(parsed.content, result.output, result.ok)
+                self.bus.emit("command_end", command=parsed.content, ok=result.ok, output=result.output[:500])
+
+                if result.skipped:
+                    self.on_info(f"⏭ Atlandı: {result.skipped}")
+                    prompt = self._continue_prompt(
+                        state, f"Komut atlandı: {result.skipped}. Alternatif dene veya DONE.")
+                    continue
+
+                # apktool d arka planda → bitene kadar bekle
+                if "apktool d" in cmd and "Arka planda" in result.output:
+                    self.on_info("⏳ apktool d bitene kadar bekleniyor...")
+                    import time
+                    log_file = Path(CONFIG.work_dir) / "_apktool.log"
+                    last_size = 0
+                    waited = 0
+                    while waited < 1800:  # max 30 dk
+                        time.sleep(10)
+                        waited += 10
+                        if log_file.exists():
+                            cur_size = log_file.stat().st_size
+                            if cur_size == last_size and waited > 30:
+                                break
+                            last_size = cur_size
+                        # Process bitti mi?
+                        import subprocess
+                        r = subprocess.run(["pgrep", "-f", "apktool"], capture_output=True)
+                        if r.returncode != 0:
+                            break
+                    if log_file.exists():
+                        result.output = log_file.read_text()[:3000]
+                        result.exit_code = 0
+                    self.on_info(f"✅ apktool d bitti ({waited}s)")
+
+                    # Decompile çıktısını bul
+                    from pathlib import Path as P
+                    import re as _re
+                    # -o parametresini çıkar
+                    m = _re.search(r'-o\s+(\S+)', cmd)
+                    if m:
+                        out_dir = P(m.group(1))
+                        if not out_dir.is_absolute():
+                            out_dir = CONFIG.work_dir / out_dir
+                        self.on_info(f"📁 Decompile çıktısı: {out_dir}")
+                        if out_dir.exists():
+                            items = list(out_dir.iterdir())[:5]
+                            self.on_info("📋 İçerik: " + ", ".join(x.name for x in items))
+
+                            # apktool.yml kontrol
+                            if not (out_dir / "apktool.yml").exists():
+                                self.on_info("⚠ apktool.yml yok, --no-res atlanıyor...")
+                                retry = cmd.replace("--no-res", "").replace(" -f", "")
+                                retry = re.sub(r'\bapktool d\s+', 'apktool d -f ', retry)
+                                self.on_info(f"🔄 Tekrar: {retry[:80]}")
+                                result2 = executor.run(retry)
+                                if result2.ok:
+                                    self.on_info("✅ apktool.yml ile tekrar başarılı")
+
+                out_disp = result.truncated(30)
+                if out_disp:
+                    self.on_output(out_disp, result.ok)
+
+                if result.ok:
+                    # apktool d bittiyse özel mesaj
+                    if "apktool d" in cmd and "bitti" in result.output:
+                        self.on_info("✅ Decompile hazır, smali dosyalarını inceleyebilirsin")
+
+                    if any(x in parsed.content for x in (
+                        "mkdir", "cat >", "apktool", "zipalign",
+                        "apksigner", "cp ", "mv ", "touch"
+                    )):
+                        try:
+                            verification = reflector.self_critique(
+                                self.client, parsed.content, result.output[:1500])
+                            if verification:
+                                self.on_info(f"🔍 Doğrulama: {verification[:100]}")
+                                vresult = executor.run(verification)
+                                if vresult.output:
+                                    self.on_info(vresult.truncated(15))
+                        except Exception:
+                            pass
+
+                    prompt = self._continue_prompt(
+                        state,
+                        f"Komut başarılı. Çıktı:\n{result.truncated(40)}\n\n"
+                        "SADECE şunlardan birini yaz:\n"
+                        "- Görev bittiyse: DONE\n"
+                        "- Devam gerekiyorsa: ```bash bloğu\n"
+                        "Sohbet/açıklama YASAK.")
+                else:
+                    self.memory.add_error(result.output[:300])
+                    report.errors += 1
+
+                    known = self.memory.lookup_solution(result.output)
+                    if known:
+                        self.on_info(f"💡 Bilinen çözüm: {known[:100]}")
+
+                    try:
+                        suggestion = reflector.reflect_on_failure(
+                            self.client, parsed.content, result.output[:1500])
+                        if suggestion:
+                            self.on_info(f"🤔 {suggestion[:150]}")
+                    except Exception:
+                        pass
+
+                    prompt = self._continue_prompt(
+                        state, f"HATA:\n{result.truncated(40)}\n\nDüzelt veya DONE.")
+                continue
+
+            prompt = self._continue_prompt(state, "Devam et veya DONE yaz.")
+
+        self.memory.add_episode(user_message, "incomplete")
+        if not success:
+            self.session.clear()
+        report.finish()
+        report.result = f"Tamamlanamadı ({state.current_step} adım)"
+        return "⚠ " + report.render()
+
+    def _initial_prompt(self, state: TaskState, project: dict = None) -> str:
+        plan_txt = "\n".join(f"{i}. {s}" for i, s in enumerate(state.plan, 1)) or "(plan yok)"
+        project_info = ""
+        if project:
+            project_info = (
+                f"\n\n## PROJE BİLGİSİ\n"
+                f"- Proje dizini: {project['path']}\n"
+                f"- Kaynak dosya: {project['source']}\n"
+                f"- Çalışma dizini: {project['path']}\n"
+                f"\nTÜM KOMUTLARDA MUTLAK YOL KULLAN, `cwd` değiştirme!\n"
+                f"Örnek: `apktool d {project['source']} -o {project['path']}/decompiled`\n"
+            )
+        return (
+            f"Kullanıcı isteği: {state.request}\n\n"
+            f"Plan:\n{plan_txt}{project_info}\n\n"
+            f"İlk adımı uygula. Komut bloğu veya DONE yaz."
+        )
+
+    def _continue_prompt(self, state: TaskState, feedback: str, project: dict = None) -> str:
+        plan_txt = "\n".join(f"{i}. {s}" for i, s in enumerate(state.plan, 1)) or "(plan yok)"
+        project = project or self._current_project
+        project_info = ""
+        if project:
+            decompiled = project['path'] / "decompiled"
+            project_info = (
+                "\n## PROJE\n"
+                f"- Dizin: {project['path']}\n"
+                f"- Kaynak: {project['source']}\n"
+                f"- Decompile: {decompiled}\n"
+                "\n## YOLLAR\n"
+                f"- smali: {decompiled}/smali/\n"
+                f"- smali_classes2: {decompiled}/smali_classes2/\n"
+                f"- smali_classes3: {decompiled}/smali_classes3/\n"
+                f"- Manifest: {decompiled}/AndroidManifest.xml\n"
+                "\n## YASAK\n"
+                "- cd, find /, find ., relatif yol YASAK\n"
+                "\n## ÖRNEK\n"
+                f"- ls -la {decompiled}/smali/\n"
+                f"- grep -r 'arama' {decompiled}/smali/\n"
+                f"- cat {decompiled}/AndroidManifest.xml\n"
+            )
+        return (
+            f"Plan:\n{plan_txt}{project_info}\n\n"
+            f"Adım {state.current_step + 1}.\n"
+            f"{feedback}"
+        )
+\n\n# ==========================================
+# DOSYA: ./agent/analyzer.py
+# ==========================================
+"""LLM tabanlı analiz — sabit kategori yok, her seferinde yorum."""
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from typing import List
+
+from agent.client import DeepSeekClient
+from agent.bugbounty import is_bugbounty_message, build_context, format_context as bb_format
+
+log = logging.getLogger("los.analyzer")
+
+
+ANALYZE_PROMPT = """Kullanıcının isteğini analiz et. JSON formatında yaz.
+
+İstek: {request}
+Dosya: {file_path}
+
+JSON şeması:
+{{
+  "goal": "kullanıcının gerçek hedefi (1 cümle)",
+  "domain": "hangi alan (apk/network/python/file/system/git/media/genel)",
+  "quick_checks": [
+    "hızlı kontrol komutu 1 (maksimum 10 saniye)",
+    "hızlı kontrol komutu 2"
+  ],
+  "strategy": "genel yaklaşım (1-2 cümle)",
+  "risks": ["risk 1", "risk 2"],
+  "next_if_ok": "kontroller başarılıysa sonraki adım",
+  "next_if_fail": "kontroller başarısızsa sonraki adım"
+}}
+
+Kurallar:
+- quick_checks: en fazla 3 komut, her biri 10 saniyede bitmeli
+- Tüm dosyayı/dizini tarama, hedefli ol
+- Dosya yolu MUTLAK olsun (/sdcard/... gibi)
+- `adb` komutları YASAK (Termux'ta çalışmaz)
+- `find /` YASAK (çok yavaş)
+- `apktool d` kullanırken `-f` (force) EKLE
+- `apktool d <mutlak_yol> -o <proje>/decompiled -f --no-res`
+- Büyük APK'lar için `--no-res` kullan (kaynakları atla, smali yeterli)
+- Çıktı dizini MUTLAK olmalı: `/sdcard/.../projects/.../decompiled`
+- `-o decompiled` gibi relatif yol KULLANMA
+- `grep` komutlarında GERÇEK arama metni kullan ('arama' gibi placeholder YASAK)
+- Zararlı analiz için: http, https, sms, accessibility, reflection, Runtime.exec, loadLibrary
+- İzin analizi için: uses-permission, SEND_SMS, READ_CONTACTS, ACCESSIBILITY
+
+## BUG BOUNTY KURALLARI (eğer hedef web/api/android ise)
+- Web recon: subfinder, amass, httpx, nuclei, katana
+- Web vuln: dalfox, xsstrike, sqlmap, ffuf
+- API test: curl, jq, kiterunner
+- Android: apktool, jadx, frida, objection
+- Network: nmap, masscan
+- Sadece YETKİLİ olduğun hedeflere saldır
+- Rate limit'e dikkat et
+- Payload'ları test etme, sadece tespit et
+- Belirsizse boş bırak, uydurma
+"""
+
+
+@dataclass
+class Analysis:
+    goal: str = ""
+    domain: str = "genel"
+    quick_checks: List[str] = field(default_factory=list)
+    strategy: str = ""
+    risks: List[str] = field(default_factory=list)
+    next_if_ok: str = ""
+    next_if_fail: str = ""
+
+    def is_valid(self) -> bool:
+        return bool(self.goal)
+
+
+def analyze(client: DeepSeekClient, request: str, file_path: str = "") -> Analysis:
+    """LLM'e sor, analiz al."""
+    if not file_path:
+        file_path = extract_file_path(request) or "(belirtilmedi)"
+
+    # Bug bounty kontrolü
+    bb_context = build_context(request) if is_bugbounty_message(request) else None
+    bb_info = ""
+    if bb_context:
+        bb_info = f"\n## BUG BOUNTY\n{bb_format(bb_context)}\n"
+
+    # Dosya var mı kontrol et
+    if file_path and file_path != "(belirtilmedi)":
+        from pathlib import Path as P
+        fp = P(file_path)
+        if not fp.exists():
+            # Dosyayı bulmak için hedefli arama
+            name = fp.name
+            file_path = f"(dosya bulunamadı: {name})"
+
+    try:
+        chunks = []
+        prompt = ANALYZE_PROMPT.format(request=request, file_path=file_path)
+        if bb_info:
+            prompt = prompt + bb_info
+        for chunk in client.complete(prompt, task_type="reasoner"):
+            chunks.append(chunk)
+        text = "".join(chunks)
+
+        # JSON çıkar
+        m = re.search(r'\{.*\}', text, re.DOTALL)
+        if not m:
+            log.warning("Analiz JSON çıkmadı")
+            return Analysis()
+
+        data = json.loads(m.group(0))
+        # find / yasak
+        checks = []
+        for c in data.get("quick_checks", []):
+            if "find /" in c or "find /sdcard" in c:
+                continue  # çok yavaş
+            checks.append(c)
+        return Analysis(
+            goal=data.get("goal", ""),
+            domain=data.get("domain", "genel"),
+            quick_checks=checks[:3],
+            strategy=data.get("strategy", ""),
+            risks=data.get("risks", []),
+            next_if_ok=data.get("next_if_ok", ""),
+            next_if_fail=data.get("next_if_fail", ""),
+        )
+    except Exception as e:
+        log.warning(f"Analiz hatası: {e}")
+        return Analysis()
+
+def format_analysis(a: Analysis) -> str:
+    """Analizi okunabilir formatta döndür."""
+    if not a.is_valid():
+        return ""
+
+    lines = [f"🎯 Hedef: {a.goal}"]
+    if a.domain and a.domain != "genel":
+        lines.append(f"   Alan: {a.domain}")
+    if a.strategy:
+        lines.append(f"   Strateji: {a.strategy}")
+    if a.risks:
+        lines.append(f"   ⚠ Riskler: {', '.join(a.risks[:3])}")
+    return "\n".join(lines)
+
+
+def extract_file_path(message: str) -> str:
+    """Mesajdan dosya yolunu çıkar."""
+    import re
+
+    # 1. Tırnak içinde ara (en güvenilir)
+    m = re.search(r'["\']([^"\']+\.\w{2,4})["\']', message)
+    if m:
+        return m.group(1).strip()
+
+    # 2. / ile başlayan, boşluklu yol (ör: /sdcard/Download/los_work/ signed_muzz.apk)
+    #    Pattern: / ile başlar, .apk/.zip/... ile biter, arada boşluk olabilir
+    m = re.search(
+        r'(/[\w/\-\.]+(?:\s+[\w\-\.]+)*\.[a-zA-Z]{2,4})',
+        message
+    )
+    if m:
+        path = m.group(1).strip()
+        # Boşlukları temizle (yol içinde boşluk olmasın)
+        # Ama eğer dosya adında boşluk varsa koru
+        # Basitçe: son /'a kadar dizin, sonrası dosya
+        if " " in path:
+            # /sdcard/Download/los_work/ signed_muzz.apk
+            # → /sdcard/Download/los_work/signed_muzz.apk
+            parts = path.rsplit("/", 1)
+            if len(parts) == 2:
+                path = parts[0] + "/" + parts[1].replace(" ", "")
+        return path
+
+    # 3. Sadece dosya adı (yol yok)
+    m = re.search(r'([\w\-\.]+\.[a-zA-Z]{2,4})', message)
+    if m:
+        return m.group(1)
+
+    return ""
+
+\n\n# ==========================================
+# DOSYA: ./agent/reflector.py
+# ==========================================
+import re
+import logging
+from typing import Optional
+
+from agent.client import DeepSeekClient
+
+log = logging.getLogger("los.reflector")
+
+
+REFLECT_PROMPT = """Bir komut çalıştırıldı. Sonucu değerlendir.
+
+Komut: {command}
+Çıktı:
+{output}
+
+Değerlendir:
+1. Başarılı mı? (EVET/HAYIR)
+2. Neden? (1 cümle)
+3. Sonraki adım ne olmalı? (1 cümle)
+
+Sadece bu 3 satırı yaz. Başka bir şey yazma."""
+
+
+def reflect_on_failure(client: DeepSeekClient, command: str, output: str) -> Optional[str]:
+    """Hata sonrası yansıma — sonraki adım önerisi döner."""
+    try:
+        chunks = []
+        for chunk in client.complete(
+            REFLECT_PROMPT.format(command=command, output=output[:2000])
+        ):
+            chunks.append(chunk)
+        text = "".join(chunks).strip()
+        # Sonraki adımı çıkar
+        for line in text.split("\n"):
+            if "sonraki" in line.lower() or "3." in line:
+                return _clean_reflect(line.strip())
+        return _clean_reflect(text[:200]) if text else None
+    except Exception as e:
+        log.warning(f"Yansıma hatası: {e}")
+        return None
+
+
+CRITIQUE_PROMPT = """Bir komut başarıyla çalıştı. Ama gerçekten işe yaradı mı?
+
+Komut: {command}
+Çıktı:
+{output}
+
+Sorular:
+1. Beklenen sonuç gerçekleşti mi?
+2. Doğrulamak için hangi komut çalıştırılmalı?
+
+Sadece doğrulama komutunu yaz (```bash bloğu içinde), veya "GEREK_YOK" yaz."""
+
+
+def self_critique(client: DeepSeekClient, command: str, output: str) -> Optional[str]:
+    """Başarılı komut sonrası doğrulama komutu öner."""
+    try:
+        chunks = []
+        for chunk in client.complete(
+            CRITIQUE_PROMPT.format(command=command, output=output[:2000])
+        ):
+            text = "".join(chunks).strip()
+        if "GEREK_YOK" in text.upper():
+            return None
+        m = re.search(r"```(?:bash|sh)?\s*\n(.*?)```", text, re.DOTALL)
+        if m:
+            return m.group(1).strip()
+        return None
+    except Exception as e:
+        log.warning(f"Self-critique hatası: {e}")
+        return None
+
+
+import re as _re
+
+_REFLECT_TAIL = _re.compile(
+    r'\s*(?:FINISHED|\[END\]|<END>|DONE\b|\[DONE\]).*$',
+    _re.IGNORECASE | _re.DOTALL,
+)
+
+
+def _clean_reflect(text: str) -> str:
+    if not text:
+        return text
+    return _REFLECT_TAIL.sub('', text.strip()).strip()
+\n\n# ==========================================
+# DOSYA: ./agent/report.py
+# ==========================================
+"""Görev raporu — analiz + komutlar + sonuç."""
+
+import time
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+
+@dataclass
+class TaskReport:
+    request: str
+    start_time: float = field(default_factory=time.time)
+    end_time: float = 0
+    steps: int = 0
+    tokens: int = 0
+    commands: List[str] = field(default_factory=list)
+    errors: int = 0
+    backups: int = 0
+    result: str = ""
+    analysis_goal: str = ""
+    quick_checks: List[dict] = field(default_factory=list)
+    project_name: str = ""
+
+    def finish(self):
+        self.end_time = time.time()
+
+    def duration(self) -> str:
+        if not self.end_time:
+            return "—"
+        s = int(self.end_time - self.start_time)
+        if s < 60:
+            return f"{s}s"
+        return f"{s // 60}dk {s % 60}s"
+
+    def render(self) -> str:
+        lines = []
+        lines.append(f"✅ Görev: {self.request[:80]}")
+
+        # Proje
+        if self.project_name:
+            lines.append(f"📁 Proje: {self.project_name}")
+        
+        # Analiz hedefi
+        if self.analysis_goal:
+            lines.append(f"🎯 {self.analysis_goal[:120]}")
+
+        # Süre / token
+        lines.append(f"⏱ {self.duration()} | {self.steps} adım | ~{self.tokens} token")
+
+        # Hızlı kontroller
+        if self.quick_checks:
+            lines.append("⚡ Hızlı kontroller:")
+            for qc in self.quick_checks:
+                icon = "✅" if qc.get("ok") else "❌"
+                cmd = qc.get("command", "")[:60]
+                out = qc.get("output", "")[:80].replace("\n", " ")
+                lines.append(f"   {icon} {cmd}")
+                if out:
+                    lines.append(f"      → {out}")
+
+        # Komutlar
+        if self.commands:
+            lines.append(f"🔧 {len(self.commands)} komut çalıştırıldı")
+            for c in self.commands[-5:]:
+                lines.append(f"   ⚡ {c[:80]}")
+
+        # Hatalar
+        if self.errors:
+            lines.append(f"⚠ {self.errors} hata, düzeltildi")
+
+        # Yedek
+        if self.backups:
+            lines.append(f"💾 {self.backups} yedek alındı")
+
+        # Sonuç
+        if self.result:
+            lines.append(f"📌 {self.result[:200]}")
+
+        return "\n".join(lines)
+\n\n# ==========================================
+# DOSYA: ./agent/context.py
+# ==========================================
+import json
+import time
+from pathlib import Path
+from typing import Optional
+
+from config import CONFIG
+
+
+class Context:
+    def __init__(self):
+        self.state_file = CONFIG.state_dir / "context.json"
+        self.data = self._load()
+
+    def _load(self) -> dict:
+        if self.state_file.exists():
+            try:
+                return json.loads(self.state_file.read_text())
+            except Exception:
+                pass
+        return {
+            "current_dir": str(CONFIG.work_dir),
+            "last_command": "", "last_output": "", "last_error": "",
+            "recent_files": [], "started_at": time.time(),
+        }
+
+    def save(self):
+        try:
+            self.state_file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def update_dir(self, new_dir: str):
+        self.data["current_dir"] = new_dir
+        self.save()
+
+    def set_command(self, cmd: str, output: str, ok: bool):
+        self.data["last_command"] = cmd[:500]
+        self.data["last_output"] = output[:1000] if ok else ""
+        self.data["last_error"] = "" if ok else output[:500]
+        try:
+            for f in CONFIG.work_dir.iterdir():
+                if f.is_file():
+                    entry = {"name": f.name, "mtime": f.stat().st_mtime, "size": f.stat().st_size}
+                    existing = [x for x in self.data["recent_files"] if x["name"] != f.name]
+                    self.data["recent_files"] = (existing + [entry])[-10:]
+        except Exception:
+            pass
+        self.save()
+
+    def summary(self) -> str:
+        lines = [f"- Mevcut dizin: {self.data.get('current_dir', CONFIG.work_dir)}"]
+        if self.data.get("last_command"):
+            lines.append(f"- Son komut: {self.data['last_command'][:100]}")
+        if self.data.get("last_error"):
+            lines.append(f"- Son hata: {self.data['last_error'][:100]}")
+        recent = self.data.get("recent_files", [])[-3:]
+        if recent:
+            lines.append(f"- Son dosyalar: {', '.join(r['name'] for r in recent)}")
+        return "\n".join(lines)
+
+
+_CONTEXT: Optional[Context] = None
+
+
+def get_context() -> Context:
+    global _CONTEXT
+    if _CONTEXT is None:
+        _CONTEXT = Context()
+    return _CONTEXT
+\n\n# ==========================================
+# DOSYA: ./agent/router.py
+# ==========================================
+CHAT_MODEL = "deepseek-chat"
+REASONER_MODEL = "deepseek-reasoner"
+
+
+def pick_model(task_type: str) -> str:
+    return {
+        "chat": CHAT_MODEL,
+        "plan": REASONER_MODEL,
+        "command": CHAT_MODEL,
+        "debug": REASONER_MODEL,
+        "reflect": REASONER_MODEL,
+    }.get(task_type, CHAT_MODEL)
+\n\n# ==========================================
+# DOSYA: ./agent/session.py
+# ==========================================
+import json
+import time
+from typing import Optional
+
+from config import CONFIG
+
+
+class SessionState:
+    def __init__(self):
+        self.file = CONFIG.state_dir / "session_state.json"
+        self.data = self._load()
+
+    def _load(self) -> dict:
+        if self.file.exists():
+            try:
+                return json.loads(self.file.read_text())
+            except Exception:
+                pass
+        return {}
+
+    def save(self, **kwargs):
+        self.data.update(kwargs)
+        self.data["updated_at"] = time.time()
+        try:
+            self.file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def get(self, key: str, default=None):
+        return self.data.get(key, default)
+
+    def clear(self):
+        self.data = {}
+        try:
+            self.file.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+    def is_recoverable(self, max_age_seconds: int = 3600) -> bool:
+        if not self.data.get("current_task"):
+            return False
+        age = time.time() - self.data.get("updated_at", 0)
+        return age < max_age_seconds and self.data.get("current_step", 0) > 0
+
+    def resume_info(self) -> str:
+        task = self.data.get("current_task", "")
+        step = self.data.get("current_step", 0)
+        plan = self.data.get("plan", [])
+        if not task:
+            return ""
+        plan_txt = "\n".join(f"  {i}. {s}" for i, s in enumerate(plan, 1))
+        return f"Yarım kalmış görev: {task[:100]}\nAdım: {step}/{len(plan)}\nPlan:\n{plan_txt}"
+
+
+_SESSION: Optional[SessionState] = None
+
+
+def get_session() -> SessionState:
+    global _SESSION
+    if _SESSION is None:
+        _SESSION = SessionState()
+    return _SESSION
+\n\n# ==========================================
+# DOSYA: ./agent/templates.py
+# ==========================================
+import json
+import re
+import time
+from typing import Optional, List
+
+from config import CONFIG
+
+
+class TemplateStore:
+    def __init__(self):
+        self.file = CONFIG.state_dir / "templates.json"
+        self.data = self._load()
+
+    def _load(self) -> list:
+        if self.file.exists():
+            try:
+                return json.loads(self.file.read_text())
+            except Exception:
+                pass
+        return []
+
+    def _save(self):
+        try:
+            self.file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def find_match(self, task: str) -> Optional[dict]:
+        task_low = task.lower()
+        best, best_score = None, 0
+        for t in self.data:
+            trigger = t.get("trigger", "").lower()
+            if not trigger:
+                continue
+            try:
+                if re.search(trigger, task_low):
+                    score = len(trigger)
+                    if score > best_score:
+                        best_score = score
+                        best = t
+            except re.error:
+                continue
+        return best
+
+    def save_template(self, task: str, plan: List[str]):
+        if not task or not plan:
+            return
+        key_words = " ".join(w for w in task.lower().split()[:3] if len(w) > 3)
+        if not key_words:
+            return
+        trigger = "|".join(key_words.split()[:2])
+
+        for t in self.data:
+            if t.get("trigger") == trigger:
+                t["uses"] = t.get("uses", 0) + 1
+                t["last_used"] = time.time()
+                self._save()
+                return
+
+        self.data.append({
+            "name": key_words.replace(" ", "_")[:30],
+            "trigger": trigger,
+            "plan": plan,
+            "uses": 1,
+            "created_at": time.time(),
+            "last_used": time.time(),
+        })
+        self.data = self.data[-30:]
+        self._save()
+
+    def apply(self, template: dict) -> List[str]:
+        return template.get("plan", [])
+
+
+_TEMPLATES: Optional[TemplateStore] = None
+
+
+def get_templates() -> TemplateStore:
+    global _TEMPLATES
+    if _TEMPLATES is None:
+        _TEMPLATES = TemplateStore()
+    return _TEMPLATES
+\n\n# ==========================================
+# DOSYA: ./agent/tools.py
+# ==========================================
+import json
+import re
+from typing import Optional
+
+from tools.registry import get_registry
+
+TOOL_PATTERN = re.compile(r"TOOL:\s*(\w+)\((\{.*?\})\)", re.DOTALL)
+
+
+def parse_tool_call(text: str) -> Optional[dict]:
+    m = TOOL_PATTERN.search(text)
+    if not m:
+        return None
+    name = m.group(1)
+    try:
+        kwargs = json.loads(m.group(2))
+    except json.JSONDecodeError:
+        return None
+    return {"name": name, "kwargs": kwargs}
+
+
+def execute_tool(tool_name: str, kwargs: dict) -> str:
+    reg = get_registry()
+    return reg.call(tool_name, **kwargs)
+
+
+def list_tools_prompt() -> str:
+    reg = get_registry()
+    tools = reg.list_tools()
+    if not tools:
+        return "(henüz araç yok)"
+    lines = []
+    for t in tools[:20]:
+        lines.append(f"- {t['name']}: {t['doc'][:100]}")
+    return "\n".join(lines)
+\n\n# ==========================================
+# DOSYA: ./agent/plugins.py
+# ==========================================
+import importlib.util
+import logging
+from pathlib import Path
+from typing import Callable, Dict
+
+from config import CONFIG
+
+log = logging.getLogger("los.plugins")
+
+PLUGINS_DIR = CONFIG.base_dir / "plugins"
+PLUGINS_DIR.mkdir(exist_ok=True)
+
+_registered_commands: Dict[str, Callable] = {}
+_registered_hooks: Dict[str, list] = {}
+
+
+def load_plugins(agent):
+    if not PLUGINS_DIR.exists():
+        return
+    for py in PLUGINS_DIR.glob("*.py"):
+        if py.name.startswith("_"):
+            continue
+        try:
+            spec = importlib.util.spec_from_file_location(py.stem, py)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            if hasattr(mod, "register"):
+                mod.register(agent)
+                log.info(f"Plugin: {py.name}")
+        except Exception as e:
+            log.warning(f"Plugin hatası {py.name}: {e}")
+
+
+def register_command(name: str, handler: Callable):
+    _registered_commands[name] = handler
+
+
+def get_commands() -> Dict[str, Callable]:
+    return _registered_commands
+
+
+def register_hook(name: str, handler: Callable):
+    _registered_hooks.setdefault(name, []).append(handler)
+
+
+def call_hook(name: str, **kwargs):
+    for h in _registered_hooks.get(name, []):
+        try:
+            h(**kwargs)
+        except Exception:
+            pass
+\n\n# ==========================================
+# DOSYA: ./agent/timeline.py
+# ==========================================
+import json
+import time
+from typing import Optional
+
+from config import CONFIG
+
+
+class Timeline:
+    def __init__(self):
+        self.file = CONFIG.state_dir / "timeline.json"
+        self.events = self._load()
+
+    def _load(self) -> list:
+        if self.file.exists():
+            try:
+                return json.loads(self.file.read_text())
+            except Exception:
+                pass
+        return []
+
+    def add(self, kind: str, text: str):
+        self.events.append({
+            "ts": time.time(),
+            "time": time.strftime("%H:%M:%S"),
+            "kind": kind,
+            "text": text[:300],
+        })
+        self.events = self.events[-200:]
+        try:
+            self.file.write_text(json.dumps(self.events, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def show(self, n: int = 20) -> str:
+        if not self.events:
+            return "(timeline boş)"
+        lines = []
+        for e in self.events[-n:]:
+            icon = {
+                "user": "U", "plan": "P", "cmd": "C", "ok": "+",
+                "err": "X", "reflect": "?", "done": "*",
+            }.get(e["kind"], ".")
+            lines.append(f"{e['time']}  [{icon}]  {e['text'][:120]}")
+        return "\n".join(lines)
+
+    def clear(self):
+        self.events = []
+        try:
+            self.file.unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+_TIMELINE: Optional[Timeline] = None
+
+
+def get_timeline() -> Timeline:
+    global _TIMELINE
+    if _TIMELINE is None:
+        _TIMELINE = Timeline()
+    return _TIMELINE
+\n\n# ==========================================
+# DOSYA: ./agent/replay.py
+# ==========================================
+import json
+import time
+from typing import Optional, List
+
+from config import CONFIG
+
+
+class Replay:
+    def __init__(self):
+        self.file = CONFIG.state_dir / "replay.json"
+        self.data = self._load()
+
+    def _load(self) -> list:
+        if self.file.exists():
+            try:
+                return json.loads(self.file.read_text())
+            except Exception:
+                pass
+        return []
+
+    def _save(self):
+        try:
+            self.file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def save(self, task: str, plan: List[str], commands: List[str]):
+        if not task:
+            return
+        self.data.append({
+            "id": len(self.data) + 1,
+            "task": task[:200],
+            "plan": plan,
+            "commands": commands[:50],
+            "ts": time.time(),
+            "date": time.strftime("%Y-%m-%d %H:%M"),
+        })
+        self.data = self.data[-50:]
+        self._save()
+
+    def list(self) -> list:
+        return self.data
+
+    def get(self, idx: int) -> Optional[dict]:
+        if 1 <= idx <= len(self.data):
+            return self.data[idx - 1]
+        return None
+
+    def clear(self):
+        self.data = []
+        self._save()
+
+
+_REPLAY: Optional[Replay] = None
+
+
+def get_replay() -> Replay:
+    global _REPLAY
+    if _REPLAY is None:
+        _REPLAY = Replay()
+    return _REPLAY
+\n\n# ==========================================
+# DOSYA: ./agent/lang.py
+# ==========================================
+import re
+
+
+TR_WORDS = re.compile(
+    r'\b(ve|bir|bu|şu|o|için|ile|de|da|mi|mı|ne|nasıl|neden|'
+    r'merhaba|selam|teşekkür|tamam|evet|hayır|çalıştır|yap|'
+    r'oluştur|sil|göster|bul)\b',
+    re.IGNORECASE,
+)
+
+EN_WORDS = re.compile(
+    r'\b(the|a|an|and|or|but|is|are|was|were|be|have|has|'
+    r'hello|hi|thanks|please|yes|no|run|make|create|delete|'
+    r'show|find|what|how|why)\b',
+    re.IGNORECASE,
+)
+
+
+def detect_lang(text: str) -> str:
+    if not text:
+        return "tr"
+    tr = len(TR_WORDS.findall(text))
+    en = len(EN_WORDS.findall(text))
+    if tr >= en:
+        return "tr"
+    return "en"
+
+
+def lang_instruction(lang: str) -> str:
+    names = {"tr": "Türkçe", "en": "English"}
+    return f"Kullanıcının dili: {names.get(lang, 'Türkçe')}. Bu dilde cevap ver."
+\n\n# ==========================================
+# DOSYA: ./agent/events.py
+# ==========================================
+"""Event bus — plugin'ler her şeyi dinleyebilir."""
+
+from typing import Callable, Dict, List
+
+
+class EventBus:
+    def __init__(self):
+        self._listeners: Dict[str, List[Callable]] = {}
+
+    def on(self, event: str, handler: Callable):
+        self._listeners.setdefault(event, []).append(handler)
+
+    def off(self, event: str, handler: Callable):
+        if event in self._listeners:
+            self._listeners[event] = [h for h in self._listeners[event] if h != handler]
+
+    def emit(self, event: str, **kwargs):
+        for h in self._listeners.get(event, []):
+            try:
+                h(**kwargs)
+            except Exception:
+                pass
+
+    def clear(self):
+        self._listeners = {}
+
+
+_BUS = EventBus()
+
+
+def get_bus() -> EventBus:
+    return _BUS
+\n\n# ==========================================
+# DOSYA: ./agent/tasktree.py
+# ==========================================
+"""Görev ağacı — büyük görevi alt görevlere böl."""
+
+import json
+import logging
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+from agent.client import DeepSeekClient
+
+log = logging.getLogger("los.tasktree")
+
+
+TREE_PROMPT = """Büyük görevi alt görevlere böl. JSON formatında yaz:
+
+{{
+  "subtasks": [
+    {{"id": 1, "title": "alt görev 1", "depends_on": []}},
+    {{"id": 2, "title": "alt görev 2", "depends_on": [1]}}
+  ]
+}}
+
+Kurallar:
+- Maksimum 10 alt görev
+- Bağımsız görevler paralel çalışabilir (depends_on boş)
+- Her alt görev somut ve tek eylem
+
+Görev: {task}"""
+
+
+@dataclass
+class SubTask:
+    id: int
+    title: str
+    depends_on: List[int] = field(default_factory=list)
+    status: str = "pending"  # pending, running, done, failed
+
+
+def decompose(client: DeepSeekClient, task: str) -> List[SubTask]:
+    """Görevi alt görevlere böl."""
+    try:
+        chunks = []
+        for chunk in client.complete(TREE_PROMPT.format(task=task), task_type="plan"):
+            chunks.append(chunk)
+        text = "".join(chunks)
+
+        # JSON çıkar
+        import re
+        m = re.search(r"\{.*\}", text, re.DOTALL)
+        if not m:
+            return [SubTask(id=1, title=task)]
+
+        data = json.loads(m.group(0))
+        subtasks = []
+        for item in data.get("subtasks", [])[:10]:
+            subtasks.append(SubTask(
+                id=item["id"],
+                title=item["title"][:100],
+                depends_on=item.get("depends_on", []),
+            ))
+        return subtasks if subtasks else [SubTask(id=1, title=task)]
+    except Exception as e:
+        log.warning(f"Tree hatası: {e}")
+        return [SubTask(id=1, title=task)]
+
+
+def next_ready(subtasks: List[SubTask]) -> Optional[SubTask]:
+    """Sıradaki çalıştırılabilir görev (bağımlılıkları tamam)."""
+    done_ids = {s.id for s in subtasks if s.status == "done"}
+    for s in subtasks:
+        if s.status != "pending":
+            continue
+        if all(d in done_ids for d in s.depends_on):
+            return s
+    return None
+\n\n# ==========================================
+# DOSYA: ./agent/async_exec.py
+# ==========================================
+"""Async executor — paralel komut."""
+
+import asyncio
+import logging
+from pathlib import Path
+
+from config import CONFIG
+from agent import safety, executor
+
+log = logging.getLogger("los.async")
+
+
+async def _run_one(cmd: str, cwd: str, timeout: int) -> dict:
+    """Tek komutu async çalıştır."""
+    ok, msg = safety.check(cmd)
+    if not ok:
+        return {"command": cmd, "output": msg, "ok": False, "skipped": msg}
+
+    proc = await asyncio.create_subprocess_shell(
+        cmd,
+        cwd=cwd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+        stdin=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        out, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+        output = out.decode(errors="replace") if out else ""
+        return {
+            "command": cmd,
+            "output": output[:2000],
+            "ok": proc.returncode == 0,
+            "code": proc.returncode,
+        }
+    except asyncio.TimeoutError:
+        try:
+            proc.kill()
+        except Exception:
+            pass
+        return {"command": cmd, "output": "Timeout", "ok": False, "skipped": "timeout"}
+
+
+async def _run_all(commands: list, cwd: str, timeout: int) -> list:
+    tasks = [_run_one(c, cwd, timeout) for c in commands]
+    return await asyncio.gather(*tasks)
+
+
+def run_parallel(commands: list, timeout: int = None) -> list:
+    """Paralel komut çalıştır. Sonuç listesi döner."""
+    if not commands:
+        return []
+    timeout = timeout or CONFIG.cmd_timeout
+    try:
+        return asyncio.run(_run_all(commands, str(CONFIG.work_dir), timeout))
+    except Exception as e:
+        log.warning(f"Parallel hatası: {e}")
+        return [{"command": c, "output": str(e), "ok": False} for c in commands]
+\n\n# ==========================================
+# DOSYA: ./agent/consistency.py
+# ==========================================
+"""Self-consistency — 3 yaklaşım, en tutarlısı."""
+
+import logging
+import re
+from typing import List
+
+from agent.client import DeepSeekClient
+
+log = logging.getLogger("los.consistency")
+
+
+MULTI_PROMPT = """Görevi 3 farklı yaklaşımla çöz. Her yaklaşımı bash bloğu ile yaz.
+
+Görev: {task}
+
+Format:
+## Yaklaşım 1
+[bash bloğu]
+
+## Yaklaşım 2
+[bash bloğu]
+
+## Yaklaşım 3
+[bash bloğu]"""
+
+
+def generate_alternatives(client: DeepSeekClient, task: str) -> List[str]:
+    """3 farklı komut alternatifi üret."""
+    try:
+        chunks = []
+        for chunk in client.complete(MULTI_PROMPT.format(task=task), task_type="reasoner"):
+            chunks.append(chunk)
+        text = "".join(chunks)
+
+        alternatives = []
+        for m in re.finditer(r"```(?:bash)?\s*\n(.*?)```", text, re.DOTALL):
+            cmd = m.group(1).strip()
+            if cmd:
+                alternatives.append(cmd)
+        return alternatives[:3]
+    except Exception as e:
+        log.warning(f"Consistency hatası: {e}")
+        return []
+
+
+def pick_safest(alternatives: List[str]) -> str:
+    """En güvenli komutu seç (en kısa, en az riskli)."""
+    if not alternatives:
+        return ""
+    if len(alternatives) == 1:
+        return alternatives[0]
+
+    risk_words = ["rm", "mv", "dd", "mkfs", "chmod", "chown"]
+    scored = []
+    for a in alternatives:
+        score = len(a)
+        for w in risk_words:
+            if w in a:
+                score += 1000
+        scored.append((score, a))
+    scored.sort(key=lambda x: x[0])
+    return scored[0][1]
+\n\n# ==========================================
+# DOSYA: ./agent/quickcheck.py
+# ==========================================
+"""Hedefli kontrol — LLM analizine göre hızlı ön kontrol."""
+
+import logging
+from typing import List
+
+from agent import executor
+from agent.analyzer import Analysis
+
+log = logging.getLogger("los.quickcheck")
+
+
+MAX_CHECKS = 3
+
+
+def run_checks(analysis: Analysis) -> List[dict]:
+    """Analizdeki quick_checks komutlarını çalıştır."""
+    if not analysis.quick_checks:
+        return []
+
+    results = []
+    for cmd in analysis.quick_checks[:MAX_CHECKS]:
+        try:
+            r = executor.run(cmd, timeout=15)
+            results.append({
+                "command": cmd,
+                "output": r.output[:500] if r.output else "",
+                "ok": r.ok,
+            })
+        except Exception as e:
+            log.warning(f"Check hatası {cmd}: {e}")
+    return results
+
+
+def summarize_results(results: List[dict]) -> str:
+    """Kontrol sonuçlarını özetle."""
+    if not results:
+        return ""
+    lines = []
+    for r in results:
+        icon = "✅" if r["ok"] else "❌"
+        out = r["output"].strip()
+        lines.append(f"{icon} {r['command'][:60]}")
+        if out:
+            for line in out.split("\n")[:3]:
+                if line.strip():
+                    lines.append(f"   {line[:100]}")
+    return "\n".join(lines)
+
+
+def all_ok(results: List[dict]) -> bool:
+    """Tüm kontroller başarılı mı?"""
+    if not results:
+        return True
+    return all(r["ok"] for r in results)
+\n\n# ==========================================
+# DOSYA: ./agent/bugbounty.py
+# ==========================================
+"""Bug bounty odaklı analiz — web, api, android, recon."""
+
+import re
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+
+# Bug bounty kategorileri
+CATEGORIES = {
+    "web_recon": {
+        "keywords": ["subdomain", "subdomain", "recon", "keşif", "enum", "asset", "domain", "subfinder", "amass"],
+        "tools": ["subfinder", "amass", "httpx", "nuclei", "katana", "gospider"],
+        "prompt": "Web recon: subdomain keşfi, canlı host tespiti, endpoint keşfi",
+    },
+    "web_vuln": {
+        "keywords": ["xss", "sqli", "sql injection", "csrf", "ssrf", "lfi", "rfi", "rce", "web vuln", "zafiyet"],
+        "tools": ["dalfox", "xsstrike", "sqlmap", "ffuf", "nuclei"],
+        "prompt": "Web zafiyet: XSS, SQLi, SSRF, CSRF, LFI, RCE testleri",
+    },
+    "api_test": {
+        "keywords": ["api", "rest", "graphql", "endpoint", "swagger", "openapi", "postman"],
+        "tools": ["curl", "jq", "graphql-cop", "kiterunner"],
+        "prompt": "API test: endpoint keşfi, auth bypass, IDOR, rate limit",
+    },
+    "android_recon": {
+        "keywords": ["android", "apk", "mobil", "mobile", "smali", "dex", "frida", "objection"],
+        "tools": ["apktool", "jadx", "frida", "objection", "mobsf"],
+        "prompt": "Android: APK analizi, hardcoded secret, SSL pinning, root detection",
+    },
+    "android_vuln": {
+        "keywords": ["android vuln", "intent", "broadcast", "provider", "exported", "deeplink"],
+        "tools": ["apktool", "jadx", "drozer", "frida"],
+        "prompt": "Android zafiyet: exported component, intent injection, deeplink",
+    },
+    "network": {
+        "keywords": ["network", "port", "nmap", "masscan", "servis", "tcp", "udp"],
+        "tools": ["nmap", "masscan", "netcat"],
+        "prompt": "Network: port tarama, servis tespiti, banner grabbing",
+    },
+    "secret_scan": {
+        "keywords": ["secret", "api key", "token", "password", "credential", "leak", "sızıntı"],
+        "tools": ["grep", "trufflehog", "gitleaks"],
+        "prompt": "Secret tarama: API key, token, password, credential",
+    },
+    "cloud": {
+        "keywords": ["aws", "gcp", "azure", "s3", "bucket", "cloud", "iam"],
+        "tools": ["awscli", "gcloud", "az", "s3scanner"],
+        "prompt": "Cloud: S3 bucket, IAM, misconfiguration",
+    },
+}
+
+
+@dataclass
+class BugBountyContext:
+    category: str = ""
+    target: str = ""
+    tools_needed: List[str] = field(default_factory=list)
+    strategy: str = ""
+    safe_checks: List[str] = field(default_factory=list)
+
+
+def detect_category(message: str) -> Optional[str]:
+    """Mesajdan bug bounty kategorisi çıkar."""
+    msg_low = message.lower()
+    best = None
+    best_score = 0
+    for cat, data in CATEGORIES.items():
+        score = sum(1 for kw in data["keywords"] if kw in msg_low)
+        if score > best_score:
+            best_score = score
+            best = cat
+    return best if best_score > 0 else None
+
+
+def extract_target(message: str) -> str:
+    """Hedef domain/URL/IP çıkar."""
+    patterns = [
+        r'https?://[^\s]+',
+        r'\b[\w\-]+\.(?:com|net|org|io|gov|edu|co|dev|app)\b',
+        r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b',
+    ]
+    for pat in patterns:
+        m = re.search(pat, message)
+        if m:
+            return m.group(0)
+    return ""
+
+
+def build_context(message: str) -> Optional[BugBountyContext]:
+    """Bug bounty bağlamı oluştur."""
+    cat = detect_category(message)
+    if not cat:
+        return None
+
+    data = CATEGORIES[cat]
+    return BugBountyContext(
+        category=cat,
+        target=extract_target(message),
+        tools_needed=data["tools"],
+        strategy=data["prompt"],
+    )
+
+
+def is_bugbounty_message(message: str) -> bool:
+    """Mesaj bug bounty ile ilgili mi?"""
+    return detect_category(message) is not None
+
+
+def format_context(ctx: BugBountyContext) -> str:
+    """Bağlamı okunabilir formatta döndür."""
+    if not ctx or not ctx.category:
+        return ""
+    lines = [
+        f"🎯 Bug Bounty: {ctx.category}",
+    ]
+    if ctx.target:
+        lines.append(f"   Hedef: {ctx.target}")
+    lines.append(f"   Strateji: {ctx.strategy}")
+    if ctx.tools_needed:
+        lines.append(f"   Araçlar: {', '.join(ctx.tools_needed[:5])}")
+    return "\n".join(lines)
+\n\n# ==========================================
+# DOSYA: ./tools/__init__.py
+# ==========================================
+\n\n# ==========================================
+# DOSYA: ./tools/backup.py
+# ==========================================
+import shutil
+import time
+import re
+from pathlib import Path
+from typing import List
+
+from config import CONFIG
+
+
+def should_backup(path: Path) -> bool:
+    try:
+        p = path.resolve()
+    except Exception:
+        return False
+    if not p.exists():
+        return False
+
+    in_work = str(p).startswith(str(CONFIG.work_dir.resolve()))
+    in_backup = str(p).startswith(str(CONFIG.backup_dir.resolve()))
+
+    if not (in_work or in_backup):
+        return True
+
+    if p.is_dir():
+        return False
+
+    try:
+        if p.stat().st_size > 1_048_576:
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def backup_path(path: Path) -> Path:
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    dest = CONFIG.backup_dir / f"{ts}_{path.name}"
+    n = 1
+    while dest.exists():
+        dest = CONFIG.backup_dir / f"{ts}_{n}_{path.name}"
+        n += 1
+    try:
+        if path.is_file():
+            shutil.copy2(path, dest)
+        elif path.is_dir():
+            shutil.copytree(path, dest)
+    except Exception:
+        pass
+    return dest
+
+
+DESTRUCTIVE_PATTERNS = [
+    re.compile(r'\brm\s+(-[rf]+\s+)?(.+)'),
+    re.compile(r'\bmv\s+(\S+)\s+(\S+)'),
+    re.compile(r'>\s*(\S+)'),
+]
+
+
+def extract_targets(command: str) -> List[Path]:
+    """Yıkıcı komuttan etkilenen dosya yollarını çıkar."""
+    targets = []
+    for pat in DESTRUCTIVE_PATTERNS:
+        for m in pat.finditer(command):
+            for g in m.groups():
+                if not g or g.startswith("-"):
+                    continue
+                for t in g.split():
+                    t = t.strip("'\"")
+                    if not t or t.startswith("-"):
+                        continue
+                    try:
+                        p = Path(t) if t.startswith("/") else (CONFIG.work_dir / t)
+                        targets.append(p)
+                    except Exception:
+                        pass
+    return targets
+
+
+def auto_backup(command: str) -> List[str]:
+    """Yıkıcı komut öncesi hedefleri yedekle. Yedeklenen yolları döner."""
+    saved = []
+    for target in extract_targets(command):
+        if should_backup(target):
+            dest = backup_path(target)
+            if dest.exists():
+                saved.append(str(dest))
+    return saved
+
+
+def list_backups() -> List[Path]:
+    if not CONFIG.backup_dir.exists():
+        return []
+    return sorted(CONFIG.backup_dir.glob("*"), key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def restore_latest(count: int = 1) -> str:
+    backups = list_backups()[:count]
+    if not backups:
+        return "Yedek yok"
+    restored = []
+    for b in backups:
+        name = b.name
+        parts = name.split("_", 2)
+        if len(parts) < 3:
+            continue
+        original_name = parts[-1]
+        target = CONFIG.work_dir / original_name
+        try:
+            if b.is_file():
+                shutil.copy2(b, target)
+            elif b.is_dir():
+                shutil.copytree(b, target, dirs_exist_ok=True)
+            restored.append(str(target))
+        except Exception as e:
+            restored.append(f"HATA: {target} ({e})")
+    return "Geri yüklendi:\n" + "\n".join(restored) if restored else "Hiçbir şey geri yüklenemedi"
+\n\n# ==========================================
+# DOSYA: ./tools/sanitize.py
+# ==========================================
+import re
+
+PATTERNS = [
+    (re.compile(r"Bearer\s+[A-Za-z0-9\-._~+/]+=*"), "Bearer [REDACTED]"),
+    (re.compile(r"api[_-]?key[\"'\s:=]+\S+", re.IGNORECASE), "api_key=[REDACTED]"),
+    (re.compile(r"password[\"'\s:=]+\S+", re.IGNORECASE), "password=[REDACTED]"),
+    (re.compile(r"\b\d{10}:AA[A-Za-z0-9_-]{30,}\b"), "[TELEGRAM_TOKEN]"),
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "[AWS_KEY]"),
+    (re.compile(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}"), "[JWT]"),
+    (re.compile(r"ghp_[A-Za-z0-9]{36}"), "[GITHUB_TOKEN]"),
+    (re.compile(r"sk-[A-Za-z0-9]{20,}"), "[OPENAI_KEY]"),
+    (re.compile(r"xox[baprs]-[A-Za-z0-9-]+"), "[SLACK_TOKEN]"),
+]
+
+
+def clean(text: str) -> str:
+    if not text:
+        return text
+    for pat, repl in PATTERNS:
+        text = pat.sub(repl, text)
+    return text
+
+
+def contains_secret(text: str) -> bool:
+    if not text:
+        return False
+    for pat, _ in PATTERNS:
+        if pat.search(text):
+            return True
+    return False
+\n\n# ==========================================
+# DOSYA: ./tools/diff.py
+# ==========================================
+import difflib
+import hashlib
+from pathlib import Path
+from typing import Optional
+
+from config import CONFIG
+
+
+SNAP_DIR = CONFIG.state_dir / "snapshots"
+SNAP_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _snap_path(path: Path) -> Path:
+    h = hashlib.md5(str(path.resolve()).encode()).hexdigest()[:12]
+    return SNAP_DIR / f"{h}_{path.name}"
+
+
+def snapshot(path: Path) -> bool:
+    try:
+        if not path.exists() or not path.is_file():
+            return False
+        snap = _snap_path(path)
+        snap.write_bytes(path.read_bytes())
+        return True
+    except Exception:
+        return False
+
+
+def diff_since(path: Path, max_lines: int = 50) -> str:
+    snap = _snap_path(path)
+    if not snap.exists() or not path.exists():
+        return ""
+    try:
+        old = snap.read_text(errors="replace").splitlines()
+        new = path.read_text(errors="replace").splitlines()
+    except Exception:
+        return ""
+    diff = list(difflib.unified_diff(old, new, fromfile=f"önce/{path.name}", tofile=f"sonra/{path.name}", lineterm=""))
+    if not diff:
+        return ""
+    return "\n".join(diff[:max_lines])
+
+
+def cleanup_old(max_age_days: int = 7):
+    import time
+    cutoff = time.time() - (max_age_days * 86400)
+    for f in SNAP_DIR.glob("*"):
+        try:
+            if f.stat().st_mtime < cutoff:
+                f.unlink()
+        except Exception:
+            pass
+\n\n# ==========================================
+# DOSYA: ./tools/net.py
+# ==========================================
+import subprocess
+import socket
+
+
+def is_online(timeout: int = 3) -> bool:
+    """Hızlı internet kontrolü."""
+    try:
+        socket.create_connection(("8.8.8.8", 53), timeout=timeout).close()
+        return True
+    except Exception:
+        pass
+    try:
+        r = subprocess.run(
+            ["ping", "-c", "1", "-W", str(timeout), "8.8.8.8"],
+            capture_output=True, timeout=timeout + 1,
+        )
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+NEEDS_NET = (
+    "curl ", "wget ", "pip install", "pip3 install",
+    "npm install", "pkg install", "apt install",
+    "apt update", "pkg update", "git clone", "git push",
+    "git pull", "git fetch",
+)
+
+
+def needs_network(command: str) -> bool:
+    c = command.strip().lower()
+    return any(c.startswith(x) or f" {x}" in c for x in NEEDS_NET)
+\n\n# ==========================================
+# DOSYA: ./tools/websearch.py
+# ==========================================
+import re
+import urllib.parse
+from typing import List
+
+import httpx
+
+
+def search(query: str, max_results: int = 5) -> List[dict]:
+    """DuckDuckGo HTML'den basit arama."""
+    if not query:
+        return []
+    url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(query)
+    headers = {"User-Agent": "Mozilla/5.0 (Android 14; Termux)"}
+    try:
+        r = httpx.get(url, headers=headers, timeout=15, follow_redirects=True)
+        r.raise_for_status()
+    except Exception:
+        return []
+
+    results = []
+    pattern = re.compile(
+        r'<a[^>]+class="result__a"[^>]*href="([^"]+)"[^>]*>(.*?)</a>.*?'
+        r'<a[^>]+class="result__snippet"[^>]*>(.*?)</a>',
+        re.DOTALL
+    )
+    for m in pattern.finditer(r.text):
+        href, title, snippet = m.groups()
+        title = re.sub(r"<[^>]+>", "", title).strip()
+        snippet = re.sub(r"<[^>]+>", "", snippet).strip()
+        results.append({"title": title, "url": href, "snippet": snippet})
+        if len(results) >= max_results:
+            break
+    return results
+
+
+def format_results(results: List[dict]) -> str:
+    if not results:
+        return "(sonuç yok)"
+    lines = []
+    for i, r in enumerate(results, 1):
+        lines.append(f"{i}. {r['title']}\n   {r['url']}\n   {r['snippet'][:150]}")
+    return "\n\n".join(lines)
+\n\n# ==========================================
+# DOSYA: ./tools/registry.py
+# ==========================================
+import json
+import importlib.util
+import inspect
+from pathlib import Path
+from typing import Optional, Dict, List
+
+from config import CONFIG
+
+TOOLS_DIR = CONFIG.base_dir / "tools"
+TOOLS_INDEX = CONFIG.state_dir / "tools_index.json"
+
+
+class ToolRegistry:
+    def __init__(self):
+        self.tools: Dict[str, dict] = {}
+        self._load_index()
+        self._autoload()
+
+    def _load_index(self):
+        if TOOLS_INDEX.exists():
+            try:
+                self.tools = json.loads(TOOLS_INDEX.read_text())
+            except Exception:
+                self.tools = {}
+
+    def _save_index(self):
+        try:
+            TOOLS_INDEX.write_text(json.dumps(self.tools, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def _autoload(self):
+        if not TOOLS_DIR.exists():
+            return
+        for py in TOOLS_DIR.glob("*.py"):
+            if py.name.startswith("_"):
+                continue
+            self._load_file(py)
+
+    def _load_file(self, path: Path):
+        try:
+            spec = importlib.util.spec_from_file_location(path.stem, path)
+            if not spec or not spec.loader:
+                return
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+        except Exception:
+            return
+        for name, obj in inspect.getmembers(mod, inspect.isfunction):
+            if name.startswith("_"):
+                continue
+            if not obj.__doc__:
+                continue
+            self.tools[name] = {
+                "name": name,
+                "doc": (obj.__doc__ or "")[:200],
+                "file": path.name,
+                "loaded": True,
+            }
+        self._save_index()
+
+    def list_tools(self) -> List[dict]:
+        return list(self.tools.values())
+
+    def call(self, name: str, **kwargs) -> str:
+        if name not in self.tools:
+            return f"Tool yok: {name}"
+        info = self.tools[name]
+        path = TOOLS_DIR / info["file"]
+        if not path.exists():
+            return f"Dosya yok: {path}"
+        try:
+            spec = importlib.util.spec_from_file_location(path.stem, path)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            fn = getattr(mod, name, None)
+            if not fn:
+                return f"Fonksiyon yok: {name}"
+            result = fn(**kwargs)
+            return str(result) if result is not None else "OK"
+        except Exception as e:
+            return f"Hata: {e}"
+
+    def reload(self):
+        self.tools = {}
+        self._autoload()
+
+
+_REGISTRY: Optional[ToolRegistry] = None
+
+
+def get_registry() -> ToolRegistry:
+    global _REGISTRY
+    if _REGISTRY is None:
+        _REGISTRY = ToolRegistry()
+    return _REGISTRY
+\n\n# ==========================================
+# DOSYA: ./tools/notify.py
+# ==========================================
+import subprocess
+
+
+def notify(title: str, content: str = "", timeout: int = 5000) -> str:
+    """Termux bildirimi gönder."""
+    try:
+        subprocess.run(
+            ["termux-notification",
+             "--title", title,
+             "--content", content,
+             "--timeout", str(timeout)],
+            capture_output=True, timeout=5,
+        )
+        return f"Bildirim: {title}"
+    except Exception as e:
+        return f"Bildirim hatası: {e}"
+
+
+def vibrate(duration_ms: int = 200) -> str:
+    """Titreşim."""
+    try:
+        subprocess.run(["termux-vibrate", "-d", str(duration_ms)], capture_output=True, timeout=3)
+        return "OK"
+    except Exception:
+        return "Hata"
+\n\n# ==========================================
+# DOSYA: ./tools/stats.py
+# ==========================================
+import json
+import time
+from typing import Optional
+
+from config import CONFIG
+
+
+class Stats:
+    def __init__(self):
+        self.file = CONFIG.state_dir / "stats.json"
+        self.data = self._load()
+
+    def _load(self) -> dict:
+        if self.file.exists():
+            try:
+                return json.loads(self.file.read_text())
+            except Exception:
+                pass
+        return {
+            "messages": 0, "tasks": 0, "completed": 0, "failed": 0,
+            "tokens": 0, "commands": 0, "errors": 0,
+            "commands_count": {}, "started_at": time.time(),
+        }
+
+    def _save(self):
+        try:
+            self.file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def inc(self, key: str, n: int = 1):
+        self.data[key] = self.data.get(key, 0) + n
+        self._save()
+
+    def record_command(self, cmd: str):
+        self.data["commands"] = self.data.get("commands", 0) + 1
+        first = cmd.strip().split()[0] if cmd.strip() else "?"
+        counts = self.data.setdefault("commands_count", {})
+        counts[first] = counts.get(first, 0) + 1
+        self._save()
+
+    def summary(self) -> dict:
+        d = self.data
+        total = d.get("tasks", 0)
+        done = d.get("completed", 0)
+        rate = (done / total * 100) if total else 0
+        top = sorted(d.get("commands_count", {}).items(), key=lambda x: -x[1])[:5]
+        uptime = int(time.time() - d.get("started_at", time.time()))
+        return {
+            "messages": d.get("messages", 0),
+            "tasks": total,
+            "completed": done,
+            "failed": d.get("failed", 0),
+            "tokens": d.get("tokens", 0),
+            "commands": d.get("commands", 0),
+            "errors": d.get("errors", 0),
+            "success_rate": round(rate, 1),
+            "top_commands": top,
+            "uptime_sec": uptime,
+        }
+
+
+_STATS: Optional[Stats] = None
+
+
+def get_stats() -> Stats:
+    global _STATS
+    if _STATS is None:
+        _STATS = Stats()
+    return _STATS
+\n\n# ==========================================
+# DOSYA: ./tools/logs.py
+# ==========================================
+"""Log rotation — 1MB üzeri otomatik yedekle."""
+
+import shutil
+from pathlib import Path
+
+from config import CONFIG
+
+
+MAX_SIZE = 1_048_576  # 1MB
+MAX_BACKUPS = 5
+
+
+def rotate_if_needed(log_file: Path = None) -> bool:
+    log_file = log_file or (CONFIG.log_dir / "losmanchos.log")
+    if not log_file.exists():
+        return False
+    try:
+        if log_file.stat().st_size < MAX_SIZE:
+            return False
+    except Exception:
+        return False
+
+    for i in range(MAX_BACKUPS - 1, 0, -1):
+        old = log_file.with_suffix(f".log.{i}")
+        new = log_file.with_suffix(f".log.{i+1}")
+        if old.exists():
+            try:
+                old.rename(new)
+            except Exception:
+                pass
+
+    try:
+        shutil.move(str(log_file), str(log_file.with_suffix(".log.1")))
+    except Exception:
+        pass
+    return True
+
+
+def cleanup_old_backups(log_file: Path = None):
+    log_file = log_file or (CONFIG.log_dir / "losmanchos.log")
+    for i in range(MAX_BACKUPS + 1, MAX_BACKUPS + 5):
+        old = log_file.with_suffix(f".log.{i}")
+        if old.exists():
+            try:
+                old.unlink()
+            except Exception:
+                pass
+\n\n# ==========================================
+# DOSYA: ./tools/apk_tools.py
+# ==========================================
+"""APK modding araçları."""
+
+import subprocess
+from pathlib import Path
+
+from config import CONFIG
+
+
+def _run(cmd: list, timeout: int = 300) -> tuple:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, r.stdout + r.stderr
+    except subprocess.TimeoutExpired:
+        return -1, "Timeout"
+    except FileNotFoundError:
+        return -1, f"Komut yok: {cmd[0]}"
+    except Exception as e:
+        return -1, str(e)
+
+
+def check_tools() -> dict:
+    """apktool, zipalign, apksigner, keytool kurulu mu?"""
+    tools = {}
+    for t in ["apktool", "zipalign", "apksigner", "keytool", "java"]:
+        code, _ = _run(["which", t], timeout=5)
+        tools[t] = code == 0
+    return tools
+
+
+def decompile(apk: str, out_dir: str = None, no_res: bool = False) -> str:
+    """APK'yı decompile et."""
+    apk_path = Path(apk) if apk.startswith("/") else (CONFIG.work_dir / apk)
+    if not apk_path.exists():
+        return f"APK yok: {apk_path}"
+    out = out_dir or str(apk_path.with_suffix(""))
+    cmd = ["apktool", "d", str(apk_path), "-o", out, "-f"]
+    if no_res:
+        cmd.insert(2, "--no-res")
+    code, output = _run(cmd)
+    if code == 0:
+        return f"OK: {out}"
+    return f"Hata: {output[:300]}"
+
+
+def build(src_dir: str, out_apk: str = None) -> str:
+    """Decompile edilmiş dizini yeniden derle."""
+    src = Path(src_dir) if src_dir.startswith("/") else (CONFIG.work_dir / src_dir)
+    if not src.exists():
+        return f"Dizin yok: {src}"
+    out = out_apk or f"{src.name}_modded.apk"
+    code, output = _run(["apktool", "b", str(src), "-o", out])
+    if code == 0:
+        return f"OK: {out}"
+    return f"Hata: {output[:300]}"
+
+
+def zipalign(apk: str, out: str = None) -> str:
+    """APK'yı hizala."""
+    src = Path(apk) if apk.startswith("/") else (CONFIG.work_dir / apk)
+    if not src.exists():
+        return f"APK yok: {src}"
+    out = out or str(src.with_name(src.stem + "_aligned.apk"))
+    code, output = _run(["zipalign", "-v", "4", str(src), out])
+    if code == 0:
+        return f"OK: {out}"
+    return f"Hata: {output[:300]}"
+
+
+def sign(apk: str, keystore: str, alias: str = "mykey", out: str = None) -> str:
+    """APK imzala."""
+    src = Path(apk) if apk.startswith("/") else (CONFIG.work_dir / apk)
+    if not src.exists():
+        return f"APK yok: {src}"
+    out = out or str(src.with_name(src.stem + "_signed.apk"))
+    code, output = _run([
+        "apksigner", "sign",
+        "--ks", keystore,
+        "--ks-key-alias", alias,
+        "--out", out,
+        str(src),
+    ])
+    if code == 0:
+        return f"OK: {out}"
+    return f"Hata: {output[:300]}"
+
+
+def verify(apk: str) -> str:
+    """İmzayı doğrula."""
+    src = Path(apk) if apk.startswith("/") else (CONFIG.work_dir / apk)
+    if not src.exists():
+        return f"APK yok: {src}"
+    code, output = _run(["apksigner", "verify", str(src)])
+    if code == 0:
+        return f"OK: imza geçerli"
+    return f"Hata: {output[:300]}"
+\n\n# ==========================================
+# DOSYA: ./tools/file_ref.py
+# ==========================================
+"""Dosya referansı — /file komutu için."""
+
+from pathlib import Path
+
+
+def read_file(path: str, max_lines: int = 200) -> str:
+    """Dosyayı oku, ilk N satırı döndür."""
+    p = Path(path) if path.startswith("/") else (Path.cwd() / path)
+    if not p.exists():
+        return f"❌ Dosya yok: {p}"
+    if p.is_dir():
+        items = list(p.iterdir())[:20]
+        return f"📁 Dizin: {p}\n" + "\n".join(f"  {x.name}" for x in items)
+    try:
+        text = p.read_text(errors="replace")
+        lines = text.split("\n")
+        if len(lines) > max_lines:
+            text = "\n".join(lines[:max_lines]) + f"\n... ({len(lines) - max_lines} satır daha)"
+        return f"📄 {p.name} ({p.stat().st_size} bayt):\n{text[:3000]}"
+    except Exception as e:
+        return f"❌ Okuma hatası: {e}"
+
+
+def file_info(path: str) -> dict:
+    """Dosya hakkında bilgi."""
+    p = Path(path) if path.startswith("/") else (Path.cwd() / path)
+    if not p.exists():
+        return {"exists": False}
+    return {
+        "exists": True,
+        "name": p.name,
+        "size": p.stat().st_size,
+        "is_dir": p.is_dir(),
+        "suffix": p.suffix,
+    }
+\n\n# ==========================================
+# DOSYA: ./tools/depgraph.py
+# ==========================================
+"""Bağımlılık grafiği — dosya değişince ne etkilenir?"""
+
+import re
+from pathlib import Path
+from typing import List
+
+from config import CONFIG
+
+
+# Uzantıya göre bağımlılık kuralları
+DEP_RULES = {
+    ".xml": [r'@string/(\w+)', r'@layout/(\w+)', r'@drawable/(\w+)'],
+    ".py": [r'^import\s+(\w+)', r'^from\s+(\w+)'],
+    ".sh": [r'source\s+(\S+)', r'\.\s+(\S+)'],
+}
+
+
+def _find_refs(content: str, ext: str) -> List[str]:
+    refs = []
+    for pat in DEP_RULES.get(ext, []):
+        for m in re.finditer(pat, content, re.MULTILINE):
+            refs.append(m.group(1))
+    return refs
+
+
+def affected_by(path: str, search_dir: str = None) -> str:
+    """Bu dosya değişince hangi dosyalar etkilenir?"""
+    p = Path(path) if path.startswith("/") else (CONFIG.work_dir / path)
+    if not p.exists():
+        return f"❌ Dosya yok: {p}"
+
+    search = Path(search_dir) if search_dir else CONFIG.work_dir
+    if not search.exists():
+        return f"❌ Dizin yok: {search}"
+
+    # Dosya adı (uzantısız)
+    stem = p.stem
+    ext = p.suffix
+
+    hits = []
+    for f in search.rglob("*"):
+        if not f.is_file() or f == p:
+            continue
+        try:
+            content = f.read_text(errors="ignore")
+        except Exception:
+            continue
+        if stem in content:
+            hits.append(str(f.relative_to(search)))
+
+    if not hits:
+        return f"📊 {p.name} → etkilenen dosya yok"
+    return f"📊 {p.name} → {len(hits)} dosya:\n" + "\n".join(f"  • {h}" for h in hits[:10])
+
+
+def file_refs(path: str) -> str:
+    """Bu dosya hangi dosyalara bağlı?"""
+    p = Path(path) if path.startswith("/") else (CONFIG.work_dir / path)
+    if not p.exists():
+        return f"❌ Dosya yok: {p}"
+    try:
+        content = p.read_text(errors="ignore")
+    except Exception as e:
+        return f"❌ Okuma: {e}"
+
+    refs = _find_refs(content, p.suffix)
+    if not refs:
+        return f"📊 {p.name} → bağımlılık yok"
+    return f"📊 {p.name} → {len(refs)} bağımlılık:\n" + "\n".join(f"  • {r}" for r in refs[:15])
+\n\n# ==========================================
+# DOSYA: ./tools/traceback.py
+# ==========================================
+"""Hata traceback — son N komutu göster."""
+
+import json
+import time
+from typing import Optional
+
+from config import CONFIG
+
+
+class Traceback:
+    def __init__(self):
+        self.file = CONFIG.state_dir / "traceback.json"
+        self.data = self._load()
+
+    def _load(self) -> list:
+        if self.file.exists():
+            try:
+                return json.loads(self.file.read_text())
+            except Exception:
+                pass
+        return []
+
+    def _save(self):
+        try:
+            self.file.write_text(json.dumps(self.data, ensure_ascii=False, indent=2))
+        except Exception:
+            pass
+
+    def add(self, command: str, output: str, ok: bool):
+        self.data.append({
+            "ts": time.time(),
+            "time": time.strftime("%H:%M:%S"),
+            "command": command[:200],
+            "output": output[:500],
+            "ok": ok,
+        })
+        self.data = self.data[-10:]
+        self._save()
+
+    def show(self, n: int = 10) -> str:
+        if not self.data:
+            return "(traceback boş)"
+        lines = []
+        for e in self.data[-n:]:
+            icon = "✅" if e["ok"] else "❌"
+            lines.append(f"{e['time']}  {icon}  {e['command'][:80]}")
+            if not e["ok"]:
+                lines.append(f"     → {e['output'][:100]}")
+        return "\n".join(lines)
+
+
+_TRACE: Optional[Traceback] = None
+
+
+def get_trace() -> Traceback:
+    global _TRACE
+    if _TRACE is None:
+        _TRACE = Traceback()
+    return _TRACE
+\n\n# ==========================================
+# DOSYA: ./tools/project.py
+# ==========================================
+"""Proje yönetimi — her görev için ayrı klasör."""
+
+import shutil
+import time
+from pathlib import Path
+from typing import Optional
+
+from config import CONFIG
+
+
+def create_project(name: str) -> dict:
+    """Yeni proje klasörü oluştur."""
+    # Güvenli isim
+    safe_name = "".join(c if c.isalnum() or c in "._-" else "_" for c in name)[:50]
+    timestamp = time.strftime("%Y%m%d_%H%M%S")
+    project_name = f"{safe_name}_{timestamp}"
+
+    project_dir = CONFIG.projects_dir / project_name
+    project_dir.mkdir(parents=True, exist_ok=True)
+
+    # Alt klasörler
+    (project_dir / "decompiled").mkdir(exist_ok=True)
+    (project_dir / "modified").mkdir(exist_ok=True)
+    (project_dir / "output").mkdir(exist_ok=True)
+
+    return {
+        "name": project_name,
+        "path": project_dir,
+        "source": None,
+    }
+
+
+def import_file(project: dict, source_path: str) -> Optional[Path]:
+    """Dosyayı projeye kopyala."""
+    src = Path(source_path)
+    if not src.exists():
+        return None
+
+    # Projeye kopyala
+    dest = project["path"] / f"source{src.suffix}"
+    shutil.copy2(src, dest)
+    project["source"] = dest
+
+    return dest
+
+
+def list_projects() -> list:
+    """Tüm projeleri listele."""
+    if not CONFIG.projects_dir.exists():
+        return []
+    return sorted(CONFIG.projects_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)
+
+
+def cleanup_old_projects(days: int = 7):
+    """Eski projeleri sil."""
+    cutoff = time.time() - (days * 86400)
+    for p in CONFIG.projects_dir.iterdir():
+        if p.is_dir() and p.stat().st_mtime < cutoff:
+            try:
+                shutil.rmtree(p)
+            except Exception:
+                pass
+\n\n# ==========================================
+# DOSYA: ./ui/__init__.py
+# ==========================================
+\n\n# ==========================================
+# DOSYA: ./ui/render.py
+# ==========================================
+from rich.console import Console, Group
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+from rich.live import Live
+from rich.syntax import Syntax
+from rich.rule import Rule
+from rich.columns import Columns
+from rich.align import Align
+from rich import box
+
+from config import CONFIG
+
+console = Console()
+
+
+# ═══════════════════════════════════════════════════════════
+# BANNER — Gradient + modern
+# ═══════════════════════════════════════════════════════════
+def banner():
+    console.print()
+    art = Text()
+    art.append("  ██╗     ██████╗ ███████╗\n", style="bold cyan")
+    art.append("  ██║     ██╔═══██╗██╔════╝\n", style="bold cyan")
+    art.append("  ██║     ██║   ██║███████╗\n", style="bold blue")
+    art.append("  ██║     ██║   ██║╚════██║\n", style="bold blue")
+    art.append("  ███████╗╚██████╔╝███████║\n", style="bold magenta")
+    art.append("  ╚══════╝ ╚═════╝ ╚══════╝\n", style="bold magenta")
+
+    console.print(Panel(
+        Align.center(art),
+        border_style="cyan",
+        box=box.DOUBLE,
+        padding=(1, 2),
+    ))
+
+    subtitle = Text()
+    subtitle.append("🧠 LOSMANCHOS", style="bold bright_cyan")
+    subtitle.append("  ·  ", style="dim")
+    subtitle.append("Termux Otonom Ajan", style="italic bright_white")
+    subtitle.append("  ·  ", style="dim")
+    subtitle.append("v2.0", style="dim")
+    console.print(Align.center(subtitle))
+    console.print()
+
+
+# ═══════════════════════════════════════════════════════════
+# STATUS BAR — Oturum, token, model, adım
+# ═══════════════════════════════════════════════════════════
+def status_bar(session_id: str = "", tokens: int = 0,
+               steps: int = 0, model: str = "chat",
+               online: bool = True):
+    sid = session_id[:8] if session_id else "—"
+    net = "ON" if online else "OFF"
+    model_short = "reasoner" if "reasoner" in model else "chat"
+    line = f"🔑 {sid}  |  {net}  |  {model_short}  |  {tokens} tok  |  {steps} adim"
+    console.print(f"[dim]{line}[/]")
+    console.print()
+
+
+def success(text: str):
+    console.print(f"  [bold green]✅ {text}[/]")
+
+
+def error(text: str):
+    console.print(f"  [bold red]❌ {text}[/]")
+
+
+def warn(text: str):
+    console.print(f"  [bold yellow]⚠  {text}[/]")
+
+
+# ═══════════════════════════════════════════════════════════
+# PLAN — Görev planı
+# ═══════════════════════════════════════════════════════════
+def plan(steps: list, current: int = 0):
+    if not steps:
+        return
+    console.print()
+    table = Table(
+        title="[bold cyan]📋 Plan[/]",
+        title_justify="left",
+        box=box.ROUNDED,
+        border_style="cyan",
+        show_header=False,
+        padding=(0, 1),
+    )
+    table.add_column(justify="right", width=3)
+    table.add_column()
+    for i, s in enumerate(steps, 1):
+        if i < current:
+            style = "dim green"
+            icon = "✅"
+        elif i == current:
+            style = "bold bright_cyan"
+            icon = "▶"
+        else:
+            style = "dim"
+            icon = "○"
+        table.add_row(f"[{style}]{icon} {i}[/]", f"[{style}]{s[:70]}[/]")
+    console.print(table)
+
+
+# ═══════════════════════════════════════════════════════════
+# ADIM — İlerleme
+# ═══════════════════════════════════════════════════════════
+def step(n: int, total: int, label: str = ""):
+    bar = "▰" * n + "▱" * (total - n)
+    console.print()
+    console.print(Rule(
+        f"[bold bright_cyan]▸ Adım {n}/{total}[/] [dim]{label}[/]",
+        style="bright_black",
+    ))
+
+
+# ═══════════════════════════════════════════════════════════
+# RAPOR — Görev sonucu
+# ═══════════════════════════════════════════════════════════
+def report(text: str):
+    if not text.strip():
+        return
+    console.print()
+    console.print(Panel(
+        Text(text, style="bright_white"),
+        title="[bold green]📊 Rapor[/]",
+        title_align="left",
+        border_style="green",
+        box=box.DOUBLE,
+        padding=(0, 1),
+    ))
+
+
+# ═══════════════════════════════════════════════════════════
+# MENÜ — Alt komut satırı
+# ═══════════════════════════════════════════════════════════
+def menu():
+    """Ana ekranda sadece kısa ipucu göster."""
+    console.print()
+    hint = Text()
+    hint.append("💡 ", style="dim")
+    hint.append("Bir şey yaz", style="bright_cyan")
+    hint.append(" veya ", style="dim")
+    hint.append("/help", style="bright_cyan")
+    hint.append(" ile komutları gör", style="dim")
+    console.print(Align.center(hint))
+    console.print()
+
+
+def set_theme(name: str) -> bool:
+    if name not in THEMES:
+        return False
+    # Gelecekte tüm renkleri tema bazlı yap
+    return True
+
+
+# ═══════════════════════════════════════════════════════════
+# KOMUT GEÇMİŞİ TABLOSU
+# ═══════════════════════════════════════════════════════════
+def command_history(history: list):
+    if not history:
+        console.print("[dim]Geçmiş boş[/]")
+        return
+    table = Table(
+        title="[bold cyan]📜 Komut Geçmişi[/]",
+        box=box.ROUNDED,
+        border_style="cyan",
+    )
+    table.add_column("#", style="dim", width=3)
+    table.add_column("Komut", style="bright_white")
+    table.add_column("Durum", style="green", width=8)
+    for i, item in enumerate(history[-15:], 1):
+        cmd = item.get("cmd", "?")[:60]
+        ok = item.get("ok", True)
+        table.add_row(
+            str(i),
+            cmd,
+            "[green]✅[/]" if ok else "[red]❌[/]",
+        )
+    console.print(table)
+
+
+# ═══════════════════════════════════════════════════════════
+# DOSYA LİSTESİ TABLOSU
+# ═══════════════════════════════════════════════════════════
+def file_list(files: list):
+    if not files:
+        console.print("[dim]Dosya yok[/]")
+        return
+    table = Table(
+        title="[bold cyan]📁 Dosyalar[/]",
+        box=box.ROUNDED,
+        border_style="cyan",
+    )
+    table.add_column("Ad", style="bright_white")
+    table.add_column("Boyut", style="yellow", justify="right")
+    table.add_column("Tarih", style="dim")
+    for f in files[:20]:
+        table.add_row(
+            f.get("name", "?"),
+            f"{f.get('size', 0):,} B",
+            f.get("date", "—"),
+        )
+    console.print(table)
+
+
+# ═══════════════════════════════════════════════════════════
+# YEDEK LİSTESİ TABLOSU
+# ═══════════════════════════════════════════════════════════
+def backup_list(backups: list):
+    if not backups:
+        console.print("[dim]Yedek yok[/]")
+        return
+    table = Table(
+        title="[bold cyan]💾 Yedekler[/]",
+        box=box.ROUNDED,
+        border_style="cyan",
+    )
+    table.add_column("#", style="dim", width=3)
+    table.add_column("Dosya", style="bright_white")
+    table.add_column("Tarih", style="dim")
+    for i, b in enumerate(backups[:10], 1):
+        table.add_row(str(i), b.get("name", "?"), b.get("date", "—"))
+    console.print(table)
+
+
+def info(text: str):
+    console.print(f"  [dim]ℹ  {text}[/]")
+
+
+def user_msg(text: str):
+    console.print()
+    console.print(Panel(
+        Text(text, style="bright_white"),
+        title="[bold blue]👤 Sen[/]",
+        title_align="left",
+        border_style="blue",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+
+
+def ai_text(text: str):
+    if not text.strip():
+        return
+    console.print()
+    console.print(Panel(
+        Markdown(text),
+        title="[bold green]🤖 Los[/]",
+        title_align="left",
+        border_style="green",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+
+
+def output(text: str, ok: bool = True):
+    if not text.strip():
+        return
+    style = "bright_white" if ok else "red"
+    icon = "📤" if ok else "❌"
+    console.print(Panel(
+        Text(text, style=style),
+        title=f"[bold {'green' if ok else 'red'}]{icon} {'Çıktı' if ok else 'Hata'}[/]",
+        title_align="left",
+        border_style="green" if ok else "red",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+
+
+def command(text: str):
+    console.print()
+    console.print(Panel(
+        Syntax(text, "bash", theme="monokai", line_numbers=False),
+        title="[bold yellow]⚡ Komut[/]",
+        title_align="left",
+        border_style="yellow",
+        box=box.ROUNDED,
+        padding=(0, 1),
+    ))
+\n\n# ==========================================
+# DOSYA: ./ui/split.py
+# ==========================================
+"""Basit iki bölüm — sohbet ve komut ayrı görünsün."""
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.text import Text
+from rich import box
+
+console = Console()
+
+
+class SimpleSplit:
+    """Sohbet ve komut ayrı renklerde, ayrı kutularda."""
+
+    def user(self, text: str):
+        console.print(f"\n[bold blue]👤 Sen:[/] {text[:200]}")
+
+    def ai(self, text: str):
+        if not text.strip():
+            return
+        console.print(Panel(
+            Text(text[:1000], style="bright_white"),
+            title="[bold green]🤖 Los[/]",
+            title_align="left",
+            border_style="green",
+            box=box.ROUNDED,
+            padding=(0, 1),
+        ))
+
+    def cmd(self, command: str):
+        console.print(f"\n[yellow]┌─ ⚡ Komut ─────────────────────[/]")
+        console.print(f"[yellow]│[/] [bright_white]{command[:200]}[/]")
+
+    def output(self, text: str, ok: bool = True):
+        style = "bright_white" if ok else "red"
+        icon = "📤" if ok else "❌"
+        for line in text.split("\n")[:10]:
+            if line.strip():
+                console.print(f"[{style}]{icon} {line[:200]}[/]")
+        console.print("[yellow]└────────────────────────────────[/]")
+
+    def status(self, msg: str):
+        console.print(f"[dim]  ℹ  {msg[:200]}[/]")
+
+    def success(self, msg: str):
+        console.print(f"[bold green]  ✅ {msg[:200]}[/]")
+
+    def error(self, msg: str):
+        console.print(f"[bold red]  ❌ {msg[:200]}[/]")
+
+    def warn(self, msg: str):
+        console.print(f"[bold yellow]  ⚠  {msg[:200]}[/]")
+
+
+_SPLIT = None
+
+
+def get_split() -> SimpleSplit:
+    global _SPLIT
+    if _SPLIT is None:
+        _SPLIT = SimpleSplit()
+    return _SPLIT
+\n\n# ==========================================
+# DOSYA: ./tests/__init__.py
+# ==========================================
+\n\n# ==========================================
+# DOSYA: ./tests/test_parser.py
+# ==========================================
+from agent.parser import classify, Kind
+
+
+def test_done():
+    assert classify("DONE").kind == Kind.DONE
+    assert classify("**DONE**").kind == Kind.DONE
+    assert classify("done!").kind == Kind.DONE
+
+
+def test_bash_block():
+    p = classify("```bash\nls -la\n```")
+    assert p.kind == Kind.COMMAND
+    assert p.content == "ls -la"
+
+
+def test_python_block():
+    p = classify("```python\nprint(1)\n```")
+    assert p.kind == Kind.COMMAND
+    assert "python3 _tmp.py" in p.content
+
+
+def test_bare_command():
+    assert classify("ls -la").kind == Kind.COMMAND
+    assert classify("ENV=1 ls").kind == Kind.COMMAND
+
+
+def test_chat():
+    assert classify("Merhaba, nasılsın?").kind == Kind.CHAT
+
+
+def test_memory():
+    p = classify("MEMORY: kullanıcı APK modding yapıyor")
+    assert p.kind == Kind.MEMORY
+\n\n# ==========================================
+# DOSYA: ./tests/test_safety.py
+# ==========================================
+from agent import safety
+
+
+def test_sudo_forbidden():
+    ok, _ = safety.check("sudo ls")
+    assert not ok
+
+
+def test_rm_root_forbidden():
+    ok, _ = safety.check("rm -rf /")
+    assert not ok
+
+
+def test_safe_ls():
+    ok, _ = safety.check("ls -la")
+    assert ok
+
+
+def test_reboot_forbidden():
+    ok, _ = safety.check("reboot")
+    assert not ok
+
+
+def test_fork_bomb():
+    ok, _ = safety.check(":(){ :|:& };:")
+    assert not ok
+\n\n# ==========================================
+# DOSYA: ./tests/test_context.py
+# ==========================================
+from agent.context import get_context
+
+
+def test_context_summary():
+    c = get_context()
+    s = c.summary()
+    assert "dizin" in s.lower()
+\n\n# ==========================================
+# DOSYA: ./tests/test_session.py
+# ==========================================
+from agent.session import get_session
+
+
+def test_session_recoverable_empty():
+    s = get_session()
+    s.clear()
+    assert not s.is_recoverable()
+
+
+def test_session_save_load():
+    s = get_session()
+    s.save(current_task="test", current_step=2, plan=["a", "b"])
+    assert s.get("current_task") == "test"
+    assert s.get("current_step") == 2
+    s.clear()
+\n\n# ==========================================
+# DOSYA: ./tests/test_templates.py
+# ==========================================
+from agent.templates import get_templates
+
+
+def test_templates_save():
+    t = get_templates()
+    before = len(t.data)
+    t.save_template("test gorev xyz", ["a", "b"])
+    assert len(t.data) >= before
+\n\n# ==========================================
+# DOSYA: ./tests/test_router.py
+# ==========================================
+from agent.router import pick_model
+
+
+def test_router_chat():
+    assert pick_model("chat") == "deepseek-chat"
+
+
+def test_router_plan():
+    assert pick_model("plan") == "deepseek-reasoner"
+\n\n# ==========================================
+# DOSYA: ./tests/test_lang.py
+# ==========================================
+from agent.lang import detect_lang
+
+
+def test_lang_tr():
+    assert detect_lang("merhaba nasılsın") == "tr"
+
+
+def test_lang_en():
+    assert detect_lang("hello how are you") == "en"
+\n\n# ==========================================
+# DOSYA: ./tests/test_registry.py
+# ==========================================
+from tools.registry import get_registry
+
+
+def test_registry_load():
+    reg = get_registry()
+    assert isinstance(reg.list_tools(), list)
+\n\n# ==========================================
+# DOSYA: ./tests/test_analyzer.py
+# ==========================================
+from agent.analyzer import Analysis, format_analysis
+
+
+def test_analysis_valid():
+    a = Analysis(goal="HTTPS trafiği izle", domain="network")
+    assert a.is_valid()
+
+
+def test_analysis_empty():
+    a = Analysis()
+    assert not a.is_valid()
+
+
+def test_analysis_format():
+    a = Analysis(goal="test", domain="test", strategy="deneme")
+    s = format_analysis(a)
+    assert "test" in s
+
+
+def test_analysis_format_empty():
+    a = Analysis()
+    assert format_analysis(a) == ""
+\n\n# ==========================================
+# DOSYA: ./tests/test_file_ref.py
+# ==========================================
+from tools.file_ref import read_file, file_info
+
+
+def test_file_info_missing():
+    r = file_info("/tmp/yok_boyle_dosya_xyz")
+    assert not r["exists"]
+
+
+def test_read_file_missing():
+    r = read_file("/tmp/yok_boyle_dosya_xyz")
+    assert "yok" in r.lower() or "❌" in r
+\n\n# ==========================================
+# DOSYA: ./tests/test_depgraph.py
+# ==========================================
+from tools.depgraph import affected_by
+
+
+def test_affected_missing():
+    r = affected_by("/tmp/yok_boyle_dosya_xyz")
+    assert "yok" in r.lower() or "❌" in r
+\n\n# ==========================================
+# DOSYA: ./tests/test_consistency.py
+# ==========================================
+from agent.consistency import pick_safest
+
+
+def test_pick_safest():
+    alts = ["ls -la", "rm -rf /", "cat file"]
+    r = pick_safest(alts)
+    assert "rm" not in r
+
+
+def test_pick_safest_empty():
+    assert pick_safest([]) == ""
+\n\n# ==========================================
+# DOSYA: ./tests/test_traceback.py
+# ==========================================
+from tools.traceback import get_trace
+
+
+def test_trace_show_empty():
+    t = get_trace()
+    t.data = []
+    assert "boş" in t.show().lower() or t.show() == "(traceback boş)"
+\n\n# ==========================================
+# DOSYA: ./tests/test_quickcheck.py
+# ==========================================
+from agent.quickcheck import all_ok, summarize_results
+
+
+def test_all_ok_empty():
+    assert all_ok([])
+
+
+def test_all_ok_true():
+    assert all_ok([{"ok": True}, {"ok": True}])
+
+
+def test_all_ok_false():
+    assert not all_ok([{"ok": True}, {"ok": False}])
+
+
+def test_summarize_empty():
+    assert summarize_results([]) == ""
+\n\n# ==========================================
+# DOSYA: ./config.py
+# ==========================================
+import os
+from pathlib import Path
+from dataclasses import dataclass, field
+
+_BASE = Path(__file__).parent.resolve()
+
+
+@dataclass
+class Config:
+    base_dir: Path = _BASE
+    state_dir: Path = field(default_factory=lambda: _BASE / "state")
+    work_dir: Path = Path(os.getenv("LOS_WORK_DIR", "/sdcard/Download/los_work"))
+    # Ajanın kendi dosyaları
+    agent_dir: Path = Path("/sdcard/Download/los_work/_losmanchos")
+    scripts_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/scripts")
+    tmp_dir: Path = Path("/sdcard/Download/los_work/_losmanchos/tmp")
+    # Projeler
+    projects_dir: Path = Path("/sdcard/Download/los_work/projects")
+    incoming_dir: Path = Path("/sdcard/Download/los_work/incoming")
+    backup_dir: Path = field(default_factory=lambda: _BASE / "state" / "backup")
+    log_dir: Path = field(default_factory=lambda: _BASE / "state" / "logs")
+    token_file: Path = field(default_factory=lambda: _BASE / "state" / "token")
+    fallback_token_file: Path = Path("/sdcard/Download/deepseek_token.txt")
+    session_file: Path = field(default_factory=lambda: _BASE / "state" / "session.json")
+    memory_file: Path = field(default_factory=lambda: _BASE / "state" / "memory.json")
+    profile_file: Path = field(default_factory=lambda: _BASE / "state" / "profile.json")
+
+    api_base: str = "https://chat.deepseek.com/api/v0"
+    device_id: str = os.getenv("DS_DEVICE_ID", "ryy6lteOc1quGpmhyQbfzGkgUuhzMUowOVOhVG3mWkU=")
+    rangers_id: str = os.getenv("DS_RANGERS_ID", "7706178786617754373")
+    model: str = os.getenv("LOS_MODEL", "deepseek-chat")
+    thinking: bool = False
+    search: bool = False
+
+    pow_native: Path = field(default_factory=lambda: _BASE / "pow_native")
+    so_path: Path = field(default_factory=lambda: _BASE / "librscrypto.so")
+
+    cmd_timeout: int = 120
+    output_limit: int = 1_048_576
+    max_steps: int = 25
+    max_retries: int = 3
+    token_budget: int = 50_000
+    py_sandbox_timeout: int = 30
+
+    quiet_mode: bool = False
+    personality_name: str = "Los"
+    personality_tone: str = "samimi, kısa, teknik"
+
+    def __post_init__(self):
+        self.state_dir.mkdir(parents=True, exist_ok=True)
+        self.backup_dir.mkdir(parents=True, exist_ok=True)
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        self.work_dir.mkdir(parents=True, exist_ok=True)
+        self.agent_dir.mkdir(parents=True, exist_ok=True)
+        self.scripts_dir.mkdir(parents=True, exist_ok=True)
+        self.tmp_dir.mkdir(parents=True, exist_ok=True)
+        self.projects_dir.mkdir(parents=True, exist_ok=True)
+        self.incoming_dir.mkdir(parents=True, exist_ok=True)
+
+    def _read_token(self, path: Path) -> str:
+        if not path.exists():
+            return ""
+        try:
+            return path.read_text().strip().strip('"').strip("'")
+        except Exception:
+            return ""
+
+    def get_token(self) -> str:
+        t = self._read_token(self.fallback_token_file)
+        if t:
+            try:
+                self.token_file.write_text(t)
+                self.token_file.chmod(0o600)
+            except Exception:
+                pass
+            return t
+        return self._read_token(self.token_file)
+
+
+CONFIG = Config()
+\n\n# ==========================================
+# DOSYA: ./losmanchos.py
+# ==========================================
+#!/usr/bin/env python3
+import sys
+import logging
+
+# Ok tuşları düzgün çalışsın
+try:
+    import readline
+except ImportError:
+    pass
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from config import CONFIG
+from agent.client import DeepSeekClient, DeepSeekError
+from agent.loop import AgentLoop
+from agent import memory as mem_mod
+from ui import render
+from ui.split import get_split
+
+
+def setup_logging():
+    logging.basicConfig(
+        filename=str(CONFIG.log_dir / "losmanchos.log"),
+        level=logging.INFO,
+        format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    )
+
+
+def cmd_paste() -> str:
+    import subprocess
+    try:
+        r = subprocess.run(["termux-clipboard-get"], capture_output=True, text=True, timeout=5)
+        return r.stdout.strip()
+    except Exception:
+        return ""
+
+
+def read_multiline() -> str:
+    render.info("Çok satırlı mod — bitirmek için tek satır ']]]' yaz:")
+    lines = []
+    while True:
+        try:
+            line = input()
+        except EOFError:
+            break
+        if line.strip() == "]]]":
+            break
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def handle_command(cmd: str, client, loop, agent_state):
+    parts = cmd.strip().split(None, 1)
+    name = parts[0]
+    arg = parts[1] if len(parts) > 1 else ""
+
+    if name in ("/exit", "/quit", "/q"):
+        render.info("Görüşürüz!")
+        sys.exit(0)
+    if name == "/new":
+        # Eski oturumu sil
+        if client.session_file.exists():
+            client.session_file.unlink()
+        
+        # Yeni oturum aç
+        client.session_id = None
+        client.create_session()
+        
+        agent_state["tokens"] = 0
+        agent_state["steps"] = 0
+        render.success(f"Yeni oturum: {client.session_id[:8]}")
+        return True
+    if name == "/status":
+        render.status(client.session_id or "", agent_state["tokens"], agent_state["steps"])
+        return True
+    if name == "/tokens":
+        render.info(f"Toplam token: ~{agent_state['tokens']}")
+        return True
+    if name == "/files":
+        render.info(f"Dizin: {CONFIG.work_dir}")
+        import subprocess
+        subprocess.run(["ls", "-lah", str(CONFIG.work_dir)])
+        return True
+    if name == "/memory":
+        m = mem_mod.Memory()
+        render.info("Bellek:")
+        print(m.summary() or "  (boş)")
+        return True
+    if name == "/hatirla":
+        if arg:
+            mem_mod.Memory().add_fact(arg)
+            render.success(f"Kaydedildi: {arg}")
+        return True
+    if name == "/log":
+        log_file = CONFIG.log_dir / "losmanchos.log"
+        if log_file.exists():
+            import subprocess
+            subprocess.run(["tail", "-n", "20", str(log_file)])
+        return True
+    if name == "/clear":
+        import os
+        os.system("clear")
+        render.banner()
+        render.menu()
+        return True
+    if name == "/undo":
+        from tools import backup
+        render.info(backup.restore_latest())
+        return True
+    if name == "/token":
+        import httpx
+        tok = client.token
+        render.info(f"Token: {tok[:20]}...{tok[-10:]}")
+        try:
+            r = httpx.get(
+                f"{CONFIG.api_base}/users/current",
+                headers=client.headers, timeout=10,
+            )
+            if r.status_code == 200 and r.json().get("code") == 0:
+                render.success("Geçerli")
+            else:
+                render.error(f"Geçersiz: HTTP {r.status_code}")
+                render.info("Yeni token: /sdcard/Download/deepseek_token.txt")
+        except Exception as e:
+            render.error(f"Kontrol hatası: {e}")
+        return True
+    if name == "/ozet":
+        # LLM ile oturumu özetle
+        try:
+            hist = agent_state.get("history", [])
+            if not hist:
+                render.info("Özetlenecek geçmiş yok")
+                return True
+            summary = "\n".join(hist[-20:])
+            chunks = []
+            for chunk in client.complete(
+                f"Bu oturumu 3-5 madde ile özetle:\n\n{summary[:4000]}",
+                task_type="chat"
+            ):
+                chunks.append(chunk)
+            render.info("".join(chunks))
+        except Exception as e:
+            render.error(f"Özet hatası: {e}")
+        return True
+    if name == "/stats":
+        import json
+        stats_file = CONFIG.state_dir / "stats.json"
+        st = {"messages": 0, "tasks": 0, "tokens": 0}
+        if stats_file.exists():
+            try: st = json.loads(stats_file.read_text())
+            except: pass
+        render.info(f"Mesaj: {st.get('messages',0)} | Görev: {st.get('tasks',0)} | Token: {st.get('tokens',0)}")
+        return True
+    if name == "/debug":
+        CONFIG.quiet_mode = not CONFIG.quiet_mode
+        render.info(f"Debug: {'ON' if CONFIG.quiet_mode else 'OFF'}")
+        return True
+    if name == "/sessiz":
+        CONFIG.quiet_mode = not CONFIG.quiet_mode
+        render.info(f"Sessiz mod: {'ON' if CONFIG.quiet_mode else 'OFF'}")
+        return True
+    if name == "/sablonlar":
+        from agent.templates import get_templates
+        t = get_templates()
+        if not t.data:
+            render.info("Şablon yok")
+        else:
+            for x in t.data[-5:]:
+                render.info(f"  • {x.get('name','?')} (kullanım: {x.get('uses',1)})")
+        return True
+    if name == "/gecmis":
+        hist = agent_state.get("history", [])
+        for h in hist[-10:]:
+            render.info(f"  {h}")
+        return True
+    if name == "/timeline":
+        from agent.timeline import get_timeline
+        render.info(get_timeline().show(20))
+        return True
+    if name == "/stats":
+        from tools.stats import get_stats
+        s = get_stats().summary()
+        console_print = render.console.print
+        console_print(f"[bold cyan]📊 İstatistikler[/]")
+        console_print(f"  Mesaj: {s['messages']} | Görev: {s['tasks']} (✅{s['completed']} ❌{s['failed']})")
+        console_print(f"  Token: {s['tokens']} | Komut: {s['commands']} | Hata: {s['errors']}")
+        console_print(f"  Başarı: %{s['success_rate']} | Süre: {s['uptime_sec']//60}dk")
+        if s['top_commands']:
+            console_print("  En çok: " + ", ".join(f"{c}({n})" for c, n in s['top_commands']))
+        return True
+    if name == "/tekrarla":
+        from agent.replay import get_replay
+        r = get_replay()
+        if not arg:
+            for x in r.list()[-10:]:
+                render.info(f"  [{x['id']}] {x['date']}  {x['task'][:60]}")
+        else:
+            try:
+                idx = int(arg)
+                entry = r.get(idx)
+                if entry:
+                    render.info(f"Tekrarlanıyor: {entry['task']}")
+                    agent_state["history"].append(f"[replay] {entry['task']}")
+                    # İlk komutu çalıştır
+                    if entry.get("commands"):
+                        for c in entry["commands"][:3]:
+                            render.command(c)
+                else:
+                    render.error(f"ID yok: {idx}")
+            except ValueError:
+                render.error("Kullanım: /tekrarla <id>")
+        return True
+    if name == "/tools":
+        from tools.registry import get_registry
+        reg = get_registry()
+        tools = reg.list_tools()
+        if not tools:
+            render.info("Araç yok. tools/ altına .py koy.")
+        else:
+            for t in tools[:20]:
+                render.info(f"  • {t['name']} — {t['doc'][:60]}")
+        return True
+    if name == "/plugins":
+        from agent.plugins import get_commands
+        cmds = get_commands()
+        if not cmds:
+            render.info("Plugin yok. plugins/ altına .py koy.")
+        else:
+            for c in cmds:
+                render.info(f"  • {c}")
+        return True
+    if name == "/bildirim":
+        from tools.notify import notify
+        result = notify("Losmanchos", "Test bildirimi")
+        render.info(result)
+        return True
+    if name == "/apk":
+        from tools.apk_tools import check_tools, decompile, build, zipalign, sign, verify
+        parts = arg.split(None, 1)
+        if not parts:
+            tools = check_tools()
+            render.info("APK araçları:")
+            for t, ok in tools.items():
+                render.info(f"  {'OK' if ok else 'X'} {t}")
+            return True
+        sub = parts[0]
+        rest = parts[1] if len(parts) > 1 else ""
+        if sub == "d" and rest:
+            render.info(decompile(rest))
+        elif sub == "b" and rest:
+            render.info(build(rest))
+        elif sub == "zipalign" and rest:
+            render.info(zipalign(rest))
+        elif sub == "verify" and rest:
+            render.info(verify(rest))
+        else:
+            render.info("Kullanım: /apk [d|b|zipalign|verify] <dosya>")
+        return True
+    if name == "/debug":
+        CONFIG.quiet_mode = not CONFIG.quiet_mode
+        render.info(f"Debug: {'ON' if CONFIG.quiet_mode else 'OFF'}")
+        return True
+    if name == "/logrotate":
+        from tools.logs import rotate_if_needed
+        r = rotate_if_needed()
+        render.info(f"Log rotation: {'yapıldı' if r else 'gerek yok'}")
+        return True
+    if name == "/file":
+        from tools.file_ref import read_file
+        if not arg:
+            render.info("Kullanım: /file <yol>")
+        else:
+            render.info(read_file(arg))
+        return True
+    if name == "/dep":
+        from tools.depgraph import affected_by, file_refs
+        if not arg:
+            render.info("Kullanım: /dep <dosya>")
+        else:
+            parts = arg.split(None, 1)
+            if len(parts) > 1 and parts[0] == "refs":
+                render.info(file_refs(parts[1]))
+            else:
+                render.info(affected_by(parts[0]))
+        return True
+    if name == "/trace":
+        from tools.traceback import get_trace
+        render.info(get_trace().show(10))
+        return True
+    if name == "/paralel":
+        from agent.async_exec import run_parallel
+        if not arg:
+            render.info("Kullanım: /paralel cmd1 | cmd2 | cmd3")
+        else:
+            cmds = [c.strip() for c in arg.split("|") if c.strip()]
+            results = run_parallel(cmds)
+            for r in results:
+                render.info(f"{'OK' if r['ok'] else 'X'} {r['command'][:60]}")
+        return True
+    if name == "/model":
+        if arg in ("chat", "reasoner"):
+            CONFIG.model = f"deepseek-{arg}"
+            render.success(f"Model: {CONFIG.model}")
+        else:
+            render.info(f"Aktif: {CONFIG.model}  (chat|reasoner)")
+        return True
+    if name == "/help":
+        render.menu()
+        return True
+    return False
+
+
+def main():
+    setup_logging()
+
+    if not CONFIG.token_file.exists():
+        render.error(f"Token yok: {CONFIG.token_file}")
+        render.info("echo 'TOKEN' > state/token && chmod 600 state/token")
+        sys.exit(1)
+
+    try:
+        client = DeepSeekClient()
+    except DeepSeekError as e:
+        render.error(str(e))
+        sys.exit(1)
+
+    # Token geçerlilik kontrolü
+    render.info("🔍 Token kontrol ediliyor...")
+    try:
+        import httpx
+        r = httpx.get(
+            f"{CONFIG.api_base}/users/current",
+            headers=client.headers, timeout=10,
+        )
+        if r.status_code == 200:
+            data = r.json()
+            if data.get("code") == 0:
+                render.success("Token geçerli")
+            else:
+                render.error(f"Token geçersiz: {data.get('msg', data)}")
+                sys.exit(1)
+        elif r.status_code == 401:
+            render.error("Token süresi dolmuş — yeni token gerekli")
+            render.info("Token: /sdcard/Download/deepseek_token.txt")
+            sys.exit(1)
+        else:
+            render.warn(f"Token kontrolü: HTTP {r.status_code} (devam ediliyor)")
+    except Exception as e:
+        render.warn(f"Token kontrol edilemedi: {e}")
+
+    if not client.session_id:
+        try:
+            client.create_session()
+        except Exception as e:
+            render.error(f"Oturum açılamadı: {e}")
+            sys.exit(1)
+
+    def on_token(t):
+        pass  # Panel zaten gösteriyor, ham stream gerekmiyor
+
+    def on_info(t):
+        render.info(t)
+
+    loop = AgentLoop(
+        client,
+        on_token=on_token,
+        on_info=on_info,
+    )
+
+    agent_state = {"tokens": 0, "steps": 0, "history": []}
+
+    from tools.net import is_online
+    online = is_online(timeout=2)
+
+    # İki panelli TUI
+    render.banner()
+    render.status_bar(
+        session_id=client.session_id or "",
+        tokens=0, steps=0,
+        model=CONFIG.model,
+        online=online,
+    )
+    render.menu()
+
+    split = get_split()
+
+    # AgentLoop'a TUI callback'leri bağla
+
+    while True:
+        try:
+            prompt = "👤 Sen ▸ " if not CONFIG.quiet_mode else "▸ "
+            line = input(prompt)
+        except (EOFError, KeyboardInterrupt):
+            print()
+            render.info("Görüşürüz!")
+            break
+
+        if not line.strip():
+            continue
+
+        if line.strip() == "[[[":
+            line = read_multiline()
+            if not line.strip():
+                continue
+
+        if line.startswith("/"):
+            try:
+                if handle_command(line, client, loop, agent_state):
+                    continue
+            except SystemExit:
+                raise
+            except Exception as e:
+                render.error(f"Komut hatası: {e}")
+                continue
+            # Bilinmeyen / komut → dosya yolu mu kontrol et
+            import os
+            first_word = line.split()[0] if line.split() else ""
+            is_path = (
+                first_word.startswith("/") and (
+                    os.path.exists(first_word) or
+                    any(x in first_word.lower() for x in [
+                        ".apk", ".zip", ".py", ".sh", ".txt", ".json",
+                        "download", "sdcard", "storage", "dahili", "los_work"
+                    ])
+                )
+            )
+            if is_path:
+                # Dosya yolu → normal görev olarak devam et
+                pass
+            else:
+                render.error(f"Bilinmeyen komut: {line}")
+                continue
+
+        if line.strip().lower() == "/paste":
+            pasted = cmd_paste()
+            if pasted:
+                line = pasted
+                render.info(f"📋 Panodan {len(pasted)} karakter alındı")
+            else:
+                render.warn("Pano boş veya termux-api yok")
+                continue
+
+        try:
+            print()  # stream'den sonra boş satır
+            result = loop.run(line)
+            print()
+            agent_state["tokens"] = loop.memory.data.get("_tokens", agent_state["tokens"])
+            # Sadece görev sonuçları için success göster (sohbet zaten stream'lendi)
+            # loop zaten panel basiyor, tekrar basma
+            pass
+        except DeepSeekError as e:
+            render.error(f"API hatası: {e}")
+        except KeyboardInterrupt:
+            loop.stop_requested = True
+            render.warn("Durduruldu")
+        except Exception as e:
+            render.error(f"Beklenmeyen hata: {e}")
+            logging.exception("main loop")
+
+
+if __name__ == "__main__":
+    main()
+\n\n# ==========================================
+# DOSYA: ./setup.py
+# ==========================================
+from setuptools import setup
+
+setup()
