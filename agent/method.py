@@ -81,10 +81,18 @@ class MethodRunner:
         m = _re.search(r"(https?://\S+|\b[\w.-]+\.[a-z]{2,}\b|/\S+)", t)
         return m.group(1).rstrip(".,;)") if m else ""
 
-    def _recon_block(self) -> str:
-        """Recon verisinden LLM'e faydali, filtreli URL listesi olustur.
+    def _recon_block(self, focus: str = None) -> str:
+        """Recon verisinden LLM'e URL listesi olustur.
 
-        Ham wayback copunu atar; sadece gercek sayfa uzantilari ve query'li URL'ler kalir.
+        FILTRELEME YOK. Sadece:
+          - gecerli http(s) URL'leri alir
+          - ayni path'in tekrarini atar (dedup)
+          - cok uzun URL'leri atar (teknik sinir)
+        Hangi URL'nin gercek, hangisinin cop olduguna LLM karar verir.
+        LLM cop buldugunu `finding` ile isaretler -> memory'ye gider.
+
+        focus: verilirse SADECE o grubun URL'lerini gosterir (baglam yonetimi).
+               None ise tum gruplari (initial plan icin).
         """
         if not self.recon:
             return ""
@@ -100,49 +108,87 @@ class MethodRunner:
             lines.append(f"Acik portlar: " + ", ".join(ports[:8]))
 
         wayback = self.recon.get("wayback") or []
-        # Filtrele: gercek sayfa uzantilari + query'li, cop at
-        # NOT: gevsek filtre — gercek URL'leri kacirmayalim
-        candidates = []
+        # YAPISAL filtre sadece: gecerli URL + dedup + uzunluk
         seen_paths = set()
+        candidates = []
         for u in wayback:
             if not u.startswith("http"):
                 continue
-            if len(u) > 300:
+            if len(u) > 500:
                 continue
-            # Path cikar
             try:
                 path = _re.sub(r"https?://[^/]+", "", u)
             except Exception:
                 continue
-            # Cop eleme: sadece asiri bozuk URL'ler (cok fazla % veya bilinen cop kelimeler)
-            if path.count("%") > 8:
+            if not path or path == "/":
                 continue
-            if any(bad in path.lower() for bad in ["autocomplete", "cross-site", "phishing",
-                                                     "cacheable", "cookie:", "host:", "link"]):
-                continue
-            # Gercek sayfa uzantisi veya query'li URL
-            has_ext = _re.search(r"\.(jsp|php|asp|aspx|do|action|cgi|html?)([^a-z]|$)", u, _re.I)
-            has_query = "?" in u and "=" in u
-            if not (has_ext or has_query):
-                continue
-            # Path bazli tekillestirme (ayni path'in tekrarini at)
             path_key = path.split("?")[0].lower()
             if path_key in seen_paths:
                 continue
             seen_paths.add(path_key)
             candidates.append(u)
 
-        if candidates:
-            lines.append(f"Wayback'te bulunan GERCEK endpoint'ler ({len(candidates)} adet, filtreli):")
-            lines.append("  (Bu URL'leri test ederken KULLAN. Uydurma path denemek yerine buradan sec.)")
-            for u in candidates[:30]:
-                lines.append(f"  - {u}")
-            if len(candidates) > 30:
-                lines.append(f"  ... ({len(candidates) - 30} tane daha)")
-
-        if len(lines) == 1:
+        if not candidates:
             return ""
+
+        # GRUPLA: path yapisindan (kod degil, yapi)
+        groups: dict[str, list] = {}
+        for u in candidates:
+            try:
+                path = _re.sub(r"https?://[^/]+", "", u)
+            except Exception:
+                path = u
+            path_no_query = path.split("?")[0].strip("/")
+            parts = path_no_query.split("/")
+            if len(parts) >= 2:
+                dir_key = "/" + "/".join(parts[:-1])
+            else:
+                dir_key = "(kök)"
+            groups.setdefault(dir_key, []).append(u)
+
+        if not groups:
+            return ""
+
+        if focus:
+            # FOCUS modu: sadece bu grubu goster
+            focus_key = focus.strip("/")
+            if not focus_key.startswith("/"):
+                focus_key = "/" + focus_key
+            # Tam eslesme veya prefix eslesme
+            matched = {}
+            for k, v in groups.items():
+                if k == focus_key or k.startswith(focus_key + "/"):
+                    matched[k] = v
+            if matched:
+                lines.append(f"## ODAK: {focus_key}/ (sadece bu grubun URL'leri)")
+                for dir_key, urls in sorted(matched.items(), key=lambda kv: -len(kv[1])):
+                    lines.append(f"  {dir_key}/ ({len(urls)} URL):")
+                    for u in urls[:5]:
+                        lines.append(f"    - {u}")
+                    if len(urls) > 5:
+                        lines.append(f"    ... ({len(urls) - 5} tane daha)")
+                return "\n".join(lines) + "\n"
+            # focus bulunamadi -> tam listeye don
+            lines.append(f"  (Odak grubu '{focus_key}' bulunamadi, tam liste gosteriliyor)")
+
+        # TAM mod: tum gruplar, her birinden 3 ornek
+        lines.append(f"Wayback URL'leri ({len(candidates)} adet, {len(groups)} grup):")
+        lines.append("  NOT: Bu liste FILTRESIZ. Bazi URL'ler bozuk veya cop olabilir "
+                     "(baska araclarin artigi, URL birlestirmesi, vs.).")
+        lines.append("  GERCEK endpoint olup olmadigina SEN karar ver. Bir URL cop ise, "
+                     "finding alanina {\"var\": true, \"type\": \"cop_url\", "
+                     "\"evidence\": \"<neden cop>\"} yaz -> memory'ye kaydedilir.")
+        # Buyuk gruplar once
+        for dir_key, urls in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+            lines.append(f"  {dir_key}/ ({len(urls)} URL):")
+            for u in urls[:3]:
+                lines.append(f"    - {u}")
+            if len(urls) > 3:
+                lines.append(f"    ... ({len(urls) - 3} tane daha)")
+
         return "\n".join(lines) + "\n"
+
+
 
     def _initial_plan(self) -> dict:
         """expertise'ten gelen adimlari LLM'e gosterip somut ilk eylemi iste.
@@ -153,7 +199,20 @@ class MethodRunner:
         exp_txt = format_expertise(self.exp)
         target = self._target_line()
         target_block = f"\n## HEDEF (SOMUT)\n{target}\n" if target else ""
-        recon_block = self._recon_block()
+        # FOCUS: son kullanilan URL'nin grubunu bul (baglam yonetimi)
+        _focus = None
+        if self.results:
+            _last = self.results[-1]
+            _pu = (_last.observation.extra or {}).get("url") or _last.observation.payload_sent or ""
+            _m = re.search(r"https?://[^/]+(/[^?\s]*)", _pu)
+            if _m:
+                _path = _m.group(1).strip("/")
+                _parts = _path.split("/")
+                if len(_parts) >= 2:
+                    _focus = "/" + "/".join(_parts[:-1])
+                elif _parts and _parts[0]:
+                    _focus = "/" + _parts[0]
+        recon_block = self._recon_block(focus=_focus)
         _mem_block = ""
         if self.memory_summary:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
@@ -171,6 +230,27 @@ class MethodRunner:
             "- Cevabin SADECE tek bir JSON objesi olsun, baska METIN YOK.\n"
             "- 'action' alani SOYUT OLAMAZ. 'belirlenen parametre', 'hedef url', "
             "'giris formu' gibi ifadeler YASAK.\n"
+            "- EĞER yukarida '## RECON' bolumu ve icinde GRUPLANMIS URL listesi VARSA: "
+            "1. adimda MUTLAKA o gruplardan bir URL sec. "
+            "Ornek: /bank/ grubundan /bank/customize.jsp?content=... gibi. "
+            "Uydurma path (/search, /api, /admin gibi) denemek YASAK.\n"
+            "- Recon listesi bos veya yoksa kendi tahminini kullanabilirsin.\n"
+            "\n## ARAC FARKINDALIGI (senin araclarin)\n"
+            "Sadece su eylemleri yapabilirsin: kind='http' (HTTP istegi), "
+            "kind='shell' (shell komutu), kind='file' (dosya oku/yaz), kind='none' (yapamiyorum).\n"
+            "Bir is icin kutuphane/arac eksikse (orn. kroki cizmek icin matplotlib, "
+            "harita icin folium):\n"
+            "  1) Once HATAYI OKU (ModuleNotFoundError, 'command not found', 'access denied'...)\n"
+            "  2) Cozmeyi DENE: 'pip install <paket>' veya 'pkg install <paket>' (shell)\n"
+            "  3) Kurulum basarisizsa ALTERNATIF ara: baska kutuphane, baska API, "
+            "saf python, curl ile veri cek + baska aracla ciz, vs.\n"
+            "  4) Hicbiri olmuyorsa kind='none' de ve NEDEN'ini acikla. "
+            "AMA DENEMEDEN pes etme.\n"
+            "\n## KANIT ILKESI (ilk adim icin)\n"
+            "Ilk adimda 'basarili gorunen' bir cikti (200 OK, 'done', exit 0) "
+            "TEK BASINA kanit DEGILDIR. Gozlem kriterini (yukarida) karsilayan "
+            "SOMUT bir sinyal ara. Ilk adim genelde KESIF adimidir; bu adimda "
+            "bulgu beklenmez, sadece ORTAM HAKKINDA GERCEK VERI topla.\n"
             "- HTTP icin: URL TAM yaz, method yaz, payload/param TAM yaz.\n"
             "  ORNEK: {\"kind\":\"http\",\"action\":\"GET http://demo.testfire.net/search?query=1%27\","
             "\"payload_sent\":\"query=1%27\",\"why\":\"arama parametresi\"}\n"
@@ -237,9 +317,40 @@ class MethodRunner:
             '  {"kind":"shell","action":"curl -s http://x/y?a=1","payload_sent":"curl...","decision":"devam","why":"..."}\n'
             "- 'no_response' aldiysan AYNI istegi tekrarlama. Farkli UA/encoding/parametre dene, "
             "veya 'atla'/'dur' de.\n"
+            "- EĞER son gozlem HTTP 404 ise: AYNI path'i TEKRARLAMA. "
+            "Recon GRUPLARINDAN farkli bir path sec (orn. /bank/ grubundan customize.jsp, "
+            "/admin/ grubundan login.aspx gibi).\n"
+            "- EĞER yukarida '## RECON' bolumu ve GRUPLANMIS URL listesi VARSA: "
+            "path'i MUTLAKA o gruplardan sec. Uydurma path denemek YASAK.\n"
             "- Ayni eylem 3 kez basarisiz -> 'atla'.\n"
             "- Adim bittiyse: 'decision':'devam', action 'sonraki adima gec'.\n"
             "- Is bittiyse: 'decision':'dur'.\n"
+            "\n## ARAC FARKINDALIGI (senin araclarin)\n"
+            "Eylemlerin: 'http' | 'shell' | 'file' | 'none'. "
+            "Kutuphane/arac eksikse: once oku (ModuleNotFoundError, 'command not found'), "
+            "sonra 'pip install' / 'pkg install' dene, olmazsa ALTERNATIF ara "
+            "(baska kutuphane/API/saf python). Hicbiri olmuyorsa 'none' + neden. "
+            "DENEMEDEN pes etme.\n"
+            "\n## KANIT ILKESI (her gorevde gecerli, konuya ozgu degil)\n"
+            "Asagidaki ilkeyi HER adimda uygula:\n"
+            "\n"
+            "1) Bir cikti 'basarili gorunmek' (200 OK, 'done', exit 0, bos olmayan yanit) "
+            "TEK BASINA kanit DEGILDIR.\n"
+            "2) KANIT = gozlem kriterinin (yukarida 'GOZLEM KRITERI') somut olarak "
+            "karsilanmasidir. Kriteri karsilayan SOMUT bir sinyal yoksa, kanit YOKTUR.\n"
+            "3) Kendine sor: 'Bu ciktida, aradigim seyin GERCEKTEN oldugunu gosteren "
+            "HANGI SOMUT iz var?' Cevap 'sadece 200/basari' ise -> kanit yok.\n"
+            "4) Kanit yoksa 'finding.var' = false yaz ve AYNI eylemi TEKRARLAMA; "
+            "farkli bir yaklasim dene veya 'atla' de.\n"
+            "5) Kanit varsa 'finding.var' = true yaz, 'evidence' alanina "
+            "ciktidan AYNEN alinti yap (yorum degil, kanit).\n"
+            "\n"
+            "## FINDING ALANI (ZORUNLU)\n"
+            "Her adimda 'finding' alanini EKLE:\n"
+            '  {"finding": {"var": true/false, "severity": "...", '
+            '"type": "tek_tip", "evidence": "ciktidan somut alinti"}}\n'
+            "Bulgu yoksa: {\"finding\": {\"var\": false, \"evidence\": \"<neden kanit yok>\"}}\n"
+            "\n"
             "- AYRICA 'finding' alani EKLE: bu adim bir BULGU (zafiyet/hata) gosteriyor mu?\n"
             '  {"finding": {"var": true/false, "severity": "info|low|medium|high|critical", '
             '"type": "TEK_TIP (cors_misconfig, xss_reflection, missing_hsts, sql_error, vs.)", '
@@ -281,9 +392,21 @@ class MethodRunner:
                                detail="requests kutuphanesi kurulu degil", payload_sent=payload)
         # action icinden URL + method + params cikar
         url, method, params, data, headers = self._parse_http_action(action)
+        headers = dict(headers or {})
+        if not any(k.lower() == "user-agent" for k in headers):
+            headers["User-Agent"] = "losmanchos-agent/1.0 (research; Termux)"
+        if not any(k.lower() == "accept" for k in headers):
+            headers["Accept"] = "application/json, text/plain, */*"
         if not url:
             return Observation(kind="skipped", detail="URL cikarilamadi",
                                payload_sent=payload)
+
+        # FALLBACK: POST + data bos + payload form-encoded gibiyse -> payload'i data yap
+        if method in ("POST", "PUT", "PATCH") and not data and payload:
+            _pl = (payload or "").strip()
+            # form-encoded gibi mi? (key=value iceriyor, bosluk yok veya az)
+            if "=" in _pl and " " not in _pl.split("=")[-1].strip():
+                data = _pl
         try:
             r = requests.request(
                 method, url,
@@ -292,6 +415,38 @@ class MethodRunner:
             )
             body = (r.text or "")
             kind = "success" if 200 <= r.status_code < 400 else "error_response"
+
+            # ── body_excerpt: HTML'den arindirilmis, anlamli metin ──
+            # (KURAL degil, VERI: LLM'in gormesi gereken seyi goster)
+            import re as _re_body
+            _raw = body
+            # Script/style sil
+            _clean = _re_body.sub(r'<script[^>]*>.*?</script>', ' ', _raw,
+                                   flags=_re_body.DOTALL | _re_body.IGNORECASE)
+            _clean = _re_body.sub(r'<style[^>]*>.*?</style>', ' ', _clean,
+                                   flags=_re_body.DOTALL | _re_body.IGNORECASE)
+            # Form input'larini cikar (SILMEDEN ONCE)
+            _inputs = _re_body.findall(
+                r'<input[^>]*?name\s*=\s*["\']([^"\']+)["\'][^>]*>',
+                _raw, _re_body.IGNORECASE
+            )
+            _form_actions = _re_body.findall(
+                r'<form[^>]*?action\s*=\s*["\']([^"\']+)["\'][^>]*>',
+                _raw, _re_body.IGNORECASE
+            )
+            # HTML tag'leri sil
+            _clean = _re_body.sub(r'<[^>]+>', ' ', _clean)
+            # Fazla bosluklari tek bosluga indir
+            _clean = _re_body.sub(r'\s+', ' ', _clean).strip()
+
+            _prefix_parts = []
+            if _form_actions:
+                _prefix_parts.append(f"[FORM ACTION: {', '.join(set(_form_actions))}]")
+            if _inputs:
+                _prefix_parts.append(f"[FORM INPUTLARI: {', '.join(dict.fromkeys(_inputs))}]")
+            _prefix = (" ".join(_prefix_parts) + "\n") if _prefix_parts else ""
+
+            _body_excerpt = _prefix + _clean[:3000]
 
             # Yansima tespiti: gonderilen payload (veya bir parcasi) response'ta var mi?
             reflected = False
@@ -334,16 +489,26 @@ class MethodRunner:
                     sql_error_ctx = body[max(0, i - 80):i + 200]
                     break
 
-            # Response boyutu baseline'a gore degisti mi? (onceki adimdan)
+            # Response boyutu
             size = len(body)
 
+            # POST BODY KONTROLU: body bos gittiyse uyar
+            post_body_empty = False
+            post_body_sent = None
+            if method in ("POST", "PUT", "PATCH"):
+                post_body_sent = data
+                if not data or not str(data).strip():
+                    post_body_empty = True
+
+            # URL'yi extra'ya kaydet (focus hesabi icin)
             return Observation(
                 kind=kind,
                 detail=f"{method} {url} -> {r.status_code} ({size} bayt)"
                        + (f" [reflected]" if reflected else "")
-                       + (f" [sql_error]" if sql_error else ""),
+                       + (f" [sql_error]" if sql_error else "")
+                       + (f" [POST_BOS]" if post_body_empty else ""),
                 status=r.status_code,
-                body_excerpt=body[:800],
+                body_excerpt=_body_excerpt,
                 payload_sent=payload,
                 extra={
                     "headers": dict(r.headers),
@@ -352,6 +517,12 @@ class MethodRunner:
                     "sql_error": sql_error,
                     "sql_error_ctx": sql_error_ctx[:400],
                     "body_size": size,
+                    "url": url,
+                    "method": method,
+                    "post_body_sent": str(post_body_sent)[:200] if post_body_sent else None,
+                    "post_body_empty": post_body_empty,
+                    "form_inputs": _inputs[:20] if _inputs else [],
+                    "form_actions": _form_actions[:5] if _form_actions else [],
                 },
             )
         except requests.exceptions.Timeout:
@@ -385,7 +556,7 @@ class MethodRunner:
                 pass
         action = _a
         # Tirnak dengesi kontrolu — dengesizse CALISTIRMA, LLM'e geri bildir
-        if action.count("'") % 2 != 0 or action.count('"') % 2 != 0:
+        if "<<" not in action and (action.count("'") % 2 != 0 or action.count('"') % 2 != 0):
             return Observation(
                 kind="error_response",
                 detail=f"Tirnak dengesiz (tek={action.count(chr(39))}, cift={action.count(chr(34))}): {action[:120]}",
@@ -394,12 +565,39 @@ class MethodRunner:
             )
         try:
             r = subprocess.run(action, shell=True, capture_output=True,
-                               text=True, timeout=60)
+                               text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
             out = (r.stdout or "") + (r.stderr or "")
-            kind = "success" if r.returncode == 0 else "error_response"
-            return Observation(kind=kind, detail=f"exit={r.returncode}: {out[:300]}",
-                               body_excerpt=out[:800], payload_sent=payload,
-                               extra={"exit_code": r.returncode})
+            # exit=0 TEK BASINA basari degil: ciktida hata sinyali ara
+            # (Genel hata sinyalleri — hedefe ozgu degil)
+            _err_sig = (
+                "error", "denied", "not found", "notfound", "failed",
+                "modulenotfounderror", "importerror", "no module named",
+                "traceback (most recent call last)", "access denied",
+                "forbidden", "unauthorized", "timeout", "connection refused",
+                "could not resolve", "cannot open", "permission denied",
+                "no such file", "not acceptable", "bad gateway",
+                "service unavailable", "empty response", "[]", "{}",
+            )
+            _out_l = (out or "").strip().lower()
+            _has_err_sig = any(sig in _out_l for sig in _err_sig) if _out_l else True
+            # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
+            _empty = _out_l in ("", "[]", "{}", "null", "none")
+
+            if r.returncode != 0:
+                kind = "error_response"
+                _why = f"exit={r.returncode}"
+            elif _empty or _has_err_sig:
+                kind = "error_response"
+                _why = "exit=0 ama ciktida hata/bos sinyali var"
+            else:
+                kind = "success"
+                _why = "exit=0 ve temiz cikti"
+
+            return Observation(kind=kind, detail=f"{_why}: {out[:300]}",
+                               body_excerpt=out[:3000], payload_sent=payload,
+                               extra={"exit_code": r.returncode,
+                                      "output_has_error_signal": _has_err_sig,
+                                      "output_empty": _empty})
         except subprocess.TimeoutExpired:
             return Observation(kind="no_response", reason="timeout",
                                detail="komut 60s'de bitmedi", payload_sent=payload)
@@ -413,6 +611,16 @@ class MethodRunner:
         parts = action.split(None, 1)
         op = parts[0] if parts else ""
         arg = parts[1] if len(parts) > 1 else ""
+        if op and op not in ("exists", "read", "write") and ("/" in op or "." in op) and payload:
+            try:
+                _p = Path(op).expanduser()
+                if not _p.is_absolute():
+                    _p = Path(__import__("config").CONFIG.work_dir) / _p
+                _p.write_text(payload)
+                return Observation(kind="success", detail=f"{_p} yazildi", payload_sent=payload)
+            except Exception as e:
+                return Observation(kind="no_response", reason="unknown",
+                                   detail=f"file write: {str(e)[:200]}", payload_sent=payload)
         try:
             if op == "exists":
                 p = Path(arg.strip())
@@ -534,7 +742,33 @@ class MethodRunner:
             except Exception as e:
                 self.on_error(f"Alternatif uretilemedi: {e}")
 
-        return self._format_report()
+        # --- selfheal: alternatifler de yetmediyse kendi kodunu yazip dene ---
+        _sh_note = ""
+        _exp = getattr(self, "expertise", None)
+        _dom = _exp.get("domain", "") if isinstance(_exp, dict) else ""
+        if unresolved and _dom != "security" and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps):
+            try:
+                import sys as _sys, os as _os
+                _root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+                if _root not in _sys.path:
+                    _sys.path.insert(0, _root)
+                import selfheal
+                from config import CONFIG as _CFG
+                _os.makedirs(str(_CFG.work_dir), exist_ok=True)
+                selfheal._CL = self.client
+                selfheal.WD = str(_CFG.work_dir)
+                self.on_info("\n🛠 Alternatifler yetmedi: selfheal devrede (kod yaz → çalıştır → doğrula)")
+                _ok, _msg = selfheal.solve(self.task, 5)
+                if _ok:
+                    self.on_success(f"  ✓ selfheal: {_msg[:150]}")
+                    self.memory_notes.append(f"COZUM: {self.task[:60]} | selfheal -> {_msg[:100]}")
+                    _sh_note = f"\n\n## SELFHEAL\n✓ {_msg}"
+                else:
+                    self.on_error(f"  ✗ selfheal başarısız: {_msg[:150]}")
+                    _sh_note = f"\n\n## SELFHEAL\n✗ {_msg}"
+            except (Exception, SystemExit) as _e:
+                self.on_error(f"selfheal hata: {_e}")
+        return self._format_report() + _sh_note
 
     def _apply_user_answer(self, answer: str, unresolved: list):
         """Kullanicinin cevabini uygula + memory'ye kaydet. (manuel mod icin)"""
@@ -631,53 +865,37 @@ class MethodRunner:
             return ""
 
     def _format_observation_signals(self, obs: Observation) -> str:
-        """Gozlem sinyallerini LLM'in anlayacagi sekilde prompt'a ekle."""
+        """Gozlem verisini LLM'e HAM olarak ver. Yorum YOK.
+
+        LLM ham veriyi gorur, kendi yorumlar. Liste/kural yok.
+        """
         ex = obs.extra or {}
         lines = []
 
-        # HTTP status yorumu (404 = path yanlis, 200 tek basina basari degil, vs.)
-        st = obs.status or 0
-        if st == 404:
-            lines.append("  ## HTTP 404: BU PATH YOK")
-            lines.append("     YORUM: Hedef calisiyor (404 sayfasi dondu), ama bu path mevcut degil.")
-            lines.append("     COZUM: Path yanlis. RECON bolumundeki gercek URL'leri kullan "
-                         "(orn. /search.jsp, /login.jsp, /admin/admin.jsp). "
-                         "Ayni path'i tekrar denemek ANLAMSIZ.")
-        elif st in (401, 403):
-            lines.append(f"  ## HTTP {st}: YETKI/ERISIM ENGELLENDI")
-            lines.append("     YORUM: Path var ama yetki yok veya WAF engelledi.")
-            lines.append("     COZUM: Auth bilgisi gerekiyor olabilir, veya farkli method/header dene.")
-        elif st == 500:
-            lines.append("  ## HTTP 500: SUNUCU HATASI")
-            lines.append("     YORUM: Sunucu ic hatasi — payload ise yaramis olabilir (error-based SQLi).")
-            lines.append("     COZUM: Response body'de hata mesaji var mi bak, DB tipini ogren.")
-        elif st and 200 <= st < 300:
-            # 200 normal — ama basari degil
-            if not ex.get("reflected") and not ex.get("sql_error"):
-                lines.append(f"  ## HTTP {st}: NORMAL YANIT (ama basari DEGIL)")
-                lines.append("     YORUM: 200 OK tek basina payload'in calistigini gostermez. "
-                             "Response degismediyse payload ETKISIZ olabilir.")
-
+        # Temel gercekler (veri, yorum degil)
+        if obs.status:
+            lines.append(f"  ## HTTP: {obs.status}")
+        if obs.reason:
+            lines.append(f"  ## BAGLANTI: {obs.reason}")
+        if ex.get("post_body_empty"):
+            lines.append("  ## POST BODY: BOS (payload sunucuya gitmedi)")
+        elif ex.get("post_body_sent"):
+            lines.append(f"  ## POST BODY: {ex['post_body_sent'][:200]}")
         if ex.get("reflected"):
-            lines.append("  ## YANSIMA: payload response'ta AYNEN goruldu")
+            lines.append(f"  ## YANSIMA: payload response'ta goruldu")
             if ex.get("reflected_ctx"):
-                lines.append(f"     baglam: ...{ex['reflected_ctx'][:200]}...")
-            lines.append("     YORUM: payload HTML olarak yorumlanmis olabilir -> XSS potansiyeli. "
-                         "SQLi icin bu tek basina YETMEZ (sadece yansima, hata yok).")
+                lines.append(f"     ...{ex['reflected_ctx'][:250]}...")
         if ex.get("sql_error"):
-            lines.append("  ## SQL HATASI: response'ta DB hata mesaji var")
+            lines.append(f"  ## SQL HATA MESAJI TESPIT EDILDI")
             if ex.get("sql_error_ctx"):
-                lines.append(f"     mesaj: ...{ex['sql_error_ctx'][:300]}...")
-            lines.append("     YORUM: error-based SQLi calismis olabilir. "
-                         "Hata mesajindaki DB tipini (MySQL/MSSQL/PG) kullanarak sonraki payload'i sec.")
-        if not ex.get("reflected") and not ex.get("sql_error"):
-            lines.append("  ## SINYAL YOK: response normal gorunuyor (yansima yok, hata yok)")
-            lines.append("     YORUM: Bu payload ise YARAMAMIS olabilir. "
-                         "200 OK tek basina basari DEGILDIR. "
-                         "Ayni istegi tekrarlama; FARKLI bir teknik dene "
-                         "(boolean/time-based/encoding/parametre degistir) veya 'atla' de.")
+                lines.append(f"     ...{ex['sql_error_ctx'][:300]}...")
+        if ex.get("body_size"):
+            lines.append(f"  ## BOYUT: {ex['body_size']} bayt")
+
+        # Response'un tamami (HTML'den arindirilmis)
         if obs.body_excerpt:
-            lines.append(f"  ## RESPONSE (ilk 500 char):\n{obs.body_excerpt[:500]}")
+            lines.append(f"  ## RESPONSE:\n{obs.body_excerpt[:3000]}")
+
         return "\n".join(lines) + "\n"
 
     def _parse_action(self, raw: str) -> dict:
@@ -732,10 +950,24 @@ class MethodRunner:
         for hm in re.finditer(r"-H\s+['\"]?([\w-]+):\s*([^'\"\n]+)['\"]?", action):
             headers[hm.group(1)] = hm.group(2).strip()
 
-        # 4) POST body
-        bm = re.search(r"\{[^{}]*\}", action)
-        if bm and method in ("POST", "PUT", "PATCH"):
-            data = bm.group(0)
+        # 4) POST body — JSON veya form-encoded
+        if method in ("POST", "PUT", "PATCH"):
+            # Once JSON dene
+            bm = re.search(r"\{[^{}]*\}", action)
+            if bm:
+                data = bm.group(0)
+            else:
+                # Form-encoded: "key=value&key2=value2" — action icinde ara
+                # (tirnak icinde veya tirnaksiz, URL'den SONRA)
+                fm = re.search(r"(?:^|\s|['\"])([\w.-]+=[^\s'\"&]+(?:&[\w.-]+=[^\s'\"&]+)*)(?:['\"]|$)", action)
+                if fm:
+                    data = fm.group(1)
+                else:
+                    # Son sans: action'da "username=", "password=" gibi ipucu varsa
+                    # bu kismi al
+                    fm2 = re.search(r"((?:[\w.-]+=[^\s'\"]+)(?:&[\w.-]+=[^\s'\"]+)*)", action)
+                    if fm2:
+                        data = fm2.group(1)
 
         return url, method, params, data, headers
 

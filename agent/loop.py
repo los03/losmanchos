@@ -565,6 +565,23 @@ class AgentLoop:
             self.context.data["_task_evolved"] = False
         except Exception:
             pass
+
+        # ═══ YENI: genel motoru dene (TASK icin) ═══
+        # Basarisiz olursa eski akisa doner (fallback).
+        if intent == "TASK":
+            try:
+                self.on_info("🧠 Genel motor deneniyor (expertise + MethodRunner)...")
+                _res = self._run_with_method(user_message, target=None, recon=None)
+                # Basarisizlik isareti: "⚠" ile basliyorsa veya bos ise eski akisa don
+                _bad = (not _res) or (_res.lstrip().startswith("⚠"))
+                if _bad:
+                    self.on_info("⚠ Genel motor yetersiz, eski akisa donuluyor...")
+                else:
+                    return _res
+            except Exception as _e:
+                import traceback; traceback.print_exc()
+                self.on_info(f"⚠ Genel motor hata: {_e} -> eski akisa donuluyor")
+
         state = TaskState(request=user_message)
         # Onceki gorevden kalan son cikti varsa yukle
         try:
@@ -2269,6 +2286,7 @@ class AgentLoop:
             pass
 
         full_task = user_message
+        full_task += f"\n\n[ORTAM] Çalışma dizini: {CONFIG.work_dir}. Dosyaları buraya yaz ve komutları burada çalıştır, göreli yol kullan. /tmp yazılamaz."
         if target:
             full_task = f"{user_message}\n\nHedef: {target}"
         if extra_context:

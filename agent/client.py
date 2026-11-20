@@ -20,6 +20,10 @@ class RateLimitError(DeepSeekError):
     pass
 
 
+class QuotaExceeded(DeepSeekError):
+    pass
+
+
 class DeepSeekClient:
     def __init__(self):
         self.token = self._load_token()
@@ -275,6 +279,10 @@ class DeepSeekClient:
                         except json.JSONDecodeError:
                             continue
 
+                        if d.get("type") == "error" or d.get("finish_reason") == "rate_limit_reached":
+                            _m = str(d.get("content") or d)
+                            print(f"  ⛔ DeepSeek: {_m}")
+                            raise QuotaExceeded(_m)
                         # ── Thinking stream'ini atla (ic monolog sizmasin) ──
                         if d.get("type") == "thinking":
                             continue
@@ -291,8 +299,9 @@ class DeepSeekClient:
                         if "p" in d:
                             continue
                         if isinstance(v, str):
-                            got_text = True
-                            yield v
+                            if v:
+                                got_text = True
+                                yield v
                         elif isinstance(v, dict):
                             for frag in v.get("response", {}).get("fragments", []):
                                 c = frag.get("content", "")
