@@ -1,0 +1,1202 @@
+[
+  {
+    "ts": 1794907691.5874455,
+    "time": "12:28:11",
+    "kind": "user",
+    "text": "selam"
+  },
+  {
+    "ts": 1794907851.9367926,
+    "time": "12:30:51",
+    "kind": "user",
+    "text": "ls komutunu çalıştır ve sonucu bana özetle"
+  },
+  {
+    "ts": 1794907862.8468153,
+    "time": "12:31:02",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794907866.856052,
+    "time": "12:31:06",
+    "kind": "cmd",
+    "text": "ls -la"
+  },
+  {
+    "ts": 1794907871.8274505,
+    "time": "12:31:11",
+    "kind": "cmd",
+    "text": "echo \"Toplam 26 öğe: ağırlıklı olarak Python betikleri (oyunlar, dna, analyze), CSV verisi (AAPL_5y."
+  },
+  {
+    "ts": 1794907874.4343214,
+    "time": "12:31:14",
+    "kind": "done",
+    "text": "ls komutunu çalıştır ve sonucu bana özetle"
+  },
+  {
+    "ts": 1794908001.5431292,
+    "time": "12:33:21",
+    "kind": "user",
+    "text": "ls komutunu çalıştır ve sonucu bana özetle"
+  },
+  {
+    "ts": 1794908012.3858857,
+    "time": "12:33:32",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794908015.846323,
+    "time": "12:33:35",
+    "kind": "cmd",
+    "text": "ls -la /sdcard/Download/losmanchos_work | head -50"
+  },
+  {
+    "ts": 1794908020.0981507,
+    "time": "12:33:40",
+    "kind": "cmd",
+    "text": "echo \"Dizin özeti: AAPL_5y.csv (36KB hisse verisi), çeşitli Python dosyaları (analyze, dna, oyun, sn"
+  },
+  {
+    "ts": 1794908023.505137,
+    "time": "12:33:43",
+    "kind": "done",
+    "text": "ls komutunu çalıştır ve sonucu bana özetle"
+  },
+  {
+    "ts": 1794908301.7562485,
+    "time": "12:38:21",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde yetkili eğitim testi yap."
+  },
+  {
+    "ts": 1794908315.4580493,
+    "time": "12:38:35",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794908321.5016518,
+    "time": "12:38:41",
+    "kind": "cmd",
+    "text": "mkdir -p /sdcard/Download/losmanchos_work/testfire_egitim && cd /sdcard/Download/losmanchos_work/tes"
+  },
+  {
+    "ts": 1794908325.8635888,
+    "time": "12:38:45",
+    "kind": "cmd",
+    "text": "cd /sdcard/Download/losmanchos_work/testfire_egitim && curl -sSk -m 15 -L https://demo.testfire.net "
+  },
+  {
+    "ts": 1794908330.38146,
+    "time": "12:38:50",
+    "kind": "done",
+    "text": "demo.testfire.net üzerinde yetkili eğitim testi yap."
+  },
+  {
+    "ts": 1794908335.0907109,
+    "time": "12:38:55",
+    "kind": "user",
+    "text": "Sadece şunları kontrol et:"
+  },
+  {
+    "ts": 1794908344.4196634,
+    "time": "12:39:04",
+    "kind": "user",
+    "text": "1. SQL injection (login formu, arama kutusu)"
+  },
+  {
+    "ts": 1794908352.0424078,
+    "time": "12:39:12",
+    "kind": "user",
+    "text": "2. Reflected XSS (arama parametresi)"
+  },
+  {
+    "ts": 1794908367.6185346,
+    "time": "12:39:27",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794908371.4421124,
+    "time": "12:39:31",
+    "kind": "cmd",
+    "text": "curl -s \"http://demo.testfire.net/search.jsp?query=<script>alert(1)</script>\" | grep -o \"<script>ale"
+  },
+  {
+    "ts": 1794908379.2197008,
+    "time": "12:39:39",
+    "kind": "cmd",
+    "text": "cd /sdcard/Download/losmanchos_work && curl -s --max-time 20 \"http://demo.testfire.net/search.jsp?qu"
+  },
+  {
+    "ts": 1794908384.4790943,
+    "time": "12:39:44",
+    "kind": "done",
+    "text": "2. Reflected XSS (arama parametresi)"
+  },
+  {
+    "ts": 1794908389.1678162,
+    "time": "12:39:49",
+    "kind": "user",
+    "text": "3. Güvenlik başlıkları eksikliği (X-Frame-Options, CSP, HSTS)"
+  },
+  {
+    "ts": 1794908405.1687913,
+    "time": "12:40:05",
+    "kind": "user",
+    "text": "4. Açık dizin listeleme"
+  },
+  {
+    "ts": 1794908427.8360367,
+    "time": "12:40:27",
+    "kind": "done",
+    "text": "4. Açık dizin listeleme"
+  },
+  {
+    "ts": 1794908431.6167808,
+    "time": "12:40:31",
+    "kind": "user",
+    "text": "Her bulgu için: URL, parametre, kanıt (response'tan kesit), önem derecesi."
+  },
+  {
+    "ts": 1794908447.6644018,
+    "time": "12:40:47",
+    "kind": "user",
+    "text": "Saldırı değil, tespit yap. DONE yazınca özet ver."
+  },
+  {
+    "ts": 1794908461.5002406,
+    "time": "12:41:01",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794908466.7122808,
+    "time": "12:41:06",
+    "kind": "cmd",
+    "text": "echo \"Tespit planı başlatılıyor...\"\necho \"Calisma dizini: $(pwd)\"\nif [ -d /sdcard/Download/losmancho"
+  },
+  {
+    "ts": 1794908473.0271866,
+    "time": "12:41:13",
+    "kind": "cmd",
+    "text": "echo \"=== Log/kayıt kaynakları toplanıyor ve inceleniyor ===\"\necho \"--- Çalışma dizini içeriği (deri"
+  },
+  {
+    "ts": 1794908478.2567215,
+    "time": "12:41:18",
+    "kind": "done",
+    "text": "Saldırı değil, tespit yap. DONE yazınca özet ver."
+  },
+  {
+    "ts": 1794908672.5654972,
+    "time": "12:44:32",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde güvenlik testi yap: sql injection, xss, güvenlik başlıkları, açık dizin listeleme"
+  },
+  {
+    "ts": 1794908753.4848645,
+    "time": "12:45:53",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794908821.5304067,
+    "time": "12:47:01",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794908955.1918423,
+    "time": "12:49:15",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794908973.546856,
+    "time": "12:49:33",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794909001.9677885,
+    "time": "12:50:01",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909034.114443,
+    "time": "12:50:34",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794909102.4111056,
+    "time": "12:51:42",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909363.045856,
+    "time": "12:56:03",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909452.3727677,
+    "time": "12:57:32",
+    "kind": "user",
+    "text": "\u0003"
+  },
+  {
+    "ts": 1794909470.1247098,
+    "time": "12:57:50",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909582.5410442,
+    "time": "12:59:42",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909667.7808878,
+    "time": "13:01:07",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909732.1522954,
+    "time": "13:02:12",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794909807.8470988,
+    "time": "13:03:27",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794910033.2611604,
+    "time": "13:07:13",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde güvenlik testi yap: xss, sqli, headers, dir"
+  },
+  {
+    "ts": 1794910337.8288376,
+    "time": "13:12:17",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794910829.2747798,
+    "time": "13:20:29",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794910985.1117618,
+    "time": "13:23:05",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794911051.8729875,
+    "time": "13:24:11",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sadece XSS testi yap"
+  },
+  {
+    "ts": 1794911533.8238654,
+    "time": "13:32:13",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794911660.3984632,
+    "time": "13:34:20",
+    "kind": "user",
+    "text": "# (Ctrl+C ile çık)\r\r# 2. açılış\rpython3 losmanchos.py"
+  },
+  {
+    "ts": 1794911673.817108,
+    "time": "13:34:33",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794911753.626331,
+    "time": "13:35:53",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794911854.0349314,
+    "time": "13:37:34",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794911859.1390781,
+    "time": "13:37:39",
+    "kind": "cmd",
+    "text": "cat << 'EOF' > /sdcard/Download/losmanchos_work/bb_plan.md\n# connected2.me Bug Bounty Keşif Planı\n1."
+  },
+  {
+    "ts": 1794913305.1663294,
+    "time": "14:01:45",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794913406.1194935,
+    "time": "14:03:26",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794913411.163623,
+    "time": "14:03:31",
+    "kind": "cmd",
+    "text": "cd /sdcard/Download/losmanchos_work\necho \"=== connected2.me - Keşif Aşaması 1: Temel bilgi toplama ="
+  },
+  {
+    "ts": 1794913643.1821473,
+    "time": "14:07:23",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794913937.7647095,
+    "time": "14:12:17",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794913959.9414136,
+    "time": "14:12:39",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794914038.881783,
+    "time": "14:13:58",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794914115.374739,
+    "time": "14:15:15",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794915200.1327841,
+    "time": "14:33:20",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794918768.1234922,
+    "time": "15:32:48",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794918792.3989475,
+    "time": "15:33:12",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794919022.4753816,
+    "time": "15:37:02",
+    "kind": "user",
+    "text": "connected2.me adresine genel bugbounty yap"
+  },
+  {
+    "ts": 1794919061.038165,
+    "time": "15:37:41",
+    "kind": "user",
+    "text": "fenerbahçenin 11ini say"
+  },
+  {
+    "ts": 1794919091.9692137,
+    "time": "15:38:11",
+    "kind": "user",
+    "text": "arka plan kırmızı olsun"
+  },
+  {
+    "ts": 1794919103.4458234,
+    "time": "15:38:23",
+    "kind": "plan",
+    "text": "1 adım"
+  },
+  {
+    "ts": 1794919106.3361132,
+    "time": "15:38:26",
+    "kind": "cmd",
+    "text": "mkdir -p ~/.termux\nif [ -f ~/.termux/colors.properties ]; then\n  grep -v '^background=' ~/.termux/co"
+  },
+  {
+    "ts": 1794919167.4556305,
+    "time": "15:39:27",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794919238.1996017,
+    "time": "15:40:38",
+    "kind": "user",
+    "text": "arka plan siyah olsu"
+  },
+  {
+    "ts": 1794919250.0682683,
+    "time": "15:40:50",
+    "kind": "plan",
+    "text": "1 adım"
+  },
+  {
+    "ts": 1794919253.2514362,
+    "time": "15:40:53",
+    "kind": "cmd",
+    "text": "mkdir -p ~/.termux\nif [ -f ~/.termux/colors.properties ]; then\n  if grep -q \"^background\" ~/.termux/"
+  },
+  {
+    "ts": 1794919257.3625772,
+    "time": "15:40:57",
+    "kind": "done",
+    "text": "arka plan siyah olsu"
+  },
+  {
+    "ts": 1794919296.9063106,
+    "time": "15:41:36",
+    "kind": "user",
+    "text": "Yol"
+  },
+  {
+    "ts": 1794919344.9723942,
+    "time": "15:42:24",
+    "kind": "user",
+    "text": "su apkyi analiz et: /sdcard/Download/app.apk neler yapabilirim listele begeni fonksiyonunu bul"
+  },
+  {
+    "ts": 1794919359.1466136,
+    "time": "15:42:39",
+    "kind": "plan",
+    "text": "3 adım"
+  },
+  {
+    "ts": 1794919362.2368634,
+    "time": "15:42:42",
+    "kind": "cmd",
+    "text": "ls -la /sdcard/Download/los_work/projects/app_20261117_154228/ 2>/dev/null; echo \"---\"; test -f /sdc"
+  },
+  {
+    "ts": 1794919365.5467052,
+    "time": "15:42:45",
+    "kind": "cmd",
+    "text": "cd /sdcard/Download/los_work/projects/app_20261117_154228 && jadx -d decompiled --no-res source.apk "
+  },
+  {
+    "ts": 1794919368.92241,
+    "time": "15:42:48",
+    "kind": "cmd",
+    "text": "ls -la /sdcard/Download/los_work/projects/app_20261117_154228/ 2>&1 | head -30"
+  },
+  {
+    "ts": 1794919371.6970613,
+    "time": "15:42:51",
+    "kind": "done",
+    "text": "su apkyi analiz et: /sdcard/Download/app.apk neler yapabilirim listele begeni fo"
+  },
+  {
+    "ts": 1794919528.9495573,
+    "time": "15:45:28",
+    "kind": "user",
+    "text": "arka plan siyah olsum"
+  },
+  {
+    "ts": 1794919539.1781514,
+    "time": "15:45:39",
+    "kind": "plan",
+    "text": "1 adım"
+  },
+  {
+    "ts": 1794919542.3106477,
+    "time": "15:45:42",
+    "kind": "cmd",
+    "text": "mkdir -p ~/.termux\nif [ -f ~/.termux/colors.properties ]; then\n  grep -q '^background=' ~/.termux/co"
+  },
+  {
+    "ts": 1794919546.349234,
+    "time": "15:45:46",
+    "kind": "done",
+    "text": "arka plan siyah olsum"
+  },
+  {
+    "ts": 1794919570.2217038,
+    "time": "15:46:10",
+    "kind": "user",
+    "text": "apk analiz et /sdcard/Download/app.apk begeni fonksiyonu ara"
+  },
+  {
+    "ts": 1794944495.9656382,
+    "time": "22:41:35",
+    "kind": "user",
+    "text": "kendi kodunu incele, bir ozellik ekle"
+  },
+  {
+    "ts": 1794944570.7572024,
+    "time": "22:42:50",
+    "kind": "user",
+    "text": "connected2.me adresşne bug bpunty yap bakalım neler bulacağız onay isteme her şeye yetkin var"
+  },
+  {
+    "ts": 1794944665.4855587,
+    "time": "22:44:25",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794945315.8097184,
+    "time": "22:55:15",
+    "kind": "user",
+    "text": "kendini güncelle"
+  },
+  {
+    "ts": 1794946241.2759006,
+    "time": "23:10:41",
+    "kind": "user",
+    "text": "kendini güncelle"
+  },
+  {
+    "ts": 1794946344.4256597,
+    "time": "23:12:24",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794950152.1917977,
+    "time": "00:15:52",
+    "kind": "user",
+    "text": "selam"
+  },
+  {
+    "ts": 1794950166.7318,
+    "time": "00:16:06",
+    "kind": "user",
+    "text": "evet"
+  },
+  {
+    "ts": 1794950462.2542617,
+    "time": "00:21:02",
+    "kind": "user",
+    "text": "kendini güncelle"
+  },
+  {
+    "ts": 1794950529.331278,
+    "time": "00:22:09",
+    "kind": "user",
+    "text": "ne güncelöediğini söylemiyorsun ve neden yağtınçgını kendini gğncelledikten sonra bunu açıkla"
+  },
+  {
+    "ts": 1794950570.5236456,
+    "time": "00:22:50",
+    "kind": "user",
+    "text": "ne yaptın"
+  },
+  {
+    "ts": 1794950618.4200137,
+    "time": "00:23:38",
+    "kind": "user",
+    "text": "gerçekten günxelle şimdi"
+  },
+  {
+    "ts": 1794950797.441967,
+    "time": "00:26:37",
+    "kind": "user",
+    "text": "ne yaptın"
+  },
+  {
+    "ts": 1794950836.5565763,
+    "time": "00:27:16",
+    "kind": "user",
+    "text": "gerçekten yaz tam yetkin var yazman için engel karşılaşırsan onu çöz"
+  },
+  {
+    "ts": 1794950853.1429946,
+    "time": "00:27:33",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794950856.4295938,
+    "time": "00:27:36",
+    "kind": "cmd",
+    "text": "ls -la /sdcard/Download/losmanchos_work 2>/dev/null && echo \"---\" && ls -la /data/data/com.termux/fi"
+  },
+  {
+    "ts": 1794950863.6116884,
+    "time": "00:27:43",
+    "kind": "cmd",
+    "text": "python3 --version && curl -sI https://example.com | head -n 1 && wc -l /sdcard/Download/losmanchos_w"
+  },
+  {
+    "ts": 1794950866.8391683,
+    "time": "00:27:46",
+    "kind": "done",
+    "text": "gerçekten yaz tam yetkin var yazman için engel karşılaşırsan onu çöz"
+  },
+  {
+    "ts": 1794951427.5286674,
+    "time": "00:37:07",
+    "kind": "user",
+    "text": "kendini gğncelle"
+  },
+  {
+    "ts": 1794951445.9740214,
+    "time": "00:37:25",
+    "kind": "user",
+    "text": "ne yaptın güncellemek adına"
+  },
+  {
+    "ts": 1794951469.9065936,
+    "time": "00:37:49",
+    "kind": "user",
+    "text": "kendi sistemini güncelle evrimleş"
+  },
+  {
+    "ts": 1794951491.9820075,
+    "time": "00:38:11",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794951495.646707,
+    "time": "00:38:15",
+    "kind": "cmd",
+    "text": "cd /data/data/com.termux/files/home/losmanchos 2>/dev/null && echo \"=== DIZIN ===\" && pwd && echo \"="
+  },
+  {
+    "ts": 1794951505.00119,
+    "time": "00:38:25",
+    "kind": "cmd",
+    "text": "cd /data/data/com.termux/files/home/losmanchos || exit 1\necho \"=== DIZIN ===\"\npwd\necho \"=== PYTHON ="
+  },
+  {
+    "ts": 1794951508.5842042,
+    "time": "00:38:28",
+    "kind": "done",
+    "text": "kendi sistemini güncelle evrimleş"
+  },
+  {
+    "ts": 1794951566.6628466,
+    "time": "00:39:26",
+    "kind": "user",
+    "text": "connected2.me adresinden api ve subdomain üzerine bugbounty yap"
+  },
+  {
+    "ts": 1794951778.751987,
+    "time": "00:42:58",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794951781.6193593,
+    "time": "00:43:01",
+    "kind": "user",
+    "text": "\u0018"
+  },
+  {
+    "ts": 1794951874.67677,
+    "time": "00:44:34",
+    "kind": "user",
+    "text": "kodunu analiz et yeni bir özellik ekle ya da daha iyi olsun"
+  },
+  {
+    "ts": 1794951945.7585797,
+    "time": "00:45:45",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794951948.934787,
+    "time": "00:45:48",
+    "kind": "cmd",
+    "text": "cd /data/data/com.termux/files/home/losmanchos && ls -la && echo \"---\" && find . -maxdepth 2 -type f"
+  },
+  {
+    "ts": 1794951952.4143488,
+    "time": "00:45:52",
+    "kind": "cmd",
+    "text": "cd /sdcard/Download/losmanchos_work && ls -la && echo \"=== PY DOSYALARI ===\" && ls -la *.py 2>/dev/n"
+  },
+  {
+    "ts": 1794951955.4913,
+    "time": "00:45:55",
+    "kind": "done",
+    "text": "kodunu analiz et yeni bir özellik ekle ya da daha iyi olsun"
+  },
+  {
+    "ts": 1794952023.0245936,
+    "time": "00:47:03",
+    "kind": "user",
+    "text": "connected2.me adresine api ve subdomain domn üzerine bug bounty yap ya da daha başka ne yapılsbilirse"
+  },
+  {
+    "ts": 1794952051.364339,
+    "time": "00:47:31",
+    "kind": "user",
+    "text": "güvrnlik başlıklarını geliştir"
+  },
+  {
+    "ts": 1794952294.3053489,
+    "time": "00:51:34",
+    "kind": "user",
+    "text": "connected2.me üzerinde bug bounty testi yap: headers, sqli, xss, subdomain, api endpointleri"
+  },
+  {
+    "ts": 1794952324.9287808,
+    "time": "00:52:04",
+    "kind": "user",
+    "text": "şimdi kendini bir hacker olsrak eğiltmeni istiyorum bu konuda uzman ol ve bug bountyi tekrar yap ödül kazanmam gerek connected2.me"
+  },
+  {
+    "ts": 1794975323.5904791,
+    "time": "07:15:23",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde bug bounty yap: headers, cors, xss, sqli, api endpoint"
+  },
+  {
+    "ts": 1794978384.9516075,
+    "time": "08:06:24",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde bug bounty yap: headers, cors, xss, sqli, api endpoint"
+  },
+  {
+    "ts": 1794978546.6599727,
+    "time": "08:09:06",
+    "kind": "user",
+    "text": "\u0016"
+  },
+  {
+    "ts": 1794978605.3316426,
+    "time": "08:10:05",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde bug bounty yap: headers, cors, xss, sqli, api endpoint"
+  },
+  {
+    "ts": 1794982750.9304514,
+    "time": "09:19:10",
+    "kind": "user",
+    "text": "kendi çıktını incdlr eksik parametreleri sen bul"
+  },
+  {
+    "ts": 1794985047.4581957,
+    "time": "09:57:27",
+    "kind": "user",
+    "text": "ne oldu"
+  },
+  {
+    "ts": 1794985312.1425278,
+    "time": "10:01:52",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794985798.4654276,
+    "time": "10:09:58",
+    "kind": "user",
+    "text": "demo.testfire.net cors ve git dosyalarini kontrol et"
+  },
+  {
+    "ts": 1794985815.812837,
+    "time": "10:10:15",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1794985821.150244,
+    "time": "10:10:21",
+    "kind": "cmd",
+    "text": "echo \"=== 1. CORS Kontrolü ===\"\ncurl -s -I -X OPTIONS \"https://demo.testfire.net/\" \\\n  -H \"Origin: h"
+  },
+  {
+    "ts": 1794985829.0358758,
+    "time": "10:10:29",
+    "kind": "cmd",
+    "text": "for path in .git/config .git/HEAD .git/index .git/logs/HEAD; do\n  code=$(curl -s -o /dev/null -w \"%{"
+  },
+  {
+    "ts": 1794985835.1928587,
+    "time": "10:10:35",
+    "kind": "done",
+    "text": "demo.testfire.net cors ve git dosyalarini kontrol et"
+  },
+  {
+    "ts": 1794991349.941511,
+    "time": "11:42:29",
+    "kind": "user",
+    "text": "demo.testfire.net güvenlik testi yap: cors, headers"
+  },
+  {
+    "ts": 1794991462.398119,
+    "time": "11:44:22",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1794997911.9422076,
+    "time": "13:31:51",
+    "kind": "user",
+    "text": "testphp.vulnweb.com için güvenlik başlıklarını ve pasif dizin keşfini yap"
+  },
+  {
+    "ts": 1794999638.5032926,
+    "time": "14:00:38",
+    "kind": "user",
+    "text": "testphp.vulnweb.com için güvenlik başlıklarını ve pasif dizin keşfini yap"
+  },
+  {
+    "ts": 1794999938.3303273,
+    "time": "14:05:38",
+    "kind": "user",
+    "text": "testphp.vulnweb.com için güvenlik başlıklarını ve pasif dizin keşfini yap"
+  },
+  {
+    "ts": 1795003668.9318151,
+    "time": "15:07:48",
+    "kind": "user",
+    "text": "testphp.vulnweb.com için güvenlik başlıklarını ve pasif dizin keşfini yap"
+  },
+  {
+    "ts": 1795004302.7096288,
+    "time": "15:18:22",
+    "kind": "user",
+    "text": "testphp.vulnweb.com için güvenlik başlıklarını ve pasif dizin keşfini yap"
+  },
+  {
+    "ts": 1795004485.3147097,
+    "time": "15:21:25",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1795005161.6311176,
+    "time": "15:32:41",
+    "kind": "user",
+    "text": "demo.testfire.net için tüm testleri yap: headers, dizin keşfi, XSS ve SQLi denemeleri dahil"
+  },
+  {
+    "ts": 1795005562.284779,
+    "time": "15:39:22",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1795006523.009494,
+    "time": "15:55:23",
+    "kind": "user",
+    "text": "en son sana ne sordum"
+  },
+  {
+    "ts": 1795007145.5326405,
+    "time": "16:05:45",
+    "kind": "user",
+    "text": "demo.testfire.net için htüm açıkları tespit et raporşa"
+  },
+  {
+    "ts": 1795007965.373055,
+    "time": "16:19:25",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1795010825.2545807,
+    "time": "17:07:05",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795011026.6415691,
+    "time": "17:10:26",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795011231.338331,
+    "time": "17:13:51",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795011494.6081781,
+    "time": "17:18:14",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795012263.2390623,
+    "time": "17:31:03",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795012366.9679773,
+    "time": "17:32:46",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795013531.6073873,
+    "time": "17:52:11",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795015995.8461206,
+    "time": "18:33:15",
+    "kind": "user",
+    "text": "/help"
+  },
+  {
+    "ts": 1795016086.0393686,
+    "time": "18:34:46",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795017506.9702246,
+    "time": "18:58:26",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795017980.6676898,
+    "time": "19:06:20",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795018164.6051927,
+    "time": "19:09:24",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795018297.171555,
+    "time": "19:11:37",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795019123.290439,
+    "time": "19:25:23",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795019357.534222,
+    "time": "19:29:17",
+    "kind": "user",
+    "text": "demo.testfire.net ğzerine gelişmiş bir bugbounty yap"
+  },
+  {
+    "ts": 1795019580.701461,
+    "time": "19:33:00",
+    "kind": "user",
+    "text": "tamam yap"
+  },
+  {
+    "ts": 1795019811.2663898,
+    "time": "19:36:51",
+    "kind": "user",
+    "text": "merhaba"
+  },
+  {
+    "ts": 1795019999.3078704,
+    "time": "19:39:59",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors,sqli testi yap"
+  },
+  {
+    "ts": 1795020772.7308466,
+    "time": "19:52:52",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795021953.9896939,
+    "time": "20:12:33",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde headers,cors testi yap"
+  },
+  {
+    "ts": 1795022345.151202,
+    "time": "20:19:05",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde TÜM güvenlik testlerini yap: xss, sqli, idor, jwt, cors, headers, redirect, ssrf, ratelimit, tech, git, api, subdomains"
+  },
+  {
+    "ts": 1795024090.812363,
+    "time": "20:48:10",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde search.jsp?query= parametresine XSS testi yap. <script>alert(1)</script> payload'ını dene, yansıma varsa bulgu olarak raporla."
+  },
+  {
+    "ts": 1795024401.7896442,
+    "time": "20:53:21",
+    "kind": "user",
+    "text": "cd ~/losmanchos && \\"
+  },
+  {
+    "ts": 1795027375.972016,
+    "time": "21:42:55",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795028259.4123254,
+    "time": "21:57:39",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795028709.7759523,
+    "time": "22:05:09",
+    "kind": "user",
+    "text": "demo.testfire.net üzerinde sql injection test et"
+  },
+  {
+    "ts": 1795029127.5264559,
+    "time": "22:12:07",
+    "kind": "user",
+    "text": "Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini çıkar"
+  },
+  {
+    "ts": 1795029146.0308957,
+    "time": "22:12:26",
+    "kind": "plan",
+    "text": "2 adım"
+  },
+  {
+    "ts": 1795029150.9095898,
+    "time": "22:12:30",
+    "kind": "cmd",
+    "text": "command -v curl wget python3 2>/dev/null; echo \"---\"; curl -s -m 10 -o /dev/null -w \"%{http_code}\" h"
+  },
+  {
+    "ts": 1795029156.884988,
+    "time": "22:12:36",
+    "kind": "cmd",
+    "text": "python3 - <<'EOF'\nimport json, urllib.request, urllib.parse\n\nqueries = [\n    \"Mevlana Caddesi, Konya"
+  },
+  {
+    "ts": 1795029171.6540706,
+    "time": "22:12:51",
+    "kind": "done",
+    "text": "Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini çıkar"
+  },
+  {
+    "ts": 1795029562.026316,
+    "time": "22:19:22",
+    "kind": "user",
+    "text": "Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini çıkar"
+  },
+  {
+    "ts": 1795030031.1911278,
+    "time": "22:27:11",
+    "kind": "user",
+    "text": "Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini çıkar"
+  },
+  {
+    "ts": 1795030735.5030134,
+    "time": "22:38:55",
+    "kind": "user",
+    "text": "\u0003"
+  },
+  {
+    "ts": 1795030740.0742733,
+    "time": "22:39:00",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1795032099.0406282,
+    "time": "23:01:39",
+    "kind": "user",
+    "text": "Darıca Karabekir Mahallesi Mevlana Caddesi ve bağlanan sokakların OSM verisinden SVG krokisini kroki.svg olarak çiz bu krokiyi 3 boyutlu istiyotum"
+  },
+  {
+    "ts": 1795032357.7032576,
+    "time": "23:05:57",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1795032645.0231285,
+    "time": "23:10:45",
+    "kind": "user",
+    "text": "Darıca Karabekir Mahallesi Mevlana Caddesi ve bağlanan sokakların OSM verisinden 3 boyutlu krokisini kroki3d.html olarak üret. Yollar şerit, binalar building ve height/building:levels etiketlerine göre yükseltilmiş çizilsin. Tek dosya, saf JavaScript ve canvas, internetsiz açılsın. Fare veya parmakl"
+  },
+  {
+    "ts": 1795033418.8341136,
+    "time": "23:23:38",
+    "kind": "user",
+    "text": "Darıca Karabekir Mahallesi Mevlana Caddesi ve bağlanan sokakların OSM verisinden 3 boyutlu krokisini kroki3d.html olarak üret. Yollar şerit, binalar building ve height/building:levels etiketlerine göre yükseltilmiş çizilsin. Tek dosya, saf JavaScript ve canvas, internetsiz açılsın. Fare veya parmakl"
+  },
+  {
+    "ts": 1795034461.371436,
+    "time": "23:41:01",
+    "kind": "user",
+    "text": "Tek dosyalık kendi kendine çalışan bir HTML üret: ses.html. Telefonun mikrofonunu kullanmadan, WebAudio ile rastgele ama müzikal (pentatonik gam) bir melodi üreten ve her notayı canvas üzerinde renkli, genişleyip sönen halkalar olarak çizen bir görselleştirici olsun. Ekrana dokununca nota çalsın ve "
+  },
+  {
+    "ts": 1795035451.982131,
+    "time": "23:57:31",
+    "kind": "user",
+    "text": "Çalışma dizinine evler3d.html üret. Overpass'tan, merkezi Darıca Karabekir Mahallesi olan 400 metre yarıçaplı alandaki building poligonlarını ve highway yollarını çek (bina için ayrı, küçük sorgu). Her binayı ayak izinden height veya building:levels*3 metre yüksekliğe çıkar (etiket yoksa 7 metre), ç"
+  },
+  {
+    "ts": 1795036193.4712696,
+    "time": "00:09:53",
+    "kind": "user",
+    "text": "clear"
+  },
+  {
+    "ts": 1795040321.3219252,
+    "time": "01:18:41",
+    "kind": "user",
+    "text": "selam"
+  },
+  {
+    "ts": 1795065178.3543322,
+    "time": "08:12:58",
+    "kind": "user",
+    "text": "Çalışma dizinine evler3d.html üret. Önce Nominatim ile \"Karabekir Mahallesi, Darıca, Kocaeli\" merkezini bul; dönen yer adı Karabekir ve Darıca içermiyorsa koordinat tahmin etme, dur ve bildir. Overpass'tan bu merkezin 400 metre yarıçaplı alanındaki building poligonlarını ve highway yollarını ayrı, k"
+  },
+  {
+    "ts": 1795069813.9663107,
+    "time": "09:30:13",
+    "kind": "user",
+    "text": "echo \"alias los='cd ~/losmanchos && python losmanchos.py'\" >> ~/.bashrc && source ~/.bashrc"
+  },
+  {
+    "ts": 1795069991.3193047,
+    "time": "09:33:11",
+    "kind": "user",
+    "text": "Çalışma dizinindeki osm_api_test.xml dosyası bir OpenStreetMap API çıktısı (XML, node ve way içerir). Bundan evler3d.html üret. way içindeki nd ref değerlerini node lat/lon koordinatlarına çevir. building etiketli way'leri bina, highway etiketli way'leri yol olarak al. Her binayı height veya buildin"
+  },
+  {
+    "ts": 1795077884.2678227,
+    "time": "11:44:44",
+    "kind": "user",
+    "text": "pkg install cloudflared"
+  }
+]

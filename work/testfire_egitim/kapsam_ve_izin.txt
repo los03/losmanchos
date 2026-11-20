@@ -1,0 +1,14 @@
+demo.testfire.net - YETKILI EGITIM TESTI KAPSAMI
+==================================================
+Hedef: demo.testfire.net (IBM Altoro Mutual - kasitli olarak savunmasiz demo bankacilik uygulamasi)
+Amac: Yalnizca EGITIM ve farkindalik. Gercek veri yok, gercek kullanici yok.
+
+IZIN SINIRLARI:
+- Sadece GET/keşif (recon) ve zafiyet gozlemi yapilir.
+- Oturum acma formlarina gercek kimlik bilgisi girilmez (demo hesaplar disinda).
+- Veri tabani dokme, veri silme, DoS, kalici degisiklik YASAK.
+- Ucuncu taraf hedeflere gecis YASAK.
+- Bulgular yalnizca yerel rapora yazilir.
+
+TEST PENCERESI: bu oturum
+SORUMLU: losmanchos (egitim amacli)

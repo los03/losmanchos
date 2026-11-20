@@ -1,0 +1,598 @@
+{
+  "semantic": [
+    {
+      "text": "[method] KULLANICI: 1. Kolon sayısını ORDER BY ile belirle",
+      "ts": 1795010967.214012
+    },
+    {
+      "text": "[method] demo.testfire.net üzerinde sql injection test et\n\nHedef: htt | adim 1 | yanit yok (reset): GET http://demo.testfire.net -> connection error: ('Connection aborted.', ConnectionResetError(104, 'Connection reset by",
+      "ts": 1795011134.680085
+    },
+    {
+      "text": "[method] COZUM: demo.testfire.net üzerinde sql injection test et\n\nHedef: htt | secenek [1] 'Farklı header/UA ile yeniden dene' -> GET http://demo.testfire.net/ -> 200 (9227 bayt)",
+      "ts": 1795011134.6810484
+    },
+    {
+      "text": "[method] COZUM: demo.testfire.net üzerinde sql injection test et\n\nHedef: htt | secenek [1] 'Başka parametre/endpoint dene' -> GET http://demo.testfire.net/ -> 200 (9227 bayt)",
+      "ts": 1795011583.9297261
+    },
+    {
+      "text": "[method] COZUM: demo.testfire.net üzerinde sql injection test et\n\nHedef: htt | secenek [2] 'Başka parametre/endpoint'lere geç' -> GET http://demo.testfire.net/login.jsp -> 200 (8360 bayt)",
+      "ts": 1795012477.593989
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: Yanıtta HSTS, CSP, X-Content-Type-Options ve X-Frame-Options başlıkları yok; sadece Server: Apache-Coyote/1.1 ve Content-Type dönüyor.",
+      "ts": 1795017587.7110546
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: Onceki gozlemde yanitta sadece Server: Apache-Coyote/1.1 ve Content-Type donuyor; HSTS, CSP, X-Content-Type-Options, X-Frame-Options yok.",
+      "ts": 1795018121.5795267
+    },
+    {
+      "text": "[method] BULGU[medium] cors_misconfig: OPTIONS istegine 200 OK donuyor ancak Access-Control-Allow-Origin / Allow-Methods basliklarinin varligi ve evil.example originine yansimasi dogrulanmali; preflight yanitinda CORS basliklari yoksa da d",
+      "ts": 1795018121.583739
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: GET https://demo.testfire.net/ -> 200, yanitta Server: Apache-Coyote/1.1 ve Content-Type disinda HSTS, CSP, X-Content-Type-Options, X-Frame-Options yok. OPTIONS preflight (Origin: https://evil.example",
+      "ts": 1795018121.5843902
+    },
+    {
+      "text": "[method] BULGU[medium] cors_misconfig: OPTIONS preflight (Origin: https://evil.example, ACRM: PUT) 200 OK ile ana sayfa HTML'i dondu; Access-Control-Allow-Origin, Allow-Methods, Allow-Credentials basliklari yok. Simdi GET ile ACAO/ACAC var",
+      "ts": 1795018296.2890072
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: GET https://demo.testfire.net/ yanitinda yalnizca Server: Apache-Coyote/1.1 ve Content-Type bulunuyor; HSTS, CSP, X-Content-Type-Options, X-Frame-Options yok. OPTIONS preflight ve evil.example Origin ",
+      "ts": 1795018296.2914007
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: Yanitta yalnizca Server: Apache-Coyote/1.1 ve Content-Type var; HSTS, CSP, X-Content-Type-Options, X-Frame-Options eksik. Ayrica Server basligi surum bilgisi sizdiriyor.",
+      "ts": 1795019220.1577609
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: GET https://demo.testfire.net/ yanitinda yalnizca Server: Apache-Coyote/1.1 ve Content-Type var; HSTS, CSP, X-Content-Type-Options, X-Frame-Options yok. OPTIONS preflight'ta ACAO/ACAM/ACAC yok, GET'te",
+      "ts": 1795019220.162491
+    },
+    {
+      "text": "[method] demo.testfire.net ğzerine gelişmiş bir bugbounty yap\n\nHedef: | adim 1 | yanit yok (timeout): komut 60s'de bitmedi",
+      "ts": 1795019533.091004
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers: GET http://demo.testfire.net/ yanitinda sadece Server: Apache-Coyote/1.1 ve Content-Type var; HSTS, CSP, X-Content-Type-Options, X-Frame-Options yok. Server basligi surum bilgisi sizdiriyor.",
+      "ts": 1795019533.0936635
+    },
+    {
+      "text": "[method] COZUM: demo.testfire.net ğzerine gelişmiş bir bugbounty yap\n\nHedef: | secenek [2] 'SQLi/XSS testlerini farklı parametreye kaydır' -> POST http://demo.testfire.net/login.jsp -> 200 (8360 bayt)",
+      "ts": 1795019533.09428
+    },
+    {
+      "text": "[method] BULGU[medium] cors_misconfig: Onceki testlerde OPTIONS preflight ve GET yanitlarinda Access-Control-Allow-Origin/Allow-Credentials/Allow-Methods header'lari bulunmadi; farkli Origin ile dogrulama yapiliyor.",
+      "ts": 1795020114.030193
+    },
+    {
+      "text": "[method] demo.testfire.net üzerinde headers,cors testi yap\n\nHedef: ht | adim 3 | yanit yok (reset): GET https://evil.example -> connection error: HTTPSConnectionPool(host='evil.example', port=443): Max retries exceeded w",
+      "ts": 1795020940.55264
+    },
+    {
+      "text": "[method] BULGU[medium] missing_security_headers + cors_misconfig: GET yanitinda HSTS/CSP/X-Content-Type-Options/X-Frame-Options/Referrer-Policy yok; OPTIONS preflight ve GET'te evil.example Origin'ine ragmen ACAO/ACAC/ACAM donmuyor.",
+      "ts": 1795020940.554734
+    },
+    {
+      "text": "[method] COZUM: demo.testfire.net üzerinde headers,cors testi yap\n\nHedef: ht | secenek [1] 'TLS doğrulamayı atlayarak tekrar dene' -> exit=0: HTTP/1.1 200 OK\nServer: Apache-Coyote/1.1\nSet-Cookie: JSESSIONID=B431DDC1CD9435E2AC791D3707F",
+      "ts": 1795020940.555125
+    },
+    {
+      "text": "[method] COZULEMEDI: demo.testfire.net üzerinde TÜM güvenlik testlerini yap: xss, | 5 alternatif denendi",
+      "ts": 1795022527.274461
+    },
+    {
+      "text": "[method] Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini | adim 3 | yanit yok (reset): GET https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3Barea%5B%22name%22%3D%22Karabekir%2",
+      "ts": 1795030204.467763
+    },
+    {
+      "text": "[method] COZULEMEDI: Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini | 4 alternatif denendi",
+      "ts": 1795030204.4734833
+    },
+    {
+      "text": "[method] COZULEMEDI: Darıca Karabekir Mahallesi Mevlana Caddesi ve bağlanan sokak | 3 alternatif denendi",
+      "ts": 1795032240.833786
+    },
+    {
+      "text": "[method] COZUM: Darıca Karabekir Mahallesi Mevlana Caddesi ve bağlanan sokak | secenek [2] 'Nominatim/OSM API ile sınırı ve veriyi çek' -> GET https://nominatim.openstreetmap.org/search?q=Mevlana%20Caddesi%2C%20Dar%C4%B1ca&format=json&poly",
+      "ts": 1795032818.629943
+    },
+    {
+      "text": "[method] COZULEMEDI: Tek dosyalık kendi kendine çalışan bir HTML üret: ses.html.  | 4 alternatif denendi",
+      "ts": 1795034561.881563
+    },
+    {
+      "text": "[method] COZULEMEDI: Çalışma dizinine evler3d.html üret. Overpass'tan, merkezi Da | 3 alternatif denendi",
+      "ts": 1795035632.0311172
+    },
+    {
+      "text": "[method] Çalışma dizinine evler3d.html üret. Önce Nominatim ile \"Kara | adim 2 | yanit yok (timeout): GET https://overpass-api.de/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3Bway%5Bbuilding%5D%28around%3A400%2",
+      "ts": 1795066285.9690237
+    },
+    {
+      "text": "[method] Çalışma dizinine evler3d.html üret. Önce Nominatim ile \"Kara | adim 3 | yanit yok (timeout): GET https://overpass.kumi.systems/api/interpreter?data=%5Bout%3Ajson%5D%5Btimeout%3A25%5D%3Bway%5Bhighway%5D%28around%3A",
+      "ts": 1795066285.9740775
+    },
+    {
+      "text": "[method] COZULEMEDI: Çalışma dizinine evler3d.html üret. Önce Nominatim ile \"Kara | 5 alternatif denendi",
+      "ts": 1795066285.9755526
+    },
+    {
+      "text": "[method] BULGU[info] self_contained_html: buildings 30 roads 159 jsonlen 32278",
+      "ts": 1795070117.3510017
+    },
+    {
+      "text": "[method] COZUM: Çalışma dizinindeki osm_api_test.xml dosyası bir OpenStreetM | secenek [1] 'Baştan üret — dosyayı sıfırdan yaz' -> exit=0 ve temiz cikti: buildings 30 roads 159\n",
+      "ts": 1795070117.3537507
+    }
+  ],
+  "episodic": [
+    {
+      "task": "önerin nedir",
+      "result": "success",
+      "ts": 1794749353.1267676
+    },
+    {
+      "task": "1",
+      "result": "success",
+      "ts": 1794749437.5170095
+    },
+    {
+      "task": "1",
+      "result": "success",
+      "ts": 1794749694.4184062
+    },
+    {
+      "task": "yazı yerine ascii arti ile yapılmış bir dna şekli istiyorum dna şeklinin yarısı normal yarısı ise 01 ile siber şekilfe oluşturulmuş olsun yine renkli olacak ve tam sığacak",
+      "result": "success",
+      "ts": 1794750173.8721883
+    },
+    {
+      "task": "hayır dna kodları değil x şekline benzer şekli varya",
+      "result": "success",
+      "ts": 1794750245.007747
+    },
+    {
+      "task": "DNA X şekli ASCII art yap yrenkli olsun",
+      "result": "success",
+      "ts": 1794750558.777552
+    },
+    {
+      "task": "arka planı kırmızı yap",
+      "result": "success",
+      "ts": 1794760664.9283595
+    },
+    {
+      "task": "arkaplanı siyah yap daha sonrra lırmızı oldun her saniye farklı bir renk değiştirsin",
+      "result": "success",
+      "ts": 1794760744.8027565
+    },
+    {
+      "task": "her saniye siyah kırmjzı siyah olsun",
+      "result": "success",
+      "ts": 1794760837.229248
+    },
+    {
+      "task": "arka planı siyah yap yazıyı kırık beyaz",
+      "result": "success",
+      "ts": 1794762633.1994503
+    },
+    {
+      "task": "anerikan borsalarını analiz et son 5 yıl hangi hisse finans bilimine göre şu an ve önğmüdekş dönemlerde ne olmakmzpeujda grafik tablosu çıkar en popüler 5 hisse",
+      "result": "success",
+      "ts": 1794802095.0887125
+    },
+    {
+      "task": "yfinance kur ve AAPL hissesini son 5 yıl analiz et, grafik tablosu çıkar",
+      "result": "success",
+      "ts": 1794803236.6787531
+    },
+    {
+      "task": "AAPL_5y.csv dosyasini oku, trend analizi yap, son 5 yilin getirisini hesapla, ASCII grafik ciz",
+      "result": "success",
+      "ts": 1794803428.7539122
+    },
+    {
+      "task": "şu an yatırımcı olsan alır mısın ya da elinde olsa ne yaparsın ",
+      "result": "success",
+      "ts": 1794803673.2258945
+    },
+    {
+      "task": "yotum yap",
+      "result": "success",
+      "ts": 1794803754.4729102
+    },
+    {
+      "task": "en son ne yaptık",
+      "result": "success",
+      "ts": 1794804947.311679
+    },
+    {
+      "task": "AAPL hisse analizi yapmak istiyorum, mevcut araçlar yeterli mi kontrol et, eksikse GitHub'dan uygun bir Python kütüphanesi bul ve tools/ dizinine ekle, sonra kullan",
+      "result": "incomplete",
+      "ts": 1794864239.3275833
+    },
+    {
+      "task": "AAPL hisse analizi için GitHub'dan uygun bir Python kütüphanesi bul, tools/ dizinine ekle ve dene",
+      "result": "incomplete",
+      "ts": 1794864507.9994373
+    },
+    {
+      "task": "AAPL hisse analizi için GitHub'dan uygun bir Python kütüphanesi bul, tools/ dizinine ekle ve dene",
+      "result": "success",
+      "ts": 1794864959.1637173
+    },
+    {
+      "task": "en son sana ne sordum son 10 komut",
+      "result": "success",
+      "ts": 1794866171.8392396
+    },
+    {
+      "task": "kurulu mu değil mi bunu söyle sadece",
+      "result": "success",
+      "ts": 1794866631.2026632
+    },
+    {
+      "task": "kurulu olana kadar dene kurulmasını istiyorum",
+      "result": "success",
+      "ts": 1794866679.5507593
+    },
+    {
+      "task": "kurulu mu",
+      "result": "success",
+      "ts": 1794866784.5858705
+    },
+    {
+      "task": "oku tam yetki tüm işlemler bitene kadar bekliyorum seni",
+      "result": "success",
+      "ts": 1794867300.2841508
+    },
+    {
+      "task": "başarılı olanları gerçeklere ekleyebilirsin",
+      "result": "success",
+      "ts": 1794867675.3821707
+    },
+    {
+      "task": "çalıştı ise bunu şimdi test edem",
+      "result": "success",
+      "ts": 1794867786.6125934
+    },
+    {
+      "task": "durum ne",
+      "result": "success",
+      "ts": 1794868019.475919
+    },
+    {
+      "task": "merhaba de",
+      "result": "success",
+      "ts": 1794870765.9320056
+    },
+    {
+      "task": "los \"merhaba de\"",
+      "result": "success",
+      "ts": 1794870876.645201
+    },
+    {
+      "task": "config.py'deki cmd_timeout değerini 900 yap",
+      "result": "success",
+      "ts": 1794871340.3502421
+    },
+    {
+      "task": "merhaba de, kendini tanıt",
+      "result": "success",
+      "ts": 1794874084.5852575
+    },
+    {
+      "task": "merhaba de, kendini tanıt",
+      "result": "success",
+      "ts": 1794874197.5927527
+    },
+    {
+      "task": "config.py'deki max_retries değerini 5 yap",
+      "result": "success",
+      "ts": 1794875959.0595267
+    },
+    {
+      "task": "kendi kodunu incele, executor.py'de guvenlik kontrolunu guclendir",
+      "result": "success",
+      "ts": 1794893093.2997155
+    },
+    {
+      "task": "kendi kodunu incele, TODO veya test eksigi var mi bak, bir tane duzelt",
+      "result": "incomplete",
+      "ts": 1794902458.1996756
+    },
+    {
+      "task": "ls komutunu çalıştır ve sonucu bana özetle",
+      "result": "success",
+      "ts": 1794907874.4229114
+    },
+    {
+      "task": "ls komutunu çalıştır ve sonucu bana özetle",
+      "result": "success",
+      "ts": 1794908023.4952452
+    },
+    {
+      "task": "demo.testfire.net üzerinde yetkili eğitim testi yap.",
+      "result": "success",
+      "ts": 1794908330.3780036
+    },
+    {
+      "task": "2. Reflected XSS (arama parametresi)",
+      "result": "success",
+      "ts": 1794908384.469443
+    },
+    {
+      "task": "4. Açık dizin listeleme",
+      "result": "success",
+      "ts": 1794908427.827372
+    },
+    {
+      "task": "Saldırı değil, tespit yap. DONE yazınca özet ver.",
+      "result": "success",
+      "ts": 1794908478.247736
+    },
+    {
+      "task": "arka plan siyah olsu",
+      "result": "success",
+      "ts": 1794919257.3580997
+    },
+    {
+      "task": "su apkyi analiz et: /sdcard/Download/app.apk neler yapabilirim listele begeni fonksiyonunu bul",
+      "result": "success",
+      "ts": 1794919371.6858242
+    },
+    {
+      "task": "arka plan siyah olsum",
+      "result": "success",
+      "ts": 1794919546.3425362
+    },
+    {
+      "task": "apk analiz et /sdcard/Download/app.apk begeni fonksiyonu ara",
+      "result": "incomplete",
+      "ts": 1794919586.6917548
+    },
+    {
+      "task": "gerçekten yaz tam yetkin var yazman için engel karşılaşırsan onu çöz",
+      "result": "success",
+      "ts": 1794950866.8308086
+    },
+    {
+      "task": "kendi sistemini güncelle evrimleş",
+      "result": "success",
+      "ts": 1794951508.5766473
+    },
+    {
+      "task": "kodunu analiz et yeni bir özellik ekle ya da daha iyi olsun",
+      "result": "success",
+      "ts": 1794951955.4785378
+    },
+    {
+      "task": "demo.testfire.net cors ve git dosyalarini kontrol et",
+      "result": "success",
+      "ts": 1794985835.1814427
+    },
+    {
+      "task": "Kocaeli Darıca Karabekir Mahallesi Mevlana Caddesi krokisini çıkar",
+      "result": "success",
+      "ts": 1795029171.6498256
+    }
+  ],
+  "procedural": [
+    {
+      "pattern": "⏱ Zaman aşımı (120s)",
+      "solution": "ls -la /sdcard/Download/losmanchos_work",
+      "ts": 1794866013.3391542
+    }
+  ],
+  "errors": [
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 1: DONE: not found",
+      "solution": "",
+      "command": "DONE",
+      "occurrences": 1,
+      "last_seen": 1794697617.629124
+    },
+    {
+      "error": "⏱ Zaman aşımı (5s)",
+      "solution": "",
+      "command": "termux-sensor -s \"TYPE_AMBIENT_TEMPERATURE\" -n 1",
+      "occurrences": 1,
+      "last_seen": 1794701191.4757118
+    },
+    {
+      "error": "\u001b[?25lchafa: Failed to open '/data/data/com.termux/files/home/baris_manco.jpg': Unknown file format",
+      "solution": "",
+      "command": "IMG=\"$HOME/baris_manco.jpg\"\nif [ ! -s \"$IMG\" ] || ! file \"$IMG\" 2>/dev/null | grep -qiE 'image|JPEG|PNG'; then\n  pkg install -y wget >/dev/null 2>&1\n  rm -f \"$IMG\"\n  wget -qO \"$IMG\" \"https://upload.wi",
+      "occurrences": 2,
+      "last_seen": 1794702124.330147
+    },
+    {
+      "error": "\u001b[?25l▏▗▇▇▇▌▆▆▅▍▌▌▌▁▂▂▁▂▄▅▆▆▆▆▅▄▃▁▖▇▇▇▇  ▝╶┻┻▍▅▅▅╸━▇▗╶▘▇▅▃▁▄▆╶  ▝▅▗▉▗▃▆",
+      "solution": "",
+      "command": "cd ~/.tmp && command -v viu >/dev/null 2>&1 && viu baris_manco.jpg || command -v chafa >/dev/null 2>&1 && chafa baris_manco.jpg || command -v jp2 >/dev/null 2>&1 && jp2 baris_manco.jpg || python3 -c \"",
+      "occurrences": 1,
+      "last_seen": 1794705830.6506174
+    },
+    {
+      "error": "Error: java.lang.SecurityException: Permission Denial: runListPackages from pm command asks to run as user 10 but is calling from uid u0a632; this requires android.permission.INTERACT_ACROSS_USERS_FUL",
+      "solution": "",
+      "command": "pm list packages | grep -q com.termux.api && { command -v termux-location >/dev/null || pkg install -y termux-api; termux-location -p gps -r once | grep -o '\"latitude\":[^,]*\\|\"longitude\":[^,]*'; } || ",
+      "occurrences": 1,
+      "last_seen": 1794706436.1992252
+    },
+    {
+      "error": "Collecting yt-dlp",
+      "solution": "",
+      "command": "if command -v yt-dlp >/dev/null 2>&1; then\n  echo \"yt-dlp mevcut\"\nelse\n  pkg install -y python ffmpeg >/dev/null 2>&1\n  pip install -y yt-dlp >/dev/null 2>&1 || pip install yt-dlp\nfi\nyt-dlp --no-playl",
+      "occurrences": 1,
+      "last_seen": 1794706576.0265486
+    },
+    {
+      "error": "[youtube:search] Extracting URL: ytsearch1:küçük iskender",
+      "solution": "",
+      "command": "pkg install -y python ffmpeg >/dev/null 2>&1\npython3 -m pip install -U yt-dlp >/dev/null 2>&1 || python3 -m pip install yt-dlp\npython3 -m yt_dlp --no-playlist --match-filter \"duration < 300\" -f \"best[",
+      "occurrences": 1,
+      "last_seen": 1794706595.4328218
+    },
+    {
+      "error": "No mirror or mirror group selected. You might want to select one by running 'termux-change-repo'",
+      "solution": "",
+      "command": "pkg update -y",
+      "occurrences": 20,
+      "last_seen": 1794866414.1717615
+    },
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 1: Syntax error: redirection unexpected",
+      "solution": "",
+      "command": "termux-change-repo <<< $'\\n\\n' || true\npkg update -y\npkg install -y qrencode || pkg install -y libqrencode\nif ! command -v qrencode >/dev/null 2>&1; then\n  pkg install -y python\n  pip install qrcode\n ",
+      "occurrences": 2,
+      "last_seen": 1794707265.1687727
+    },
+    {
+      "error": "qrencode kurulu degil, kuruluyor...",
+      "solution": "",
+      "command": "if command -v qrencode >/dev/null 2>&1; then\n  qrencode -o \"merhaba_dunya_qr.png\" \"merhaba dünya\" && echo \"QR kod oluşturuldu: merhaba_dunya_qr.png\"\nelse\n  echo \"qrencode kurulu degil, kuruluyor...\"\n ",
+      "occurrences": 1,
+      "last_seen": 1794730429.006721
+    },
+    {
+      "error": "qrencode kurulu değil, kurulum yapılıyor...",
+      "solution": "",
+      "command": "if command -v qrencode >/dev/null 2>&1; then\n  qrencode -o \"merhaba_dunya.png\" \"merhaba dünya\" && echo \"QR kod oluşturuldu: merhaba_dunya.png\"\nelse\n  echo \"qrencode kurulu değil, kurulum yapılıyor...\"",
+      "occurrences": 1,
+      "last_seen": 1794731828.8662672
+    },
+    {
+      "error": "qrencode kurulu degil. Kuruluyor...",
+      "solution": "",
+      "command": "if command -v qrencode >/dev/null 2>&1; then\n  qrencode -o merhaba_dunya.png \"merhaba dünya\" && ls -lh merhaba_dunya.png\nelse\n  echo \"qrencode kurulu degil. Kuruluyor...\"\n  pkg install -y qrencode && ",
+      "occurrences": 1,
+      "last_seen": 1794732257.6644511
+    },
+    {
+      "error": "qrencode kuruldu: /data/data/com.termux/files/usr/bin/qrencode",
+      "solution": "",
+      "command": "# Mirror zaten mevcut ve çalışıyor (autkin.net ok). Asıl sorun yarım kalan dpkg/apt işlemi.\n# Önce yarım kalan kurulumu tamir et, sonra qrencode'u kur.\n\n# 1) Yarım kalan dpkg işlemini düzelt\ndpkg --co",
+      "occurrences": 1,
+      "last_seen": 1794735178.213199
+    },
+    {
+      "error": "✅ Oyun dosyası oluşturuldu: sayi_tahmin_oyunu.py",
+      "solution": "",
+      "command": "cat > /sdcard/Download/losmanchos_work/sayi_tahmin_oyunu.py << 'PYEOF'\n#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\n\"\"\"\nSayı Tahmin Oyunu - Terminal Oyunu\nBilgisayar 1-100 arasında bir sayı tutar, s",
+      "occurrences": 1,
+      "last_seen": 1794741612.6149077
+    },
+    {
+      "error": "python3: can't open file '/storage/emulated/0/Download/losmanchos_work/snake_game.py': [Errno 2] No such file or directory",
+      "solution": "",
+      "command": "python3 snake_game.py",
+      "occurrences": 1,
+      "last_seen": 1794742859.8358536
+    },
+    {
+      "error": "kaynak bulunamadi: [Errno 2] No such file or directory: 'snake.py'\r",
+      "solution": "",
+      "command": "# Çıktı analizi: ANSI escape sequence'leri ile terminal (curses/ncurses) tabanlı bir Snake oyunu çalıştırılmış.\n# Gözlemlenenler:\n# - [?1049h / [?1049l : alternate screen buffer kullanımı (normal, cur",
+      "occurrences": 1,
+      "last_seen": 1794742891.4745224
+    },
+    {
+      "error": "Analiz tamam: kanıtlanmış zafiyet yok; terminal escape sequence davranışı normal.\r",
+      "solution": "",
+      "command": "# Çıktı analizi: terminal escape sequence'ları içeren bir TUI (curses/terminal) oyunu çalışmış.\n# Gözlemlenenler:\n# - [?1049h / [?1049l : alternate screen buffer kullanımı (normal terminal davranışı)\n",
+      "occurrences": 1,
+      "last_seen": 1794742959.6202786
+    },
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 1: apk_read_snippet: not found",
+      "solution": "",
+      "command": "apk_read_snippet --path /sdcard/Download/losmanchos_work/snake_game.py --start 1 --end 80",
+      "occurrences": 1,
+      "last_seen": 1794743087.5598826
+    },
+    {
+      "error": "yilan.py oluşturuldu. Çalıştırmak için: python3 yilan.py\r",
+      "solution": "",
+      "command": "cat > yilan.py << 'PYEOF'\n#!/usr/bin/env python3\n# -*- coding: utf-8 -*-\nimport os, sys, time, random, shutil, signal, termios, tty, select\n\n# Termux / Linux terminal uyumlu basit yılan oyunu\n# Yön tu",
+      "occurrences": 1,
+      "last_seen": 1794743311.7549655
+    },
+    {
+      "error": "\u001b[?1049h\u001b[22;0;0t\u001b[1;24r\u001b(B\u001b[4l\u001b[?7h\u001b[?1h\u001b=\u001b[?25l\u001b[?1h\u001b=\u001b[?1l\u001b>\u001b(B\u001b[?12l\u001b[?25h\u001b[?1049l\u001b[23;0;0t\r\u001b[?1l\u001b>Hata: addch() returned ERR",
+      "solution": "",
+      "command": "python3 - <<'PY'\nimport os, sys, time, random, curses\n\ndef main(stdscr):\n    curses.curs_set(0)\n    stdscr.nodelay(True)\n    stdscr.keypad(True)\n    curses.start_color()\n    curses.use_default_colors(",
+      "occurrences": 1,
+      "last_seen": 1794743367.4739897
+    },
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 30: tools: not found",
+      "solution": "",
+      "command": "# Ajan kendi yeteneklerini analiz etti. Özet:\n\n# --- KOD YAPISI ---\n# Proje bir Python ajanı; ~30+ modül, .git deposu, testler ve yedekler içeriyor.\n# Ana bileşenler:\n#  - agent/ dizini (çekirdek ajan",
+      "occurrences": 1,
+      "last_seen": 1794747356.0301757
+    },
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 15: apk_read_snippet: not found",
+      "solution": "",
+      "command": "# Güvenlik araştırmacısı yorumu:\n# Çıktı bir zafiyet raporu DEĞİL; bir \"kod evrimleştirme planı\"dır.\n# İçerik: dosya hash'i, seçilen iyileştirme eksenleri (performance, robustness,\n# maintainability, ",
+      "occurrences": 1,
+      "last_seen": 1794747664.4000044
+    },
+    {
+      "error": "File \"<stdin>\", line 28",
+      "solution": "",
+      "command": "python3 - <<'PY'\nimport sys\nW=58\nRED='\\033[91m'; CYA='\\033[96m'; GRN='\\033[92m'; YEL='\\033[93m'; MAG='\\033[95m'; RST='\\033[0m'\ndef half_normal(i):\n    pats=[' A - T ',' G - C ',' T - A ',' C - G ',' A",
+      "occurrences": 1,
+      "last_seen": 1794750152.1881845
+    },
+    {
+      "error": "X şekli dosyaya yazıldı: /sdcard/Download/losmanchos_work/dna_x_sarmal.txt",
+      "solution": "",
+      "command": "cat > /sdcard/Download/losmanchos_work/dna_x_sarmal.txt << 'EOF'\n        DNA ÇİFT SARMAL — X ŞEKLİ (Helix)\n        \n   5' A ─┐         ┌─ T 3'\n        │ ╲       ╱ │\n   3' T ─┼──╲   ╱──┼─ A 5'\n        ",
+      "occurrences": 1,
+      "last_seen": 1794750218.8825092
+    },
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 54: ./dna_x_renkli.sh: Permission denied",
+      "solution": "",
+      "command": "cd /sdcard/Download/losmanchos_work\n\n# DNA X şekli renkli ASCII art oluştur\ncat > dna_x_renkli.sh << 'EOF'\n#!/bin/bash\n# DNA X şekli renkli ASCII art\n\nR='\\033[1;31m'  # Kırmızı\nG='\\033[1;32m'  # Yeşil",
+      "occurrences": 1,
+      "last_seen": 1794750536.8059769
+    },
+    {
+      "error": "⏱ Zaman aşımı (120s)",
+      "solution": "ls -la /sdcard/Download/losmanchos_work",
+      "command": "pip install yfinance --quiet 2>&1 | tail -3",
+      "occurrences": 2,
+      "last_seen": 1794803216.4669392,
+      "ts_solved": 1794866013.338516
+    },
+    {
+      "error": "/data/data/com.termux/files/usr/bin/sh: 1: /sdcard/Download/losmanchos_work/merhaba_de.sh: Permission denied",
+      "solution": "",
+      "command": "/sdcard/Download/losmanchos_work/merhaba_de.sh",
+      "occurrences": 1,
+      "last_seen": 1794870856.806733
+    },
+    {
+      "error": "634 agent/executor.py",
+      "solution": "",
+      "command": "cd /data/data/com.termux/files/home/losmanchos && test -f agent/executor.py && wc -l agent/executor.py && echo \"---\" && cat agent/executor.py",
+      "occurrences": 1,
+      "last_seen": 1794893078.8509972
+    },
+    {
+      "error": "=== DIZIN ===",
+      "solution": "",
+      "command": "cd /data/data/com.termux/files/home/losmanchos 2>/dev/null && echo \"=== DIZIN ===\" && pwd && echo \"=== DOSYALAR ===\" && ls -la && echo \"=== PYTHON ===\" && python --version 2>&1 && echo \"=== GIT DURUM ",
+      "occurrences": 1,
+      "last_seen": 1794951495.792448
+    }
+  ],
+  "templates": []
+}

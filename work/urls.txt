@@ -1,0 +1,2 @@
+https://example.com/search?q=test
+https://example.com/page?id=1

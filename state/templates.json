@@ -1,0 +1,322 @@
+[
+  {
+    "name": "yazı_yerine_ascii",
+    "trigger": "yazı|yerine",
+    "plan": [
+      "DNA sarmalının yarısını normal ASCII karakterlerle, diğer yarısını 01 ikilileriyle çizerek renkli ve tam sığacak şekilde tasarla.",
+      "Çizimi renklendir ve ekrana tam oturacak biçimde yazdır."
+    ],
+    "uses": 1,
+    "created_at": 1794750173.8744285,
+    "last_used": 1794750173.8744297
+  },
+  {
+    "name": "hayır_kodları",
+    "trigger": "hayır|kodları",
+    "plan": [
+      "DNA'nın X şeklindeki yapısını (çift sarmalın X görünümü) tanımla",
+      "Bu X şeklinin oluşumunu sağlayan biyolojik/moleküler süreci açıkla"
+    ],
+    "uses": 1,
+    "created_at": 1794750245.0096056,
+    "last_used": 1794750245.0096064
+  },
+  {
+    "name": "arkaplanı_siyah",
+    "trigger": "arkaplanı|siyah",
+    "plan": [
+      "Arka plan rengini siyah yap",
+      "Arka planın her saniye kırmızıya dönmesini sağla"
+    ],
+    "uses": 1,
+    "created_at": 1794760744.8032362,
+    "last_used": 1794760744.8032367
+  },
+  {
+    "name": "saniye_siyah",
+    "trigger": "saniye|siyah",
+    "plan": [
+      "Ekranın arka plan rengini saniyede bir siyah ve kırmızı arasında değiştir.",
+      "Renk değişimini durdurma koşulunu belirle."
+    ],
+    "uses": 1,
+    "created_at": 1794760837.2301562,
+    "last_used": 1794760837.230157
+  },
+  {
+    "name": "arka_planı_siyah",
+    "trigger": "arka|planı",
+    "plan": [
+      "Arka plan rengini siyah olarak ayarla",
+      "Yazı rengini kırık beyaz olarak ayarla"
+    ],
+    "uses": 1,
+    "created_at": 1794762633.200055,
+    "last_used": 1794762633.2000551
+  },
+  {
+    "name": "anerikan_borsalarını_analiz",
+    "trigger": "anerikan|borsalarını",
+    "plan": [
+      "Son 5 yıla ait ABD borsalarındaki en popüler 5 hissenin fiyat ve hacim verilerini topla.",
+      "Toplanan verileri finansal analiz yöntemleriyle (trend, getiri, oynaklık, temel göstergeler) karşılaştırmalı olarak analiz et."
+    ],
+    "uses": 1,
+    "created_at": 1794802095.0902126,
+    "last_used": 1794802095.0902133
+  },
+  {
+    "name": "yfinance",
+    "trigger": "yfinance",
+    "plan": [
+      "yfinance kütüphanesini kur",
+      "AAPL hissesinin son 5 yıllık verilerini indir"
+    ],
+    "uses": 1,
+    "created_at": 1794803236.6827943,
+    "last_used": 1794803236.6827953
+  },
+  {
+    "name": "aapl_5y.csv_dosyasini_oku,",
+    "trigger": "aapl_5y.csv|dosyasini",
+    "plan": [
+      "AAPL_5y.csv dosyasını oku",
+      "Fiyat serisinde trend analizi yap"
+    ],
+    "uses": 1,
+    "created_at": 1794803428.7587368,
+    "last_used": 1794803428.7587388
+  },
+  {
+    "name": "yatırımcı",
+    "trigger": "yatırımcı",
+    "plan": [
+      "Yatırım kararı için ilgili varlığın temel ve teknik göstergelerini incele.",
+      "Mevcut piyasa koşullarını ve risk faktörlerini değerlendir."
+    ],
+    "uses": 1,
+    "created_at": 1794803673.2267487,
+    "last_used": 1794803673.226749
+  },
+  {
+    "name": "aapl_hisse_analizi",
+    "trigger": "aapl|hisse",
+    "plan": [
+      "GitHub'da AAPL hisse analizi için uygun Python kütüphanesini araştır ve seç",
+      "Seçilen kütüphaneyi tools/ dizinine ekle"
+    ],
+    "uses": 1,
+    "created_at": 1794864959.165589,
+    "last_used": 1794864959.1655903
+  },
+  {
+    "name": "kurulu_değil",
+    "trigger": "kurulu|değil",
+    "plan": [
+      "Kurulu olup olmadığını kontrol edilecek uygulama veya paketi belirle.",
+      "İlgili uygulama veya paketin sistemde kurulu olup olmadığını kontrol et."
+    ],
+    "uses": 1,
+    "created_at": 1794866631.209917,
+    "last_used": 1794866631.2099187
+  },
+  {
+    "name": "kurulu_olana_kadar",
+    "trigger": "kurulu|olana",
+    "plan": [
+      "Kurulması istenen yazılım veya paketi belirle",
+      "Kurulum denemesini başlat ve sonucu kontrol et"
+    ],
+    "uses": 1,
+    "created_at": 1794866679.5529096,
+    "last_used": 1794866679.5529108
+  },
+  {
+    "name": "başarılı_olanları_gerçeklere",
+    "trigger": "başarılı|olanları",
+    "plan": [
+      "Başarılı sonuçları belirle",
+      "Belirlenen başarılı sonuçları gerçeklere ekle"
+    ],
+    "uses": 1,
+    "created_at": 1794867675.3866498,
+    "last_used": 1794867675.3866508
+  },
+  {
+    "name": "çalıştı_bunu",
+    "trigger": "çalıştı|bunu",
+    "plan": [
+      "Çalıştırılan işlemin başarıyla tamamlandığını doğrula.",
+      "Doğrulama sonucunu kullanıcıya bildir."
+    ],
+    "uses": 1,
+    "created_at": 1794867786.614163,
+    "last_used": 1794867786.6141634
+  },
+  {
+    "name": "\"merhaba",
+    "trigger": "\"merhaba",
+    "plan": [
+      "\"merhaba de\" yazan bir betik dosyası oluştur",
+      "Betiği çalıştırıp çıktısını doğrula"
+    ],
+    "uses": 1,
+    "created_at": 1794870876.647133,
+    "last_used": 1794870876.6471343
+  },
+  {
+    "name": "config.py'deki_cmd_timeout_değ",
+    "trigger": "config.py'deki|cmd_timeout",
+    "plan": [
+      "config.py dosyasında cmd_timeout değerini bul",
+      "cmd_timeout değerini 900 olarak değiştir"
+    ],
+    "uses": 1,
+    "created_at": 1794871340.3511217,
+    "last_used": 1794871340.3511224
+  },
+  {
+    "name": "merhaba_kendini",
+    "trigger": "merhaba|kendini",
+    "plan": [
+      "Kullanıcıya merhaba de.",
+      "Kendini tanıt."
+    ],
+    "uses": 2,
+    "created_at": 1794874084.5871525,
+    "last_used": 1794874197.5935678
+  },
+  {
+    "name": "config.py'deki_max_retries_değ",
+    "trigger": "config.py'deki|max_retries",
+    "plan": [
+      "config.py dosyasındaki max_retries değerini bul",
+      "max_retries değerini 5 olarak güncelle"
+    ],
+    "uses": 1,
+    "created_at": 1794875959.0605469,
+    "last_used": 1794875959.0605474
+  },
+  {
+    "name": "kendi_kodunu_incele,",
+    "trigger": "kendi|kodunu",
+    "plan": [
+      "executor.py dosyasının mevcut kodunu ve güvenlik kontrolünü incele",
+      "Güvenlik kontrolündeki zayıf noktaları belirle"
+    ],
+    "uses": 1,
+    "created_at": 1794893093.3017304,
+    "last_used": 1794893093.3017313
+  },
+  {
+    "name": "komutunu_çalıştır",
+    "trigger": "komutunu|çalıştır",
+    "plan": [
+      "Geçerli dizindeki dosya ve klasörleri listele",
+      "Listeleme sonucunu özetle"
+    ],
+    "uses": 2,
+    "created_at": 1794907874.4280348,
+    "last_used": 1794908023.4978194
+  },
+  {
+    "name": "demo.testfire.net_üzerinde_yet",
+    "trigger": "demo.testfire.net|üzerinde",
+    "plan": [
+      "demo.testfire.net üzerinde yetkili eğitim testi kapsamını ve izin sınırlarını belirle",
+      "Hedef uygulamanın sayfa ve işlevlerini keşfet"
+    ],
+    "uses": 1,
+    "created_at": 1794908330.3788085,
+    "last_used": 1794908330.378809
+  },
+  {
+    "name": "reflected",
+    "trigger": "reflected",
+    "plan": [
+      "Arama parametresini yansıtan giriş noktasını belirle",
+      "Zararsız bir betik yükü enjekte ederek yansımanın filtrelenip filtrelenmediğini test et"
+    ],
+    "uses": 1,
+    "created_at": 1794908384.4719524,
+    "last_used": 1794908384.4719534
+  },
+  {
+    "name": "saldırı_değil,_tespit",
+    "trigger": "saldırı|değil,",
+    "plan": [
+      "Tespit edilecek olay türlerini ve kapsamını belirle",
+      "İlgili günlük/kayıt kaynaklarını topla ve incele"
+    ],
+    "uses": 1,
+    "created_at": 1794908478.249663,
+    "last_used": 1794908478.249664
+  },
+  {
+    "name": "apkyi_analiz",
+    "trigger": "apkyi|analiz",
+    "plan": [
+      "APK dosyasının izinlerini ve manifest bilgilerini incele",
+      "APK içindeki sınıf ve metotları decompile ederek listele",
+      "\"beğeni\" işleviyle ilgili kod bölümlerini tespit et"
+    ],
+    "uses": 1,
+    "created_at": 1794919371.6906648,
+    "last_used": 1794919371.690666
+  },
+  {
+    "name": "gerçekten",
+    "trigger": "gerçekten",
+    "plan": [
+      "Görevin kapsamını ve başarı ölçütlerini netleştir.",
+      "Gerekli bilgi ve kaynakları toplayıp doğrula."
+    ],
+    "uses": 1,
+    "created_at": 1794950866.8349478,
+    "last_used": 1794950866.8349485
+  },
+  {
+    "name": "kendi_sistemini_güncelle",
+    "trigger": "kendi|sistemini",
+    "plan": [
+      "Mevcut sistem bileşenlerini ve sürümlerini tespit et",
+      "Kullanılabilir güncellemeleri ve yeni özellikleri listele"
+    ],
+    "uses": 1,
+    "created_at": 1794951508.5776405,
+    "last_used": 1794951508.577641
+  },
+  {
+    "name": "kodunu_analiz",
+    "trigger": "kodunu|analiz",
+    "plan": [
+      "Mevcut kod tabanını ve dosya yapısını incele",
+      "Kodun zayıf yönlerini ve iyileştirme fırsatlarını belirle"
+    ],
+    "uses": 1,
+    "created_at": 1794951955.4870057,
+    "last_used": 1794951955.4870071
+  },
+  {
+    "name": "demo.testfire.net_cors",
+    "trigger": "demo.testfire.net|cors",
+    "plan": [
+      "demo.testfire.net sitesinin CORS yapılandırmasını kontrol et",
+      "demo.testfire.net üzerinde erişilebilir git dosyalarını (ör. .git/config, .git/HEAD) tara"
+    ],
+    "uses": 1,
+    "created_at": 1794985835.1865685,
+    "last_used": 1794985835.18657
+  },
+  {
+    "name": "kocaeli_darıca_karabekir",
+    "trigger": "kocaeli|darıca",
+    "plan": [
+      "Mevlana Caddesi ve çevresindeki cadde, sokak ve önemli noktaları harita üzerinden tespit et",
+      "Tespit edilen öğelerin konum ve adlarını kroki üzerinde işaretle"
+    ],
+    "uses": 1,
+    "created_at": 1795029171.6512957,
+    "last_used": 1795029171.6512961
+  }
+]
