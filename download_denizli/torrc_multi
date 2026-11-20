@@ -1,0 +1,6 @@
+SocksPort 9052
+SocksPort 9062
+SocksPort 9072
+SocksPort 9082
+ControlPort 9053
+CookieAuthentication 0
