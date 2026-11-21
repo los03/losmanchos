@@ -7,6 +7,7 @@ from pathlib import Path
 from config import CONFIG
 from agent.client import DeepSeekClient, DeepSeekError
 from agent import executor, parser, memory as mem_mod, planner, reflector
+from agent import heartbeat
 from agent.parser import Kind
 from agent.report import TaskReport
 from agent.session import get_session
@@ -379,6 +380,7 @@ class AgentLoop:
         _first_chunk = [True]
         try:
             for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type=task_type):
+                heartbeat.pulse()
                 if _first_chunk[0]:
                     _spinner.stop()
                     _first_chunk[0] = False

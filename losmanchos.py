@@ -14,6 +14,7 @@ from agent.loop import AgentLoop
 from agent import memory as mem_mod
 from ui import render
 from ui.split import get_split
+from agent import heartbeat
 
 
 def setup_logging():
@@ -217,7 +218,8 @@ def main():
     if args.command:
         try:
             loop._chat_printed = False
-            _r = loop.run(args.command)
+            with heartbeat.working("run -c"):
+                _r = loop.run(args.command)
             if _r and not loop._chat_printed:
                 print(_r, flush=True)
         except Exception as e:
@@ -226,6 +228,7 @@ def main():
 
     while True:
         try:
+            heartbeat.idle("prompt")
             raw = input("\n❯ ")
         except (EOFError, KeyboardInterrupt):
             render.info("Görüşürüz!")
@@ -252,7 +255,8 @@ def main():
 
         try:
             loop._chat_printed = False
-            _r = loop.run(cmd)
+            with heartbeat.working("run: " + cmd[:60]):
+                _r = loop.run(cmd)
             if _r and not loop._chat_printed:
                 print(_r, flush=True)
         except KeyboardInterrupt:
