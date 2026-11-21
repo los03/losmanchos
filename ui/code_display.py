@@ -143,6 +143,19 @@ def code_block(path, content, max_lines=60, show_line_no=True):
 
 
 # ---------------------------------------------------------------- durum gostergesi
+_ACTIVE = set()   # dönen tüm spinner'lar (girdi öncesi durdurulsun)
+
+
+def stop_all_activities():
+    """Girdi almadan önce çağrılır: arka planda dönen sayaç kalıp
+    kullanıcının yazdığı metni \\r ile silmesin."""
+    for a in list(_ACTIVE):
+        try:
+            a.stop()
+        except Exception:
+            pass
+
+
 class Activity:
     """Uzun suren islemlerde canli durum: ne yapiyor + spinner + gecen sure."""
 
@@ -164,6 +177,7 @@ class Activity:
 
     def start(self):
         self._start = time.perf_counter()
+        _ACTIVE.add(self)
         self._thread = threading.Thread(target=self._spin, daemon=True)
         self._thread.start()
 
@@ -188,6 +202,7 @@ class Activity:
 
     def stop(self, final=None):
         self._stop.set()
+        _ACTIVE.discard(self)
         if self._thread:
             self._thread.join(timeout=1)
         elapsed = time.perf_counter() - self._start if self._start else 0

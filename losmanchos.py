@@ -14,6 +14,19 @@ from agent.loop import AgentLoop
 from agent import memory as mem_mod
 from ui import render
 from ui.split import get_split
+
+
+def _restore_tty():
+    """Terminal echo'sunu (yazdığını ekrana basma) geri aç. Bir ekran işlemi
+    echo/canonical modu kapatıp bıraktıysa, kullanıcı yazarken metni görsün."""
+    try:
+        import termios
+        fd = sys.stdin.fileno()
+        attrs = termios.tcgetattr(fd)          # non-tty'de hata verir -> except
+        attrs[3] = attrs[3] | termios.ECHO | termios.ICANON | termios.ISIG
+        termios.tcsetattr(fd, termios.TCSANOW, attrs)
+    except Exception:
+        pass
 from agent import heartbeat
 
 
@@ -40,6 +53,7 @@ def cmd_paste() -> str:
 def read_multiline() -> str:
     render.info("Çok satırlı mod — bitirmek için tek satır ']]]' yaz:")
     lines = []
+    _restore_tty()
     while True:
         try:
             line = input("\033[0m")   # biçimi sıfırla ki yazdığın görünsün
@@ -226,13 +240,20 @@ def main():
             render.error(f'Hata: {e}')
         return
 
-    # \033[0m: önceki pano/renk durumunu sıfırla; ok parlak, sonra reset ki
-    # kullanıcının yazdığı metin varsayılan (görünür) renkte olsun.
-    _PROMPT = "\n\033[0m\033[1;36m❯\033[0m "
     while True:
         try:
             heartbeat.idle("prompt")
-            raw = input(_PROMPT)
+            try:
+                from ui.code_display import stop_all_activities
+                stop_all_activities()   # arka planda sayaç kalıp yazdığını silmesin
+            except Exception:
+                pass
+            _restore_tty()
+            # Renk/biçimi AYRI yaz (readline istemin içindeki ANSI'yi yanlış
+            # sayıp yazdığını bozmasın); istem metni DÜZ olsun.
+            sys.stdout.write("\n\033[0m")
+            sys.stdout.flush()
+            raw = input("❯ ")
         except (EOFError, KeyboardInterrupt):
             render.info("Görüşürüz!")
             break
