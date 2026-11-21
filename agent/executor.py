@@ -62,9 +62,20 @@ SAFE_READONLY_PREFIXES = (
 )
 
 
+_RO_UNSAFE = re.compile(
+    r"(-delete\b|-exec(dir)?\b|-ok(dir)?\b|\bsystem\s*\(|\bsed\s+(-\w*i|.*\bw\s)"
+    r"|(?<![0-9&])>>?(?!\s*/dev/(null|stdout|stderr)|&))"
+)
+
+
 def _is_safe_readonly(cmd: str) -> bool:
+    """Tek, salt-okunur komut. Zincir/yönlendirme/-delete/-exec varsa False."""
     c = cmd.strip().lower()
-    return any(c.startswith(p) for p in SAFE_READONLY_PREFIXES)
+    if not any(c.startswith(p) for p in SAFE_READONLY_PREFIXES):
+        return False
+    if re.search(r"(;|&&|\|\||`|\$\(|\n)", c):
+        return False
+    return not _RO_UNSAFE.search(c)
 
 DEP_PATTERNS = [
     (r"\bapktool\b", "apktool"),
@@ -85,6 +96,9 @@ def _is_destructive_legacy(cmd: str) -> bool:
     shutil.rmtree, subprocess gibi tehlikeli çağrılar ayrıca kontrol edilir.
     Süreç öldürme komutları (kill/pkill/killall) dry-run korumasındadır.
     """
+    # find -delete / -exec / -ok yazma-silme yapar
+    if re.search(r"\bfind\b.*(-delete\b|-exec(dir)?\b|-ok(dir)?\b)", cmd):
+        return True
     # Salt-okunur analiz komutlari guvenli
     if _is_safe_readonly(cmd):
         return False
@@ -125,12 +139,33 @@ BLOCK_PATTERNS = [
 ]
 
 
+_HEREDOC_RE = re.compile(r"(<<-?\s*['\"]?(\w+)['\"]?[^\n]*)\n.*?\n\s*\2\b", re.S)
+_SEG_SPLIT = re.compile(r"\s*(?:;|&&|\|\||\||\n)\s*")
+_XARGS_DESTRUCT = re.compile(r"\bxargs\b.*\b(rm|mv|kill|shred)\b")
+_ANY_DESTRUCT = re.compile(r"(^|[\s;&|(])(rm|mv|kill|pkill|killall|shred)\s")
+
+
 def classify_risk(cmd: str) -> str:
-    """'safe' | 'confirm' | 'block'. block: geri donusu olmayan, hic calistirilmaz."""
+    """'safe' | 'confirm' | 'block'. block: geri donusu olmayan, hic calistirilmaz.
+
+    Bileşik komutlar (a; b, a && b, a | b, $(...)) parça parça değerlendirilir:
+    tek bir parça bile yıkıcıysa tümü 'confirm' olur.
+    """
     for pat in BLOCK_PATTERNS:
         if re.search(pat, cmd):
             return "block"
-    return "confirm" if _is_destructive_legacy(cmd) else "safe"
+    flat = _HEREDOC_RE.sub(r"\1", cmd)          # heredoc gövdesini atla
+    if "`" in flat or "$(" in flat:
+        return "confirm"                          # komut ornekleme: icerik gorunmez
+    if _XARGS_DESTRUCT.search(flat):
+        return "confirm"
+    segs = [x for x in _SEG_SPLIT.split(flat) if x.strip()]
+    if len(segs) > 1 and _ANY_DESTRUCT.search(flat):
+        return "confirm"
+    for seg in (segs or [flat]):
+        if _is_destructive_legacy(seg):
+            return "confirm"
+    return "safe"
 
 
 def _is_destructive(cmd: str) -> bool:
