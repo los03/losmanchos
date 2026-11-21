@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 18:12)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 18:40)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -20,6 +20,10 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı [18:12]: `apk/`, `download/*.jar`, `resources.arsc`, döküm txt'leri, `download/los/` (log/memory), `clicks.jsonl`, `*.sse` git takibinden çıktı (`.gitignore`). Koddan referans yoktu. download/ altındaki .py/.sh scriptler hâlâ takipte
 - AÇIK: o dosyalar GEÇMİŞTE duruyor (repo boyutu küçülmedi) → token temizliğiyle aynı `git filter-repo` turunda `--path apk --path-glob '*.jar'` vb. eklenebilir (main'e force-push gerekir, kullanıcı kararı)
 - Yapıldı [18:12]: `agent/loop.py` 2341 → 1041 satır. Mixin parçalar: `loop_prompts.py` (SYSTEM_BASE, _final_clean, TaskState; loop.py'den yeniden export), `loop_bugbounty.py` (bugbounty, öz eleştiri, _run_with_method), `loop_evolution.py` (_run_evolution), `loop_ui.py` (_handle_ui_command, _green). Gövdeler AST ile birebir aynı. `preflight.check_loop` parçaları da okuyor (yoksa açılışta gereksiz auto_upgrade tetiklenirdi). Test: `tests/test_loop_split.py`
+- Yapıldı [18:40]: evrim kapısı (`agent/test_runner.full_test`, hakem dosyası — insan onaylı değişiklik) artık syntax → STATIK (tanımsız isim, stdlib AST) → import → test. Sebep: `3041b32` evrim yaması `executor.SANDBOX_FORBIDDEN` tanımını silmişti, `run_python_sandbox` NameError veriyordu; geri kondu. Test: `tests/test_static.py` (repo geneli tarama dahil)
+- Yapıldı [18:40]: kapı sadece `tests/test_<ad>.py` çalıştırıyor; `executor`, `loop`, `loop_*` için bu adla test yoktu → yamalar testsiz commit ediliyordu. Köprü test dosyaları eklendi
+- AÇIK: `client`, `intent`, `method`, `scanner`, `bugbounty` vb. için hâlâ `test_<ad>.py` yok (kapı atlıyor)
+- AÇIK (karar kullanıcıda): `agent/safety.py` `needs_approval` iki kez tanımlı, ikincisi hep False ("ajan özgür"); hiçbir yerde çağrılmıyor → ölü kod, ya silinmeli ya bağlanmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
 - AÇIK: `test_offline.py` `/root/losmanchos` yolunu sabit kodluyor, sandbox'ta çalışmıyor
 - NOT: sandbox'ta `httpx` yoktu, `pip install -r requirements.txt` sonrası testler toplandı
