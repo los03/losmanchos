@@ -71,6 +71,17 @@ class Config:
         "losmanchos.py",
         "agent/client.py",
     )
+    # Hakem/kurtarma dosyaları: agent bunları ASLA kendi kendine değiştiremez.
+    # (Evrimin "daha iyi mi" kararını veren testler ve bekçi sabit kalmalı.)
+    judge_files: tuple = (
+        "guard.py",
+        "selfheal.py",
+        "agent/handoff.py",
+        "agent/self_test.py",
+        "agent/test_runner.py",
+        "agent/evolution_gate.py",
+        "agent/self_tools.py",
+    )
 
     def _read_token(self, path: Path) -> str:
         if not path.exists():

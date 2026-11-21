@@ -2,10 +2,19 @@ __pycache__/
 *.pyc
 *.apk
 *.bak
+*.bak*
+*.pre_evolution
+*.tui_bak
+*.broken
+*.old
+_pre_evolution_backup/
 tor_data/
-# gizli / calisma verisi
+# calisma verisi ve gizli dosyalar (her kurulumda token /sdcard/Download/deepseek_token.txt'ten gelir)
 state/
-download/los/session_id.txt
 work/
+temp/
 *.log
 .env
+download/*.pdf
+download/losmanchos_TUM_KODLAR.txt
+download/los/

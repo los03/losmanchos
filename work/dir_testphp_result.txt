@@ -1,1 +1,0 @@
-DIR_TOOL_YOK: dirb, gobuster, ffuf veya feroxbuster bulunamadi, kurulum gerekli

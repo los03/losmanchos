@@ -24,4 +24,4 @@ if [ ! -f state/token ]; then
 fi
 
 echo ""
-echo "✅ Kurulum tamam. Çalıştır: python losmanchos.py"
+echo "✅ Kurulum tamam. Çalıştır: python guard.py   (çökerse otomatik kurtarır)"

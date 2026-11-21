@@ -1,23 +1,13 @@
 # -*- coding: utf-8 -*-
 """Losmanchos self-upgrade.
 Kullanici onaylarsa, preflight onerilerini LLM ile uygular.
-Acilista otomatik (CONFIG.auto_upgrade) veya onayla calisir. Her degisiklikten once .bak alir, hata olursa geri yukler.
+Acilista otomatik (CONFIG.auto_upgrade) veya onayla calisir. Hata olursa bellekteki eski icerigi geri yazar (yedek dosyasi uretmez; kalici gecmis git'te).
 """
 from pathlib import Path
 from datetime import datetime
 import re
 
 BASE = Path(__file__).parent.parent
-
-
-def _backup(rel_path: str) -> str:
-    src = BASE / rel_path
-    if not src.exists():
-        return ""
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    dst = src.with_name(src.name + f".bak_selfupgrade_{ts}")
-    dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
-    return str(dst)
 
 
 def _log(rel: str, msg: str, status: str) -> None:
@@ -84,8 +74,6 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
         return (f"Yeni kod cok kucuk ({len(new_code)} < {current and int(0.6*len(current))} "
                 f"bayt beklenirdi), LLM dosyayi kesmis olabilir -- atlandi")
 
-    # Yedek al
-    bak = _backup(rel)
     try:
         # Py compile kontrolu
         import py_compile, tempfile, os, subprocess, sys as _sys
@@ -108,8 +96,7 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
         )
         if check.returncode != 0:
             # Geri al
-            if bak and Path(bak).exists():
-                path.write_text(Path(bak).read_text(encoding="utf-8"), encoding="utf-8")
+            path.write_text(current, encoding="utf-8")
             err = (check.stderr or check.stdout or "").strip()[:300]
             _log(rel, suggestion.message, "ROLLBACK import: " + err[:80])
             return f"Import hatasi, geri alindi: {err}"
@@ -124,11 +111,10 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
         except Exception:
             pass
 
-        return f"✅ Uygulandi: {rel}\nYedek: {bak}"
+        return f"✅ Uygulandi: {rel} (geri alma: git checkout -- {rel})"
     except Exception as e:
         try:
-            if bak and Path(bak).exists():
-                path.write_text(Path(bak).read_text(encoding="utf-8"), encoding="utf-8")
+            path.write_text(current, encoding="utf-8")
         except Exception:
             pass
         _log(rel, suggestion.message, f"HATA geri alindi: {e}")
@@ -149,7 +135,7 @@ def upgrade_all(agent_loop, confirm=False) -> str:
 
 def auto_upgrade(agent_loop, max_suggestions: int = 3, auto_medium: bool = True) -> str:
     """OTOMATIK: low/info (ve istege bagli medium) onerileri otomatik uygula.
-    high her zaman atlanir. Her degisiklikte .bak alinir.
+    high her zaman atlanir. Geri alma git ile yapilir.
     """
     from agent.preflight import run_preflight
     pres = run_preflight()
