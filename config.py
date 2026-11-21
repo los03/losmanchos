@@ -36,6 +36,10 @@ class Config:
     device_id: str = os.getenv("DS_DEVICE_ID", "ryy6lteOc1quGpmhyQbfzGkgUuhzMUowOVOhVG3mWkU=")
     rangers_id: str = os.getenv("DS_RANGERS_ID", "7706178786617754373")
     model: str = os.getenv("LOS_MODEL", "deepseek-chat")
+    # LLM sağlayıcı: "deepseek" | "claude" | "auto" (auto: claude kuruluysa claude)
+    provider: str = os.getenv("LOS_PROVIDER", "auto")
+    claude_model: str = os.getenv("LOS_CLAUDE_MODEL", "")   # "" -> claude CLI varsayılanı
+    claude_timeout: int = int(os.getenv("LOS_CLAUDE_TIMEOUT", "180"))
     thinking: bool = field(default_factory=lambda: _env_bool("LOS_THINKING", False))
     search: bool = field(default_factory=lambda: _env_bool("LOS_SEARCH", False))
 

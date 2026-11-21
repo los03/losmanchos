@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 __version__ = "0.1.0"
 
 from config import CONFIG
-from agent.client import DeepSeekClient, DeepSeekError
+from agent.client import make_client, DeepSeekError
 from agent.loop import AgentLoop
 from agent import memory as mem_mod
 from ui import render
@@ -171,7 +171,7 @@ def main():
 
     setup_logging()
 
-    client = DeepSeekClient()
+    client = make_client()
     if not client.session_id:
         try:
             client.create_session()

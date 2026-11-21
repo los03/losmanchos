@@ -329,3 +329,24 @@ class DeepSeekClient:
                     time.sleep(2 ** (attempt - 1))
 
         raise DeepSeekError(f"Completion başarısız: {last_err}")
+
+
+def make_client(provider: str = None):
+    """CONFIG.provider'a göre LLM istemcisi döndür (DeepSeek veya Claude Code).
+
+    provider: "deepseek" | "claude" | "auto" (None -> CONFIG.provider).
+      auto: `claude` CLI kuruluysa Claude Code, değilse DeepSeek.
+    DeepSeek her zaman yedek: Claude istenir ama kurulu değilse DeepSeek'e düşer.
+    """
+    import shutil
+    prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
+    if prov == "auto":
+        prov = "claude" if shutil.which("claude") else "deepseek"
+    if prov == "claude":
+        from agent.claude_client import ClaudeCodeClient, ClaudeCodeError
+        try:
+            return ClaudeCodeClient()
+        except ClaudeCodeError as e:
+            print(f"  ⚠ Claude Code kullanılamadı ({e}); DeepSeek'e düşülüyor.")
+            return DeepSeekClient()
+    return DeepSeekClient()
