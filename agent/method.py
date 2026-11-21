@@ -901,9 +901,23 @@ class MethodRunner:
     def _ask(self, prompt: str) -> str:
         prompt = self._truncate_prompt(prompt)
         try:
+            from ui.code_display import activity as _activity
+        except Exception:
+            _activity = None
+        try:
             chunks = []
-            for c in self.client.complete(prompt, task_type="chat"):
-                chunks.append(c)
+            _spin = _activity("LLM düşünüyor") if _activity else None
+            if _spin:
+                _spin.start()
+            try:
+                for c in self.client.complete(prompt, task_type="chat"):
+                    if _spin and chunks == []:
+                        _spin.stop()      # ilk parça geldi, sayacı kapat
+                        _spin = None
+                    chunks.append(c)
+            finally:
+                if _spin:
+                    _spin.stop()
             return "".join(chunks)
         except Exception as e:
             self.on_error(f"LLM hatasi: {e}")

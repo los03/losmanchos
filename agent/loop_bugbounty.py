@@ -84,18 +84,21 @@ class BugBountyMixin:
             _tools = detect_tools()
             _recon = {"target": target, "domain": _domain,
                       "subdomains": [], "wayback": [], "ports": []}
+            from ui.code_display import activity as _activity
             self.on_info(f"🔬 Recon basliyor: {_domain}")
             self.on_info(f"   Araclar: {[k for k,v in _tools.items() if v] or 'yok'}")
-            # crt.sh
+            # crt.sh — canli sayac (donmadigini gor)
             try:
-                _subs = recon_crtsh(_domain, log=self.on_info)
+                with _activity("crt.sh: subdomain araniyor"):
+                    _subs = recon_crtsh(_domain, log=self.on_info)
                 _recon["subdomains"].extend(_subs)
                 self.on_info(f"   crt.sh: {len(_subs)} subdomain")
             except Exception as _e:
                 self.on_info(f"   crt.sh hata: {_e}")
             # wayback
             try:
-                _wb = recon_wayback(_domain, log=self.on_info)
+                with _activity("wayback: arsiv URL'leri cekiliyor"):
+                    _wb = recon_wayback(_domain, log=self.on_info)
                 _recon["wayback"] = _wb
                 self.on_info(f"   wayback: {len(_wb)} URL")
             except Exception as _e:
@@ -103,14 +106,16 @@ class BugBountyMixin:
             # nmap (varsa)
             if _tools.get("nmap"):
                 try:
-                    _ports = recon_nmap(_domain, log=self.on_info)
+                    with _activity("nmap: port taramasi"):
+                        _ports = recon_nmap(_domain, log=self.on_info)
                     _recon["ports"] = _ports
                     self.on_info(f"   nmap: {len(_ports)} port")
                 except Exception as _e:
                     self.on_info(f"   nmap hata: {_e}")
             # LLM analiz
             try:
-                _analysis = analyze_with_llm(_recon, self.client, log=self.on_info)
+                with _activity("LLM: recon verisi analiz ediliyor"):
+                    _analysis = analyze_with_llm(_recon, self.client, log=self.on_info)
                 self.on_info(f"   LLM: {_analysis.get('summary','-')[:120]}")
                 if _analysis.get("interesting"):
                     self.on_info(f"   Ilginc: {_analysis['interesting'][:5]}")

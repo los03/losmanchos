@@ -168,8 +168,14 @@ class Activity:
         self._thread.start()
 
     def _spin(self):
+        try:
+            from agent import heartbeat as _hb   # spinner dönerken bekçi takıldı sanmasın
+        except Exception:
+            _hb = None
         i = 0
         while not self._stop.is_set():
+            if _hb is not None:
+                _hb.pulse()
             elapsed = time.perf_counter() - self._start
             frame = self.FRAMES[i % len(self.FRAMES)]
             sys.stdout.write(
