@@ -143,6 +143,52 @@ _BB_NEGATIVE_WORDS = {
 _BB_BUG_FORMS = re.compile(r'\bbug(?:lar|leri|lardan|lerden|a|e|i|u|ı)?\b', re.IGNORECASE)
 
 
+# Her zaman komut sayılan ilk kelimeler (argümansız bile): çıktı/durum araçları
+_ALWAYS_CMD = {
+    "ls", "pwd", "whoami", "df", "du", "ps", "top", "free", "uptime", "id",
+    "date", "uname", "env", "printenv", "ifconfig", "ip", "netstat", "ss",
+    "termux-battery-status", "termux-wifi-connectioninfo", "neofetch",
+}
+# Komut OLABİLECEK ilk kelimeler — ama argüman/işaret istenir (yanlış pozitif olmasın)
+_MAYBE_CMD = {
+    "python", "python3", "pip", "pip3", "node", "npm", "git", "pkg", "apt",
+    "cat", "head", "tail", "grep", "find", "echo", "mkdir", "rm", "mv", "cp",
+    "touch", "chmod", "chown", "curl", "wget", "nmap", "ping", "ssh", "sed",
+    "awk", "sort", "uniq", "wc", "tar", "unzip", "zip", "ffuf", "gobuster",
+    "sqlmap", "nikto", "whois", "dig", "nslookup", "ps", "kill", "which",
+    "nano", "vim", "bash", "sh", "make", "gcc", "java", "go", "ruby", "perl",
+}
+# Komut işareti: bayrak, yol, pipe/redirect, glob, tırnak, atama, alt kabuk
+_CMD_SIGNAL = re.compile(r"(\s-\w|\s--\w|[|><]|\$\(|`|[*]|['\"]|\s~?/|=)")
+
+
+def _looks_like_shell_command(text: str) -> bool:
+    """Metin, LLM'e sorulmadan çalıştırılacak kadar NET bir shell komutu mu?
+    Muhafazakar: doğal dil ('cat nedir', 'dosya oluştur') komut sayılmaz."""
+    t = (text or "").strip()
+    if not t or t.endswith("?") or "\n" in t:
+        return False
+    # Türkçe doğal dil ipuçları varsa komut değildir
+    low = t.lower()
+    if any(w in f" {low} " for w in (" nedir ", " mi ", " mı ", " nasıl ", " misin ",
+                                      " yap ", " oluştur ", " göster ", " bul ")):
+        return False
+    parts = t.split()
+    first = parts[0]
+    if first in _ALWAYS_CMD:
+        return True
+    if first in _MAYBE_CMD:
+        if _CMD_SIGNAL.search(t):
+            return True
+        # paket/VCS alt komutları da net komuttur: "pip install rich", "git clone ..."
+        _sub = {"install", "update", "upgrade", "clone", "pull", "push", "add",
+                "remove", "uninstall", "list", "show", "run", "status", "commit",
+                "search", "init", "build", "start", "stop", "restart"}
+        if len(parts) >= 2 and parts[1] in _sub:
+            return True
+    return False
+
+
 def _looks_like_bug_bounty(message: str) -> bool:
     """Kelime bazli on kontrolu guclendirir.
 
@@ -466,6 +512,13 @@ def classify_intent(text: str, client=None) -> str:
     if _force_evolution(_t):
         log.info(f"force_evolution: {_t[:60]}")
         return "EVOLUTION"
+
+    # ═══ Düz shell komutu → RUN_COMMAND (LLM'e sokma, direkt çalıştır) ═══
+    # Token tasarrufu: "python3 -c ...", "ls -la", "nmap -sV x" gibi net komutlar
+    # metodoloji motoruna gitmesin. Muhafazakar: yanlis pozitif olmasin.
+    if _looks_like_shell_command(_t):
+        log.info(f"run_command: {_t[:60]}")
+        return "RUN_COMMAND"
 
     # Tek sayi (1-9) veya kisa secim -> TASK (baglamda secenek varsa)
     if _t.isdigit() and 1 <= int(_t) <= 9:

@@ -236,6 +236,14 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 confirm = "uygula" in user_message.lower()
                 return upgrade_all(self, confirm=confirm)
 
+            # Duz shell komutu: LLM'e sokmadan DOGRUDAN calistir (token tasarrufu)
+            if intent == "RUN_COMMAND":
+                self.on_command(user_message)
+                result = executor.run(user_message)
+                out = result.output or ""
+                self.on_output(out[:2000], result.ok)
+                return ("✅ " if result.ok else "⚠ ") + (out[:500] or "(çıktı yok)")
+
             # Bug bounty: kisa devre
             if intent == "BUG_BOUNTY":
                 return self._run_bugbounty_shortcut(user_message)
@@ -280,10 +288,17 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 full_prompt = user_message
                 if history:
                     full_prompt = f"Onceki konusma gecmisi:\n{history}\n\nKullanici: {user_message}\nAsistan:"
-                full_prompt = self._identity_prefix() + full_prompt
+                # Sohbette ic format sizmasin (gecmiste metodoloji JSON'u varsa taklit ediyordu)
+                full_prompt = (self._identity_prefix()
+                               + "[NOT] Normal, dogal Turkce konus. ASLA JSON, metodoloji, "
+                                 "{\"domain\"...} veya kod blogu dondurme.\n\n" + full_prompt)
                 raw = self._ask(full_prompt, task_type="chat")
                 if not raw or not raw.strip():
                     return "🤔 Bos yanit aldim."
+                # Ham metodoloji/JSON sizdiysa (ilk { ve 'domain'/'steps') gosterme
+                _rs = raw.strip()
+                if _rs.startswith("{") and ('"domain"' in _rs or '"steps"' in _rs or "'domain'" in _rs):
+                    return "Tam anlamadım, kısaca ne yapmamı istiyorsun? (örn. dosya oluştur, bir komut çalıştır, tarama yap)"
                 # CHAT: kod blogu temizle
                 import re as _re_chat
                 raw = _re_chat.sub(r"[`]{3}[a-zA-Z]*\n?", "", raw)
