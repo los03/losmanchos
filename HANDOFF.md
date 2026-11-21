@@ -21,8 +21,11 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - AÇIK: `agent/loop.py` 2300+ satır, bölünürse evrim yamaları çakışmaz
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
+- Yapıldı (branch `claude/learn-loop`, hang-watchdog üstüne): öğrenme katmanı `agent/learn.py` (tek dosya). `loop._run_with_method` içinde: kapsam kontrolü (`state/scope.md`) -> ders çalış (soru çıkar, web'den oku, KENDİ cümlesiyle `state/knowledge/*.md`) -> eleştirmen kapısı (max 2 tur) -> geçmiş derslerden BM25 ile ilgili ilkeler -> MethodRunner bağlamı. Görev sonunda `learn_from`: ne sandım/gerçek neydi -> ilke `state/lessons.jsonl`. Kapatma: `LOS_LEARN=0`, kapsam: `LOS_SCOPE=0`. Testler `tests/test_learn.py` (sahte LLM). Gerçek DeepSeek ve web ile Termux'ta DENENMEDİ
+- AÇIK: eleştirmen kalitesi gerçek modelde ölçülmedi; gerekirse ayrı prompt/model. lessons.jsonl büyürse LLM ile birleştirme (şimdilik sadece Jaccard tekrar elemesi)
 **Son değişiklikler:**
 - [10:51] hang watchdog eklendi, branch `claude/hang-watchdog` (65 test geçti, sandbox)
+- [11:07] öğrenme katmanı eklendi, branch `claude/learn-loop` (71 test geçti, sandbox)
 <!-- OPEN:END -->
 
 ## Geçmiş
