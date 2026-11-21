@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 19:50)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 20:30)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -32,6 +32,8 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı [19:50]: **Termux /tmp düzeltmesi + canlı sayaç.** Gerçek koşuda ortaya çıktı: (1) nmap/gobuster `/tmp`'ye yazamıyor (Termux'ta yazılamaz) → `executor.fix_tmp` komuttaki `/tmp`'yi `work_dir/.tmp`'ye çeviriyor (executor.run + method._exec_shell), prompt'a da kural eklendi. (2) recon/LLM beklerken ekran donmuş görünüyordu → `Activity` spinner (dönen simge + geçen saniye) recon adımlarına ve method._ask'e sarıldı; spinner heartbeat.pulse ediyor (hang bekçisi uyumlu). Testler: test_executor.py, test_method.py
 - AÇIK (gerçek koşu notu): İnternet koptuğunda (DNS 'No address associated with hostname', connection reset) ajan boşuna LLM çağrısı yapıp duruyor. `_ask`/method net kopukluğunu algılayıp beklemeli (net_mod.is_online var). Sıradaki iyileştirme
 - testphp.vulnweb.com koşusu: recon OK (wayback 12862 URL, nmap 20 port), 'içerik çok uzun' yok, güvenlik zemini çalışıyor. nmap /tmp hatası bu commit'le çözüldü
+- Yapıldı [20:30]: **internet kopması + öğrenme + token tasarrufu.** (1) `tools/net.py`: `looks_like_net_error` + `wait_online`; `method._ask` ağ hatasıyla düşünce bağlantıyı bekleyip 1 kez yeniden dener (boşa LLM çağrısı yok). Test test_net.py. (2) `StrategyMemory` bağlandı (ölü koddu): MethodRunner init'te benzer görevin işe yarayan komutlarını prompt'a ekler, run sonunda çözülen komutları kaydeder. (3) Token: method döngüsünde adım başına ÇİFT `_next_action` çağrısı kaldırıldı (next_spec ile) → ~2N yerine N+1; `_next_action` recon'u 1.5KB'a sınırlandı (her adımda 6KB tekrar etmiyor). Testler test_method.py
+- AÇIK (token, ileri): method prompt'larındaki sabit kural blokları (KATI FORMAT/ARAC FARKINDALIGI/KANIT ILKESI) her çağrıda gidiyor; system_prompt'a taşınabilir (sağlayıcı cache'lerse kazanç). DeepSeek ters-mühendislik API'si kırılgan (PoW/oturum/timeout); daha sağlam yol Claude Code sağlayıcısı (eklendi, kapalı)
 - AÇIK (karar kullanıcıda): `executor.run`'da "confirm" riskli komutlar çalıştırılmıyor, sessizce dry-run önizlemesine dönüyor; `safety.needs_approval` ölü (hep False). Gerçek onay yok. Otonomi vizyonu için: ya engelle, ya sor, ya çalıştır — netleşmeli
 - AÇIK: `download/` (137 .py/.sh) + `download_denizli/` (14) alakasız kişisel scriptler hâlâ git'te; ajanın self-analiz bağlamını şişiriyor, ayrılmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
