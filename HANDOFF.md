@@ -23,6 +23,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı (branch `claude/heartbeat-llm-stream`): Termux testinde hang izleme çalıştı (yığın dök -> öldür -> yeniden başlat) ama LLM cevabını beklerken (client.complete, iter_lines) YANLIŞ ALARM verdi. `client.py` artık akıştan gelen her satırda (thinking dahil) ve rate-limit beklerken `heartbeat.beat()` atıyor. `tests/test_client_heartbeat.py`. Termux'ta tekrar denenmedi
 - Yapıldı (branch `claude/heartbeat-shell`): Termux'ta 2. test: LLM yanlış alarmı bitti, ama meşru `sleep 60` (method._exec_shell) 30 sn eşiğinde yine öldürüldü. `heartbeat.communicate(proc, timeout)` eklendi (beklerken 5 sn'de bir beat, komutun KENDİ timeout'u hâlâ geçerli: method 60 sn, executor 200 sn); `executor.run`, `executor._run_shell`, `method._exec_shell` bunu kullanıyor. `tests/test_heartbeat_communicate.py`. Termux'ta tekrar denenmedi
 - AÇIK: `agent/executor.py` `run_python_sandbox` içinde `SANDBOX_FORBIDDEN` hiçbir yerde tanımlı değil (eskiden de böyleydi, çağrılırsa NameError). Yasak listesinin ne olacağı güvenlik kararı, o yüzden tahminle doldurulmadı
+- Yapıldı (branch `claude/guard-monotonic`): Termux'ta 3. test: `heartbeat.communicate` yığında göründü ama guard yine 45 sn 'heartbeat yok' dedi (sandbox'ta aynı kod uçtan uca çalışıyor). KÖK NEDEN KESİN DEĞİL; şüphe: telefon/Termux uykuya-dondurmaya girince duvar saati sıçraması. `guard.HbWatch`: yaş artık dosyadaki damgadan değil, 'içerik en son ne zaman değişti' (time.monotonic) ile ölçülüyor; guard'ın kendi yoklaması >15 sn durursa sayaç sıfırlanıyor. TAKILDI mesajı dosya içeriğini de basıyor (teşhis). Gerçek takılma (beat yok) sandbox'ta yine yakalanıyor. 81 test geçti. Termux'ta tekrar denenmedi
 - NOT: `LOS_GUARD_HANG=30` sadece test içindir; varsayılan 600 sn, günlük kullanımda ayarlama
 - AÇIK: `AgentLoop.run()` hâlâ ~700 satır; istenirse adım adım ayrı fonksiyonlara bölünür
 - NOT: branch'ler üst üste: `claude/hang-watchdog` -> `claude/repo-cleanup` -> `claude/split-loop` (en üsttekini merge etmek hepsini getirir)
@@ -34,6 +35,8 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - [12:34] download/apk temizliği + loop.py bölme, branch `claude/split-loop` (73 test geçti, sandbox)
 - [12:41] hang yanlış alarmı düzeltildi, branch `claude/heartbeat-llm-stream` (75 test geçti, sandbox)
 - [12:48] komut beklerken heartbeat, branch `claude/heartbeat-shell` (78 test geçti, sandbox)
+- [12:58] guard heartbeat'i monotonic/içerik-değişimiyle ölçüyor, branch `claude/guard-monotonic` (81 test geçti, sandbox)
+
 <!-- OPEN:END -->
 
 ## Geçmiş

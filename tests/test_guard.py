@@ -143,3 +143,48 @@ def test_idle_beklerken_oldurulmez(tmp_path):
     env = {**ENV, "LOS_GUARD_HANG": "2"}
     p = subprocess.run([sys.executable, "guard.py"], cwd=r, env=env, capture_output=True, text=True, timeout=60)
     assert p.returncode == 0 and "TAKILDI" not in p.stderr
+
+
+def test_hbwatch_duvar_saati_sicramasi_sahte_hang_uretmez(tmp_path, monkeypatch):
+    """Dosyadaki damga çok eski olsa bile (saat sıçradı) içerik yeni değiştiyse hang sayılmaz."""
+    import time as _t
+    g = _load_guard(_mini_repo(tmp_path))
+    g.HB_FILE = tmp_path / "hb"
+    clock = [1000.0]
+    monkeypatch.setattr(g.time, "monotonic", lambda: clock[0])
+    w = g.HbWatch()
+    g.HB_FILE.write_text(f"busy {_t.time() - 9999:.3f}")  # damga 9999 sn eski
+    hung, age, _ = w.check(limit=30)
+    assert hung is False and age == 0  # içerik yeni görüldü
+    clock[0] += 10
+    assert w.check(limit=30)[0] is False
+    clock[0] += 25  # 35 sn boyunca içerik değişmedi (guard 5 sn'de bir yokluyor)
+    assert w.check(limit=30)[0] is False  # yoklama aralığı 25 > 15: guard durmuştu, sayaç sıfırlanır
+    for _ in range(7):  # düzenli yoklamayla 35 sn
+        clock[0] += 5
+        res = w.check(limit=30)
+    assert res[0] is True
+
+
+def test_hbwatch_beat_geldikce_hang_degil(tmp_path, monkeypatch):
+    g = _load_guard(_mini_repo(tmp_path))
+    g.HB_FILE = tmp_path / "hb"
+    clock = [0.0]
+    monkeypatch.setattr(g.time, "monotonic", lambda: clock[0])
+    w = g.HbWatch()
+    for i in range(30):
+        g.HB_FILE.write_text(f"busy {i}.0")
+        clock[0] += 5
+        assert w.check(limit=30)[0] is False
+
+
+def test_hbwatch_idle_hang_degil(tmp_path, monkeypatch):
+    g = _load_guard(_mini_repo(tmp_path))
+    g.HB_FILE = tmp_path / "hb"
+    clock = [0.0]
+    monkeypatch.setattr(g.time, "monotonic", lambda: clock[0])
+    w = g.HbWatch()
+    g.HB_FILE.write_text("idle 1.0")
+    for _ in range(20):
+        clock[0] += 5
+        assert w.check(limit=30)[0] is False

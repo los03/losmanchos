@@ -124,6 +124,43 @@ def is_hung(limit=None):
     return st == "busy" and age is not None and age > limit
 
 
+STALL_GAP = 15.0  # guard'ın kendi yoklama döngüsü bundan uzun durduysa (uyku/dondurma) sayaç sıfırlanır
+
+
+class HbWatch:
+    """Heartbeat dosyasını DUVAR SAATİNE değil, 'içerik en son ne zaman değişti' (monotonic) ölçüsüne göre izler.
+
+    Neden: ajan damgası time.time() ile yazılır. Telefon uykuya/dondurmaya girip uyanınca duvar saati
+    sıçrar; guard hemen yoklar, ajan henüz beat atamamıştır -> sahte 'takıldı'. Burada yaş, guard'ın
+    kendi gözlemiyle ölçülür ve guard'ın yoklaması uzun süre durmuşsa sayaç sıfırlanır.
+    """
+
+    def __init__(self):
+        now = time.monotonic()
+        self.raw = None
+        self.changed = now
+        self.last_poll = now
+
+    def check(self, limit=None):
+        """-> (hung: bool, yaş sn, ham dosya içeriği)"""
+        limit = HANG_AFTER if limit is None else limit
+        now = time.monotonic()
+        if now - self.last_poll > STALL_GAP:
+            self.changed = now  # guard donmuştu: ajan da donmuş olabilir, yeniden say
+        self.last_poll = now
+        try:
+            raw = HB_FILE.read_text()
+        except Exception:
+            raw = None
+        if raw != self.raw:
+            self.raw = raw
+            self.changed = now
+        age = now - self.changed
+        st = raw.split()[0] if raw and raw.split() else None
+        hung = limit > 0 and st == "busy" and age > limit
+        return hung, age, raw
+
+
 def hang_traceback(dump, age):
     """faulthandler dökümünü (en yeni çağrı önce) imza/onarım için sahte traceback'e çevir.
     Son döküm içinde 'Current thread' bloğu (yoksa ilk blok) kullanılır."""
@@ -186,15 +223,16 @@ def run_once(args):
     timer.daemon = True
     timer.start()
     hung = None
+    watch = HbWatch()
     try:
         while True:
             try:
                 rc = proc.wait(timeout=5)
                 break
             except subprocess.TimeoutExpired:
-                if is_hung():
-                    _, age = hb_state()
-                    say(f"TAKILDI: {int(age)} sn heartbeat yok, süreç öldürülüyor")
+                is_h, age, raw = watch.check()
+                if is_h:
+                    say(f"TAKILDI: {int(age)} sn heartbeat dosyası değişmedi (içerik: {(raw or '').strip()[:40]}), süreç öldürülüyor")
                     hung = kill_hung(proc, tail, age)
                     rc = -9
                     break
