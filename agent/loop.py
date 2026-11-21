@@ -53,6 +53,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         self.on_command = on_command or (lambda c: None)
         self.on_output = on_output or (lambda o, ok: None)
         self.stop_requested = False
+        from agent.compaction import Compactor
+        self.compactor = Compactor()
         self._current_project = None
 
     def _system_prompt(self) -> str:
@@ -194,6 +196,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.context.data["last_error"] = ""
         except Exception:
             pass
+        # --- OTURUM ÖZETLEME: uzun konuşmada bağlamı sıkıştır (token + kirlilik) ---
+        try:
+            if self.compactor.tick():
+                self.compactor.compact(self.client, self.memory, self._get_history(), self.on_info)
+        except Exception as _ce:
+            self.on_info(f"(özetleme atlandı: {_ce})")
+
         # --- PROMPT MÜHENDİSİ: ham isteği düzgün forma sok, kullanıcıya bildir ---
         try:
             from agent import prompt_engineer

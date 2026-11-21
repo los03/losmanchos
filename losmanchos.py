@@ -129,6 +129,13 @@ def handle_command(cmd: str, client, loop, agent_state, split):
     if name == "/help":
         render.menu()
         return True
+    if name == "/compact":
+        try:
+            loop.compactor.compact(client, loop.memory, loop._get_history(), split.status)
+            split.success("Bağlam sıkıştırıldı.")
+        except Exception as e:
+            split.error(f"Özetleme hatası: {e}")
+        return True
     if name == "/version":
         split.status(f"Losmanchos v{__version__}")
         return True
