@@ -56,6 +56,7 @@ class Config:
     max_retries: int = 5
     token_budget: int = 50_000
     auto_upgrade: bool = os.getenv("LOS_AUTO_UPGRADE", "1") != "0"
+    prompt_refine: bool = os.getenv("LOS_REFINE", "1") != "0"  # prompt mühendisi katmanı
     py_sandbox_timeout: int = 30
 
     quiet_mode: bool = field(default_factory=lambda: _env_bool("LOS_QUIET", False))

@@ -194,6 +194,18 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.context.data["last_error"] = ""
         except Exception:
             pass
+        # --- PROMPT MÜHENDİSİ: ham isteği düzgün forma sok, kullanıcıya bildir ---
+        try:
+            from agent import prompt_engineer
+            _refined, _changed = prompt_engineer.refine(
+                user_message, self.client, on_info=self.on_info,
+                enabled=getattr(CONFIG, "prompt_refine", True),
+            )
+            if _changed and _refined:
+                user_message = _refined
+        except Exception as _pe:
+            self.on_info(f"(prompt işleme atlandı: {_pe})")
+
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
         report = TaskReport(request=user_message)
