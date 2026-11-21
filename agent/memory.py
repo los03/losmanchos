@@ -33,18 +33,30 @@ class Memory:
         for k in ("semantic", "episodic", "procedural", "errors", "templates"):
             self.data.setdefault(k, [])
 
-    def add_fact(self, text: str):
+    def add_lesson(self, text: str):
+        """Doğrulanmış ders/bulgu: yüksek güven, kalıcı (model spekülasyonu değil)."""
+        self.add_fact(text, confidence=1.0, validated=True)
+
+    def add_fact(self, text: str, confidence: float = 0.4, validated: bool = False):
         if not text:
             return
         text = text.strip()
-        # Dedup: aynı not zaten varsa sadece zaman damgasını tazele (çöp birikmesin)
+        # Dedup: aynı not tekrar gelirse güveni ARTIR (tekrar gözlem = daha güvenilir)
         for f in self.data["semantic"]:
             if f.get("text") == text:
                 f["ts"] = time.time()
                 f["hits"] = f.get("hits", 1) + 1
+                f["confidence"] = min(float(f.get("confidence", 0.4)) + 0.15, 1.0)
+                if validated:
+                    f["validated"] = True
+                    f["confidence"] = 1.0
                 self._flush()
                 return
-        self.data["semantic"].append({"text": text, "ts": time.time(), "hits": 1})
+        self.data["semantic"].append({
+            "text": text, "ts": time.time(), "hits": 1,
+            "confidence": 1.0 if validated else float(confidence),
+            "validated": bool(validated),
+        })
         self.data["semantic"] = self.data["semantic"][-200:]
         self._flush()
 
@@ -69,7 +81,10 @@ class Memory:
             fw = self._words(f.get("text", ""))
             overlap = len(qw & fw)
             # ilgi puanı: ortak kelime ağırlıklı + biraz 'işe yaradı' (hits) + tazelik
-            score = overlap * 3 + min(f.get("hits", 1), 5) * 0.5
+            # ilgi + GÜVEN (doğrulanmış ders öne çıkar) + işe yararlık
+            score = (overlap * 3
+                     + float(f.get("confidence", 0.4)) * 2
+                     + min(f.get("hits", 1), 5) * 0.3)
             scored.append((score, f.get("ts", 0), f.get("text", "")))
         # ilgili olanlar (overlap>0) önce; hiç yoksa en yeni/işe yarar
         relevant = [t for t in scored if t[0] >= 3.0]

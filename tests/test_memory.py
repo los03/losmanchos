@@ -42,3 +42,31 @@ def test_summary_query_ile_ilgili_baslik(mem):
     out = mem.summary(query="testphp.vulnweb.com")
     assert "bu hedefle ilgili" in out and "nginx" in out
     assert "nginx" in mem.summary()   # query'siz de çalışır (geri uyum)
+
+
+# --- #3 doğrulanmış/güven-skorlu bellek ---
+
+def test_ders_yuksek_guven_nottan_once(mem):
+    mem.add_fact("belirsiz model notu testphp hakkında", confidence=0.3)
+    mem.add_lesson("testphp SQLi /artists.php?artist= DOĞRULANDI")
+    hits = mem.recall("testphp bug bounty")
+    assert hits[0].startswith("testphp SQLi") or "DOĞRULANDI" in hits[0]   # ders önce
+
+
+def test_tekrar_gozlem_guveni_artirir(mem):
+    mem.add_fact("x açığı var", confidence=0.3)
+    e = mem.data["semantic"][0]; c0 = e["confidence"]
+    mem.add_fact("x açığı var")
+    assert mem.data["semantic"][0]["confidence"] > c0   # tekrar -> güven arttı
+
+
+def test_add_lesson_validated_isaretler(mem):
+    mem.add_lesson("kesin ders")
+    e = mem.data["semantic"][0]
+    assert e["validated"] is True and e["confidence"] == 1.0
+
+
+def test_eski_add_fact_geriuyumlu(mem):
+    mem.add_fact("sade not")       # confidence/validated vermeden
+    e = mem.data["semantic"][0]
+    assert e["confidence"] == 0.4 and e["validated"] is False

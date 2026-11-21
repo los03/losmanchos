@@ -556,7 +556,11 @@ class BugBountyMixin:
         try:
             for note in runner.memory_notes:
                 if note and len(note) > 20:
-                    self.memory.add_fact(f"[method] {note[:300]}")
+                    # Doğrulanmış BULGU -> yüksek güvenli ders; genel not -> düşük güven
+                    if note.strip().upper().startswith("BULGU"):
+                        self.memory.add_lesson(f"[bulgu] {note[:300]}")
+                    else:
+                        self.memory.add_fact(f"[method] {note[:300]}", confidence=0.3)
             if runner.memory_notes:
                 self.on_success(f"   🧠 {len(runner.memory_notes)} not bellege yazildi")
         except Exception:
