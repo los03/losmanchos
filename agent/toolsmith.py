@@ -15,6 +15,7 @@ import re
 import shutil
 import stat
 import subprocess
+import threading
 import time
 import urllib.request
 import zipfile
@@ -73,22 +74,32 @@ def _bin_dir():
 
 
 def sh(argv, timeout=900):
-    """Argüman listesiyle çalıştır; uzun kurulumda guard hang saymasın diye beat atar."""
+    """Argüman listesiyle çalıştır; uzun kurulumda guard hang saymasın diye beat atar.
+    Çıktıyı satır satır okur (communicate() tekrar-çağrı tuhaflığına girmeden), Toolsmith._tick
+    bu arada ayrı bir iş parçacığından ilerleme mesajı basar."""
     _beat()
     try:
-        p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+        p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, text=True, errors="replace", bufsize=1)
     except Exception as e:
         return 127, str(e)
+    lines = []
+
+    def reader():
+        for line in p.stdout:
+            lines.append(line.rstrip("\n"))
+    t = threading.Thread(target=reader, daemon=True)
+    t.start()
     t0 = time.time()
-    while True:
-        try:
-            out, _ = p.communicate(timeout=15)
-            return p.returncode, out or ""
-        except subprocess.TimeoutExpired:
-            _beat()
-            if time.time() - t0 > timeout:
-                p.kill()
-                return 124, "zaman aşımı"
+    while p.poll() is None:
+        _beat()
+        if time.time() - t0 > timeout:
+            p.kill()
+            t.join(timeout=2)
+            return 124, "\n".join(lines) + "\n⏱ zaman aşımı"
+        time.sleep(0.5)
+    t.join(timeout=2)
+    return p.returncode, "\n".join(lines)
 
 
 def _http_json(url):
@@ -144,12 +155,30 @@ class Toolsmith:
     def _pm(self):
         return ["pkg", "install", "-y"] if self.which("pkg") else ["apt-get", "install", "-y"]
 
+    def _tick(self, tag, fn):
+        """fn() calisirken ~7 sn'de bir 'hala calisiyor' mesaji bas (donuk gorunmesin).
+        fn senkron/engelleyici olabilir; test icin enjekte edilen sahte run() ile de uyumlu
+        (bu sadece ayri bir iplikten self.say cagirir, fn'nin imzasina dokunmaz)."""
+        done = threading.Event()
+        t0 = time.time()
+
+        def ticker():
+            while not done.wait(7):
+                self.say(f"  ⏳ {tag}... ({int(time.time() - t0)}s)")
+        th = threading.Thread(target=ticker, daemon=True)
+        th.start()
+        try:
+            return fn()
+        finally:
+            done.set()
+            th.join(timeout=1)
+
     def _pkg(self, spec, tool):
-        rc, out = self.run(self._pm() + [spec])
+        rc, out = self._tick(f"{tool} kuruluyor (pkg: {spec})", lambda: self.run(self._pm() + [spec]))
         return rc == 0 and bool(self.which(tool)), out[-200:]
 
     def _pip(self, spec, tool):
-        rc, out = self.run(["pip", "install", spec])
+        rc, out = self._tick(f"{tool} kuruluyor (pip: {spec})", lambda: self.run(["pip", "install", spec]))
         return rc == 0 and bool(self.which(tool)), out[-200:]
 
     def _link(self, tool, target):
@@ -161,7 +190,10 @@ class Toolsmith:
         os.environ["PATH"] = f"{bd}{os.pathsep}{os.environ.get('PATH', '')}"
 
     def _gh(self, spec, tool):
+        """GitHub release indir + çıkar. İndirilen .zip her zaman silinir (başarı/başarısız fark etmez) —
+        yalnızca çıkarılmış binary dest/ altında kalır, eski sürümün zip'i birikmez."""
         repo, pat, binrel = spec.split(":", 2)
+        self.say(f"  🔎 {tool}: GitHub release aranıyor ({repo})")
         rel = self.http_json(f"https://api.github.com/repos/{repo}/releases/latest")
         asset = next((a for a in rel.get("assets", []) if re.search(pat, a.get("name", ""))), None)
         if not asset:
@@ -169,13 +201,18 @@ class Toolsmith:
         dest = self.opt / tool
         dest.mkdir(parents=True, exist_ok=True)
         z = dest / asset["name"]
-        self.download(asset["browser_download_url"], z)
-        with zipfile.ZipFile(z) as zf:
-            root = dest.resolve()
-            for m in zf.namelist():  # zip-slip koruması
-                if not (dest / m).resolve().is_relative_to(root):
-                    return False, "güvensiz arşiv yolu"
-            zf.extractall(dest)
+        result = [False, "?"]
+        try:
+            self._tick(f"{tool} indiriliyor ({asset['name']})",
+                       lambda: self.download(asset["browser_download_url"], z))
+            with zipfile.ZipFile(z) as zf:
+                root = dest.resolve()
+                for m in zf.namelist():  # zip-slip koruması
+                    if not (dest / m).resolve().is_relative_to(root):
+                        return False, "güvensiz arşiv yolu"
+                zf.extractall(dest)
+        finally:
+            z.unlink(missing_ok=True)  # indirilen arşiv her durumda temizlenir, dosya birikmesin
         exe = dest / binrel
         if not exe.exists():
             return False, f"{binrel} arşivde yok"
@@ -187,8 +224,10 @@ class Toolsmith:
         url, entry = spec.rsplit(":", 1)
         dest = self.opt / tool
         if not dest.exists():
-            rc, out = self.run(["git", "clone", "--depth", "1", url, str(dest)])
+            rc, out = self._tick(f"{tool} klonlanıyor ({url})",
+                                 lambda: self.run(["git", "clone", "--depth", "1", url, str(dest)]))
             if rc != 0:
+                shutil.rmtree(dest, ignore_errors=True)  # yarım klon kalmasın
                 return False, out[-200:]
         exe = dest / entry
         if not exe.exists():
