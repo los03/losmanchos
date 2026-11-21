@@ -61,6 +61,15 @@ class EvolutionMixin:
             _exp = get_expertise(user_message, self.client)
             _exp_ctx = format_expertise(_exp)
             self.on_info(f"   🎓 Alan: {_exp['domain']} ({len(_exp.get('methodology', []))} adim)")
+            # KABUL KRİTERLERİ (önce kriter, sonra doğrula)
+            try:
+                from agent import acceptance as _acc
+                _crit = _acc.baseline_criteria() + _acc.criteria_from_expertise(_exp)
+                self.on_info("   📋 Kabul kriterleri:")
+                for _c in _crit:
+                    self.on_info(f"      • {_c}")
+            except Exception:
+                pass
         except Exception as _ee:
             self.on_info(f"   ⚠ Uzmanlik alinamadi: {_ee}")
 
@@ -350,7 +359,17 @@ class EvolutionMixin:
                             except Exception:
                                 pass
                             history.append(f'SELF_EDIT OK: {_p} (test+commit)')
-                            return f'Evrim tamamlandi: {_p} guncellendi, test edildi ve commit edildi.'
+                            # KABUL KAPISI: tüm takımı doğrula (başka yeri bozmuş olabilir)
+                            try:
+                                from agent import acceptance as _acc
+                                _acc_ok, _acc_rep = _acc.verify(CONFIG.base_dir, self.on_info)
+                                if not _acc_ok:
+                                    self.on_info(_acc_rep)
+                                    return (f'⚠ Evrim: {_p} commit edildi AMA kabul doğrulaması '
+                                            f'BAŞARISIZ — bir sonraki turda düzeltilmeli.\n{_acc_rep[:400]}')
+                                return f'✅ Evrim tamamlandi: {_p} guncellendi, test edildi, commit edildi ve TÜM testler geçti.'
+                            except Exception:
+                                return f'Evrim tamamlandi: {_p} guncellendi, test edildi ve commit edildi.'
                     except Exception as _te:
                         self.on_info(f'  ⚠ Test/commit hatasi: {_te}')
 
