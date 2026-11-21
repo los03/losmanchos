@@ -83,6 +83,9 @@ def check_loop() -> Tuple[List[Suggestion], int]:
     TOTAL = 5
     out = []
     lp = _read("agent/loop.py")
+    if lp:  # AgentLoop parcalara bolundu: mixin dosyalarini da say
+        for part in ("loop_prompts", "loop_bugbounty", "loop_evolution", "loop_ui"):
+            lp += "\n" + (_read(f"agent/{part}.py") or "")
     if not lp:
         out.append(Suggestion("high", "loop", "agent/loop.py yok", False))
         return out, TOTAL
