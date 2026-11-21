@@ -19,6 +19,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - AÇIK: takılma/sonsuz döngü (hang) izlenmiyor, sadece çökme. Gerekirse zaman aşımı + heartbeat eklenecek
 - AÇIK: `download/` ve `apk/` içinde ~30MB jar/apk git'te; gerekmiyorsa çıkar
 - AÇIK: `agent/loop.py` 2300+ satır, bölünürse evrim yamaları çakışmaz
+- [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 **Son değişiklikler:**
 (ilk kayıt; sonraki checkpoint'te güncellenir)
 <!-- OPEN:END -->
