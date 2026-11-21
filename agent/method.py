@@ -591,6 +591,8 @@ class MethodRunner:
                 extra={"blocked": True},
             )
         try:
+            from agent.executor import fix_tmp as _fix_tmp
+            action = _fix_tmp(action)   # Termux: /tmp yazılamaz -> yazılabilir dizin
             r = subprocess.run(action, shell=True, capture_output=True,
                                text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
             out = (r.stdout or "") + (r.stderr or "")

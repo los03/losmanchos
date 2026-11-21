@@ -145,6 +145,37 @@ _XARGS_DESTRUCT = re.compile(r"\bxargs\b.*\b(rm|mv|kill|shred)\b")
 _ANY_DESTRUCT = re.compile(r"(^|[\s;&|(])(rm|mv|kill|pkill|killall|shred)\s")
 
 
+# ─── Termux /tmp düzeltmesi ───────────────────────────────────────────
+# Termux'ta /tmp YAZILAMAZ (nmap -oN /tmp/x, mkdir /tmp/gb -> Permission denied).
+# /tmp yazılabilir değilse komuttaki /tmp referanslarını ajanın kendi yazılabilir
+# geçici dizinine çeviririz. Masaüstü/sandbox'ta /tmp yazılabilir -> dokunmayız.
+def _writable_tmp():
+    try:
+        if os.access("/tmp", os.W_OK):
+            return None  # /tmp zaten yazılabilir, çeviri gerekmez
+    except Exception:
+        pass
+    d = CONFIG.work_dir / ".tmp"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        return None
+    return d
+
+
+_TMP_DIR = _writable_tmp()
+# /tmp -> yeni dizin. Sadece dizin olarak kullanıldığı yerler (/, boşluk, sonu, tırnak).
+_TMP_RE = re.compile(r"""/tmp(?=/|\s|$|["')])""")
+
+
+def fix_tmp(command: str, tmp_dir=None):
+    """Komuttaki /tmp'yi yazılabilir dizine çevir (Termux). Çeviri yoksa aynen döner."""
+    d = tmp_dir if tmp_dir is not None else _TMP_DIR
+    if not d or "/tmp" not in command:
+        return command
+    return _TMP_RE.sub(str(d).rstrip("/"), command)
+
+
 def classify_risk(cmd: str) -> str:
     """'safe' | 'confirm' | 'block'. block: geri donusu olmayan, hic calistirilmaz.
 
@@ -222,6 +253,9 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     ok, msg = safety.check(command)
     if not ok:
         return ExecResult(command, msg, 1, skipped=msg)
+
+    # Termux: /tmp yazılamaz -> yazılabilir dizine çevir (komut çalışmadan önce)
+    command = fix_tmp(command)
 
     # Risk seviyesi
     _risk = classify_risk(command)

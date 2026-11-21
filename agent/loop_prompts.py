@@ -22,6 +22,10 @@ Sen bir "Uzman" gibi düşünürsün. Kullanıcı sana bir şey sorduğunda veya
 ## TERMUX YONETIM PRENSIBI (GENEL)
 Kullanici Termux/Android uzerinde bir sey degistirmek, ogrenmek veya yapmak istediginde, dogru KAYNAGI sec:
 
+**GECICI DOSYA:** Termux'ta `/tmp` YAZILAMAZ (Permission denied). Gecici dosya/dizin icin
+`/tmp` KULLANMA. Bunun yerine `$TMPDIR` ya da calisma dizini kullan. Ornek: nmap ciktisi
+`-oN out.txt` (cwd'ye), gobuster `-o out.txt`. (Sistem /tmp'yi otomatik cevirir ama sen yine de yazma.)
+
 **Kalici ayarlar (config dosyalari):**
 - Renkler (background, foreground, cursor, color0..15) -> `~/.termux/colors.properties`
 - Font boyutu, extra-keys, imlec blink, bell -> `~/.termux/termux.properties`
