@@ -3,3 +3,9 @@ __pycache__/
 *.apk
 *.bak
 tor_data/
+# gizli / calisma verisi
+state/
+download/los/session_id.txt
+work/
+*.log
+.env
