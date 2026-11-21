@@ -50,6 +50,13 @@ class StepResult:
     resolved: bool = False   # bu adim basariyla tamamlandi mi
 
 
+# Recon bloğu ve prompt üst sınırları (DeepSeek "içerik çok uzun" hatasını önler).
+# 307596 wayback URL binlerce gruba bölününce prompt patlıyordu.
+RECON_MAX_GROUPS = 40          # TAM modda gösterilecek en çok grup
+RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
+PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
+
+
 class MethodRunner:
     def __init__(self, client, expertise: dict, task: str,
                  on_info: Callable[[str], None] = None,
@@ -178,15 +185,22 @@ class MethodRunner:
         lines.append("  GERCEK endpoint olup olmadigina SEN karar ver. Bir URL cop ise, "
                      "finding alanina {\"var\": true, \"type\": \"cop_url\", "
                      "\"evidence\": \"<neden cop>\"} yaz -> memory'ye kaydedilir.")
-        # Buyuk gruplar once
-        for dir_key, urls in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        # Buyuk gruplar once; grup sayisi ve toplam uzunluk sinirli
+        ranked = sorted(groups.items(), key=lambda kv: -len(kv[1]))
+        for dir_key, urls in ranked[:RECON_MAX_GROUPS]:
             lines.append(f"  {dir_key}/ ({len(urls)} URL):")
             for u in urls[:3]:
                 lines.append(f"    - {u}")
             if len(urls) > 3:
                 lines.append(f"    ... ({len(urls) - 3} tane daha)")
+        if len(ranked) > RECON_MAX_GROUPS:
+            lines.append(f"  ... ve {len(ranked) - RECON_MAX_GROUPS} grup daha "
+                         f"(en buyuk {RECON_MAX_GROUPS} grup gosterildi)")
 
-        return "\n".join(lines) + "\n"
+        out = "\n".join(lines) + "\n"
+        if len(out) > RECON_MAX_CHARS:
+            out = out[:RECON_MAX_CHARS] + "\n  ... (recon kisaltildi, sinir)\n"
+        return out
 
 
 
@@ -854,7 +868,20 @@ class MethodRunner:
             )
 
     # ─── Yardimcilar ───────────────────────────────────────────
+    @staticmethod
+    def _truncate_prompt(prompt: str, limit: int = PROMPT_MAX_CHARS) -> str:
+        """Son çare: prompt sınırı aşarsa ORTADAN kırp. Baştaki görev ve
+        sondaki talimat (JSON formatı vb.) korunur; sadece orta doldurma atılır."""
+        if len(prompt) <= limit:
+            return prompt
+        head = int(limit * 0.6)
+        tail = limit - head
+        return (prompt[:head]
+                + f"\n\n... [prompt kisaltildi: {len(prompt) - limit} karakter atlandi] ...\n\n"
+                + prompt[-tail:])
+
     def _ask(self, prompt: str) -> str:
+        prompt = self._truncate_prompt(prompt)
         try:
             chunks = []
             for c in self.client.complete(prompt, task_type="chat"):
