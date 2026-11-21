@@ -55,7 +55,7 @@ class ImproveMixin:
         consecutive_no_new = 0
         hard_cap = 10  # LLM ne derse desin bu kadar turdan fazla donmez
 
-        for i in range(1, hard_cap + 1):
+        for i in range(1, max(1, min(max_iter, hard_cap)) + 1):   # max_iter eskiden yok sayiliyordu
             self.on_info(f"🪞 Oz elestiri {i} (dinamik)...")
             crit = self._self_critique(current_summary, current_findings, task_type)
             if not crit:

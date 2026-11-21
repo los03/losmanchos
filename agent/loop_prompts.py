@@ -144,7 +144,7 @@ class PromptMixin:
             )
         # ── Plan bitti + basarili -> sadece DONE ──
         if state.last_ok and state.current_step >= len(state.plan):
-            return "Plan tamamlandi ve son komut basarili. SADECE DONE yaz." + (_mem_block or "") + (_mem_block or "")
+            return "Plan tamamlandi ve son komut basarili. SADECE DONE yaz." + (_mem_block or "")
 
         # ── BASARISIZ komut sonrasi KISA prompt (LLM bogulmasin) ──
         if not state.last_ok and state.last_command:

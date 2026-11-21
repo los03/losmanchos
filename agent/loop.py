@@ -29,6 +29,7 @@ from agent.loop_improve import ImproveMixin
 from agent.loop_ui import UiMixin
 from agent.loop_evolution import EvolutionMixin
 from agent.loop_method import MethodMixin
+from agent.outtrim import smart_trim, silent_failure
 from agent.loop_common import log, SYSTEM_BASE, _TAIL_RE, _final_clean, TaskState  # noqa: F401 (geri uyumluluk)
 
 
@@ -41,6 +42,7 @@ from agent.loop_common import log, SYSTEM_BASE, _TAIL_RE, _final_clean, TaskStat
 
 
 # ═══ run() yardimcilari ═══
+_CLOSING_CRITIQUE_ITERS = 2                # genel gorev kapanis oz elestirisi (tur)
 _NO_RESULT = object()                      # "erken sonuc yok" isareti
 _CONTINUE, _BREAK, _RETURN = "continue", "break", "return"
 
@@ -666,7 +668,7 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
                 task_summary=sonuc,
                 findings=(state.last_output or "")[:500],
                 task_type="genel gorev",
-                max_iter=5,
+                max_iter=_CLOSING_CRITIQUE_ITERS,
                 target=ctl.task_target,
             )
             if _loop_log:
@@ -831,6 +833,7 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
             self.on_output(out_disp, _eff_ok)
 
         if result.ok:
+            state._fail_streak = 0
             ctl.prompt = self._prompt_after_success(state, cmd, result_output)
             return _CONTINUE
         return self._step_command_failed(ctl, cmd, result_output)
@@ -839,9 +842,18 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
         if "_agent_script.py" in cmd or "_tmp.py" in cmd or cmd.strip().startswith("python3"):
             return self._continue_prompt(
                 state,
-                f"Python test scripti çalıştırıldı. Çıktı:\n{result_output[:1500]}\n\n"
+                f"Python test scripti çalıştırıldı. Çıktı:\n{smart_trim(result_output, 1500)}\n\n"
                 f"Lütfen bu çıktıyı bir güvenlik araştırmacısı gibi yorumla. "
                 f"Zafiyet var mı yok mu belirt ve DONE yaz."
+            )
+        # Cikis kodu 0 ama ciktida hata izi varsa (Traceback, command not found...) kor DONE deme
+        _sf = silent_failure(result_output)
+        if _sf:
+            return self._continue_prompt(
+                state,
+                f"Çıkış kodu 0 ama çıktıda hata izi var: '{_sf}'. Çıktı:\n"
+                f"{smart_trim(result_output, 1200)}\n\n"
+                f"Gerçekten başarılı mı kontrol et; sorun varsa düzelt, yoksa DONE yaz."
             )
         # Basarili komut: aciklama YOK. Plan bittiyse DONE, bitmediyse sonraki adim.
         if state.current_step >= len(state.plan):
@@ -873,19 +885,27 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
                     result = executor.run(cmd)
                     result_output = result.output or ""
                     if result.ok:
-                        ctl.prompt = self._continue_prompt(state, f"Çıktı: {result_output[:1500]}")
+                        ctl.prompt = self._continue_prompt(state, f"Çıktı: {smart_trim(result_output, 1500)}")
                         return _CONTINUE
 
         known = self.memory.lookup_solution(result_output)
         if known:
             self.on_info(f"💡 Bilinen çözüm: {known[:100]}")
 
-        try:
-            suggestion = reflector.reflect_on_failure(self.client, cmd, result_output[:1500])
-            if suggestion:
-                self.on_info(f"🤔 {suggestion[:150]}")
-        except Exception:
-            pass
+        # Yansima LLM cagrisi artik sadece TAKILINCA (2+ ardisik hata) ve bilinen cozum yokken;
+        # sonucu prompta girer (eskiden sadece ekrana basiliyor, LLM'e gitmiyordu).
+        state._fail_streak = getattr(state, "_fail_streak", 0) + 1
+        _analysis = ""
+        if known:
+            _analysis = f"BILINEN COZUM (gecmisten): {known[:300]}\n"
+        elif state._fail_streak >= 2:
+            try:
+                suggestion = reflector.reflect_on_failure(self.client, cmd, smart_trim(result_output, 1500))
+                if suggestion:
+                    self.on_info(f"🤔 {suggestion[:150]}")
+                    _analysis = f"ANALIZ: {suggestion[:300]}\n"
+            except Exception:
+                pass
 
         _err_low = (result_output or "").lower()
         _hint = ""
@@ -904,8 +924,8 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
                      "olustur veya dogru yolu kullan.")
         ctl.prompt = self._continue_prompt(
             state,
-            f"Komut HATA verdi. TAM hata:\n{result_output[:1500]}\n\n"
-            f"{_hint}\n"
+            f"Komut HATA verdi. TAM hata:\n{smart_trim(result_output, 1500)}\n\n"
+            f"{_hint}\n{_analysis}"
             f"DUZELT: ayni isi yapacak TAM ve gecerli bir bash blogu yaz. "
             f"Basarili olursa DONE yaz."
         )
