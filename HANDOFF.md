@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 18:40)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 19:05)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -24,6 +24,10 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı [18:40]: kapı sadece `tests/test_<ad>.py` çalıştırıyor; `executor`, `loop`, `loop_*` için bu adla test yoktu → yamalar testsiz commit ediliyordu. Köprü test dosyaları eklendi
 - AÇIK: `client`, `intent`, `method`, `scanner`, `bugbounty` vb. için hâlâ `test_<ad>.py` yok (kapı atlıyor)
 - AÇIK (karar kullanıcıda): `agent/safety.py` `needs_approval` iki kez tanımlı, ikincisi hep False ("ajan özgür"); hiçbir yerde çağrılmıyor → ölü kod, ya silinmeli ya bağlanmalı
+- Yapıldı [19:05]: **LLM sağlayıcı seçimi — DeepSeek yerine Claude Code.** `agent/claude_client.py`: her istekte `claude -p --tools "" --output-format stream-json` çağırır (araçları KAPALI, sadece metin; komutu ajan çalıştırır), prompt stdin'den (argv sınırı yok), stream-json'dan parça parça metin. `config.provider` = deepseek|claude|auto (auto: claude kuruluysa claude). `client.make_client()` fabrikası; `losmanchos.py` onu kullanır. DeepSeek YEDEK kalır (claude yoksa düşer). Abonelik API anahtarı vermez ama `claude` CLI o abonelikle çalışır. Test: `tests/test_claude_client.py` (sahte script + canlı CLI doğrulandı)
+- AÇIK (Termux): kullanıcının telefonunda `claude` kurulu DEĞİL. Kurulum: `pkg install nodejs` → `npm install -g @anthropic-ai/claude-code` → `claude` açıp `/login` (Pro/Max aboneliğiyle). Termux/arm64'te npm kurulumu sorun çıkarabilir; denenmedi
+- NOT: Claude sağlayıcıda her LLM çağrısı kullanıcının Claude abonelik kotasından harcar (5 saatlik/7 günlük limitler). DeepSeek'e dönmek: `LOS_PROVIDER=deepseek`
+- Yedek: DeepSeek çalışan sürümü `b7917f1` commit'i + yerel `deepseek-working` etiketi. backup dalı push'u 403 (dal kapsamı) ile reddedildi; geçmişte zaten duruyor
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
 - AÇIK: `test_offline.py` `/root/losmanchos` yolunu sabit kodluyor, sandbox'ta çalışmıyor
 - NOT: sandbox'ta `httpx` yoktu, `pip install -r requirements.txt` sonrası testler toplandı
