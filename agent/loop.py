@@ -2299,7 +2299,13 @@ class AgentLoop:
             if not _ok:
                 self.on_info(_msg)
                 return _msg
-            _learned = _learner.prepare(user_message)
+            try:
+                from agent.toolsmith import Toolsmith
+                _tools_ctx = Toolsmith(on_info=self.on_info).prepare(user_message, self.client)
+            except Exception as _te:
+                _tools_ctx = ""
+                self.on_info(f"   (arac hazirligi atlandi: {_te})")
+            _learned = "\n\n".join(x for x in (_tools_ctx, _learner.prepare(user_message)) if x)
         except Exception as _e:
             self.on_info(f"   (ogrenme katmani atlandi: {_e})")
 

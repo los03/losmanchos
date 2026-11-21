@@ -566,6 +566,16 @@ class MethodRunner:
         try:
             r = subprocess.run(action, shell=True, capture_output=True,
                                text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
+            if r.returncode == 127 or "not found" in (r.stderr or "").lower():
+                try:
+                    from agent.toolsmith import Toolsmith
+                    _fixed = Toolsmith(on_info=self.on_info).fix_missing((r.stdout or "") + (r.stderr or ""))
+                    if _fixed:
+                        self.on_info(f"  📦 kuruldu: {', '.join(_fixed)} - komut tekrar deneniyor")
+                        r = subprocess.run(action, shell=True, capture_output=True,
+                                           text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
+                except Exception:
+                    pass
             out = (r.stdout or "") + (r.stderr or "")
             # exit=0 TEK BASINA basari degil: ciktida hata sinyali ara
             # (Genel hata sinyalleri — hedefe ozgu degil)

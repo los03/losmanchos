@@ -87,25 +87,87 @@ def parse_json(text):
     return None
 
 
+TRUSTED = ("owasp.org", "portswigger.net", "developer.android.com", "source.android.com", "docs.python.org",
+           "wikipedia.org", "developer.mozilla.org", "rfc-editor.org", "ietf.org", "hackerone.com", "github.com",
+           "cheatsheetseries.owasp.org", "nvd.nist.gov", "cwe.mitre.org", "learn.microsoft.com", "kernel.org",
+           "cloudflare.com", "tools.ietf.org", "man7.org")
+SEC_HINT = re.compile(r"xss|sqli|sql inj|idor|csrf|ssrf|jwt|oauth|bypass|exploit|zafiyet|vulnerab|bug bounty|"
+                      r"pentest|apk|smali|frida|injection|auth|yetki|cors|rce|xxe|deserial", re.I)
+
+
 def _http_text(url, limit=6000, timeout=12):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 losmanchos-study"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read(400000).decode("utf-8", errors="replace")
+            ctype = (r.headers.get("Content-Type") or "").lower()
+            if ctype and not ctype.startswith(("text/", "application/xhtml")):
+                return ""  # pdf/binary okuma
+            raw = r.read(500000).decode("utf-8", errors="replace")
     except Exception:
         return ""
-    raw = re.sub(r"(?is)<(script|style|nav|footer|header)[^>]*>.*?</\1>", " ", raw)
+    m = re.search(r"(?is)<(article|main)[^>]*>(.*?)</\1>", raw)
+    if m and len(m.group(2)) > 1500:
+        raw = m.group(2)
+    raw = re.sub(r"(?is)<(script|style|nav|footer|header|aside|form)[^>]*>.*?</\1>", " ", raw)
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", raw)).strip()[:limit]
 
 
+def parse_ddg_html(html):
+    """html.duckduckgo.com sonuç sayfası -> [(başlık, url)] (uddg yönlendirmesi çözülür)."""
+    out = []
+    for m in re.finditer(r'<a[^>]+class="[^"]*result__a[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html or "", re.S):
+        href, title = m.group(1).replace("&amp;", "&"), re.sub(r"<[^>]+>", "", m.group(2)).strip()
+        q = urllib.parse.urlparse(href)
+        if "uddg" in q.query:
+            href = urllib.parse.parse_qs(q.query)["uddg"][0]
+        elif href.startswith("//"):
+            href = "https:" + href
+        if href.startswith("http") and title:
+            out.append((title[:100], href))
+    return out
+
+
+def rank(results):
+    """Güvenilir alan adı önce, aynı alan adından en çok 2 sonuç, tekrar yok."""
+    seen, per, trusted, rest = set(), Counter(), [], []
+    for title, url in results:
+        host = urllib.parse.urlparse(url).netloc.lower().removeprefix("www.")
+        if url in seen or per[host] >= 2:
+            continue
+        seen.add(url)
+        per[host] += 1
+        (trusted if any(host == t or host.endswith("." + t) for t in TRUSTED) else rest).append((title, url))
+    return trusted + rest
+
+
+def query_variants(q):
+    v = [q]
+    if SEC_HINT.search(q):
+        v += [q + " site:portswigger.net OR site:owasp.org", q + " writeup hackerone"]
+    else:
+        v.append(q + " explained")
+    return v
+
+
 def default_search(query):
-    """-> [(başlık, url)] ; agent.web_search'ün DDG/Wikipedia kaynaklarını kullanır."""
-    try:
-        from agent.web_search import search_web
-        txt = search_web(query, max_results=5)
-    except Exception:
-        return []
-    return [(m.group(1), m.group(2)) for m in re.finditer(r"- ([^\n]*?): (https?://\S+)", txt)]
+    """Çok kaynaklı arama: DDG html (varyantlı) + eski web_search yedeği. -> [(başlık, url)] sıralı."""
+    res = []
+    for qv in query_variants(query):
+        try:
+            req = urllib.request.Request("https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(qv),
+                                         headers={"User-Agent": "Mozilla/5.0 losmanchos-study"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                res += parse_ddg_html(r.read(300000).decode("utf-8", errors="replace"))[:6]
+        except Exception:
+            continue
+    if not res:
+        try:
+            from agent.web_search import search_web
+            txt = search_web(query, max_results=5)
+            res = [(m.group(1), m.group(2)) for m in re.finditer(r"- ([^\n]*?): (https?://\S+)", txt)]
+        except Exception:
+            res = []
+    return rank(res)
 
 
 def default_fetch(url):
