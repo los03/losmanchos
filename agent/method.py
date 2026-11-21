@@ -15,6 +15,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional, Callable
 
+from agent.executor import classify_risk
+
 try:
     import requests
     requests.packages.urllib3.disable_warnings()
@@ -577,10 +579,26 @@ class MethodRunner:
                 payload_sent=payload,
                 extra={"shell_quote_imbalance": True},
             )
+        # GÜVENLİK ZEMİNİ — executor ile aynı taban (bu yol da korumasiz kalmasin).
+        # safe komutlar serbest akar; sadece yasakli/geri-donusu-olmayan engellenir.
+        from agent import safety as _safety
+        _ok, _why = _safety.check(action)
+        if not _ok or classify_risk(action) == "block":
+            return Observation(
+                kind="error_response",
+                detail=f"Güvenlik: komut engellendi ({_why or 'geri donusu olmayan islem'}): {action[:120]}",
+                payload_sent=payload,
+                extra={"blocked": True},
+            )
         try:
             r = subprocess.run(action, shell=True, capture_output=True,
                                text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
             out = (r.stdout or "") + (r.stderr or "")
+            try:
+                from tools import sanitize as _san
+                out = _san.clean(out)   # sırlar (Bearer/api_key/token) LLM'e ham gitmesin
+            except Exception:
+                pass
             # exit=0 TEK BASINA basari degil: ciktida hata sinyali ara
             # (Genel hata sinyalleri — hedefe ozgu degil)
             _err_sig = (

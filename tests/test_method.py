@@ -40,3 +40,26 @@ def test_prompt_ortadan_kirpilir():
 def test_kisa_prompt_degismez():
     p = "kisa gorev"
     assert MethodRunner._truncate_prompt(p) == p
+
+
+# --- güvenlik zemini: method yolu da executor ile aynı tabandan geçer ---
+
+def _run():
+    return MethodRunner(client=None, expertise={"steps": []}, task="t")
+
+
+def test_guvenli_komut_calisir():
+    o = _run()._exec_shell("echo MERHABA", "")
+    assert o.kind in ("success", "info", "data", "empty", "neutral") or "MERHABA" in str(o.__dict__)
+    assert not (o.extra or {}).get("blocked")
+
+
+def test_yikici_komut_engellenir():
+    for cmd in ("rm -rf /sdcard", "rm -rf /", "mkfs.ext4 /dev/block/x", "sudo rm x"):
+        o = _run()._exec_shell(cmd, "")
+        assert o.kind == "error_response" and (o.extra or {}).get("blocked"), cmd
+
+
+def test_cikti_sirlari_maskelenir():
+    o = _run()._exec_shell("echo 'ghp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'", "")
+    assert "ghp_AAAA" not in str(o.__dict__)
