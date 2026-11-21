@@ -6,11 +6,15 @@ from agent.test_runner import undefined_names, full_test
 
 ROOT = Path(__file__).resolve().parent.parent
 SKIP = ("download/", "download_denizli/", "scripts/oneoff/", "_pre_evolution_backup/", "state/")
+# Çalışma-anı kalıntıları (selfheal/sandbox LLM'in yazdığı deneme kodu) — kod değil
+SKIP_NAMES = {"last_try.py", "sh_task.py", "_sandbox.py", "last_try", "_apktool.log"}
 
 
 def _py_files():
+    import os
     out = subprocess.run(["git", "ls-files", "*.py"], cwd=ROOT, capture_output=True, text=True).stdout
-    files = [f for f in out.split() if not f.startswith(SKIP)]
+    files = [f for f in out.split()
+             if not f.startswith(SKIP) and os.path.basename(f) not in SKIP_NAMES]
     return files or [str(p.relative_to(ROOT)) for p in ROOT.glob("agent/*.py")]
 
 
