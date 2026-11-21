@@ -6,8 +6,8 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude`
-**Durum:** YARIM (kod hazır ve testli; Termux'ta gerçek kullanımda denenmedi)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 18:12)
+**Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
 - Yapıldı: `guard.py` bekçi: çökme -> yeniden başlat -> LLM onarım -> `los-good` etiketine dönüş (`crashed/*` branch'ine saklar); testi `tests/test_guard.py`
@@ -16,9 +16,13 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı: `agent/handoff.py` + bu dosya; evrim commit'leri otomatik not düşer
 - AÇIK: git GEÇMİŞİNDE `state/token` (DeepSeek token) duruyor -> `git filter-repo --path state --invert-paths` + DeepSeek token yenile
 - AÇIK: guard'ın LLM onarımı (`selfheal.llm` -> DeepSeek oturumu) sandbox'ta ağ olmadığı için gerçek çağrıyla denenmedi; sadece sahte yanıtla test edildi
-- AÇIK: takılma/sonsuz döngü (hang) izlenmiyor, sadece çökme. Gerekirse zaman aşımı + heartbeat eklenecek
-- AÇIK: `download/` ve `apk/` içinde ~30MB jar/apk git'te; gerekmiyorsa çıkar
-- AÇIK: `agent/loop.py` 2300+ satır, bölünürse evrim yamaları çakışmaz
+- Yapıldı [18:12]: takılma bekçisi. `agent/heartbeat.py` (busy/idle/pulse, LOS_HEARTBEAT varsa çalışır); `losmanchos.py` girdi beklerken idle, `loop.run` sırasında busy, `_ask` her token'da pulse. `guard.py` busy iken `LOS_GUARD_HANG` (vars. 600s) atış gelmezse SIGUSR1 → faulthandler yığın dökümü → öldür → çökme gibi işle (imza `HANG|dosya:satır in fonk`). Rollback artık HANDOFF.md notlarını `reset --hard`'da kaybetmiyor; `tree_clean` HANDOFF.md değişikliğini saymıyor. Test: `tests/test_guard.py`
+- Yapıldı [18:12]: `apk/`, `download/*.jar`, `resources.arsc`, döküm txt'leri, `download/los/` (log/memory), `clicks.jsonl`, `*.sse` git takibinden çıktı (`.gitignore`). Koddan referans yoktu. download/ altındaki .py/.sh scriptler hâlâ takipte
+- AÇIK: o dosyalar GEÇMİŞTE duruyor (repo boyutu küçülmedi) → token temizliğiyle aynı `git filter-repo` turunda `--path apk --path-glob '*.jar'` vb. eklenebilir (main'e force-push gerekir, kullanıcı kararı)
+- Yapıldı [18:12]: `agent/loop.py` 2341 → 1041 satır. Mixin parçalar: `loop_prompts.py` (SYSTEM_BASE, _final_clean, TaskState; loop.py'den yeniden export), `loop_bugbounty.py` (bugbounty, öz eleştiri, _run_with_method), `loop_evolution.py` (_run_evolution), `loop_ui.py` (_handle_ui_command, _green). Gövdeler AST ile birebir aynı. `preflight.check_loop` parçaları da okuyor (yoksa açılışta gereksiz auto_upgrade tetiklenirdi). Test: `tests/test_loop_split.py`
+- AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
+- AÇIK: `test_offline.py` `/root/losmanchos` yolunu sabit kodluyor, sandbox'ta çalışmıyor
+- NOT: sandbox'ta `httpx` yoktu, `pip install -r requirements.txt` sonrası testler toplandı
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
 **Son değişiklikler:**
