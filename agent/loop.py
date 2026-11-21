@@ -331,6 +331,12 @@ class AgentLoop:
         result = result.replace('{brain}', self.memory.summary())
         return result
 
+    def _identity_prefix(self) -> str:
+        """Sohbet promptunun basina kimlik (DeepSeek web API system_prompt'u yok sayar)."""
+        return ("[KIMLIK] Adin Losmanchos (kisaca Los). Termux uzerinde calisan otonom bir ajansin; "
+                f"dusunmeyi LLM yapar, isi Termux'ta sen yaparsin. Ton: {CONFIG.personality_tone}. "
+                "Kendini asla 'DeepSeek' diye tanitma. Turkce cevap ver.\n\n")
+
     def _get_history(self) -> str:
         """Son 10 mesajı API'den çek, prompt formatına çevir."""
         try:
@@ -515,6 +521,7 @@ class AgentLoop:
                 full_prompt = user_message
                 if history:
                     full_prompt = f"Onceki konusma gecmisi:\n{history}\n\nKullanici: {user_message}\nAsistan:"
+                full_prompt = self._identity_prefix() + full_prompt
                 raw = self._ask(full_prompt, task_type="chat")
                 if not raw or not raw.strip():
                     return "🤔 Bos yanit aldim."
@@ -531,6 +538,7 @@ class AgentLoop:
                         print(_ln, flush=True)
                 except Exception:
                     print(_final, flush=True)
+                self._chat_printed = True   # main() ayni cevabi ikinci kez basmasin
                 return _final
 
             # TASK ise asagi devam et
@@ -553,7 +561,7 @@ class AgentLoop:
             full_prompt = user_message
             if history:
                 full_prompt = f"Önceki konuşma geçmişi:\n{history}\n\nKullanıcı: {user_message}\nAsistan:"
-            
+            full_prompt = self._identity_prefix() + full_prompt
             raw = self._ask(full_prompt, task_type="chat")
             if not raw or not raw.strip():
                 return "🤔 Boş yanıt aldım."
