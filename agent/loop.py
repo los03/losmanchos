@@ -179,6 +179,21 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
     # ═══════════════════════════════════════════════════════════════
 
     def run(self, user_message: str) -> str:
+        """Gorevi calistirir; sonunda tek satirlik token/cagri ozeti basar (tools.meter)."""
+        from tools.meter import get_meter
+        m = get_meter()
+        m.begin_task(user_message)
+        try:
+            return self._run_task(user_message)
+        finally:
+            try:
+                line = m.end_task()
+                if line:
+                    self.on_info(line)
+            except Exception:
+                pass
+
+    def _run_task(self, user_message: str) -> str:
         self.stop_requested = False
         report = self._begin_task(user_message)
 

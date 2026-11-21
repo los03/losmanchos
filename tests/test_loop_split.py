@@ -56,7 +56,7 @@ def test_run_is_decomposed():
     """AgentLoop.run() tekrar dev bir fonksiyona donmesin."""
     tree = ast.parse((BASE / "agent" / "loop.py").read_text(encoding="utf-8"))
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "AgentLoop")
-    fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "run")
+    fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "_run_task")
     assert fn.end_lineno - fn.lineno < 100, fn.end_lineno - fn.lineno
     for name in ("_begin_task", "_dispatch_intent", "_prepare_task", "_make_plan",
                  "_dispatch_step", "_step_done", "_step_chat", "_step_command"):

@@ -215,6 +215,22 @@ class DeepSeekClient:
     def complete(self, prompt: str, system_prompt: str = "",
                  parent_id: Optional[int] = None,
                  task_type: str = "chat") -> Iterator[str]:
+        """Sayac sarmalayicisi: cagri sayisi/karakter/sure olcer (tools.meter)."""
+        from tools.meter import get_meter
+        m = get_meter()
+        h = m.start(task_type, len(prompt or "") + len(system_prompt or ""))
+        self._meter_call = h
+        try:
+            for chunk in self._complete_raw(prompt, system_prompt, parent_id, task_type):
+                m.add_out(h, len(chunk))
+                yield chunk
+        finally:
+            self._meter_call = None
+            m.finish(h)
+
+    def _complete_raw(self, prompt: str, system_prompt: str = "",
+                      parent_id: Optional[int] = None,
+                      task_type: str = "chat") -> Iterator[str]:
         import traceback
         # --- command modu: LLM'i "sadece bash blogu" uretmeye zorla ---
         if task_type == "command":
@@ -292,6 +308,11 @@ class DeepSeekClient:
                             d = json.loads(line[6:])
                         except json.JSONDecodeError:
                             continue
+                        try:
+                            from tools.meter import get_meter
+                            get_meter().note_usage(getattr(self, "_meter_call", None), d)
+                        except Exception:
+                            pass
 
                         if d.get("type") == "error" or d.get("finish_reason") == "rate_limit_reached":
                             _m = str(d.get("content") or d)
