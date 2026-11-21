@@ -82,7 +82,8 @@ def check_scanner() -> Tuple[List[Suggestion], int]:
 def check_loop() -> Tuple[List[Suggestion], int]:
     TOTAL = 5
     out = []
-    lp = _read("agent/loop.py")
+    # loop.py bölündü: AgentLoop mixin'leri agent/loop*.py dosyalarında; hepsini birlikte tara
+    lp = "\n".join(_read(f"agent/{f.name}") for f in sorted((BASE / "agent").glob("loop*.py")))
     if not lp:
         out.append(Suggestion("high", "loop", "agent/loop.py yok", False))
         return out, TOTAL

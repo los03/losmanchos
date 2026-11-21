@@ -17,12 +17,16 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - AÇIK: guard'ın LLM onarımı (`selfheal.llm` -> DeepSeek oturumu) sandbox'ta ağ olmadığı için gerçek çağrıyla denenmedi; sadece sahte yanıtla test edildi
 - Yapıldı (branch `claude/hang-watchdog`): hang izleme. `agent/heartbeat.py` (beat/idle/SIGUSR1 yığın dökümü), `guard.py` heartbeat'i izler (`LOS_GUARD_HANG`, varsayılan 600 sn, 0=kapalı), takılırsa yığın dök -> öldür -> çökme akışı (yeniden başlat/onarım/rollback). Girdi beklerken (`idle`) hang sayılmaz. Testler `tests/test_guard.py`. Termux'ta gerçek kullanımda DENENMEDİ
 - Yapıldı: git geçmişinden `state/token` temizlendi (filter-repo), main=bb60d2a
-- AÇIK: `download/` ve `apk/` içinde ~30MB jar/apk git'te; gerekmiyorsa çıkar
-- AÇIK: `agent/loop.py` 2300+ satır, bölünürse evrim yamaları çakışmaz
+- Yapıldı (branch `claude/repo-cleanup`): jar/apk/arsc/dump/`download/los/`/`deepseek_token.txt` git takibinden çıkarıldı (dosyalar diskte kalır ama BRANCH'e geçince Termux'ta silinir: önce yedekle), `.gitignore` genişletildi, `tests/test_repo_hygiene.py`
+- AÇIK: o dosyalar git GEÇMİŞİNDE hâlâ duruyor (.git ~42MB); `download/deepseek_token.txt` de geçmişte -> token'ı yenile, istenirse `git filter-repo --path download --invert-paths` (history yeniden yazar, force-push ister, bu yüzden yapılmadı)
+- Yapıldı (branch `claude/split-loop`): `agent/loop.py` 2341 -> 848 satır. AgentLoop aynı kaldı, metotlar mixin'lere taşındı: `loop_prompts`, `loop_bugbounty`, `loop_improve`, `loop_ui`, `loop_evolution`, `loop_method`; ortak parçalar `loop_common` (SYSTEM_BASE, `_final_clean`, TaskState; loop.py'den re-export). `preflight.check_loop` artık `agent/loop*.py`'nin hepsini tarar. `tests/test_loop_split.py`. Smoke + 73 test geçti (sandbox). Termux'ta gerçek LLM ile DENENMEDİ
+- AÇIK: `AgentLoop.run()` hâlâ ~700 satır; istenirse adım adım ayrı fonksiyonlara bölünür
+- NOT: branch'ler üst üste: `claude/hang-watchdog` -> `claude/repo-cleanup` -> `claude/split-loop` (en üsttekini merge etmek hepsini getirir)
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
 **Son değişiklikler:**
 - [10:51] hang watchdog eklendi, branch `claude/hang-watchdog` (65 test geçti, sandbox)
+- [12:34] download/apk temizliği + loop.py bölme, branch `claude/split-loop` (73 test geçti, sandbox)
 <!-- OPEN:END -->
 
 ## Geçmiş
