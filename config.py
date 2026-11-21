@@ -77,6 +77,7 @@ class Config:
         "guard.py",
         "selfheal.py",
         "agent/handoff.py",
+        "agent/heartbeat.py",
         "agent/self_test.py",
         "agent/test_runner.py",
         "agent/evolution_gate.py",

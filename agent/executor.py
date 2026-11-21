@@ -219,6 +219,11 @@ def _check_deps(cmd: str) -> list:
 
 def run(command: str, cwd: Path = None, timeout: int = None,
         dry_run: bool = False) -> ExecResult:
+    try:
+        from agent.heartbeat import beat
+        beat()
+    except Exception:
+        pass
     # Güvenlik
     ok, msg = safety.check(command)
     if not ok:
@@ -239,6 +244,13 @@ def run(command: str, cwd: Path = None, timeout: int = None,
 
     # Bağımlılık kontrolü
     missing = _check_deps(command)
+    if missing:
+        try:
+            from agent.toolsmith import Toolsmith
+            _res = Toolsmith().ensure(missing)
+            missing = [n for n in missing if not _res.get(n, {}).get("ok")]
+        except Exception:
+            pass
     if missing:
         return ExecResult(
             command,

@@ -20,6 +20,25 @@ class MethodMixin:
         if any(k in _low for k in ["bug bounty", "zafiyet", "sql", "xss", "pentest", "guvenlik", "security", "acik bul"]):
             _forced = "security"
 
+        # --- OGRENME KATMANI (agent/learn.py): kapsam -> ders calis -> elestirmen kapisi -> gecmis dersler ---
+        _learner, _learned = None, ""
+        try:
+            from agent.learn import Learner
+            _learner = Learner(self.client, on_info=self.on_info)
+            _ok, _msg = _learner.check_scope(user_message)
+            if not _ok:
+                self.on_info(_msg)
+                return _msg
+            try:
+                from agent.toolsmith import Toolsmith
+                _tools_ctx = Toolsmith(on_info=self.on_info).prepare(user_message, self.client)
+            except Exception as _te:
+                _tools_ctx = ""
+                self.on_info(f"   (arac hazirligi atlandi: {_te})")
+            _learned = "\n\n".join(x for x in (_tools_ctx, _learner.prepare(user_message)) if x)
+        except Exception as _e:
+            self.on_info(f"   (ogrenme katmani atlandi: {_e})")
+
         exp = get_expertise(user_message, self.client, force_domain=_forced)
         self.on_info(f"   Alan: {exp.get('domain')}, {len(exp.get('steps', []))} adim")
         try:
@@ -43,6 +62,10 @@ class MethodMixin:
         if _mem_summary:
             self.on_info(f"   🧠 Memory'den {len(_mem_summary)} karakter baglam yuklendi")
 
+        if _learned:
+            _mem_summary = (_mem_summary + "\n\n" + _learned).strip()
+            self.on_info(f"   📚 {len(_learned)} karakter ders/ilke baglama eklendi")
+
         runner = MethodRunner(
             client=self.client,
             expertise=exp,
@@ -54,6 +77,12 @@ class MethodMixin:
             memory_summary=_mem_summary,
         )
         result = runner.run()
+
+        try:
+            if _learner is not None:
+                _learner.learn_from(user_message, runner=runner, report=result)
+        except Exception:
+            pass
 
         try:
             for note in runner.memory_notes:

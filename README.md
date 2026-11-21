@@ -43,6 +43,13 @@ branch'ine saklayıp `los-good` etiketindeki son sağlam sürüme döner. Rapor:
 İş yarıda kalırsa durum git'te durur. Yeni oturumda: `python -m agent.handoff status`
 Komutlar: `start "görev"` · `note "metin"` · `checkpoint "mesaj"` · `done "özet"`
 
+## Mimari (kısa)
+
+- `guard.py` bekçi: çökme + takılma (hang: `agent/heartbeat.py` ile 10 sn sinyal yok) izler, onarır, `los-good`'a döner.
+- `agent/loop.py` + `loop_*.py` mixin modülleri: `AgentLoop` buradan oluşur. Bir metot hem `loop.py`'de hem mixin'de tanımlanırsa mixin kopyası ölü koddur; `tests/test_wiring.py` bunu yakalar.
+- `agent/learn.py` ders çalışma + eleştirmen kapısı, `agent/toolsmith.py` eksik aracı (pkg → pip → GitHub release) kurar. İkisi de `loop_method.py` içindeki görev akışına bağlı.
+- Hakem dosyaları (`CONFIG.judge_files`, `tests/`) agent tarafından değiştirilemez.
+
 ## Token Alma
 
 1. chat.deepseek.com ac, giris yap

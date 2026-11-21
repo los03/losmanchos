@@ -566,15 +566,29 @@ class MethodRunner:
         try:
             from types import SimpleNamespace
             from agent import heartbeat
-            _proc = subprocess.Popen(action, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                     text=True, cwd=str(__import__('config').CONFIG.work_dir))
-            try:
-                _so, _se = heartbeat.communicate(_proc, 60)
-            except subprocess.TimeoutExpired:
-                _proc.kill()
-                _proc.wait()
-                raise
-            r = SimpleNamespace(stdout=_so, stderr=_se, returncode=_proc.returncode)
+            _cwd = str(__import__('config').CONFIG.work_dir)
+
+            def _exec_hb():
+                _proc = subprocess.Popen(action, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                         text=True, cwd=_cwd)
+                try:
+                    _so, _se = heartbeat.communicate(_proc, 60)
+                except subprocess.TimeoutExpired:
+                    _proc.kill()
+                    _proc.wait()
+                    raise
+                return SimpleNamespace(stdout=_so, stderr=_se, returncode=_proc.returncode)
+
+            r = _exec_hb()
+            if r.returncode == 127 or "not found" in (r.stderr or "").lower():
+                try:
+                    from agent.toolsmith import Toolsmith
+                    _fixed = Toolsmith(on_info=self.on_info).fix_missing((r.stdout or "") + (r.stderr or ""))
+                    if _fixed:
+                        self.on_info(f"  📦 kuruldu: {', '.join(_fixed)} - komut tekrar deneniyor")
+                        r = _exec_hb()
+                except Exception:
+                    pass
             out = (r.stdout or "") + (r.stderr or "")
             # exit=0 TEK BASINA basari degil: ciktida hata sinyali ara
             # (Genel hata sinyalleri — hedefe ozgu degil)
