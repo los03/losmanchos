@@ -13,7 +13,7 @@ WD = os.path.abspath(os.environ.get("WORK", "."))
 _CL = None
 def llm(msgs):
     global _CL
-    sys.path.insert(0, os.path.expanduser("~/losmanchos"))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     if _CL is None:
         from agent.client import DeepSeekClient
         _CL = DeepSeekClient()
@@ -181,8 +181,8 @@ def review(goal, new):
             try: compile(cur, f, "exec")
             except SyntaxError: notes.append(f + ": yama derlenmedi, geri alındı"); continue
         if ok:
-            shutil.copy(pth, pth + ".bak"); open(pth, "w").write(cur)
-        notes.append(f + ": " + str(ok) + "/" + str(len(ps)) + " yama uygulandı (yedek " + f + ".bak)")
+            open(pth, "w").write(cur)
+        notes.append(f + ": " + str(ok) + "/" + str(len(ps)) + " yama uygulandı (geri alma: git checkout -- " + f + ")")
     return notes
 
 def solve(goal, maxn=6):

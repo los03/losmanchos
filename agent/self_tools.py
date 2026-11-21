@@ -240,6 +240,13 @@ def patch_file(path: str, old: str, new: str, count: int = 1) -> str:
     p = p.resolve()
     if not p.exists():
         raise FileNotFoundError("dosya yok: " + str(p))
+    try:
+        from config import CONFIG as _C
+        _rel = p.relative_to(root).as_posix()
+        if _rel in _C.judge_files or _rel.startswith("tests/"):
+            raise PermissionError("hakem/kurtarma dosyasi, agent degistiremez: " + _rel)
+    except (ImportError, ValueError):
+        pass
     text = p.read_text(encoding="utf-8")
 
     occ = text.count(old)
@@ -253,11 +260,8 @@ def patch_file(path: str, old: str, new: str, count: int = 1) -> str:
             compile(new_text, str(p), "exec")
         except SyntaxError as exc:
             raise ValueError("syntax hatasi, yazilmadi: " + str(exc))
-    # yedek al
-    backup = p.with_suffix(p.suffix + ".bak")
-    backup.write_text(text, encoding="utf-8")
-    p.write_text(new_text, encoding="utf-8")
-    return "patch uygulandi: " + str(p.relative_to(root)) + " (" + str(occ) + " -> " + str(count) + "), yedek: " + backup.name
+    p.write_text(new_text, encoding="utf-8")  # geri alma: git checkout -- dosya
+    return "patch uygulandi: " + str(p.relative_to(root)) + " (" + str(occ) + " -> " + str(count) + ")"
 
 
 def affected_tests(path: str) -> str:

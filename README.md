@@ -27,7 +27,21 @@ cp /path/to/pow_native .
 cp /path/to/librscrypto.so .
 chmod +x pow_native
 
-python losmanchos.py
+python guard.py
+
+Her kurulumda token: `/sdcard/Download/deepseek_token.txt` dosyasına koy; ilk çalışmada
+`state/token`'a kopyalanır. `state/` git'e girmez.
+
+## Çökme koruması (guard.py)
+
+`guard.py` programı alt süreçte çalıştırır. Çökerse: yeniden başlatır -> aynı hata tekrarlanırsa
+DeepSeek ile onarım dener (testler geçerse commit) -> olmazsa çöken sürümü `crashed/<zaman>`
+branch'ine saklayıp `los-good` etiketindeki son sağlam sürüme döner. Rapor: `state/crash/`.
+
+## Oturumlar arası devir (HANDOFF.md)
+
+İş yarıda kalırsa durum git'te durur. Yeni oturumda: `python -m agent.handoff status`
+Komutlar: `start "görev"` · `note "metin"` · `checkpoint "mesaj"` · `done "özet"`
 
 ## Token Alma
 

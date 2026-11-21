@@ -149,6 +149,11 @@ def git_commit_file(file_path: Path, repo_root: Path, message: str) -> Tuple[boo
             repo_root, timeout=15,
         )
         if code == 0:
+            try:
+                from agent.handoff import note as _hn
+                _hn(f"evrim commit: {message[:120]}")
+            except Exception:
+                pass
             return True, "commit OK"
         # değişiklik yoksa hata değil
         if "nothing to commit" in out or "no changes" in out.lower():
