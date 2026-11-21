@@ -89,8 +89,8 @@ def banner(session_id: str = "", work_dir: str = "", model: str = "",
     # 3) Bilgi panosu (oturum · bütçe · dizin tek bordürlü panoda)
     sid = (session_id[:8] if session_id else "yeni")
     wd = work_dir or "—"
-    if len(wd) > 38:
-        wd = "…" + wd[-37:]
+    if len(wd) > 32:
+        wd = "…" + wd[-31:]     # 📁 ile aynı satıra sığsın (pano içi ~40 hücre)
     info = Text()
     info.append("🔑 ", style="dim"); info.append(sid, style="bright_white")
     if token_budget > 0:
