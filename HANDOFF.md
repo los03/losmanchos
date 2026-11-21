@@ -1,6 +1,6 @@
 # HANDOFF — oturumlar arası devir
 
-Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu dosyayı oku.
+Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyadaki "Açık oturum"a bak (`python -m agent.handoff status` da çalışır).
 "Açık oturum" doluysa iş **YARIM** kalmıştır; oradan devam et. İş bitince `done` ile kapat.
 
 ## Açık oturum
