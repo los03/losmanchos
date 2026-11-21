@@ -18,3 +18,14 @@ temp/
 download/*.pdf
 download/losmanchos_TUM_KODLAR.txt
 download/los/
+# buyuk ikili dosyalar, dump ve gizli dosyalar git'e girmez
+*.jar
+*.arsc
+download/*.sse
+download/*_dump.txt
+download/losmanchos_tum_kod.txt
+download/curl_raw.txt
+download/raw*.txt
+download/deepseek_token.txt
+download/los/
+apk/
