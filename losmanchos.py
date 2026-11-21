@@ -216,8 +216,9 @@ def main():
 
     if args.command:
         try:
+            loop._chat_printed = False
             _r = loop.run(args.command)
-            if _r:
+            if _r and not loop._chat_printed:
                 print(_r, flush=True)
         except Exception as e:
             render.error(f'Hata: {e}')
@@ -250,8 +251,9 @@ def main():
                 render.info(f"Pano eklendi ({len(pasted)} karakter)")
 
         try:
+            loop._chat_printed = False
             _r = loop.run(cmd)
-            if _r:
+            if _r and not loop._chat_printed:
                 print(_r, flush=True)
         except KeyboardInterrupt:
             render.info("İptal edildi.")
