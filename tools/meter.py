@@ -44,6 +44,7 @@ class Meter:
         self.file = CONFIG.state_dir / "meter.jsonl"
         self.task = None
         self.calls = []          # tamamlanan cagrilar (gorev disinda da birikir)
+        self.last = ""            # son gorevin ozet satiri (alt cubuk icin)
 
     # -- cagri duzeyi --
     def start(self, task_type: str, in_chars: int) -> dict:
@@ -82,8 +83,9 @@ class Meter:
         except Exception:
             pass
         real = f" | gercek: {s['real_tokens']}" if s["real_tokens"] else ""
-        return (f"📊 {s['calls']} LLM cagrisi | ~{s['est_tokens']} token (tahmini){real} "
-                f"| {s['secs']}s")
+        self.last = (f"📊 {s['calls']} LLM cagrisi | ~{s['est_tokens']} token (tahmini){real} "
+                     f"| {s['secs']}s")
+        return self.last
 
     @staticmethod
     def summarize(calls: list) -> dict:

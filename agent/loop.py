@@ -624,6 +624,7 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
         try:
             from ui.render import report_box
             report_box(sonuc, title="📋 GÖREV ÖZETİ", bg="on grey11")
+            self._chat_printed = True   # main() ayni ozeti ikinci kez basmasin
         except Exception:
             self.on_info(f"📌 {sonuc}")
         self._closing_self_critique(ctl, sonuc)

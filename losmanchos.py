@@ -228,10 +228,12 @@ def main():
             render.error(f'Hata: {e}')
         return
 
+    from ui.prompt import get_reader
+    reader = get_reader()
     while True:
         try:
             with idle():
-                raw = input("\n❯ ")
+                raw = reader.read("❯ ")
         except (EOFError, KeyboardInterrupt):
             render.info("Görüşürüz!")
             break
