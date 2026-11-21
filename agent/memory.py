@@ -1,4 +1,5 @@
 import json
+import re
 import time
 import logging
 
@@ -35,9 +36,53 @@ class Memory:
     def add_fact(self, text: str):
         if not text:
             return
-        self.data["semantic"].append({"text": text, "ts": time.time()})
-        self.data["semantic"] = self.data["semantic"][-100:]
+        text = text.strip()
+        # Dedup: aynı not zaten varsa sadece zaman damgasını tazele (çöp birikmesin)
+        for f in self.data["semantic"]:
+            if f.get("text") == text:
+                f["ts"] = time.time()
+                f["hits"] = f.get("hits", 1) + 1
+                self._flush()
+                return
+        self.data["semantic"].append({"text": text, "ts": time.time(), "hits": 1})
+        self.data["semantic"] = self.data["semantic"][-200:]
         self._flush()
+
+    @staticmethod
+    def _words(s: str) -> set:
+        # :// ve / ayraçlardır -> URL şeması kelimeye yapışmasın (http://x.com -> x.com)
+        return {w for w in re.findall(r"[a-zA-Z0-9_.-]{3,}", (s or "").lower())}
+
+    def recall(self, query: str, k: int = 6) -> list:
+        """Sorguyla (hedef/görev) EN İLGİLİ öğrenilmiş notları döndür.
+
+        Ezberden kaçınmanın yolu: körlemesine 'son 5 not' değil, o anki hedefe
+        dair geçmiş bilgiyi öne çıkar. İlgili yoksa en çok işe yarayanlara (hits)
+        ve en yenilere düşer.
+        """
+        facts = self.data.get("semantic", [])
+        if not facts:
+            return []
+        qw = self._words(query)
+        scored = []
+        for f in facts:
+            fw = self._words(f.get("text", ""))
+            overlap = len(qw & fw)
+            # ilgi puanı: ortak kelime ağırlıklı + biraz 'işe yaradı' (hits) + tazelik
+            score = overlap * 3 + min(f.get("hits", 1), 5) * 0.5
+            scored.append((score, f.get("ts", 0), f.get("text", "")))
+        # ilgili olanlar (overlap>0) önce; hiç yoksa en yeni/işe yarar
+        relevant = [t for t in scored if t[0] >= 3.0]
+        pool = relevant or scored
+        pool.sort(key=lambda t: (t[0], t[1]), reverse=True)
+        seen, out = set(), []
+        for _, _, txt in pool:
+            if txt and txt not in seen:
+                seen.add(txt)
+                out.append(txt)
+            if len(out) >= k:
+                break
+        return out
 
     def add_episode(self, task: str, result: str):
         self.data["episodic"].append({
@@ -127,11 +172,15 @@ class Memory:
 
         return best
 
-    def summary(self) -> str:
+    def summary(self, query: str = "") -> str:
         parts = []
-        s = self.data["semantic"][-5:]
+        # query verilirse hedefe İLGİLİ notlar; yoksa son notlar
+        if query:
+            s = [{"text": t} for t in self.recall(query, k=6)]
+        else:
+            s = self.data["semantic"][-5:]
         if s:
-            parts.append("## BİLDİKLERİN")
+            parts.append("## BİLDİKLERİN" + (" (bu hedefle ilgili)" if query else ""))
             for f in s:
                 parts.append(f"- {f['text']}")
         p = self.data["procedural"][-5:]

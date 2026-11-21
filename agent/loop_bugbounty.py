@@ -533,7 +533,9 @@ class BugBountyMixin:
 
         _mem_summary = ""
         try:
-            _mem_summary = self.memory.summary() or ""
+            # Hedefe/göreve İLGİLİ öğrenilmiş bilgiyi yükle (ezber değil, bağlamsal)
+            _mem_query = (target or "") + " " + (user_message or "")
+            _mem_summary = self.memory.summary(query=_mem_query.strip()) or ""
         except Exception:
             pass
         if _mem_summary:
