@@ -308,7 +308,11 @@ class MethodRunner:
 
         target = self._target_line()
         target_block = f"\n## HEDEF (SOMUT)\n{target}\n" if target else ""
+        # TOKEN TASARRUFU: tam recon 1. adimda verildi; sonraki adimlarda kisa tut
+        # (adimlar arasi degismiyor, her seferinde 6KB gondermek israf).
         recon_block = self._recon_block()
+        if len(recon_block) > 1500:
+            recon_block = recon_block[:1500] + "\n  ... (tam recon 1. adimda verildi)\n"
         _mem_block = ""
         if self.memory_summary:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
