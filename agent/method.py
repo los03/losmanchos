@@ -49,6 +49,7 @@ class StepResult:
     observation: Observation
     decision: str = ""       # LLM'in karari: "devam" | "tekrar" | "atla" | "dur" | serbest
     next_action: str = ""    # LLM'in onerdigi sonraki somut eylem
+    next_spec: Optional[dict] = None  # sonraki adimin TAM eylem speci (token tasarrufu: yeniden sorma)
     resolved: bool = False   # bu adim basariyla tamamlandi mi
 
 
@@ -705,12 +706,17 @@ class MethodRunner:
             step = self.steps[idx]
             self.on_info(f"\n▸ Adım {idx + 1}/{len(self.steps)}: {step['action'][:60]}")
 
-            # Ilk eylem: idx==0 icin _initial_plan'dan gelen, sonraki icin _next_action
+            # Ilk eylem: idx==0 icin _initial_plan'dan gelen, sonraki icin _next_action.
+            # TOKEN TASARRUFU: onceki adimin sonunda zaten "sonraki eylem" hesaplandiysa
+            # (last.next_spec) onu KULLAN, ayni soruyu LLM'e iki kez sorma.
             if idx == 0:
                 action_spec = self._initial_plan()
             else:
                 last = self.results[-1] if self.results else StepResult(idx - 1, "?", Observation("skipped"))
-                action_spec = self._next_action(last, idx)
+                if last.next_spec and last.next_spec.get("action"):
+                    action_spec = last.next_spec
+                else:
+                    action_spec = self._next_action(last, idx)
 
             # Eylem dongusu (ayni adim icin tekrar deneme)
             attempt_key = f"{idx}:{action_spec.get('action', '')[:80]}"
@@ -751,6 +757,7 @@ class MethodRunner:
                 decision = self._next_action(sr, idx + 1)
                 sr.decision = decision.get("decision", "devam")
                 sr.next_action = decision.get("action", "")
+                sr.next_spec = decision        # sonraki adim bastan bunu kullanacak (tekrar sorma)
                 _fnd = decision.get("finding") or {}
                 if _fnd.get("var"):
                     sr.observation.finding = _fnd

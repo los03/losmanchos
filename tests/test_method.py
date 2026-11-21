@@ -103,3 +103,33 @@ def test_iseyarayan_yoksa_strateji_kaydedilmez(tmp_path, monkeypatch):
     r.results = [StepResult(0, "x", Observation("error_response"), resolved=False)]
     r._learn_strategy()
     assert SM.get_strategy().data["strategies"] == []
+
+
+def test_adim_basina_tek_llm_cagrisi(monkeypatch):
+    """Token tasarrufu: her adımın eylemi iki kez değil bir kez LLM'e sorulmalı.
+    3 adımlık görevde: 1 initial_plan + 2 next_action = 3 çağrı (eskiden ~5)."""
+    from agent.method import MethodRunner, Observation
+
+    calls = {"initial": 0, "next": 0}
+    steps = [{"action": f"adim{i}", "observe": "-", "done_when": "-"} for i in range(3)]
+    r = MethodRunner(client=object(), expertise={"steps": steps}, task="deneme gorevi")
+
+    def fake_initial():
+        calls["initial"] += 1
+        return {"kind": "shell", "action": "echo 0"}
+
+    def fake_next(last, idx):
+        calls["next"] += 1
+        return {"kind": "shell", "action": f"echo {idx}", "decision": "devam"}
+
+    def fake_exec(spec):
+        return Observation(kind="success", detail="ok")
+
+    monkeypatch.setattr(r, "_initial_plan", fake_initial)
+    monkeypatch.setattr(r, "_next_action", fake_next)
+    monkeypatch.setattr(r, "_execute", fake_exec)
+    monkeypatch.setattr(r, "_learn_strategy", lambda: None)
+    r.run()
+    # initial 1 kez + next 2 kez (adım 2 ve 3 için, önceki adımın sonunda) = toplam 3
+    assert calls["initial"] == 1, calls
+    assert calls["next"] == 2, calls   # eskiden 4 olurdu (her adım başında + sonunda)
