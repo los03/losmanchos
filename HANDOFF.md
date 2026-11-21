@@ -28,6 +28,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - NOT: branch'ler üst üste: `claude/hang-watchdog` -> `claude/repo-cleanup` -> `claude/split-loop` (en üsttekini merge etmek hepsini getirir)
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
+- [12:57] guard durdu: 1 çökme, son hata ?|HangError: 10 sn heartbeat yok (takıldı)
 **Son değişiklikler:**
 - [10:51] hang watchdog eklendi, branch `claude/hang-watchdog` (65 test geçti, sandbox)
 - [12:34] download/apk temizliği + loop.py bölme, branch `claude/split-loop` (73 test geçti, sandbox)
