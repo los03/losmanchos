@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 21:40)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 22:15)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -37,6 +37,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı [21:00]: **prompt mühendisi + arayüz.** (1) `agent/prompt_engineer.py`: ham isteği LLM'e uygun net/yapılandırılmış forma sokar, '📝 İsteğini şöyle işledim' ile gösterir, sonra işler. Token dostu: <12 krk / `!` ön ek / `/` komut dokunulmaz, hata/şişme/farksızsa ham kalır. `CONFIG.prompt_refine` (LOS_REFINE=0 kapatır). run() başında bağlı. Test test_prompt_engineer.py. (2) `ui/render.py`: başlangıç+/help 'NELER YAPABİLİRİM' bordürlü panosu, banner bilgi panosu, telefona uygun. (3) identity_prefix yetenek-farkında yapıldı
 - Yapıldı [21:40]: **düz komut + JSON sızıntısı + arayüz girdi.** (1) `RUN_COMMAND` niyeti: net shell komutu (ls/python3 -c/pip install...) LLM'e sokulmadan doğrudan çalışır (muhafazakar tanıma, test_intent_runcmd.py). (2) CHAT'te ham metodoloji JSON sızıntısı engellendi (geçmiş kirliliği). (3) Yazarken görünmeme: termios echo restore + stop_all_activities + readline-güvenli düz istem.
 - NOT [21:40]: GitHub analizi yapıldı (Three, gptme, ouroboros). Losmanchos güvenlik kapısında Three'den ÖNDE (test+statik+judge_files). Eksik/eklenebilir: (a) oturum özetleme/compaction (token + JSON-leak kökü), (b) evrim için kabul-kriteri kapısı (ouroboros), (c) doğrulanmış/güven-skorlu bellek (Three: model prensip belleğini kendi yazmasın), (d) read-only mod, (e) zamanlanmış otonom koşu. Ayrıntı sohbet geçmişinde
+- Yapıldı [22:15]: **#1 compaction + #2 kabul kapısı + #3 güven-skorlu bellek** (GitHub analizinden). (1) `agent/compaction.py`: her 12 turda geçmişi özetle→belleğe yaz→yeni oturum; /compact manuel. Token + JSON-sızıntı kökü çözüldü. (2) `agent/acceptance.py`: evrim başında kabul kriterleri (baseline+expertise done_when), sonda TÜM pytest takımı + hakem dosyası teyidi. (3) `memory`: confidence/validated; model notu düşük güven, add_lesson doğrulanmış yüksek, recall güveni ağırlıklandırır; bugbounty BULGU→ders. Testler: test_compaction/test_acceptance/test_memory. #4(read-only) #5(zamanlanmış) yapılmadı (kullanıcı istemedi)
 - AÇIK (karar kullanıcıda): `executor.run`'da "confirm" riskli komutlar çalıştırılmıyor, sessizce dry-run önizlemesine dönüyor; `safety.needs_approval` ölü (hep False). Gerçek onay yok. Otonomi vizyonu için: ya engelle, ya sor, ya çalıştır — netleşmeli
 - AÇIK: `download/` (137 .py/.sh) + `download_denizli/` (14) alakasız kişisel scriptler hâlâ git'te; ajanın self-analiz bağlamını şişiriyor, ayrılmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
