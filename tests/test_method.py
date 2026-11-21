@@ -63,3 +63,43 @@ def test_yikici_komut_engellenir():
 def test_cikti_sirlari_maskelenir():
     o = _run()._exec_shell("echo 'ghp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'", "")
     assert "ghp_AAAA" not in str(o.__dict__)
+
+
+# --- StrategyMemory bağlı mı: işe yarayanı kaydet, benzer görevde göster ---
+
+def test_strateji_ogrenilir_ve_prompta_gelir(tmp_path, monkeypatch):
+    import config
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import importlib, agent.strategy_memory as SM
+    importlib.reload(SM)
+    SM._STRATEGY = None   # tazele
+
+    from agent.method import MethodRunner, StepResult, Observation
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "nmap taramasi"}]},
+                     task="testphp.vulnweb.com port taramasi yap")
+    # iki adım: biri çözüldü biri değil
+    r.results = [
+        StepResult(0, "nmap -sV -oN out.txt testphp.vulnweb.com",
+                   Observation("success"), resolved=True),
+        StepResult(1, "basarisiz komut", Observation("error_response"), resolved=False),
+    ]
+    r._learn_strategy()
+    saved = SM.get_strategy().data["strategies"]
+    assert saved and "nmap -sV" in saved[0]["commands"][0]
+    assert "basarisiz" not in str(saved[0]["commands"])   # sadece işe yarayan
+
+    # benzer görevde strateji prompt'a gelir
+    hint = SM.get_strategy().format_for_prompt("testphp.vulnweb.com port servis taramasi")
+    assert "nmap -sV" in hint
+
+
+def test_iseyarayan_yoksa_strateji_kaydedilmez(tmp_path, monkeypatch):
+    import config
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import importlib, agent.strategy_memory as SM
+    importlib.reload(SM); SM._STRATEGY = None
+    from agent.method import MethodRunner, StepResult, Observation
+    r = MethodRunner(client=None, expertise={"steps": []}, task="hepsi coktu")
+    r.results = [StepResult(0, "x", Observation("error_response"), resolved=False)]
+    r._learn_strategy()
+    assert SM.get_strategy().data["strategies"] == []

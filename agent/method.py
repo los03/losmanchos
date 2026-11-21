@@ -81,6 +81,13 @@ class MethodRunner:
         # Ayni (adim, eylem) icin tekrar deneme sayaci
         self._attempts: dict[str, int] = {}
         self.max_attempts_per_step = 3
+        # Strateji öğrenme: benzer geçmiş görevde işe yarayan komutları yükle (token-hafif)
+        self._strategy_hint = ""
+        try:
+            from agent.strategy_memory import get_strategy
+            self._strategy_hint = get_strategy().format_for_prompt(task) or ""
+        except Exception:
+            pass
 
     # ─── Planlama ────────────────────────────────────────────────
     def _target_line(self) -> str:
@@ -232,6 +239,8 @@ class MethodRunner:
         _mem_block = ""
         if self.memory_summary:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
+        if self._strategy_hint:
+            _mem_block += self._strategy_hint      # benzer görevde işe yarayan strateji
         first_step = self.steps[0] if self.steps else {}
         prompt = (
             f"GOREV: {self.task}\n"
@@ -802,7 +811,28 @@ class MethodRunner:
                     _sh_note = f"\n\n## SELFHEAL\n✗ {_msg}"
             except (Exception, SystemExit) as _e:
                 self.on_error(f"selfheal hata: {_e}")
+
+        # Strateji öğren: işe YARAYAN komutları kaydet (bir dahaki benzer görevde kullanılsın)
+        try:
+            self._learn_strategy()
+        except Exception:
+            pass
         return self._format_report() + _sh_note
+
+    def _learn_strategy(self):
+        """Çözülen adımların komutlarını başarılı strateji olarak kaydet."""
+        ok_cmds = []
+        for r in self.results:
+            if r.resolved:
+                act = (r.action or "").strip()
+                if act and act not in ok_cmds:
+                    ok_cmds.append(act)
+        if not ok_cmds:
+            return   # işe yarayan yoksa kaydetme (yanlış öğrenme olmasın)
+        from agent.strategy_memory import get_strategy
+        plan = [s.get("action", "")[:120] for s in self.steps[:5]]
+        get_strategy().record(self.task, plan, ok_cmds, success=True)
+        self.on_info(f"   📚 Strateji öğrenildi ({len(ok_cmds)} işe yarayan komut)")
 
     def _apply_user_answer(self, answer: str, unresolved: list):
         """Kullanicinin cevabini uygula + memory'ye kaydet. (manuel mod icin)"""
