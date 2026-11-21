@@ -191,7 +191,7 @@ class Activity:
         if self._thread:
             self._thread.join(timeout=1)
         elapsed = time.perf_counter() - self._start if self._start else 0
-        sys.stdout.write("\r" + " " * 70 + "\r")
+        sys.stdout.write("\r" + " " * 70 + "\r" + _RESET)  # satırı temizle + biçimi sıfırla
         sys.stdout.flush()
         if final:
             print(_c(_GREEN, f"  ✓ {final}") + _c(_DIM, f"  ({elapsed:.1f}s)"))

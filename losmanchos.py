@@ -42,7 +42,7 @@ def read_multiline() -> str:
     lines = []
     while True:
         try:
-            line = input()
+            line = input("\033[0m")   # biçimi sıfırla ki yazdığın görünsün
         except EOFError:
             break
         if line.strip() == "]]]":
@@ -226,10 +226,13 @@ def main():
             render.error(f'Hata: {e}')
         return
 
+    # \033[0m: önceki pano/renk durumunu sıfırla; ok parlak, sonra reset ki
+    # kullanıcının yazdığı metin varsayılan (görünür) renkte olsun.
+    _PROMPT = "\n\033[0m\033[1;36m❯\033[0m "
     while True:
         try:
             heartbeat.idle("prompt")
-            raw = input("\n❯ ")
+            raw = input(_PROMPT)
         except (EOFError, KeyboardInterrupt):
             render.info("Görüşürüz!")
             break
