@@ -388,6 +388,20 @@ def _run_shell(cmd, cwd, timeout):
         return "Timeout", -1
     except Exception as e:
         return str(e), -1
+# run_python_sandbox'ta YASAK kelimeler (yikici islemler). Kullanici onayli secim:
+# ag kutuphaneleri (requests/socket/urllib/httpx) ve eval/exec/__import__ BILINCLI olarak
+# yasak DEGIL: ajan bir guvenlik test araci. os.system/remove/rmdir/unlink/spawn/exec
+# asagidaki ayri regex ile engellenir.
+SANDBOX_FORBIDDEN = (
+    "subprocess",     # kabuk/komut calistirma
+    "rmtree",         # shutil.rmtree ve `from shutil import rmtree`
+    "os.popen",       # kabuk (regex'te yok)
+    "os.removedirs",  # dizin silme (regex'te yok)
+    "pty",            # terminal/kabuk acma
+    "ctypes",         # dogrudan sistem cagrisi
+)
+
+
 def run_python_sandbox(code: str) -> ExecResult:
     for f in SANDBOX_FORBIDDEN:
         if re.search(rf"\b{re.escape(f)}\b", code):
