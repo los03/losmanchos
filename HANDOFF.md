@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 20:30)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 21:00)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -34,6 +34,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - testphp.vulnweb.com koşusu: recon OK (wayback 12862 URL, nmap 20 port), 'içerik çok uzun' yok, güvenlik zemini çalışıyor. nmap /tmp hatası bu commit'le çözüldü
 - Yapıldı [20:30]: **internet kopması + öğrenme + token tasarrufu.** (1) `tools/net.py`: `looks_like_net_error` + `wait_online`; `method._ask` ağ hatasıyla düşünce bağlantıyı bekleyip 1 kez yeniden dener (boşa LLM çağrısı yok). Test test_net.py. (2) `StrategyMemory` bağlandı (ölü koddu): MethodRunner init'te benzer görevin işe yarayan komutlarını prompt'a ekler, run sonunda çözülen komutları kaydeder. (3) Token: method döngüsünde adım başına ÇİFT `_next_action` çağrısı kaldırıldı (next_spec ile) → ~2N yerine N+1; `_next_action` recon'u 1.5KB'a sınırlandı (her adımda 6KB tekrar etmiyor). Testler test_method.py
 - AÇIK (token, ileri): method prompt'larındaki sabit kural blokları (KATI FORMAT/ARAC FARKINDALIGI/KANIT ILKESI) her çağrıda gidiyor; system_prompt'a taşınabilir (sağlayıcı cache'lerse kazanç). DeepSeek ters-mühendislik API'si kırılgan (PoW/oturum/timeout); daha sağlam yol Claude Code sağlayıcısı (eklendi, kapalı)
+- Yapıldı [21:00]: **prompt mühendisi + arayüz.** (1) `agent/prompt_engineer.py`: ham isteği LLM'e uygun net/yapılandırılmış forma sokar, '📝 İsteğini şöyle işledim' ile gösterir, sonra işler. Token dostu: <12 krk / `!` ön ek / `/` komut dokunulmaz, hata/şişme/farksızsa ham kalır. `CONFIG.prompt_refine` (LOS_REFINE=0 kapatır). run() başında bağlı. Test test_prompt_engineer.py. (2) `ui/render.py`: başlangıç+/help 'NELER YAPABİLİRİM' bordürlü panosu, banner bilgi panosu, telefona uygun. (3) identity_prefix yetenek-farkında yapıldı
 - AÇIK (karar kullanıcıda): `executor.run`'da "confirm" riskli komutlar çalıştırılmıyor, sessizce dry-run önizlemesine dönüyor; `safety.needs_approval` ölü (hep False). Gerçek onay yok. Otonomi vizyonu için: ya engelle, ya sor, ya çalıştır — netleşmeli
 - AÇIK: `download/` (137 .py/.sh) + `download_denizli/` (14) alakasız kişisel scriptler hâlâ git'te; ajanın self-analiz bağlamını şişiriyor, ayrılmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
