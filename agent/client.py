@@ -8,8 +8,20 @@ from typing import Iterator, Optional
 import httpx
 
 from config import CONFIG
+from agent import heartbeat
 
 log = logging.getLogger("los.client")
+
+
+def _sleep_beating(seconds):
+    """Uzun bekleme (rate limit) sırasında guard 'takıldı' sanmasın: 5 sn'de bir heartbeat."""
+    end = time.time() + seconds
+    while True:
+        heartbeat.beat()
+        left = end - time.time()
+        if left <= 0:
+            return
+        time.sleep(min(5, left))
 
 
 class DeepSeekError(Exception):
@@ -263,6 +275,7 @@ class DeepSeekClient:
                 headers = {**self.headers, "x-ds-pow-response": pow_resp}
 
                 got_text = False
+                heartbeat.beat()
 
                 with httpx.stream(
                     "POST",
@@ -272,6 +285,7 @@ class DeepSeekClient:
                 ) as r:
                     r.raise_for_status()
                     for line in r.iter_lines():
+                        heartbeat.beat()  # akıştan her satır = canlı (thinking satırları dahil)
                         if not line.startswith("data: "):
                             continue
                         try:
@@ -320,7 +334,7 @@ class DeepSeekClient:
                 last_err = e
                 wait = 60 * attempt
                 log.warning(f"Rate limit, {wait}s bekle ({attempt}/{CONFIG.max_retries})")
-                time.sleep(wait)
+                _sleep_beating(wait)
 
             except (httpx.TimeoutException, httpx.HTTPStatusError) as e:
                 last_err = e

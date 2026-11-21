@@ -20,6 +20,8 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı (branch `claude/repo-cleanup`): jar/apk/arsc/dump/`download/los/`/`deepseek_token.txt` git takibinden çıkarıldı (dosyalar diskte kalır ama BRANCH'e geçince Termux'ta silinir: önce yedekle), `.gitignore` genişletildi, `tests/test_repo_hygiene.py`
 - AÇIK: o dosyalar git GEÇMİŞİNDE hâlâ duruyor (.git ~42MB); `download/deepseek_token.txt` de geçmişte -> token'ı yenile, istenirse `git filter-repo --path download --invert-paths` (history yeniden yazar, force-push ister, bu yüzden yapılmadı)
 - Yapıldı (branch `claude/split-loop`): `agent/loop.py` 2341 -> 848 satır. AgentLoop aynı kaldı, metotlar mixin'lere taşındı: `loop_prompts`, `loop_bugbounty`, `loop_improve`, `loop_ui`, `loop_evolution`, `loop_method`; ortak parçalar `loop_common` (SYSTEM_BASE, `_final_clean`, TaskState; loop.py'den re-export). `preflight.check_loop` artık `agent/loop*.py`'nin hepsini tarar. `tests/test_loop_split.py`. Smoke + 73 test geçti (sandbox). Termux'ta gerçek LLM ile DENENMEDİ
+- Yapıldı (branch `claude/heartbeat-llm-stream`): Termux testinde hang izleme çalıştı (yığın dök -> öldür -> yeniden başlat) ama LLM cevabını beklerken (client.complete, iter_lines) YANLIŞ ALARM verdi. `client.py` artık akıştan gelen her satırda (thinking dahil) ve rate-limit beklerken `heartbeat.beat()` atıyor. `tests/test_client_heartbeat.py`. Termux'ta tekrar denenmedi
+- NOT: `LOS_GUARD_HANG=30` sadece test içindir; varsayılan 600 sn, günlük kullanımda ayarlama
 - AÇIK: `AgentLoop.run()` hâlâ ~700 satır; istenirse adım adım ayrı fonksiyonlara bölünür
 - NOT: branch'ler üst üste: `claude/hang-watchdog` -> `claude/repo-cleanup` -> `claude/split-loop` (en üsttekini merge etmek hepsini getirir)
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
@@ -27,6 +29,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 **Son değişiklikler:**
 - [10:51] hang watchdog eklendi, branch `claude/hang-watchdog` (65 test geçti, sandbox)
 - [12:34] download/apk temizliği + loop.py bölme, branch `claude/split-loop` (73 test geçti, sandbox)
+- [12:41] hang yanlış alarmı düzeltildi, branch `claude/heartbeat-llm-stream` (75 test geçti, sandbox)
 <!-- OPEN:END -->
 
 ## Geçmiş
