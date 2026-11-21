@@ -906,7 +906,8 @@ class MethodRunner:
             from ui.code_display import activity as _activity
         except Exception:
             _activity = None
-        try:
+
+        def _once():
             chunks = []
             _spin = _activity("LLM düşünüyor") if _activity else None
             if _spin:
@@ -921,7 +922,19 @@ class MethodRunner:
                 if _spin:
                     _spin.stop()
             return "".join(chunks)
+
+        try:
+            return _once()
         except Exception as e:
+            # Ağ koptuysa boşuna hata basma: bağlantıyı bekle, 1 kez yeniden dene
+            from tools import net as _net
+            if _net.looks_like_net_error(e) and not _net.is_online():
+                self.on_error("📡 internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
+                if _net.wait_online(max_wait=120, on_status=self.on_info):
+                    try:
+                        return _once()
+                    except Exception as e2:
+                        e = e2
             self.on_error(f"LLM hatasi: {e}")
             return ""
 
