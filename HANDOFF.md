@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 19:05)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 19:25)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -28,6 +28,9 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - AÇIK (Termux): kullanıcının telefonunda `claude` kurulu DEĞİL. Kurulum: `pkg install nodejs` → `npm install -g @anthropic-ai/claude-code` → `claude` açıp `/login` (Pro/Max aboneliğiyle). Termux/arm64'te npm kurulumu sorun çıkarabilir; denenmedi
 - NOT: Claude sağlayıcıda her LLM çağrısı kullanıcının Claude abonelik kotasından harcar (5 saatlik/7 günlük limitler). DeepSeek'e dönmek: `LOS_PROVIDER=deepseek`
 - Yedek: DeepSeek çalışan sürümü `b7917f1` commit'i + yerel `deepseek-working` etiketi. backup dalı push'u 403 (dal kapsamı) ile reddedildi; geçmişte zaten duruyor
+- Yapıldı [19:25]: **tek güvenlik zemini.** `method.py:_exec_shell` (bugbounty/görev yolu) LLM shell eylemini doğrudan çalıştırıp `safety.check`+`block` kontrolünü atlıyordu. Artık çalıştırmadan önce `safety.check` + `classify_risk==block` kontrolü var (safe serbest, yıkıcı engel) ve çıktı `sanitize.clean` ile sırlardan arındırılıyor. Test: `tests/test_method.py`. Doğrulandı: mkdir/touch/dosya/colors.properties/nmap = safe çalışıyor; rm -rf /sdcard = block
+- AÇIK (karar kullanıcıda): `executor.run`'da "confirm" riskli komutlar çalıştırılmıyor, sessizce dry-run önizlemesine dönüyor; `safety.needs_approval` ölü (hep False). Gerçek onay yok. Otonomi vizyonu için: ya engelle, ya sor, ya çalıştır — netleşmeli
+- AÇIK: `download/` (137 .py/.sh) + `download_denizli/` (14) alakasız kişisel scriptler hâlâ git'te; ajanın self-analiz bağlamını şişiriyor, ayrılmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
 - AÇIK: `test_offline.py` `/root/losmanchos` yolunu sabit kodluyor, sandbox'ta çalışmıyor
 - NOT: sandbox'ta `httpx` yoktu, `pip install -r requirements.txt` sonrası testler toplandı
