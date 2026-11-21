@@ -6,7 +6,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 19:25)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 19:50)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -29,6 +29,9 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - NOT: Claude sağlayıcıda her LLM çağrısı kullanıcının Claude abonelik kotasından harcar (5 saatlik/7 günlük limitler). DeepSeek'e dönmek: `LOS_PROVIDER=deepseek`
 - Yedek: DeepSeek çalışan sürümü `b7917f1` commit'i + yerel `deepseek-working` etiketi. backup dalı push'u 403 (dal kapsamı) ile reddedildi; geçmişte zaten duruyor
 - Yapıldı [19:25]: **tek güvenlik zemini.** `method.py:_exec_shell` (bugbounty/görev yolu) LLM shell eylemini doğrudan çalıştırıp `safety.check`+`block` kontrolünü atlıyordu. Artık çalıştırmadan önce `safety.check` + `classify_risk==block` kontrolü var (safe serbest, yıkıcı engel) ve çıktı `sanitize.clean` ile sırlardan arındırılıyor. Test: `tests/test_method.py`. Doğrulandı: mkdir/touch/dosya/colors.properties/nmap = safe çalışıyor; rm -rf /sdcard = block
+- Yapıldı [19:50]: **Termux /tmp düzeltmesi + canlı sayaç.** Gerçek koşuda ortaya çıktı: (1) nmap/gobuster `/tmp`'ye yazamıyor (Termux'ta yazılamaz) → `executor.fix_tmp` komuttaki `/tmp`'yi `work_dir/.tmp`'ye çeviriyor (executor.run + method._exec_shell), prompt'a da kural eklendi. (2) recon/LLM beklerken ekran donmuş görünüyordu → `Activity` spinner (dönen simge + geçen saniye) recon adımlarına ve method._ask'e sarıldı; spinner heartbeat.pulse ediyor (hang bekçisi uyumlu). Testler: test_executor.py, test_method.py
+- AÇIK (gerçek koşu notu): İnternet koptuğunda (DNS 'No address associated with hostname', connection reset) ajan boşuna LLM çağrısı yapıp duruyor. `_ask`/method net kopukluğunu algılayıp beklemeli (net_mod.is_online var). Sıradaki iyileştirme
+- testphp.vulnweb.com koşusu: recon OK (wayback 12862 URL, nmap 20 port), 'içerik çok uzun' yok, güvenlik zemini çalışıyor. nmap /tmp hatası bu commit'le çözüldü
 - AÇIK (karar kullanıcıda): `executor.run`'da "confirm" riskli komutlar çalıştırılmıyor, sessizce dry-run önizlemesine dönüyor; `safety.needs_approval` ölü (hep False). Gerçek onay yok. Otonomi vizyonu için: ya engelle, ya sor, ya çalıştır — netleşmeli
 - AÇIK: `download/` (137 .py/.sh) + `download_denizli/` (14) alakasız kişisel scriptler hâlâ git'te; ajanın self-analiz bağlamını şişiriyor, ayrılmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
