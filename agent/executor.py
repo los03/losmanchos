@@ -387,6 +387,13 @@ def _run_shell(cmd, cwd, timeout):
         return "Timeout", -1
     except Exception as e:
         return str(e), -1
+# 3041b32 evrim yamasında tanım silinmiş, kullanım kalmıştı (NameError)
+SANDBOX_FORBIDDEN = {
+    "subprocess", "socket", "urllib", "requests", "httpx", "ctypes",
+    "importlib", "eval", "exec", "__import__", "compile",
+}
+
+
 def run_python_sandbox(code: str) -> ExecResult:
     for f in SANDBOX_FORBIDDEN:
         if re.search(rf"\b{re.escape(f)}\b", code):
