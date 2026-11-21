@@ -71,6 +71,13 @@ def handle_command(cmd: str, client, loop, agent_state, split):
     arg = parts[1] if len(parts) > 1 else ""
 
     if name in ("/exit", "/quit", "/q"):
+        try:
+            from agent import diary as _diary
+            _s = _diary.write_session_summary(client, loop._get_history())
+            if _s:
+                render.info("📔 Oturum günlüğe yazıldı.")
+        except Exception:
+            pass
         render.info("Görüşürüz!")
         sys.exit(0)
     if name in ("/new", "/reset"):
@@ -234,6 +241,15 @@ def main():
         print()
     except Exception as _e:
         print(f"  ⚠ Preflight atlandi: {_e}", flush=True)
+    # Oturumlar arası hatırlama: son günlükleri yükle
+    try:
+        from agent import diary as _diary
+        _br = _diary.boot_recall(loop.memory)
+        if _br:
+            print("  🧠 Geçmiş oturumdan hatırlananlar yüklendi", flush=True)
+    except Exception:
+        pass
+
     render.menu()
 
     if args.command:
@@ -262,6 +278,11 @@ def main():
             sys.stdout.flush()
             raw = input("❯ ")
         except (EOFError, KeyboardInterrupt):
+            try:
+                from agent import diary as _diary
+                _diary.write_session_summary(client, loop._get_history())
+            except Exception:
+                pass
             render.info("Görüşürüz!")
             break
 
