@@ -21,6 +21,8 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - AÇIK: o dosyalar git GEÇMİŞİNDE hâlâ duruyor (.git ~42MB); `download/deepseek_token.txt` de geçmişte -> token'ı yenile, istenirse `git filter-repo --path download --invert-paths` (history yeniden yazar, force-push ister, bu yüzden yapılmadı)
 - Yapıldı (branch `claude/split-loop`): `agent/loop.py` 2341 -> 848 satır. AgentLoop aynı kaldı, metotlar mixin'lere taşındı: `loop_prompts`, `loop_bugbounty`, `loop_improve`, `loop_ui`, `loop_evolution`, `loop_method`; ortak parçalar `loop_common` (SYSTEM_BASE, `_final_clean`, TaskState; loop.py'den re-export). `preflight.check_loop` artık `agent/loop*.py`'nin hepsini tarar. `tests/test_loop_split.py`. Smoke + 73 test geçti (sandbox). Termux'ta gerçek LLM ile DENENMEDİ
 - Yapıldı (branch `claude/heartbeat-llm-stream`): Termux testinde hang izleme çalıştı (yığın dök -> öldür -> yeniden başlat) ama LLM cevabını beklerken (client.complete, iter_lines) YANLIŞ ALARM verdi. `client.py` artık akıştan gelen her satırda (thinking dahil) ve rate-limit beklerken `heartbeat.beat()` atıyor. `tests/test_client_heartbeat.py`. Termux'ta tekrar denenmedi
+- Yapıldı (branch `claude/heartbeat-shell`): Termux'ta 2. test: LLM yanlış alarmı bitti, ama meşru `sleep 60` (method._exec_shell) 30 sn eşiğinde yine öldürüldü. `heartbeat.communicate(proc, timeout)` eklendi (beklerken 5 sn'de bir beat, komutun KENDİ timeout'u hâlâ geçerli: method 60 sn, executor 200 sn); `executor.run`, `executor._run_shell`, `method._exec_shell` bunu kullanıyor. `tests/test_heartbeat_communicate.py`. Termux'ta tekrar denenmedi
+- AÇIK: `agent/executor.py` `run_python_sandbox` içinde `SANDBOX_FORBIDDEN` hiçbir yerde tanımlı değil (eskiden de böyleydi, çağrılırsa NameError). Yasak listesinin ne olacağı güvenlik kararı, o yüzden tahminle doldurulmadı
 - NOT: `LOS_GUARD_HANG=30` sadece test içindir; varsayılan 600 sn, günlük kullanımda ayarlama
 - AÇIK: `AgentLoop.run()` hâlâ ~700 satır; istenirse adım adım ayrı fonksiyonlara bölünür
 - NOT: branch'ler üst üste: `claude/hang-watchdog` -> `claude/repo-cleanup` -> `claude/split-loop` (en üsttekini merge etmek hepsini getirir)
@@ -30,6 +32,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - [10:51] hang watchdog eklendi, branch `claude/hang-watchdog` (65 test geçti, sandbox)
 - [12:34] download/apk temizliği + loop.py bölme, branch `claude/split-loop` (73 test geçti, sandbox)
 - [12:41] hang yanlış alarmı düzeltildi, branch `claude/heartbeat-llm-stream` (75 test geçti, sandbox)
+- [12:48] komut beklerken heartbeat, branch `claude/heartbeat-shell` (78 test geçti, sandbox)
 <!-- OPEN:END -->
 
 ## Geçmiş

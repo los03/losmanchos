@@ -11,6 +11,7 @@ from agent import safety
 from tools import backup as backup_mod
 from tools import net as net_mod
 from tools import sanitize as san_mod
+from agent import heartbeat
 
 log = logging.getLogger("los.executor")
 
@@ -296,7 +297,7 @@ def run(command: str, cwd: Path = None, timeout: int = None,
         return ExecResult(command, f"Başlatma hatası: {e}", 1)
 
     try:
-        out, _ = proc.communicate(timeout=timeout)
+        out, _ = heartbeat.communicate(proc, timeout)
         code = proc.returncode
         timed_out = False
     except subprocess.TimeoutExpired:
@@ -381,7 +382,7 @@ def _run_shell(cmd, cwd, timeout):
         proc = subprocess.Popen(cmd, shell=True, cwd=str(cwd), stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 text=True, preexec_fn=os.setsid)
-        out, _ = proc.communicate(timeout=timeout)
+        out, _ = heartbeat.communicate(proc, timeout)
         return out, proc.returncode
     except subprocess.TimeoutExpired:
         return "Timeout", -1

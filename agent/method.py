@@ -564,8 +564,17 @@ class MethodRunner:
                 extra={"shell_quote_imbalance": True},
             )
         try:
-            r = subprocess.run(action, shell=True, capture_output=True,
-                               text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
+            from types import SimpleNamespace
+            from agent import heartbeat
+            _proc = subprocess.Popen(action, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     text=True, cwd=str(__import__('config').CONFIG.work_dir))
+            try:
+                _so, _se = heartbeat.communicate(_proc, 60)
+            except subprocess.TimeoutExpired:
+                _proc.kill()
+                _proc.wait()
+                raise
+            r = SimpleNamespace(stdout=_so, stderr=_se, returncode=_proc.returncode)
             out = (r.stdout or "") + (r.stderr or "")
             # exit=0 TEK BASINA basari degil: ciktida hata sinyali ara
             # (Genel hata sinyalleri — hedefe ozgu degil)
