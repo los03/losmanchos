@@ -14,15 +14,15 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 - Yapıldı: `.bak` üretimi kapatıldı (`patch_file`, `selfupgrade`, `selfheal`); geri alma git ile. Hakem dosyaları `CONFIG.judge_files` agent tarafından değiştirilemez
 - Yapıldı: git takibinden `state/` (token dahil), `_pre_evolution_backup/`, `.bak*`, PDF çıkarıldı; `.gitignore` genişletildi
 - Yapıldı: `agent/handoff.py` + bu dosya; evrim commit'leri otomatik not düşer
-- AÇIK: git GEÇMİŞİNDE `state/token` (DeepSeek token) duruyor -> `git filter-repo --path state --invert-paths` + DeepSeek token yenile
 - AÇIK: guard'ın LLM onarımı (`selfheal.llm` -> DeepSeek oturumu) sandbox'ta ağ olmadığı için gerçek çağrıyla denenmedi; sadece sahte yanıtla test edildi
-- AÇIK: takılma/sonsuz döngü (hang) izlenmiyor, sadece çökme. Gerekirse zaman aşımı + heartbeat eklenecek
+- Yapıldı (branch `claude/hang-watchdog`): hang izleme. `agent/heartbeat.py` (beat/idle/SIGUSR1 yığın dökümü), `guard.py` heartbeat'i izler (`LOS_GUARD_HANG`, varsayılan 600 sn, 0=kapalı), takılırsa yığın dök -> öldür -> çökme akışı (yeniden başlat/onarım/rollback). Girdi beklerken (`idle`) hang sayılmaz. Testler `tests/test_guard.py`. Termux'ta gerçek kullanımda DENENMEDİ
+- Yapıldı: git geçmişinden `state/token` temizlendi (filter-repo), main=bb60d2a
 - AÇIK: `download/` ve `apk/` içinde ~30MB jar/apk git'te; gerekmiyorsa çıkar
 - AÇIK: `agent/loop.py` 2300+ satır, bölünürse evrim yamaları çakışmaz
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
 **Son değişiklikler:**
-(ilk kayıt; sonraki checkpoint'te güncellenir)
+- [10:51] hang watchdog eklendi, branch `claude/hang-watchdog` (65 test geçti, sandbox)
 <!-- OPEN:END -->
 
 ## Geçmiş

@@ -15,6 +15,11 @@ class EventBus:
             self._listeners[event] = [h for h in self._listeners[event] if h != handler]
 
     def emit(self, event: str, **kwargs):
+        try:
+            from agent.heartbeat import beat
+            beat()
+        except Exception:
+            pass
         for h in self._listeners.get(event, []):
             try:
                 h(**kwargs)

@@ -9,10 +9,11 @@
 Her adım HANDOFF.md'ye yazılır; sonraki oturum ne olduğunu repodan okur.
 
 Sadece stdlib. Çalıştır: python guard.py [losmanchos argümanları]
-Env: LOS_GUARD_LLM=0 (onarım kapalı) · LOS_GUARD_ROLLBACK=0 · LOS_GUARD_MAX=6 · LOS_GUARD_GOOD_AFTER=90
+Env: LOS_GUARD_HANG=600 (sn, 0=kapalı) · LOS_GUARD_LLM=0 (onarım kapalı) · LOS_GUARD_ROLLBACK=0 · LOS_GUARD_MAX=6 · LOS_GUARD_GOOD_AFTER=90
 """
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -31,9 +32,11 @@ SMOKE = os.environ.get(
     "LOS_GUARD_SMOKE",
     "import sys; from agent.self_test import smoke_test as s; r = s(); print(r['errors']); sys.exit(0 if r['ok'] else 1)",
 )
+HANG_AFTER = int(os.environ.get("LOS_GUARD_HANG", "600"))  # sn; 0 = hang izleme kapalı
+HB_FILE = BASE / "state" / "heartbeat"
 CRASH_DIR = BASE / "state" / "crash"
 # LLM'in dokunmaması gereken (onarımın kendisi bunlara dayanır) dosyalar
-NO_LLM_FIX = ("guard.py", "selfheal.py", "config.py", "agent/client.py", "agent/handoff.py",
+NO_LLM_FIX = ("guard.py", "selfheal.py", "config.py", "agent/client.py", "agent/handoff.py", "agent/heartbeat.py",
               "agent/self_test.py", "agent/evolution_gate.py", "agent/test_runner.py")
 
 
@@ -103,9 +106,72 @@ def failing_file(tail):
     return ""
 
 
+def hb_state():
+    """Heartbeat dosyası -> (durum, yaş sn) ; yoksa (None, None)."""
+    try:
+        st, ts = HB_FILE.read_text().split()
+        return st, time.time() - float(ts)
+    except Exception:
+        return None, None
+
+
+def is_hung(limit=None):
+    """busy durumunda limit sn'den uzun süredir damga yoksa True. idle (girdi bekleme) hang değil."""
+    limit = HANG_AFTER if limit is None else limit
+    if limit <= 0:
+        return False
+    st, age = hb_state()
+    return st == "busy" and age is not None and age > limit
+
+
+def hang_traceback(dump, age):
+    """faulthandler dökümünü (en yeni çağrı önce) imza/onarım için sahte traceback'e çevir.
+    Son döküm içinde 'Current thread' bloğu (yoksa ilk blok) kullanılır."""
+    starts = [i for i, ln in enumerate(dump) if ln.startswith(("Current thread", "Thread "))]
+    cur = [i for i in starts if dump[i].startswith("Current thread")]
+    begin = (cur or starts or [0])[-1] if cur else (starts[0] if starts else 0)
+    frames = []
+    for ln in dump[begin + 1:]:
+        if ln.startswith(("Current thread", "Thread ")):
+            break
+        m = re.match(r'\s+File "([^"]+)", line (\d+) in (\S+)', ln)
+        if m:
+            frames.append(m.groups())
+    out = ["Traceback (most recent call last):"]
+    for path, line, fn in reversed(frames):
+        out.append(f'  File "{path}", line {line}, in {fn}')
+    out.append(f"HangError: {int(age)} sn heartbeat yok (takıldı)")
+    return out
+
+
+def kill_hung(proc, tail, age):
+    """SIGUSR1 ile yığın dök, sonra SIGTERM -> SIGKILL. Sahte traceback döndür."""
+    mark = len(tail)
+    try:
+        proc.send_signal(signal.SIGUSR1)
+        time.sleep(1.5)
+    except Exception:
+        pass
+    dump = list(tail)[-60:] if mark else []
+    tb = hang_traceback(dump, age)
+    try:
+        proc.terminate()
+        proc.wait(timeout=5)
+    except Exception:
+        proc.kill()
+        proc.wait()
+    return tb
+
+
 def run_once(args):
+    try:
+        HB_FILE.parent.mkdir(parents=True, exist_ok=True)
+        HB_FILE.unlink()
+    except Exception:
+        pass
+    env = {**os.environ, "LOS_HEARTBEAT": str(HB_FILE)}
     proc = subprocess.Popen([sys.executable, "-u", str(BASE / TARGET), *args],
-                            cwd=str(BASE), stderr=subprocess.PIPE, text=True, errors="replace")
+                            cwd=str(BASE), env=env, stderr=subprocess.PIPE, text=True, errors="replace")
     tail = deque(maxlen=80)
 
     def tee():
@@ -119,8 +185,19 @@ def run_once(args):
     timer = threading.Timer(GOOD_AFTER, lambda: proc.poll() is None and mark_good())
     timer.daemon = True
     timer.start()
+    hung = None
     try:
-        rc = proc.wait()
+        while True:
+            try:
+                rc = proc.wait(timeout=5)
+                break
+            except subprocess.TimeoutExpired:
+                if is_hung():
+                    _, age = hb_state()
+                    say(f"TAKILDI: {int(age)} sn heartbeat yok, süreç öldürülüyor")
+                    hung = kill_hung(proc, tail, age)
+                    rc = -9
+                    break
     except KeyboardInterrupt:
         try:
             rc = proc.wait(timeout=10)
@@ -129,7 +206,8 @@ def run_once(args):
             rc = 130
     timer.cancel()
     t.join(timeout=2)
-    return rc, list(tail), time.time() - started
+    out = hung if hung else list(tail)
+    return rc, out, time.time() - started
 
 
 def save_report(rc, tail, sig):

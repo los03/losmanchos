@@ -12,6 +12,8 @@ from config import CONFIG
 from agent.client import DeepSeekClient, DeepSeekError
 from agent.loop import AgentLoop
 from agent import memory as mem_mod
+from agent import heartbeat
+from agent.heartbeat import idle
 from ui import render
 from ui.split import get_split
 
@@ -41,7 +43,8 @@ def read_multiline() -> str:
     lines = []
     while True:
         try:
-            line = input()
+            with idle():
+                line = input()
         except EOFError:
             break
         if line.strip() == "]]]":
@@ -165,6 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main():
+    heartbeat.install()
     parser = build_parser()
     args = parser.parse_args()
 
@@ -226,7 +230,8 @@ def main():
 
     while True:
         try:
-            raw = input("\n❯ ")
+            with idle():
+                raw = input("\n❯ ")
         except (EOFError, KeyboardInterrupt):
             render.info("Görüşürüz!")
             break

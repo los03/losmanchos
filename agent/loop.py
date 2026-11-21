@@ -691,6 +691,11 @@ class AgentLoop:
         step = 0
         while step < _task_max:
             step += 1
+            try:
+                from agent.heartbeat import beat
+                beat()
+            except Exception:
+                pass
             if self.stop_requested:
                 self.on_info("⏹ Durduruldu")
                 break

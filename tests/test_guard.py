@@ -80,3 +80,66 @@ def test_llm_onarimi_basarili_ve_basarisiz(tmp_path, monkeypatch):
     g.ask_fix = lambda p: "```python\ndef f(:\n```"        # sözdizimi hatalı
     assert g.repair("sig2", "mod.py", tail) is False
     assert g.repair("sig3", "guard.py", tail) is False       # hakem dosyasına dokunulmaz
+
+
+# --- hang izleme ---------------------------------------------------------
+
+def test_is_hung_idle_ve_busy(tmp_path):
+    g = _load_guard(_mini_repo(tmp_path))
+    import time as _t
+    g.HB_FILE = tmp_path / "hb"
+    g.HB_FILE.write_text(f"busy {_t.time() - 100:.3f}")
+    assert g.is_hung(limit=50) is True
+    assert g.is_hung(limit=500) is False
+    assert g.is_hung(limit=0) is False  # kapalı
+    g.HB_FILE.write_text(f"idle {_t.time() - 9999:.3f}")
+    assert g.is_hung(limit=50) is False  # girdi beklemek hang değil
+    g.HB_FILE.unlink()
+    assert g.is_hung(limit=50) is False  # dosya yok
+
+
+def test_hang_traceback_imza_ve_dosya(tmp_path):
+    r = _mini_repo(tmp_path)
+    g = _load_guard(r)
+    dump = ["Current thread 0x1 (most recent call first):",
+            f'  File "{r}/agent/foo.py", line 7 in inner',
+            f'  File "{r}/losmanchos.py", line 3 in main',
+            "Thread 0x2 (most recent call first):",
+            '  File "/usr/lib/python3/threading.py", line 1 in wait']
+    tb = g.hang_traceback(dump, 612)
+    assert tb[0].startswith("Traceback")
+    assert "foo.py" in g.signature(tb) and "HangError" in g.signature(tb)
+    assert g.failing_file(tb) == "agent/foo.py"  # en içteki repo dosyası
+
+
+def test_takilan_surum_oldurulur_ve_los_good_a_doner(tmp_path):
+    r = _mini_repo(tmp_path)
+    shutil.copy(ROOT / "agent" / "heartbeat.py", r / "agent" / "heartbeat.py")
+    _g(r, "add", "-A")
+    _g(r, "commit", "-qm", "heartbeat")
+    env = {**ENV, "LOS_GUARD_HANG": "2"}
+    p = subprocess.run([sys.executable, "guard.py"], cwd=r, env=env, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0
+    # takılan sürüm: heartbeat başlatıp sonsuz bekler
+    (r / "losmanchos.py").write_text(
+        "from agent import heartbeat; heartbeat.install()\n"
+        "import time\nwhile True: time.sleep(0.2)\n")
+    _g(r, "commit", "-qam", "evrim: takılan")
+    p = subprocess.run([sys.executable, "guard.py"], cwd=r, env=env, capture_output=True, text=True, timeout=90)
+    assert p.returncode == 0, p.stderr
+    assert "TAKILDI" in p.stderr
+    assert "iyi surum" in (r / "losmanchos.py").read_text()
+    assert _g(r, "branch", "--list", "crashed/*").stdout.strip()
+
+
+def test_idle_beklerken_oldurulmez(tmp_path):
+    r = _mini_repo(tmp_path)
+    shutil.copy(ROOT / "agent" / "heartbeat.py", r / "agent" / "heartbeat.py")
+    (r / "losmanchos.py").write_text(
+        "from agent import heartbeat; heartbeat.install()\n"
+        "import time\nwith heartbeat.idle():\n    time.sleep(6)\nprint('bitti')\n")
+    _g(r, "add", "-A")
+    _g(r, "commit", "-qm", "idle")
+    env = {**ENV, "LOS_GUARD_HANG": "2"}
+    p = subprocess.run([sys.executable, "guard.py"], cwd=r, env=env, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0 and "TAKILDI" not in p.stderr
