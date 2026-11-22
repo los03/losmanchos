@@ -570,6 +570,11 @@ class BugBountyMixin:
                     # Doğrulanmış BULGU -> yüksek güvenli ders; genel not -> düşük güven
                     if note.strip().upper().startswith("BULGU"):
                         self.memory.add_lesson(f"[bulgu] {note[:300]}")
+                        try:
+                            from agent.obsstore import get_store
+                            get_store().record("bulgu", note[:200], note, target=target or "")
+                        except Exception:
+                            pass
                     else:
                         self.memory.add_fact(f"[method] {note[:300]}", confidence=0.3)
             if runner.memory_notes:
