@@ -270,3 +270,41 @@ def test_rate_limit_surekli_ise_pes_eder(monkeypatch):
             yield
     r = MethodRunner(client=Always(), expertise={"steps": []}, task="t")
     assert r._ask("x") == ""              # 3 deneme sonra boş döner (sonsuz değil)
+
+
+# ── HTTP 4xx/5xx durum kodu: exit=0 olsa da başarı sayılmaz ──
+import pytest as _pytest_http
+from agent.method import _http_error_status
+
+
+@_pytest_http.mark.parametrize("out,code", [
+    ("HTTP:406 SIZE:156", 406),
+    ("HTTP:429", 429),
+    ("HTTP 503 Service", 503),
+    ("HTTP/1.1 404 Not Found", 404),
+    ("HTTP/2 500", 500),
+    ("http_code=403", 403),
+    ("status: 502", 502),
+    ("status_code = 401", 401),
+])
+def test_http_hata_kodu_yakalanir(out, code):
+    assert _http_error_status(out) == code
+
+
+@_pytest_http.mark.parametrize("out", [
+    "HTTP:200 SIZE:4500", "HTTP/1.1 200 OK", "status: 200", "version 4.0.403 ok",
+    '{"status": 500}', "SIZE:406", "", None,
+])
+def test_http_basari_ve_alakasiz_yakalanmaz(out):
+    assert _http_error_status(out) is None
+
+
+def test_curl_406_exit0_basari_sayilmaz():
+    o = _run()._exec_shell("echo 'HTTP:406 SIZE:156'", "")
+    assert o.kind == "error_response" and "HTTP 406" in o.detail
+    assert o.extra["output_has_error_signal"] is True
+
+
+def test_curl_200_basari_kalir():
+    o = _run()._exec_shell("echo 'HTTP:200 SIZE:4500'", "")
+    assert o.kind == "success"

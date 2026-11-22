@@ -172,6 +172,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 print()
             return "".join(chunks)
         except Exception as e:
+            from agent.client import QuotaExceeded
+            from agent.method import _is_rate_limit_err
+            if isinstance(e, QuotaExceeded) or _is_rate_limit_err(e):
+                _spinner.stop()
+                return self._ask_rate_limited(prompt, task_type)
             err_str = str(e).lower()
             if any(x in err_str for x in ["session", "oturum", "401", "403", "404", "limit", "quota", "exceeded"]):
                 print(f"\n  ⚠ Oturum hatası: {e}. Yeni oturum açılıyor...")
@@ -192,6 +197,33 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             else:
                 import traceback, sys; traceback.print_exc(file=sys.stderr); print(f"\n  ⚠ API Hatası: {type(e).__name__}: {e!r}")
                 return ""
+
+    def _rate_sleep(self, seconds: float) -> None:
+        """Hız limiti beklemesi (testte enjekte edilebilsin diye ayrı)."""
+        import time
+        time.sleep(seconds)
+
+    def _ask_rate_limited(self, prompt: str, task_type: str, waits=(8, 16)) -> str:
+        """LLM hız limiti: oturum SIFIRLAMADAN üstel bekleme + yeniden dene (traceback yok).
+        Hâlâ limitteyse boş döner ve kullanıcıya ne yapacağını söyler."""
+        from agent.client import QuotaExceeded
+        from agent.method import _is_rate_limit_err
+        for i, w in enumerate(waits, 1):
+            self.on_info(f"⏳ LLM hız limiti — {w}s bekleniyor ({i}/{len(waits)})")
+            self._rate_sleep(w)
+            try:
+                text = "".join(self.client.complete(prompt, system_prompt=self._system_prompt(),
+                                                    task_type=task_type))
+                if task_type == "chat" and text:
+                    print(text)
+                return text
+            except Exception as e2:
+                if isinstance(e2, QuotaExceeded) or _is_rate_limit_err(e2):
+                    continue
+                print(f"\n  ⚠ API Hatası: {type(e2).__name__}: {e2}")
+                return ""
+        self.on_info("⏳ Hız limiti sürüyor — birkaç dakika bekleyip tekrar dene (art arda mesaj gönderme).")
+        return ""
 
     def _ask_with_retry(self, prompt: str, retries: int = 2, task_type: str = "chat") -> str:
         for i in range(retries):
