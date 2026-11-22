@@ -100,6 +100,31 @@ def test_strateji_ogrenilir_ve_prompta_gelir(tmp_path, monkeypatch):
     assert "nmap -sV" in hint
 
 
+def test_ogrenme_replay_halkasi_kapaniyor(tmp_path, monkeypatch):
+    """UÇTAN UCA: method motoru komutu öğrenir -> learned_router AYNI komutu
+    replay için geri verir. Vizyonun kalbi: LLM'siz tekrar-oynatma gerçekten çalışır.
+    (Bu test, StepResult.action'ın açıklama tuttuğu eski bug'ın regresyonudur.)"""
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import agent.strategy_memory as SM
+    importlib.reload(SM); SM._STRATEGY = None
+    import agent.learned_router as LR; importlib.reload(LR)
+
+    from agent.method import MethodRunner, StepResult, Observation
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "disk durumunu gör"}]},
+                     task="sistem disk kullanımını raporla")
+    s = StepResult(0, "disk kullanımını göster", Observation("success"), resolved=True)
+    s.exec_kind = "shell"; s.exec_command = "df -h"
+    r.results = [s]
+    r._learn_strategy()
+
+    # benzer görev gelince learned_router GERÇEK komutu döndürmeli (açıklamayı değil)
+    sol = LR.find_learned_solution("sistem disk kullanımını raporla lütfen")
+    assert sol is not None, "öğrenilen strateji bulunamadı -> halka kapanmıyor"
+    assert "df -h" in sol["commands"]
+    assert all("göster" not in c for c in sol["commands"])   # açıklama sızmadı
+
+
 def test_iseyarayan_yoksa_strateji_kaydedilmez(tmp_path, monkeypatch):
     import config
     monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
