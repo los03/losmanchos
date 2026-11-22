@@ -401,6 +401,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 import traceback; traceback.print_exc()
                 self.on_info(f"⚠ Genel motor hata: {_e} -> eski akisa donuluyor")
 
+        # Method motoru yetmezse eski durum-makinesi döngüsü (legacy fallback)
+        return self._legacy_task_loop(user_message, report)
+
+    def _legacy_task_loop(self, user_message: str, report) -> str:
+        """Eski TASK akışı: expertise+MethodRunner yetmezse çalışan durum-makinesi
+        araç döngüsü. (run()/_run_task bölme #5 — method motoru primer yoldur.)"""
         state = TaskState(request=user_message)
         # Onceki gorevden kalan son cikti varsa yukle
         try:

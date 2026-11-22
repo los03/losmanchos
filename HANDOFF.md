@@ -59,6 +59,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Yapıldı [11-22]: test_offline.py sabit yol kaldırıldı (konumdan alır); safety.needs_approval tekilleşti (ölü hep-False silindi, confirm_mode zaten karar veriyor). 225 test
 - AÇIK (bilinçli ertelendi): `_run_task` (583 satır) bölme — asıl TASK araç-döngüsü için entegrasyon testi YOK; test ağı olmadan bölmek çekirdeği bozma riski. Önce TASK-döngüsü test koşumu (sahte method/parser) gerek, sonra güvenli bölünür. Çalışıyor, acil değil
 - AÇIK (kullanıcı 'download hariç' dedi): `download/`+`download_denizli/` ayrılması ertelendi
+- Yapıldı [11-22]: #1 rate-limit backoff (method._ask: 'çok sık'ta bekle-yeniden-dene), #2 paralel recon (bugbounty.parallel_recon: crt.sh/wayback/nmap eşzamanlı+ayrı timeout), #5 _run_task bölündü (583→50; legacy durum-makinesi _legacy_task_loop'a izole, method motoru primer), #6 hafıza hijyeni (Memory.prune, açılışta; add_fact kapı dersleri korur). 239 test
 <!-- OPEN:END -->
 
 ## Geçmiş

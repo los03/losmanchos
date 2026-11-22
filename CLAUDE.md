@@ -21,7 +21,7 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 
 ## MİMARİ HARİTASI
 Giriş: `losmanchos.py` (CLI döngüsü, banner, `/komut`lar) → `agent/loop.py` `AgentLoop.run()`.
-`run()` ince orkestratör: `_prepare_turn` (context/compaction/prompt-mühendisi) → `_dispatch_intent` (özel niyetler; None=TASK'e düş) → `_run_task` (araç döngüsü).
+`run()` ince orkestratör: `_prepare_turn` → `_dispatch_intent` (özel niyetler; None=TASK'e düş) → `_run_task` (TASK: primer `_run_with_method` method motoru; yetmezse `_legacy_task_loop` durum-makinesi fallback).
 
 **Akış (run içinde):**
 `compaction` (12 turda özetle) → `prompt_engineer` (ham isteği netleştir) →

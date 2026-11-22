@@ -51,3 +51,24 @@ def test_dispatch_intent_none_disinda_doner(loop):
 def test_prepare_turn_mesaji_dondurur(loop):
     # _prepare_turn erken-dönüşsüz, mesajı döndürür
     assert loop._prepare_turn("merhaba dünya") == "merhaba dünya"
+
+
+def test_task_method_motoruyla_doner_legacy_calismaz(loop, monkeypatch):
+    """TASK: method motoru iyi sonuç verince _run_task onu döndürür, legacy çalışmaz."""
+    loop._last_intent = "TASK"
+    monkeypatch.setattr(loop, "_run_with_method", lambda *a, **k: "✅ method motoru sonucu")
+    called = {"legacy": False}
+    def _legacy(*a, **k):
+        called["legacy"] = True; return "legacy"
+    monkeypatch.setattr(loop, "_legacy_task_loop", _legacy)
+    out = loop._run_task("bir görev yap", report=None)
+    assert out == "✅ method motoru sonucu" and called["legacy"] is False
+
+
+def test_task_method_yetersizse_legacy_e_duser(loop, monkeypatch):
+    """Method motoru '⚠' ile dönerse legacy fallback çalışır."""
+    loop._last_intent = "TASK"
+    monkeypatch.setattr(loop, "_run_with_method", lambda *a, **k: "⚠ yetersiz")
+    monkeypatch.setattr(loop, "_legacy_task_loop", lambda *a, **k: "legacy sonuç")
+    out = loop._run_task("bir görev", report=None)
+    assert out == "legacy sonuç"
