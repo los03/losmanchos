@@ -50,6 +50,8 @@ class StepResult:
     decision: str = ""       # LLM'in karari: "devam" | "tekrar" | "atla" | "dur" | serbest
     next_action: str = ""    # LLM'in onerdigi sonraki somut eylem
     next_spec: Optional[dict] = None  # sonraki adimin TAM eylem speci (token tasarrufu: yeniden sorma)
+    exec_kind: str = ""      # çalıştırılan eylem türü (shell/http/file...) — öğrenme için
+    exec_command: str = ""   # ÇALIŞTIRILAN somut komut (açıklama değil) — replay için
     resolved: bool = False   # bu adim basariyla tamamlandi mi
 
 
@@ -755,6 +757,9 @@ class MethodRunner:
 
             sr = StepResult(step_idx=idx, action=step["action"],
                             observation=obs, resolved=(obs.kind == "success"))
+            # Öğrenme için ÇALIŞTIRILAN somut komutu ve türünü sakla (açıklama değil!)
+            sr.exec_kind = action_spec.get("kind", "")
+            sr.exec_command = (action_spec.get("action") or "").strip()
             self.results.append(sr)
 
             # Gozlem anlamliysa memory'ye not
@@ -850,11 +855,13 @@ class MethodRunner:
         resolved = sum(1 for r in self.results if r.resolved)
         if total < 2 or resolved != total:
             return   # yalnızca TAM başarılı + anlamlı görevler
+        # Skill gövdesi "işe yarayan komutlar" der -> açıklama değil GERÇEK komut yaz
         ok_cmds = []
         for r in self.results:
-            act = (r.action or "").strip()
-            if r.resolved and act and act not in ok_cmds:
-                ok_cmds.append(act)
+            if r.resolved and r.exec_kind == "shell":
+                cmd = (r.exec_command or "").strip()
+                if cmd and cmd not in ok_cmds:
+                    ok_cmds.append(cmd)
         if len(ok_cmds) < 2:
             return
         # Ad: görevden 2-3 anlamlı kelime (slug)
@@ -876,15 +883,17 @@ class MethodRunner:
             self.on_success(f"   🧩 Yeni skill öğrenildi: {name}")
 
     def _learn_strategy(self):
-        """Çözülen adımların komutlarını başarılı strateji olarak kaydet."""
+        """Çözülen adımların ÇALIŞTIRILAN SHELL komutlarını strateji olarak kaydet.
+        (Açıklama değil gerçek komut — yoksa öğrenme katmanı replay'de patlar.)"""
         ok_cmds = []
         for r in self.results:
-            if r.resolved:
-                act = (r.action or "").strip()
-                if act and act not in ok_cmds:
-                    ok_cmds.append(act)
+            # sadece shell türü + gerçek komut (learned_router executor.run ile oynatacak)
+            if r.resolved and r.exec_kind == "shell":
+                cmd = (r.exec_command or "").strip()
+                if cmd and cmd not in ok_cmds:
+                    ok_cmds.append(cmd)
         if not ok_cmds:
-            return   # işe yarayan yoksa kaydetme (yanlış öğrenme olmasın)
+            return   # çalıştırılabilir komut yok -> yanlış öğrenme olmasın
         from agent.strategy_memory import get_strategy
         plan = [s.get("action", "")[:120] for s in self.steps[:5]]
         get_strategy().record(self.task, plan, ok_cmds, success=True)

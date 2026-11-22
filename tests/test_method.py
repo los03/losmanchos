@@ -77,16 +77,23 @@ def test_strateji_ogrenilir_ve_prompta_gelir(tmp_path, monkeypatch):
     from agent.method import MethodRunner, StepResult, Observation
     r = MethodRunner(client=None, expertise={"steps": [{"action": "nmap taramasi"}]},
                      task="testphp.vulnweb.com port taramasi yap")
-    # iki adım: biri çözüldü biri değil
-    r.results = [
-        StepResult(0, "nmap -sV -oN out.txt testphp.vulnweb.com",
-                   Observation("success"), resolved=True),
-        StepResult(1, "basarisiz komut", Observation("error_response"), resolved=False),
-    ]
+    # iki adım: biri çözüldü biri değil.
+    # action = ADIM AÇIKLAMASI (doğal dil), exec_command = ÇALIŞTIRILAN gerçek komut.
+    # Öğrenme açıklamayı değil komutu kaydetmeli (replay executor.run ile oynatır).
+    s0 = StepResult(0, "nmap ile port/servis taraması yap",
+                    Observation("success"), resolved=True)
+    s0.exec_kind = "shell"
+    s0.exec_command = "nmap -sV -oN out.txt testphp.vulnweb.com"
+    s1 = StepResult(1, "başarısız adım", Observation("error_response"), resolved=False)
+    s1.exec_kind = "shell"
+    s1.exec_command = "basarisiz komut"
+    r.results = [s0, s1]
     r._learn_strategy()
     saved = SM.get_strategy().data["strategies"]
     assert saved and "nmap -sV" in saved[0]["commands"][0]
-    assert "basarisiz" not in str(saved[0]["commands"])   # sadece işe yarayan
+    assert "basarisiz" not in str(saved[0]["commands"])   # sadece işe yarayan (resolved)
+    # açıklama ("taraması yap") komut listesine SIZMAMALI — sadece exec_command
+    assert "taraması" not in str(saved[0]["commands"])
 
     # benzer görevde strateji prompt'a gelir
     hint = SM.get_strategy().format_for_prompt("testphp.vulnweb.com port servis taramasi")
@@ -179,15 +186,21 @@ def test_oto_skill_tam_basarida(tmp_path, monkeypatch):
     from agent.method import MethodRunner, StepResult, Observation
     r = MethodRunner(client=None, expertise={"domain": "yazilim", "steps": []},
                      task="termux renk temasini siyah yap")
-    r.results = [
-        StepResult(0, "mkdir -p ~/.termux", Observation("success"), resolved=True),
-        StepResult(1, "echo background=#000000 > ~/.termux/colors.properties", Observation("success"), resolved=True),
-    ]
+    # action = açıklama, exec_command = gerçek komut (yeni sözleşme)
+    s0 = StepResult(0, "termux dizinini hazırla", Observation("success"), resolved=True)
+    s0.exec_kind = "shell"; s0.exec_command = "mkdir -p ~/.termux"
+    s1 = StepResult(1, "arka plan rengini siyah yap", Observation("success"), resolved=True)
+    s1.exec_kind = "shell"
+    s1.exec_command = "echo background=#000000 > ~/.termux/colors.properties"
+    r.results = [s0, s1]
     monkeypatch.setattr(SB, "_dir", lambda: tmp_path / "skills")
     r._maybe_save_skill()
     # oto- skill yazıldı mı
     names = [p.parent.name for p in (tmp_path / "skills").glob("*/SKILL.md")]
     assert any(n.startswith("oto-") for n in names), names
+    # skill gövdesi GERÇEK komutları içermeli (açıklamayı değil)
+    body = next((tmp_path / "skills").glob("oto-*/SKILL.md")).read_text(encoding="utf-8")
+    assert "mkdir -p ~/.termux" in body and "açıklama" not in body
 
 
 def test_oto_skill_kismi_basarida_yazilmaz(tmp_path, monkeypatch):
