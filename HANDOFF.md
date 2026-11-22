@@ -56,6 +56,9 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 (ilk kayıt; sonraki checkpoint'te güncellenir)
 - Yapıldı [11-22 otonom]: **oto-skill + skill kütüphanesi + /durum + hata halkası + net-Tor + run entegrasyon testleri.** (1) method._maybe_save_skill: tam başarılı görev→oto-skill. (2) 9 skill (termux-api/dosya-ara/sistem-bilgi/web-vuln/paket-yonet/ag-bypass...). (3) /durum panosu. (4) executor._known_fix göster + pip-install öğren halkası. (5) selfheal net-engelde Tor dener sonra dürüst durur; skills/ag-bypass. (6) run entegrasyon testleri. 223 test
 - AÇIK: `_run_task` 583 satır — artık entegrasyon testi var, güvenli bölünebilir
+- Yapıldı [11-22]: test_offline.py sabit yol kaldırıldı (konumdan alır); safety.needs_approval tekilleşti (ölü hep-False silindi, confirm_mode zaten karar veriyor). 225 test
+- AÇIK (bilinçli ertelendi): `_run_task` (583 satır) bölme — asıl TASK araç-döngüsü için entegrasyon testi YOK; test ağı olmadan bölmek çekirdeği bozma riski. Önce TASK-döngüsü test koşumu (sahte method/parser) gerek, sonra güvenli bölünür. Çalışıyor, acil değil
+- AÇIK (kullanıcı 'download hariç' dedi): `download/`+`download_denizli/` ayrılması ertelendi
 <!-- OPEN:END -->
 
 ## Geçmiş
