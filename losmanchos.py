@@ -254,6 +254,9 @@ def main():
         _br = _diary.boot_recall(loop.memory)
         if _br:
             print("  🧠 Geçmiş oturumdan hatırlananlar yüklendi", flush=True)
+        _pruned = loop.memory.prune()   # hafıza hijyeni: düşük değerli notları buda
+        if _pruned:
+            print(f"  🧹 Hafıza temizlendi ({_pruned} eski not budandı)", flush=True)
     except Exception:
         pass
 

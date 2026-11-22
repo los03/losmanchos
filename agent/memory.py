@@ -57,7 +57,15 @@ class Memory:
             "confidence": 1.0 if validated else float(confidence),
             "validated": bool(validated),
         })
-        self.data["semantic"] = self.data["semantic"][-200:]
+        # Tavan 200: aşınca önce DOĞRULANMAMIŞ en eskiyi at (dersler korunur)
+        sem = self.data["semantic"]
+        if len(sem) > 200:
+            unval = [i for i, f in enumerate(sem) if not f.get("validated")]
+            drop = len(sem) - 200
+            for i in sorted(unval[:drop], reverse=True):
+                del sem[i]
+            if len(sem) > 200:          # hepsi doğrulanmışsa yine de tavanı uygula
+                self.data["semantic"] = sem[-200:]
         self._flush()
 
     @staticmethod
@@ -186,6 +194,33 @@ class Memory:
                     best = sol
 
         return best
+
+    def prune(self, soft_cap: int = 150) -> int:
+        """Hafıza hijyeni: doğrulanmış dersleri KORU, düşük değerli notları buda.
+        Not sayısı soft_cap'i aşarsa, doğrulanmamışları (güven*hits*tazelik) puanına
+        göre sıralayıp en düşükleri atar. Kaç not atıldığını döndürür."""
+        import time as _t
+        sem = self.data.get("semantic", [])
+        if len(sem) <= soft_cap:
+            return 0
+        now = _t.time()
+        validated = [f for f in sem if f.get("validated")]
+        rest = [f for f in sem if not f.get("validated")]
+        def _score(f):
+            age_days = (now - f.get("ts", now)) / 86400.0
+            return (float(f.get("confidence", 0.4)) * 2
+                    + min(f.get("hits", 1), 5) * 0.5
+                    - min(age_days, 30) * 0.05)
+        rest.sort(key=_score, reverse=True)
+        keep_rest = rest[:max(0, soft_cap - len(validated))]
+        new = validated + keep_rest
+        dropped = len(sem) - len(new)
+        if dropped > 0:
+            # ts'ye göre sırayı koru (okunabilirlik)
+            new.sort(key=lambda f: f.get("ts", 0))
+            self.data["semantic"] = new
+            self._flush()
+        return dropped
 
     def summary(self, query: str = "") -> str:
         parts = []
