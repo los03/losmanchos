@@ -193,9 +193,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.on_info(f"  (boş yanıt, tekrar {i+1}/{retries})")
         return ""
 
-    def run(self, user_message: str) -> str:
-        self.stop_requested = False
-
+    def _prepare_turn(self, user_message: str) -> str:
+        """Tur önhazırlığı: context temizle + compaction + prompt mühendisi.
+        (Erken-dönüşsüz, yan etkili; işlenmiş user_message'ı döndürür.)"""
         # Her yeni gorevde context'i temizle (eski cikti birikmesin)
         try:
             self.context.data["last_output"] = ""
@@ -204,15 +204,14 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.context.data["last_error"] = ""
         except Exception:
             pass
-        # --- OTURUM ÖZETLEME: uzun konuşmada bağlamı sıkıştır (token + kirlilik) ---
+        # Oturum özetleme: uzun konuşmada bağlamı sıkıştır (token + kirlilik)
         try:
             _hist = self._get_history()
             if self.compactor.should_compact(_hist):
                 self.compactor.compact(self.client, self.memory, _hist, self.on_info)
         except Exception as _ce:
             self.on_info(f"(özetleme atlandı: {_ce})")
-
-        # --- PROMPT MÜHENDİSİ: ham isteği düzgün forma sok, kullanıcıya bildir ---
+        # Prompt mühendisi: ham isteği düzgün forma sok, kullanıcıya bildir
         try:
             from agent import prompt_engineer
             _refined, _changed = prompt_engineer.refine(
@@ -223,7 +222,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 user_message = _refined
         except Exception as _pe:
             self.on_info(f"(prompt işleme atlandı: {_pe})")
+        return user_message
 
+    def run(self, user_message: str) -> str:
+        self.stop_requested = False
+        user_message = self._prepare_turn(user_message)
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
         report = TaskReport(request=user_message)
@@ -232,10 +235,21 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         analysis = None
         project = None
 
-        # --- NIYET SINIFLANDIRMASI (LLM) ---
+        # --- NIYET: özel niyetleri işle (None dönerse TASK'e düş) ---
+        _disp = self._dispatch_intent(user_message)
+        if _disp is not None:
+            return _disp
+
+        # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
+        return self._run_task(user_message, report)
+
+    def _dispatch_intent(self, user_message: str):
+        """Özel niyetleri (UI/RUN_COMMAND/BUG_BOUNTY/EVOLUTION/CHAT...) işle.
+        Sonuç string'i döndürür; None = normal TASK akışına düş."""
         try:
             from agent.intent import classify_intent
             intent = classify_intent(user_message, client=self.client)
+            self._last_intent = intent          # TASK gövdesi bunu okur
             self.on_info(f"🎯 Niyet: {intent}")
 
             # UI komutlari: ekran temizle, cik, durdur
@@ -336,6 +350,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             # TASK ise asagi devam et
         except Exception as e:
             self.on_info(f"⚠ Niyet siniflandirmasi atlandi: {e}")
+        return None
+
+    def _run_task(self, user_message: str, report) -> str:
+        """Normal TASK akışı (araç döngüsü). _dispatch_intent None dönünce çalışır."""
+        intent = getattr(self, "_last_intent", "TASK")
 
         # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
         if any(x in user_message.lower() for x in ["açık bul", "acik bul", "zafiyet testi", "sql injection testi", "xss testi", "güvenlik testi", "guvenlik testi", "bug bounty", "pentest"]):
