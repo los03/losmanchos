@@ -828,7 +828,45 @@ class MethodRunner:
             self._learn_strategy()
         except Exception:
             pass
+        # Otomatik skill: görev TAM başarılıysa yöntemi yeniden-kullanılabilir skill yap
+        try:
+            self._maybe_save_skill()
+        except Exception:
+            pass
         return self._format_report() + _sh_note
+
+    def _maybe_save_skill(self):
+        """Görev tam çözüldüyse (tüm adımlar) işe yarayan yöntemi SKILL olarak kaydet.
+        Kendini geliştirmenin halkası: aynı tür işi bir daha sıfırdan çözme."""
+        import re
+        total = len(self.results)
+        resolved = sum(1 for r in self.results if r.resolved)
+        if total < 2 or resolved != total:
+            return   # yalnızca TAM başarılı + anlamlı görevler
+        ok_cmds = []
+        for r in self.results:
+            act = (r.action or "").strip()
+            if r.resolved and act and act not in ok_cmds:
+                ok_cmds.append(act)
+        if len(ok_cmds) < 2:
+            return
+        # Ad: görevden 2-3 anlamlı kelime (slug)
+        words = [w for w in re.findall(r"\w{3,}", (self.task or "").lower())
+                 if w not in ("için", "bir", "yap", "ile", "olan", "http", "https", "www")][:3]
+        name = "oto-" + "-".join(words) if words else ""
+        if not name or len(name) < 6:
+            return
+        from agent import skillbook
+        # Var olan skill'i (kullanıcı/örnek) EZME; sadece yeni oto-skill yaz
+        if skillbook.load(name):
+            return
+        desc = (self.task or "").strip().split("\n")[0][:120]
+        body = ("Bu yöntem geçmişte bu görevi ÇÖZDÜ. İşe yarayan komutlar (sırayla):\n"
+                + "\n".join(f"{i+1}. {c[:160]}" for i, c in enumerate(ok_cmds[:8])))
+        tags = self.exp.get("domain", "genel")
+        ok, _msg = skillbook.save(name, desc, body, tags=tags)
+        if ok:
+            self.on_success(f"   🧩 Yeni skill öğrenildi: {name}")
 
     def _learn_strategy(self):
         """Çözülen adımların komutlarını başarılı strateji olarak kaydet."""

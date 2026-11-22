@@ -168,3 +168,36 @@ def test_rapor_hukumle_baslar():
     r.results = [_mk(True)]
     rep = r._format_report()
     assert "HÜKÜM" in rep.split("\n")[1]   # 2. satır hüküm
+
+
+# --- otomatik skill: tam başarılı görev yöntemi skill olur ---
+
+def test_oto_skill_tam_basarida(tmp_path, monkeypatch):
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    import agent.skillbook as SB; importlib.reload(SB)
+    from agent.method import MethodRunner, StepResult, Observation
+    r = MethodRunner(client=None, expertise={"domain": "yazilim", "steps": []},
+                     task="termux renk temasini siyah yap")
+    r.results = [
+        StepResult(0, "mkdir -p ~/.termux", Observation("success"), resolved=True),
+        StepResult(1, "echo background=#000000 > ~/.termux/colors.properties", Observation("success"), resolved=True),
+    ]
+    monkeypatch.setattr(SB, "_dir", lambda: tmp_path / "skills")
+    r._maybe_save_skill()
+    # oto- skill yazıldı mı
+    names = [p.parent.name for p in (tmp_path / "skills").glob("*/SKILL.md")]
+    assert any(n.startswith("oto-") for n in names), names
+
+
+def test_oto_skill_kismi_basarida_yazilmaz(tmp_path, monkeypatch):
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    import agent.skillbook as SB; importlib.reload(SB)
+    monkeypatch.setattr(SB, "_dir", lambda: tmp_path / "skills")
+    from agent.method import MethodRunner, StepResult, Observation
+    r = MethodRunner(client=None, expertise={"steps": []}, task="yarım kalan görev xyz")
+    r.results = [StepResult(0, "a", Observation("success"), resolved=True),
+                 StepResult(1, "b", Observation("error_response"), resolved=False)]
+    r._maybe_save_skill()
+    assert not (tmp_path / "skills").exists() or not list((tmp_path / "skills").glob("*/SKILL.md"))
