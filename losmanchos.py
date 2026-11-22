@@ -312,19 +312,24 @@ def main():
                 cmd = pasted
                 render.info(f"Pano eklendi ({len(pasted)} karakter)")
 
+        import time as _t
+        _t0 = _t.perf_counter()
         try:
             loop._chat_printed = False
             with heartbeat.working("run: " + cmd[:60]):
                 _r = loop.run(cmd)
             if _r and not loop._chat_printed:
                 print(_r, flush=True)
+            render.done_divider(ok=True, elapsed=_t.perf_counter() - _t0)
         except KeyboardInterrupt:
-            render.info("İptal edildi.")
+            render.done_divider(ok=False, elapsed=_t.perf_counter() - _t0, note="iptal edildi")
         except DeepSeekError as e:
             render.error(str(e))
+            render.done_divider(ok=False, elapsed=_t.perf_counter() - _t0, note="LLM hatası")
         except Exception as e:
             render.error(f"Beklenmeyen hata: {e}")
             logging.exception("main loop hatası")
+            render.done_divider(ok=False, elapsed=_t.perf_counter() - _t0, note="hata")
 
 
 if __name__ == "__main__":

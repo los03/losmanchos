@@ -126,6 +126,21 @@ def status_bar(session_id: str = "", tokens: int = 0,
     console.print()
 
 
+def done_divider(ok: bool = True, elapsed: float = None, note: str = ""):
+    """İşlem bitti göstergesi: net bir çizgi + durum. Kullanıcı bitişi anlasın."""
+    import shutil
+    w = min(shutil.get_terminal_size((50, 20)).columns, 50)
+    icon = "✓" if ok else "✗"
+    col = NIGHT_GOLD if ok else "red"
+    label = "İŞLEM BİTTİ" if ok else "İŞLEM DURDU"
+    extra = (f"  ·  {elapsed:.1f}s" if elapsed else "") + (f"  ·  {note}" if note else "")
+    console.print()
+    console.print(Text("─" * w, style=f"dim {NIGHT_MID}"))
+    console.print(Text(f"{icon} {label}{extra}", style=f"bold {col}"))
+    console.print(Text("─" * w, style=f"dim {NIGHT_MID}"))
+    console.print()
+
+
 def success(text: str):
     console.print(f"  [bold green]✅ {text}[/]")
 
