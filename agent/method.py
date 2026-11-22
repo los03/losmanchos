@@ -54,12 +54,49 @@ class StepResult:
     exec_command: str = ""   # ÇALIŞTIRILAN somut komut (açıklama değil) — replay için
     resolved: bool = False   # bu adim basariyla tamamlandi mi
 
+    @property
+    def orientation_only(self) -> bool:
+        """Adım yalnızca yönelim komutu (ls/pwd/echo/--version) çalıştırdı: kanıt DEĞİL."""
+        return self.exec_kind == "shell" and _is_orientation_cmd(self.exec_command)
+
 
 # Recon bloğu ve prompt üst sınırları (DeepSeek "içerik çok uzun" hatasını önler).
 # 307596 wayback URL binlerce gruba bölününce prompt patlıyordu.
 RECON_MAX_GROUPS = 40          # TAM modda gösterilecek en çok grup
 RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
 PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
+
+
+# Yönelim (orientation) komutları: dizin/ortam gösterir, hiçbir şeyi ÜRETMEZ/DOĞRULAMAZ.
+# Sadece bunlardan oluşan bir adım "exit=0" olsa da kanıt değildir (ls/pwd/echo/sürüm).
+_ORIENT_CMDS = {"ls", "pwd", "cd", "echo", "printf", "true", ":", "which", "type"}
+_VERSION_FLAGS = {"--version", "-v", "-V", "version"}
+
+
+def _is_orientation_cmd(cmd: str) -> bool:
+    """True: komut yalnızca ls/pwd/cd/echo/which/--version gibi YÖNELİM işlerinden oluşuyor.
+    Yazma (>, >>, tee), komut ikamesi ($(), `) ya da başka her şey -> False (muhafazakâr)."""
+    cmd = (cmd or "").strip()
+    if not cmd or "$(" in cmd or "`" in cmd or ">" in cmd or "<<" in cmd:
+        return False
+    segs = [x.strip() for x in re.split(r"&&|\|\||;|\||\n", cmd) if x.strip()]
+    if not segs:
+        return False
+    for seg in segs:
+        toks = seg.split()
+        while toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0]):
+            toks = toks[1:]          # VAR=deger on eki
+        if not toks:
+            return False
+        head = toks[0]
+        if head in _ORIENT_CMDS:
+            continue
+        if head == "command" and len(toks) > 1 and toks[1] == "-v":
+            continue
+        if len(toks) == 2 and toks[1] in _VERSION_FLAGS:
+            continue                  # node --version, python3 -V ...
+        return False
+    return True
 
 
 _HTTP_ERR_RES = (
@@ -877,7 +914,7 @@ class MethodRunner:
         # Skill gövdesi "işe yarayan komutlar" der -> açıklama değil GERÇEK komut yaz
         ok_cmds = []
         for r in self.results:
-            if r.resolved and r.exec_kind == "shell":
+            if r.resolved and r.exec_kind == "shell" and not r.orientation_only:
                 cmd = (r.exec_command or "").strip()
                 if cmd and cmd not in ok_cmds:
                     ok_cmds.append(cmd)
@@ -907,7 +944,7 @@ class MethodRunner:
         ok_cmds = []
         for r in self.results:
             # sadece shell türü + gerçek komut (learned_router executor.run ile oynatacak)
-            if r.resolved and r.exec_kind == "shell":
+            if r.resolved and r.exec_kind == "shell" and not r.orientation_only:
                 cmd = (r.exec_command or "").strip()
                 if cmd and cmd not in ok_cmds:
                     ok_cmds.append(cmd)
@@ -1170,27 +1207,42 @@ class MethodRunner:
 
     def _completion_verdict(self) -> str:
         """Kanıt kapısı (Linghun esinli): adımların GERÇEK sonucuna göre dürüst hüküm.
-        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı."""
+        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı.
+        Yalnızca yönelim komutu (ls/pwd/echo/--version) çalıştıran adım KANIT sayılmaz."""
         total = len(self.results)
         resolved = sum(1 for r in self.results if r.resolved)
+        verified = sum(1 for r in self.results if r.resolved and not r.orientation_only)
+        obs_only = resolved - verified
         # Kanıt zayıf adımlar: 'success' dışı ama atlanmamış (çözülemedi)
         weak = [r for r in self.results
                 if not r.resolved and r.observation.kind != "skipped"]
         if total == 0:
             return "❓ HÜKÜM: adım çalışmadı."
-        if resolved == total:
+        if resolved == total and obs_only == 0:
             return f"✅ HÜKÜM: TAMAMLANDI ({resolved}/{total} adım doğrulandı)."
-        if resolved == 0:
-            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulanamadı). "
-                    f"Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
-        return (f"⚠ HÜKÜM: KISMEN ({resolved}/{total} doğrulandı, {len(weak)} adım doğrulanamadı). "
+        if verified == 0 and weak:
+            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulandı"
+                    + (f"; {obs_only} adım yalnızca gözlem: ls/pwd/echo" if obs_only else "")
+                    + "). Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
+        if verified == 0:
+            return (f"⚠ HÜKÜM: DOĞRULANMADI ({obs_only}/{total} adım yalnızca gözlem: "
+                    f"ls/pwd/echo). Üretilen/değişen bir şeyin kanıtı yok.")
+        extra = f", {obs_only} adım yalnızca gözlem" if obs_only else ""
+        if not weak:
+            return (f"⚠ HÜKÜM: KISMEN ({verified}/{total} doğrulandı{extra}). "
+                    f"Gözlem adımları kanıt sayılmadı.")
+        return (f"⚠ HÜKÜM: KISMEN ({verified}/{total} doğrulandı, "
+                f"{len(weak)} adım doğrulanamadı{extra}). "
                 f"Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
 
     def _format_report(self) -> str:
         lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}",
                  self._completion_verdict(), ""]
         for r in self.results:
-            mark = "✓" if r.resolved else ("⚠" if r.observation.kind == "no_response" else "✗")
+            if r.resolved and r.orientation_only:
+                mark = "·"   # yalnızca gözlem: kanıt değil
+            else:
+                mark = "✓" if r.resolved else ("⚠" if r.observation.kind == "no_response" else "✗")
             lines.append(f"{mark} [{r.step_idx + 1}] {r.action[:70]}")
             lines.append(f"   gozlem: {r.observation.kind}"
                          + (f" ({r.observation.reason})" if r.observation.reason else "")
@@ -1266,7 +1318,9 @@ class MethodRunner:
             lines.append("")
 
         resolved = sum(1 for r in self.results if r.resolved)
-        lines.append(f"ÖZET: {resolved}/{len(self.results)} adim basarili")
+        _obs = sum(1 for r in self.results if r.resolved and r.orientation_only)
+        lines.append(f"ÖZET: {resolved - _obs}/{len(self.results)} adim basarili"
+                     + (f" (+{_obs} yalnizca gozlem)" if _obs else ""))
         if self.memory_notes:
             lines.append("\n## NOTLAR (memory'ye yazilacak)")
             for n in self.memory_notes:
