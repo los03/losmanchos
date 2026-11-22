@@ -93,31 +93,17 @@ class BugBountyMixin:
             from ui.code_display import activity as _activity
             self.on_info(f"🔬 Recon basliyor: {_domain}")
             self.on_info(f"   Araclar: {[k for k,v in _tools.items() if v] or 'yok'}")
-            # crt.sh — canli sayac (donmadigini gor)
+            # PARALEL recon: crt.sh/wayback/nmap eşzamanlı, her birine ayrı zaman aşımı
+            # (biri takılırsa/resetlenirse diğerleri beklemez)
             try:
-                with _activity("crt.sh: subdomain araniyor"):
-                    _subs = recon_crtsh(_domain, log=self.on_info)
-                _recon["subdomains"].extend(_subs)
-                self.on_info(f"   crt.sh: {len(_subs)} subdomain")
+                from agent.bugbounty import parallel_recon
+                with _activity("recon (crt.sh + wayback + nmap paralel)"):
+                    _pr = parallel_recon(_domain, _tools, log=self.on_info)
+                _recon["subdomains"].extend(_pr.get("subdomains", []))
+                _recon["wayback"] = _pr.get("wayback", [])
+                _recon["ports"] = _pr.get("ports", [])
             except Exception as _e:
-                self.on_info(f"   crt.sh hata: {_e}")
-            # wayback
-            try:
-                with _activity("wayback: arsiv URL'leri cekiliyor"):
-                    _wb = recon_wayback(_domain, log=self.on_info)
-                _recon["wayback"] = _wb
-                self.on_info(f"   wayback: {len(_wb)} URL")
-            except Exception as _e:
-                self.on_info(f"   wayback hata: {_e}")
-            # nmap (varsa)
-            if _tools.get("nmap"):
-                try:
-                    with _activity("nmap: port taramasi"):
-                        _ports = recon_nmap(_domain, log=self.on_info)
-                    _recon["ports"] = _ports
-                    self.on_info(f"   nmap: {len(_ports)} port")
-                except Exception as _e:
-                    self.on_info(f"   nmap hata: {_e}")
+                self.on_info(f"   recon hata: {_e}")
             # LLM analiz
             try:
                 with _activity("LLM: recon verisi analiz ediliyor"):
