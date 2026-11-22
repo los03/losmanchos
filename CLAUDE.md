@@ -27,6 +27,7 @@ Giriş: `losmanchos.py` (CLI döngüsü, banner, `/komut`lar) → `agent/loop.py
 `compaction` (12 turda özetle) → `prompt_engineer` (ham isteği netleştir) →
 `intent.classify_intent` → dağıtım:
 - `RUN_COMMAND` → düz shell komutu, LLM'siz doğrudan `executor.run` (token tasarrufu)
+- **ÖĞRENME-KATMANI-ÖNCE** (`learned_router`): TASK gelince önce geçmiş stratejilere bakar; görev %70+ benziyorsa öğrenilen komutları LLM'e HİÇ gitmeden (güvenlik-kapılı) çalıştırır. Vizyon: LLM'i az kullan, öğrenilen katman zamanla yerini alsın.
 - `BUG_BOUNTY` → `loop_bugbounty._run_bugbounty_shortcut` → recon + `method.MethodRunner`
 - `EVOLUTION` → `loop_evolution._run_evolution` (kendi kodunu düzenle, test+kabul kapısı)
 - `UI_COMMAND` / `CHAT` / `TASK` → ilgili yol

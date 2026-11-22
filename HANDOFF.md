@@ -62,6 +62,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Yapıldı [11-22]: #1 rate-limit backoff (method._ask: 'çok sık'ta bekle-yeniden-dene), #2 paralel recon (bugbounty.parallel_recon: crt.sh/wayback/nmap eşzamanlı+ayrı timeout), #5 _run_task bölündü (583→50; legacy durum-makinesi _legacy_task_loop'a izole, method motoru primer), #6 hafıza hijyeni (Memory.prune, açılışta; add_fact kapı dersleri korur). 239 test
 - Yapıldı [11-22]: **otonom nesil döngüsü (organizma evrimi).** evolution_engine (fitness+soyağacı) + EvolutionMixin.evolve_generations + /evrimles N. Her nesil mutasyon→test+fitness, iyileşirse v↑, test kırılırsa git reset geri al, 2 nesil durgunsa dur (yakınsama). 246 test
 - AÇIK (evrim hayali kalan): (a) özellik kopyalama/yatay-gen (GitHub'dan otomatik özellik çıkar+test+tut), (b) daha zengin fitness (test kandırmasın diye görev-çeşitliliği ölçütü)
+- Yapıldı [11-22]: **öğrenme-katmanı-önce yönlendirme** (learned_router) + **yalın tek-çağrı evrim**. (1) _run_task artık method motorundan ÖNCE öğrenilen stratejilere bakar; %70+ eşleşmede LLM'siz komutları doğrudan çalıştırır (vizyon: LLM'i az kullan). (2) evolve_generations lean=True: nesil=1 LLM çağrısı+test (hızlı+etkili), _evo_step_cap ile gerçek adım tavanı. 257 test
 <!-- OPEN:END -->
 
 ## Geçmiş

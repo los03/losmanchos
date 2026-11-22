@@ -352,9 +352,47 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.on_info(f"⚠ Niyet siniflandirmasi atlandi: {e}")
         return None
 
+    def _try_learned_layer(self, user_message: str):
+        """ÖĞRENME-KATMANI-ÖNCE: görev geçmişte çözülene çok benziyorsa LLM'e
+        hiç gitmeden öğrenilen komutları DOĞRUDAN (güvenlik-kapılı) çalıştır.
+        Sonuç string'i döndürür; emin değilse None (→ LLM yoluna düş)."""
+        try:
+            from agent.learned_router import find_learned_solution
+            sol = find_learned_solution(user_message, min_score=0.7)
+        except Exception:
+            return None
+        if not sol:
+            return None
+        self.on_info(f"🧠 Öğrenilen katman (LLM'siz) — benzer geçmiş görev %{int(sol['score']*100)}: "
+                     f"{sol['past_task'][:60]}")
+        outs, ok_any = [], False
+        for cmd in sol["commands"]:
+            self.on_command(cmd)
+            r = executor.run(cmd)
+            o = (r.output or "")[:600]
+            self.on_output(o, r.ok)
+            outs.append(f"$ {cmd}\n{o}")
+            ok_any = ok_any or r.ok
+            if not r.ok and ("block" in (r.skipped or "") or "Yasak" in o):
+                break
+        if not ok_any:
+            self.on_info("  · öğrenilen komutlar işe yaramadı → LLM yoluna geçiliyor")
+            return None
+        try:   # istatistik: LLM'siz çözülen görev sayısı
+            from agent import evolution_engine as _ee
+            _ee  # (ileride sayaç eklenebilir)
+        except Exception:
+            pass
+        return "🧠 Öğrenilen katmandan çözüldü (LLM kullanılmadı):\n\n" + "\n\n".join(outs)[:2000]
+
     def _run_task(self, user_message: str, report) -> str:
         """Normal TASK akışı (araç döngüsü). _dispatch_intent None dönünce çalışır."""
         intent = getattr(self, "_last_intent", "TASK")
+
+        # ÖĞRENME-KATMANI-ÖNCE: bilinen bir işse LLM'e hiç gitme
+        _learned = self._try_learned_layer(user_message)
+        if _learned is not None:
+            return _learned
 
         # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
         if any(x in user_message.lower() for x in ["açık bul", "acik bul", "zafiyet testi", "sql injection testi", "xss testi", "güvenlik testi", "guvenlik testi", "bug bounty", "pentest"]):

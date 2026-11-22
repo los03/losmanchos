@@ -72,3 +72,26 @@ def test_task_method_yetersizse_legacy_e_duser(loop, monkeypatch):
     monkeypatch.setattr(loop, "_legacy_task_loop", lambda *a, **k: "legacy sonuç")
     out = loop._run_task("bir görev", report=None)
     assert out == "legacy sonuç"
+
+
+def test_ogrenilen_katman_llmsiz_calisir(loop, monkeypatch):
+    """Görev geçmiş stratejiyle güçlü eşleşince LLM'e gitmeden komutları çalıştırır."""
+    import agent.learned_router as LR
+    monkeypatch.setattr(LR, "find_learned_solution",
+                        lambda t, min_score=0.7: {"commands": ["echo ogrenilen_cevap"],
+                                                   "past_task": "benzer gorev", "score": 0.9, "uses": 2})
+    called = {"method": False}
+    monkeypatch.setattr(loop, "_run_with_method", lambda *a, **k: called.__setitem__("method", True) or "LLM")
+    loop._last_intent = "TASK"
+    out = loop._run_task("bilinen bir görev", report=None)
+    assert "ogrenilen_cevap" in out and "LLM kullanılmadı" in out
+    assert called["method"] is False       # method motoru (LLM) HİÇ çağrılmadı
+
+
+def test_ogrenilmemis_gorev_llm_yoluna_gider(loop, monkeypatch):
+    import agent.learned_router as LR
+    monkeypatch.setattr(LR, "find_learned_solution", lambda t, min_score=0.7: None)
+    monkeypatch.setattr(loop, "_run_with_method", lambda *a, **k: "✅ LLM sonucu")
+    loop._last_intent = "TASK"
+    out = loop._run_task("yepyeni bir görev", report=None)
+    assert out == "✅ LLM sonucu"           # öğrenilmemiş -> LLM
