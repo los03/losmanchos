@@ -241,6 +241,9 @@ def capabilities_panel():
     tip.append("  ·  ", style="dim")
     tip.append("/help", style="bold bright_white")
     tip.append(" komutlar", style="dim")
+    tip.append("  ·  ", style="dim")
+    tip.append("/hakkinda", style="bold bright_white")
+    tip.append(" bu nedir?", style="dim")
     console.print(Panel(
         Group(t, Text(), tip),
         title=f"[bold {NIGHT_GOLD}]NELER YAPABİLİRİM[/]",
