@@ -170,6 +170,14 @@ def handle_command(cmd: str, client, loop, agent_state, split):
             res = transplant_from_repo(_repo_dir, _llm, _C.base_dir, repo_url=src, log=split.status)
             if res.get("ok"):
                 split.success(f"🧬 Özellik edinildi: {res['module']} ({res.get('name')}). use_ext ile çağırabilirsin.")
+                try:  # yatay gen = evrim nesli: fitness ölç, soyağacına ekle
+                    from agent import evolution_engine as _ee
+                    _fit = _ee.measure_fitness(_C.base_dir)
+                    if _fit.get("tests_failed", 0) == 0:
+                        _e = _ee.accept_generation(_fit, note=f"edin: {res['module']}")
+                        split.success(f"🧬 NESİL {_e['generation']} → v{_e['version']} (yatay gen, fitness {_e['fitness']})")
+                except Exception:
+                    pass
             else:
                 split.warn(f"Edinilemedi: {res.get('reason','?')} ({res.get('tried',0)} aday denendi)")
             if _tmp: shutil.rmtree(_tmp, ignore_errors=True)
