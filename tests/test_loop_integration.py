@@ -1,0 +1,53 @@
+"""AgentLoop.run entegrasyon: dispatch yolları uçtan uca (sahte client, ağ yok).
+run() bölündükten sonra kontrol akışının korunduğunu doğrular."""
+import pytest
+
+
+class FakeClient:
+    """DeepSeek yerine: complete() sabit yanıt verir, oturum yok."""
+    def __init__(self, reply="Merhaba, ben Los."):
+        self.reply = reply
+        self.session_id = "fake"
+    def create_session(self): return "fake"
+    def get_last_message_id(self): return 0
+    def complete(self, prompt, system_prompt="", parent_id=None, task_type="chat"):
+        yield self.reply
+
+
+@pytest.fixture
+def loop(tmp_path, monkeypatch):
+    import config
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path / "state")
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path / "work")
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path / "base")
+    (tmp_path / "state").mkdir(); (tmp_path / "work").mkdir(); (tmp_path / "base").mkdir()
+    monkeypatch.setattr(config.CONFIG, "prompt_refine", False)   # ekstra LLM çağrısı olmasın
+    from agent.loop import AgentLoop
+    lp = AgentLoop(FakeClient())
+    lp.compactor.threshold = 9999   # test sırasında compaction tetiklenmesin
+    return lp
+
+
+def test_run_command_dogrudan_calisir(loop):
+    # "echo" düz komut -> RUN_COMMAND -> executor, LLM'e gitmez
+    out = loop.run("echo entegrasyon_testi | cat")   # | sinyali -> RUN_COMMAND
+    assert "entegrasyon_testi" in out
+
+
+def test_chat_yanit_dondurur(loop, monkeypatch):
+    # kısa selam -> CHAT -> fake client yanıtı
+    import agent.planner as planner
+    monkeypatch.setattr(planner, "is_chat_message", lambda *a, **k: True)
+    out = loop.run("selam nasılsın bugün")
+    assert out and isinstance(out, str)
+
+
+def test_dispatch_intent_none_disinda_doner(loop):
+    # RUN_COMMAND için _dispatch_intent string döndürür (None değil)
+    r = loop._dispatch_intent("ls -la")
+    assert r is not None and isinstance(r, str)
+
+
+def test_prepare_turn_mesaji_dondurur(loop):
+    # _prepare_turn erken-dönüşsüz, mesajı döndürür
+    assert loop._prepare_turn("merhaba dünya") == "merhaba dünya"
