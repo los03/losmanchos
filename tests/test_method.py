@@ -133,3 +133,38 @@ def test_adim_basina_tek_llm_cagrisi(monkeypatch):
     # initial 1 kez + next 2 kez (adım 2 ve 3 için, önceki adımın sonunda) = toplam 3
     assert calls["initial"] == 1, calls
     assert calls["next"] == 2, calls   # eskiden 4 olurdu (her adım başında + sonunda)
+
+
+# --- kanıt kapısı: dürüst tamamlanma hükmü ---
+
+def _mk(resolved, kind="success"):
+    from agent.method import StepResult, Observation
+    return StepResult(0, "x", Observation(kind), resolved=resolved)
+
+
+def test_hukum_tamamlandi():
+    r = _run()
+    r.results = [_mk(True), _mk(True)]
+    v = r._completion_verdict()
+    assert "TAMAMLANDI" in v and "2/2" in v
+
+
+def test_hukum_yapilamadi():
+    r = _run()
+    r.results = [_mk(False, "error_response"), _mk(False, "no_response")]
+    v = r._completion_verdict()
+    assert "YAPILAMADI" in v and "başarılı DEĞİL" in v.replace("DEGIL", "DEĞİL")
+
+
+def test_hukum_kismen():
+    r = _run()
+    r.results = [_mk(True), _mk(False, "error_response"), _mk(True)]
+    v = r._completion_verdict()
+    assert "KISMEN" in v and "2/3" in v
+
+
+def test_rapor_hukumle_baslar():
+    r = _run()
+    r.results = [_mk(True)]
+    rep = r._format_report()
+    assert "HÜKÜM" in rep.split("\n")[1]   # 2. satır hüküm

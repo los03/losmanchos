@@ -1086,8 +1086,27 @@ class MethodRunner:
 
         return url, method, params, data, headers
 
+    def _completion_verdict(self) -> str:
+        """Kanıt kapısı (Linghun esinli): adımların GERÇEK sonucuna göre dürüst hüküm.
+        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı."""
+        total = len(self.results)
+        resolved = sum(1 for r in self.results if r.resolved)
+        # Kanıt zayıf adımlar: 'success' dışı ama atlanmamış (çözülemedi)
+        weak = [r for r in self.results
+                if not r.resolved and r.observation.kind != "skipped"]
+        if total == 0:
+            return "❓ HÜKÜM: adım çalışmadı."
+        if resolved == total:
+            return f"✅ HÜKÜM: TAMAMLANDI ({resolved}/{total} adım doğrulandı)."
+        if resolved == 0:
+            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulanamadı). "
+                    f"Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
+        return (f"⚠ HÜKÜM: KISMEN ({resolved}/{total} doğrulandı, {len(weak)} adım doğrulanamadı). "
+                f"Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
+
     def _format_report(self) -> str:
-        lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}", ""]
+        lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}",
+                 self._completion_verdict(), ""]
         for r in self.results:
             mark = "✓" if r.resolved else ("⚠" if r.observation.kind == "no_response" else "✗")
             lines.append(f"{mark} [{r.step_idx + 1}] {r.action[:70]}")
