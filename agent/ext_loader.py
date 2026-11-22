@@ -5,7 +5,6 @@ Yatay gen aktarımı ext_<ad>.py üretir ama bir şey onları kullanmazsa ölü 
 Bu yükleyici: ext modüllerini listeler (keşif) ve fonksiyonlarını çağırır.
 Çağrı importla olur; modüller zaten transplant'ın statik taraması+karantinasından
 geçmiştir (yasak import/çağrı yok). Sadece stdlib."""
-import importlib
 import inspect
 import re
 from pathlib import Path
