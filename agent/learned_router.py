@@ -43,6 +43,8 @@ def find_learned_solution(task: str, min_score: float = 0.7):
         cmds = s.get("commands") or []
         if not cmds:
             continue
+        if s.get("fails", 0) >= 2:      # güvenilmez (replay'de 2+ kez başarısız) -> atla
+            continue
         sc = match_score(task, s.get("task", ""))
         if sc > best_score:
             best, best_score = s, sc
@@ -119,3 +121,21 @@ def generalize(commands: list, past_task: str, new_task: str) -> list:
     if on and nn and on != nn and any(re.search(rf"(?<![\w.]){re.escape(on)}(?![\w.])", c) for c in out):
         out = [re.sub(rf"(?<![\w.]){re.escape(on)}(?![\w.])", nn, c) for c in out]
     return out
+
+
+def record_outcome(past_task: str, ok: bool):
+    """Öğrenilen bir çözümün replay sonucu: başarısızsa 'fails'++ (2'de güvenilmez),
+    başarılıysa sıfırla. Böylece bozulan önbellek kendini eler."""
+    try:
+        from agent.strategy_memory import get_strategy
+        sm = get_strategy()
+        for s in sm.data.get("strategies", []):
+            if s.get("task") == past_task:
+                if ok:
+                    s["fails"] = 0
+                else:
+                    s["fails"] = s.get("fails", 0) + 1
+                sm._save()
+                return
+    except Exception:
+        pass

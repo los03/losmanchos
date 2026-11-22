@@ -73,6 +73,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - NOT (güvenlik): `tools/fetch_repo.py` depodaki .py dosyalarını lisans/statik tarama OLMADAN tools/ altına kopyalıyor (LLM aracı) → üçüncü taraf kod riski; `feature_transplant` hattından geçirilmeli ya da kaldırılmalı (karar sende)
 - Yapıldı [11-22]: edinilen özellikler (yatay gen) artık KULLANILABİLİR. agent/ext_loader.py (list_ext/call_ext, ext_loader'ı hariç tutar, dosyadan yükler), tools/ext_tools.list_ext_features, /durum'da '🧬 Edinilen özellik: N'. feature_transplant'ın ürettiği ext_*.py modülleri keşfedilir+çağrılır (önceden ölüydü). 339 test
 - Yapıldı [11-22]: use_ext aracı + sistem promptuna ext indeksi (edinilen özellikler artık çağrılabilir+farkında); LLM'siz oran metriği düzeltildi (record(False)); çok-parametreli genelleme (hedef+tek sayı, korumacı). 344 test
+- Yapıldı [11-22]: /hakkinda (sade in-app anlatım) + öğrenme katmanı KENDİNİ DÜZELTİR (learned_router.record_outcome: replay 2 kez başarısızsa strateji güvenilmez işaretlenir, bir daha körlemesine kullanılmaz; başarıda sıfırlanır → bozuk önbellek birikmez). 346 test
 <!-- OPEN:END -->
 
 ## Geçmiş

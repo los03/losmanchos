@@ -32,3 +32,15 @@ def test_zayif_benzerlik_none(strat):
 def test_komutsuz_strateji_none(strat):
     strat.record("boş komut görevi", ["plan"], [], success=True)
     assert LR.find_learned_solution("boş komut görevi") is None
+
+
+def test_record_outcome_guvenilmez_isaretler(strat):
+    strat.record("disk bilgisi topla", ["p"], ["df -h"], success=True)
+    from agent import learned_router as LR
+    # 2 başarısızlık -> güvenilmez -> find artık döndürmez
+    LR.record_outcome("disk bilgisi topla", ok=False)
+    assert LR.find_learned_solution("disk bilgisi topla") is not None   # 1 fail: hâlâ ok
+    LR.record_outcome("disk bilgisi topla", ok=False)
+    assert LR.find_learned_solution("disk bilgisi topla") is None       # 2 fail: elendi
+    LR.record_outcome("disk bilgisi topla", ok=True)                    # başarı -> sıfırlanır
+    assert LR.find_learned_solution("disk bilgisi topla") is not None

@@ -385,6 +385,10 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 break
         if not ok_any:
             self.on_info("  · öğrenilen komutlar işe yaramadı → LLM yoluna geçiliyor")
+            try:
+                from agent import learned_router as _lr2; _lr2.record_outcome(sol["past_task"], ok=False)
+            except Exception:
+                pass
             return None
         try:   # istatistik: LLM'siz çözülen görev sayısı
             from agent import evolution_engine as _ee
@@ -392,7 +396,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         except Exception:
             pass
         try:
-            from agent import learned_router as _lr; _lr.record(llm_free=True)
+            from agent import learned_router as _lr; _lr.record(llm_free=True); _lr.record_outcome(sol["past_task"], ok=True)
         except Exception:
             pass
         return "🧠 Öğrenilen katmandan çözüldü (LLM kullanılmadı):\n\n" + "\n\n".join(outs)[:2000]
