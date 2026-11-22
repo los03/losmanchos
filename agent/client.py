@@ -220,13 +220,22 @@ class DeepSeekClient:
         m = get_meter()
         h = m.start(task_type, len(prompt or "") + len(system_prompt or ""))
         self._meter_call = h
+        parts, ok, t0 = [], False, time.time()
         try:
             for chunk in self._complete_raw(prompt, system_prompt, parent_id, task_type):
                 m.add_out(h, len(chunk))
+                parts.append(chunk)
                 yield chunk
+            ok = True
         finally:
             self._meter_call = None
             m.finish(h)
+            try:  # damitma verisi (tools.distill): hata ajani asla bozmaz
+                from tools.distill import get_store
+                get_store().record_call(task_type, system_prompt, prompt, "".join(parts),
+                                        time.time() - t0, ok)
+            except Exception:
+                pass
 
     def _complete_raw(self, prompt: str, system_prompt: str = "",
                       parent_id: Optional[int] = None,

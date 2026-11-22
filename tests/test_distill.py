@@ -1,0 +1,134 @@
+"""tools.distill: LLM cagrisi + gorev etiketi kaydi, gizli anahtar maskeleme, disari aktarim."""
+import json
+
+import pytest
+
+from tools import distill as D
+from agent.client import DeepSeekClient
+from tests.test_run_flow import make_loop
+
+
+@pytest.fixture
+def ds(tmp_path, monkeypatch):
+    s = D.DistillStore()
+    s.enabled = True
+    s.file = tmp_path / "traces.jsonl"
+    monkeypatch.setattr(D, "_store", s)
+    return s
+
+
+def _client(raw):
+    c = DeepSeekClient.__new__(DeepSeekClient)
+    c._complete_raw = raw
+    return c
+
+
+def _rows(ds):
+    return [json.loads(l) for l in ds.file.read_text().splitlines()]
+
+
+def test_redact_patterns():
+    t = "git clone https://u:ghp_" + "a" * 36 + "@github.com/x Bearer " + "b" * 30 + " api_key=" + "c" * 20
+    r = D.redact(t)
+    assert "ghp_" not in r and "b" * 30 not in r and "c" * 20 not in r
+    assert "Bearer ***" in r and "api_key=***" in r
+    assert D.redact("") == "" and D.redact("normal metin") == "normal metin"
+
+
+def test_client_wrapper_records_call(ds):
+    c = _client(lambda p, system_prompt="", parent_id=None, task_type="chat": iter(["ab", "cd"]))
+    ds.begin_task()
+    assert "".join(c.complete("soru", system_prompt="sis", task_type="plan")) == "abcd"
+    call = _rows(ds)[0]
+    assert call["kind"] == "call" and call["ok"] is True
+    assert call["prompt"] == "soru" and call["system"] == "sis" and call["response"] == "abcd"
+    assert call["task"] == "plan" and call["task_id"] == ds.task_id
+
+
+def test_failed_call_recorded_not_ok(ds):
+    def raw(p, system_prompt="", parent_id=None, task_type="chat"):
+        yield "yarim"
+        raise RuntimeError("ag koptu")
+    c = _client(raw)
+    with pytest.raises(RuntimeError):
+        "".join(c.complete("s"))
+    call = _rows(ds)[0]
+    assert call["ok"] is False and call["response"] == "yarim"
+
+
+def test_recording_error_never_breaks_client(ds, monkeypatch):
+    monkeypatch.setattr(ds, "record_call", lambda *a, **k: 1 / 0)
+    c = _client(lambda p, system_prompt="", parent_id=None, task_type="chat": iter(["x"]))
+    assert "".join(c.complete("s")) == "x"
+
+
+def test_disabled_writes_nothing(ds):
+    ds.enabled = False
+    assert ds.begin_task() is None
+    assert ds.record_call("chat", "", "p", "r", 0.1, True) is None
+    assert ds.end_task() is None and not ds.file.exists()
+
+
+def test_task_labels(ds):
+    ds.begin_task(); ds.mark_good()
+    assert ds.end_task() == "good"
+    ds.begin_task()
+    assert ds.end_task() == "unknown"
+    ds.begin_task(); ds.mark_good()
+    assert ds.end_task(failed=True) == "bad"
+    assert [r["label"] for r in _rows(ds)] == ["good", "unknown", "bad"]
+    assert ds.task_id is None and ds.task_good is False
+
+
+def test_rotation(ds):
+    ds.max_bytes = 50
+    ds.record_call("chat", "", "p" * 100, "r" * 100, 0.1, True)
+    ds.record_call("chat", "", "yeni", "yeni cevap", 0.1, True)
+    assert (ds.file.parent / "traces.1.jsonl").exists()
+    assert len(_rows(ds)) == 1
+
+
+def _seed(ds):
+    ds.begin_task()
+    ds.record_call("plan", "S", "p1", "cevap bir yeterince uzun metin", 1, True)
+    ds.record_call("chat", "", "p2", "kisa", 1, True)             # cok kisa -> atlanir
+    ds.record_call("chat", "", "p3", "basarisiz cagri cevabi uzun", 1, False)  # ok=False
+    ds.mark_good(); ds.end_task()
+    ds.begin_task()
+    ds.record_call("chat", "", "p4", "belirsiz gorev cevabi uzun metin", 1, True)
+    ds.end_task()
+    ds.begin_task()
+    ds.record_call("chat", "", "p5", "kotu gorev cevabi uzun metin ok", 1, True)
+    ds.end_task(failed=True)
+
+
+def test_stats_and_export(ds, tmp_path):
+    _seed(ds)
+    s = D.stats(ds.file)
+    assert s["calls"] == 5 and s["by_label"] == {"good": 3, "unknown": 1, "bad": 1}
+    out = tmp_path / "sft.jsonl"
+    assert D.export_sft(out, ds.file) == 1
+    row = json.loads(out.read_text().splitlines()[0])
+    assert [m["role"] for m in row["messages"]] == ["system", "user", "assistant"]
+    assert row["task"] == "plan" and row["label"] == "good"
+    assert D.export_sft(out, ds.file, include_unknown=True) == 2
+    assert D.export_sft(out, ds.file, min_chars=1) == 2  # good: p1 + p2 (kisa ama min_chars=1)
+
+
+def test_stats_empty(tmp_path):
+    assert D.stats(tmp_path / "yok.jsonl")["calls"] == 0
+
+
+def test_run_labels_good_task(ds, monkeypatch):
+    lp = make_loop(monkeypatch, "TASK", ["```bash\necho hi\n```", "DONE", "OZET"])
+    lp.run("bir sey yap")
+    labels = [r for r in _rows(ds) if r["kind"] == "label"]
+    assert labels and labels[-1]["label"] == "good"
+
+
+def test_run_exception_labels_bad(ds, monkeypatch):
+    lp = make_loop(monkeypatch, "TASK", [])
+    monkeypatch.setattr(lp, "_run_task", lambda m: (_ for _ in ()).throw(ValueError("patladi")))
+    with pytest.raises(ValueError):
+        lp.run("x")
+    assert [r["label"] for r in _rows(ds) if r["kind"] == "label"] == ["bad"]

@@ -184,12 +184,27 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
         m = get_meter()
         m.begin_task(user_message)
         try:
+            from tools.distill import get_store
+            ds = get_store()
+            ds.begin_task()
+        except Exception:
+            ds = None
+        failed = False
+        try:
             return self._run_task(user_message)
+        except BaseException:
+            failed = True
+            raise
         finally:
             try:
                 line = m.end_task()
                 if line:
                     self.on_info(line)
+            except Exception:
+                pass
+            try:
+                if ds is not None:
+                    ds.end_task(failed=failed)
             except Exception:
                 pass
 
@@ -597,6 +612,11 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
         self.timeline.add("done", um[:80])
         self.bus.emit("task_done", message=um, report=report)
         ctl.success = True
+        try:
+            from tools.distill import get_store
+            get_store().mark_good()
+        except Exception:
+            pass
         report.finish()
 
     def _step_done(self, ctl) -> str:
