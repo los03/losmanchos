@@ -92,6 +92,21 @@ class EvolutionMixin:
             return False, f"test geçmedi, geri alındı: {msg[:100]}"
         return True, f"{target_rel} iyileştirildi (tek çağrı)"
 
+    def revert_to_good(self) -> str:
+        """Bilinen-iyi sürüme (los-good etiketi) GÜVENLE dön — evrim geri işe yaramadıysa.
+        Çalışma ağacını los-good'a sıfırlar (sonraki commit'ler gider). Etiket yoksa uyarır."""
+        import subprocess
+        base = str(CONFIG.base_dir)
+        r = subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/los-good^{commit}"],
+                           cwd=base, capture_output=True, text=True)
+        if r.returncode != 0:
+            return "⚠ 'los-good' etiketi yok — dönülecek bilinen-iyi sürüm kaydı yok."
+        subprocess.run(["git", "reset", "--hard", "los-good"], cwd=base,
+                       capture_output=True, text=True, timeout=20)
+        cur = subprocess.run(["git", "log", "--oneline", "-1"], cwd=base,
+                             capture_output=True, text=True).stdout.strip()
+        return f"↩ Bilinen-iyi sürüme dönüldü (los-good): {cur}"
+
     def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2,
                            time_budget_sec: int = 600, steps_per_gen: int = 5, lean: bool = True) -> str:
         """OTONOM NESİL DÖNGÜSÜ (organizma evrimi) — zaman-bütçeli, kesintiye dayanıklı:

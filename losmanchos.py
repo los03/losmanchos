@@ -191,6 +191,12 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         except Exception as e:
             split.error(f"Edin hatası: {e}")
         return True
+    if name in ("/geridon", "/revert"):
+        try:
+            print(loop.revert_to_good(), flush=True)
+        except Exception as e:
+            split.error(str(e))
+        return True
     if name in ("/evrimgecmis", "/soyagaci", "/lineage"):
         try:
             from agent.evolution_engine import history_text
