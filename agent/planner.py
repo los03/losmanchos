@@ -67,8 +67,10 @@ def generate_plan(client: DeepSeekClient, request: str) -> List[str]:
 
     try:
         chunks = []
-        for chunk in client.complete(prompt, task_type="chat"):
-            chunks.append(chunk)
+        from agent.purpose import purpose
+        with purpose("plan_steps"):
+            for chunk in client.complete(prompt, task_type="chat"):
+                chunks.append(chunk)
         text = "".join(chunks).strip()
 
         # Bos ise reasoner ile tekrar dene

@@ -4,7 +4,7 @@ Amac: DeepSeek'ten alinan cevaplari (prompt, cevap, gorev turu, SONUC etiketi) b
 ileride kucuk bir yerel model bununla ince ayarlanir (LoRA, Colab/Kaggle GPU'da, telefonda DEGIL).
 
 Kayit: state/traces.jsonl (gitignore'da). Satir turleri:
-  {"kind":"call", "id", "task_id", "ts", "task", "model", "system", "prompt", "response", "secs", "ok"}
+  {"kind":"call", "id", "task_id", "ts", "task", "purpose", "model", "system", "prompt", "response", "secs", "ok"}
   {"kind":"label", "task_id", "label": "good"|"bad"|"unknown", "ts"}        (gorev duzeyi)
   {"kind":"label", "call_ids":[...], "label": "good"|"bad", "ts"}            (cagri duzeyi)
 Gorev duzeyi: gorev basariyla bittiyse (loop._record_success) o gorevin cagrilari "good" sayilir.
@@ -30,6 +30,7 @@ import uuid
 from typing import Optional
 
 from config import CONFIG
+from agent.purpose import current as current_purpose
 
 _SECRETS = [
     re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"),
@@ -93,7 +94,8 @@ class DistillStore:
         self.pending.append(cid)
         self._append({
             "kind": "call", "id": cid, "task_id": self.task_id, "ts": int(time.time()),
-            "task": task, "model": model, "system": redact(system or ""),
+            "task": task, "purpose": current_purpose(task), "model": model,
+            "system": redact(system or ""),
             "prompt": redact(prompt or ""), "response": redact(response or ""),
             "secs": round(secs, 2), "ok": bool(ok),
         })
@@ -185,6 +187,33 @@ def label_of(call: dict, labels) -> str:
     return call_lab.get(call.get("id")) or task_lab.get(call.get("task_id")) or "unknown"
 
 
+EVAL_MOD = 5   # cagri id'sinin ~%20'si DEGERLENDIRME setidir: egitime GIRMEZ (veri sizintisi olmasin)
+
+
+def is_eval(call_id: str) -> bool:
+    """Deterministik ayrim: ayni cagri her zaman ayni tarafta kalir (yeniden aktarimda degismez)."""
+    try:
+        return int(str(call_id), 16) % EVAL_MOD == 0
+    except ValueError:
+        return False
+
+
+def eval_calls(path=None, purpose: Optional[str] = None) -> list:
+    """Degerlendirme setindeki, 'good' etiketli, basarili cagrilar (ogretmen cevabi = referans)."""
+    rows = list(_read(path))
+    lab = _labels(rows)
+    out = []
+    for c in rows:
+        if c.get("kind") != "call" or not c.get("ok") or not is_eval(c.get("id")):
+            continue
+        if label_of(c, lab) != "good" or not (c.get("response") or "").strip():
+            continue
+        if purpose and (c.get("purpose") or c["task"]) != purpose:
+            continue
+        out.append(c)
+    return out
+
+
 def stats(path=None) -> dict:
     rows = list(_read(path))
     lab = _labels(rows)
@@ -195,7 +224,8 @@ def stats(path=None) -> dict:
     for c in calls:
         l = label_of(c, lab)
         by_label[l] = by_label.get(l, 0) + 1
-        by_task[c["task"]] = by_task.get(c["task"], 0) + 1
+        k = c.get("purpose") or c["task"]
+        by_task[k] = by_task.get(k, 0) + 1
         chars += len(c.get("prompt", "")) + len(c.get("response", ""))
     return {"calls": len(calls), "by_label": by_label, "by_task": by_task,
             "est_tokens": chars // 3}
@@ -215,12 +245,15 @@ def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: in
             resp = (c.get("response") or "").strip()
             if l not in allowed or len(resp) < min_chars or not (c.get("prompt") or "").strip():
                 continue
+            if is_eval(c.get("id")):      # degerlendirme seti egitime girmez
+                continue
             msgs = []
             if c.get("system"):
                 msgs.append({"role": "system", "content": c["system"]})
             msgs.append({"role": "user", "content": c["prompt"]})
             msgs.append({"role": "assistant", "content": resp})
-            f.write(json.dumps({"messages": msgs, "task": c["task"], "label": l},
+            f.write(json.dumps({"messages": msgs, "task": c["task"],
+                                "purpose": c.get("purpose") or c["task"], "label": l},
                                ensure_ascii=False) + "\n")
             n += 1
     return n

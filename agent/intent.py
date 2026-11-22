@@ -520,8 +520,10 @@ def classify_intent(text: str, client=None) -> str:
         )
 
         chunks = []
-        for chunk in client.complete(prompt, task_type="chat"):
-            chunks.append(chunk)
+        from agent.purpose import purpose
+        with purpose("intent"):
+            for chunk in client.complete(prompt, task_type="chat"):
+                chunks.append(chunk)
         raw = "".join(chunks).strip()
         log.info(f"Intent raw: {raw[:100]}")
 

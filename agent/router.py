@@ -20,6 +20,7 @@ def pick_model(task_type: str) -> str:
 # ---------------------------------------------------------------------------
 # Backend secimi: gorev turu -> "deepseek" | "local"   (state/routing.json)
 # {"intent": "local", "chat": "local", "*": "deepseek"}   ('*' = belirtilmeyen turler)
+# Anahtar once cagri AMACI (agent.purpose: intent, plan_steps...), amac etiketsizse task_type.
 # Dosya yoksa/bozuksa HER SEY DeepSeek'e gider (davranis degismez).
 # Yerel model hata verirse ya da bos donerse o cagri DeepSeek'e duser (fallback).
 # ---------------------------------------------------------------------------
@@ -70,10 +71,13 @@ class RoutedClient:
             setattr(self.remote, name, value)
 
     def backend_for(self, task_type: str) -> str:
-        return self.routes.get(task_type) or self.routes.get("*") or "deepseek"
+        from agent.purpose import current
+        key = current(task_type)
+        return self.routes.get(key) or self.routes.get(task_type) or self.routes.get("*") or "deepseek"
 
     def _count(self, task_type: str, key: str) -> None:
-        d = self.stats.setdefault(task_type, {"local": 0, "fallback": 0, "remote": 0})
+        from agent.purpose import current
+        d = self.stats.setdefault(current(task_type), {"local": 0, "fallback": 0, "remote": 0})
         d[key] += 1
 
     def complete(self, prompt: str, system_prompt: str = "", parent_id: Optional[int] = None,

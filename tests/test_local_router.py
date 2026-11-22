@@ -155,3 +155,23 @@ def test_attribute_proxy_to_remote():
     assert c.session_id == "s1" and c.create_session() == "yeni"
     c.session_id = None                      # loop.py'nin yaptigi gibi
     assert r.session_id is None and "session_id" not in c.__dict__
+
+
+def test_routes_by_purpose_first_then_task_type():
+    from agent.purpose import purpose
+    r, l = Remote(), FakeLocal(["yerel"])
+    c = R.build_client(r, local=l, routes={"intent": "local", "chat": "deepseek"})
+    with purpose("intent"):                                   # amac etiketi: task_type chat olsa da yerel
+        assert "".join(c.complete("p", task_type="chat")) == "yerel"
+    assert "".join(c.complete("p", task_type="chat")) == "DS:p"   # etiketsiz chat: DeepSeek
+    assert c.stats["intent"]["local"] == 1 and c.stats["chat"]["remote"] == 1
+
+
+def test_purpose_context_resets():
+    from agent.purpose import purpose, current
+    assert current("chat") == "chat"
+    with purpose("x"):
+        with purpose("y"):
+            assert current("chat") == "y"
+        assert current("chat") == "x"
+    assert current("plan") == "plan"

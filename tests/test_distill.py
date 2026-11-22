@@ -14,6 +14,7 @@ def ds(tmp_path, monkeypatch):
     s.enabled = True
     s.file = tmp_path / "traces.jsonl"
     monkeypatch.setattr(D, "_store", s)
+    monkeypatch.setattr(D, "is_eval", lambda cid: False)   # rastgele id'ler testi dalgalandirmasin
     return s
 
 
@@ -212,3 +213,29 @@ def test_method_engine_settles(ds, monkeypatch, flags, expected):
         assert labels == []
     else:
         assert labels == [{**labels[0], "call_ids": [cid], "label": expected}]
+
+
+def test_eval_split_deterministic_and_excluded_from_export(tmp_path):
+    assert D.is_eval("00000000000a") is True and D.is_eval("000000000001") is False
+    assert D.is_eval("zz") is False and D.is_eval("00000000000a") == D.is_eval("00000000000a")
+    f = tmp_path / "t.jsonl"
+    rows = [{"kind": "call", "id": i, "task_id": "T", "task": "chat", "purpose": "intent",
+             "prompt": "p" + i, "response": "cevap yeterince uzun " + i, "ok": True}
+            for i in ("00000000000a", "000000000001", "000000000002")]
+    rows.append({"kind": "label", "task_id": "T", "label": "good"})
+    f.write_text("\n".join(json.dumps(r) for r in rows))
+    out = tmp_path / "o.jsonl"
+    assert D.export_sft(out, f) == 2                         # eval satiri (…0a) egitime girmedi
+    assert [c["id"] for c in D.eval_calls(f)] == ["00000000000a"]
+    assert D.eval_calls(f, purpose="baska") == []
+    assert json.loads(out.read_text().splitlines()[0])["purpose"] == "intent"
+
+
+def test_purpose_recorded_and_defaults_to_task(ds):
+    from agent.purpose import purpose
+    ds.record_call("chat", "", "p", "r", 1, True)
+    with purpose("intent"):
+        ds.record_call("chat", "", "p", "r", 1, True)
+    rows = _rows(ds)
+    assert rows[0]["purpose"] == "chat" and rows[1]["purpose"] == "intent"
+    assert D.stats(ds.file)["by_task"] == {"chat": 1, "intent": 1}
