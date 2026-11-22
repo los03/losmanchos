@@ -62,10 +62,11 @@ class ToolRegistry:
     def list_tools(self) -> List[dict]:
         return list(self.tools.values())
 
-    def call(self, name: str, **kwargs) -> str:
-        if name not in self.tools:
-            return f"Tool yok: {name}"
-        info = self.tools[name]
+    def call(self, _tool: str, **kwargs) -> str:
+        # _tool: araç ADI (kwargs'ta 'name' olan araçlarla çakışmasın diye _tool)
+        if _tool not in self.tools:
+            return f"Tool yok: {_tool}"
+        info = self.tools[_tool]
         path = TOOLS_DIR / info["file"]
         if not path.exists():
             return f"Dosya yok: {path}"
@@ -73,9 +74,9 @@ class ToolRegistry:
             spec = importlib.util.spec_from_file_location(path.stem, path)
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
-            fn = getattr(mod, name, None)
+            fn = getattr(mod, _tool, None)
             if not fn:
-                return f"Fonksiyon yok: {name}"
+                return f"Fonksiyon yok: {_tool}"
             result = fn(**kwargs)
             return str(result) if result is not None else "OK"
         except Exception as e:

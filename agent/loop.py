@@ -65,6 +65,14 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         result = result.replace('{base_dir}', str(CONFIG.base_dir))
         result = result.replace('{context}', self.context.summary())
         result = result.replace('{brain}', self.memory.summary())
+        # Tembel skill index'i (sadece ad+açıklama; tam metin talep üzerine yüklenir)
+        try:
+            from agent import skillbook
+            _sk = skillbook.index()
+            if _sk and '{skills}' not in SYSTEM_BASE:
+                result += "\n\n" + _sk
+        except Exception:
+            pass
         return result
 
     def _identity_prefix(self) -> str:

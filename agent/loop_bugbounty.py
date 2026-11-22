@@ -531,6 +531,17 @@ class BugBountyMixin:
         if extra_context:
             full_task = f"{full_task}\n\nBaglam: {extra_context}"
 
+        # Tembel skill: göreve uyan skill varsa TAM içeriğini yükle (talep üzerine)
+        try:
+            from agent import skillbook
+            for _sn in skillbook.match(user_message, k=1):
+                _sc = skillbook.load(_sn)
+                if _sc:
+                    full_task += f"\n\n[SKILL: {_sn}]\n{_sc[:1500]}"
+                    self.on_info(f"   📙 Skill yüklendi: {_sn}")
+        except Exception:
+            pass
+
         _mem_summary = ""
         try:
             # Hedefe/göreve İLGİLİ öğrenilmiş bilgiyi yükle (ezber değil, bağlamsal)
