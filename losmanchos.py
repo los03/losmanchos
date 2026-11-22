@@ -332,14 +332,18 @@ def main():
     render.menu()
 
     if args.command:
+        import time as _tc
+        _t0c = _tc.perf_counter()
         try:
             loop._chat_printed = False
             with heartbeat.working("run -c"):
                 _r = loop.run(args.command)
             if _r and not loop._chat_printed:
                 print(_r, flush=True)
+            render.done_divider(ok=True, elapsed=_tc.perf_counter() - _t0c)
         except Exception as e:
             render.error(f'Hata: {e}')
+            render.done_divider(ok=False, elapsed=_tc.perf_counter() - _t0c, note="hata")
         return
 
     while True:
