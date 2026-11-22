@@ -172,10 +172,15 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 print()
             return "".join(chunks)
         except Exception as e:
+            # hata yolunda da spinner durmalı: dönen spinner heartbeat'e nabız atar, sızarsa
+            # hang bekçisi sonraki gerçek takılmayı göremez
+            try:
+                _spinner.stop()
+            except Exception:
+                pass
             from agent.client import QuotaExceeded
             from agent.method import _is_rate_limit_err
             if isinstance(e, QuotaExceeded) or _is_rate_limit_err(e):
-                _spinner.stop()
                 return self._ask_rate_limited(prompt, task_type)
             err_str = str(e).lower()
             if any(x in err_str for x in ["session", "oturum", "401", "403", "404", "limit", "quota", "exceeded"]):

@@ -128,11 +128,14 @@ class _QuotaClient(FakeClient):
 def _quota_loop(loop, monkeypatch, fail_times):
     import agent.loop as L
 
-    class _NoSpin:                      # spinner thread'i testte susturulur
+    class _NoSpin:                      # spinner thread'i testte susturulur, durdurma sayılır
+        stops = 0
         def __init__(self, *a, **k): pass
         def start(self): pass
-        def stop(self): pass
+        def stop(self): type(self).stops += 1
+    _NoSpin.stops = 0
     monkeypatch.setattr(L, "activity", _NoSpin)
+    loop._test_spin = _NoSpin
     sleeps = []
     monkeypatch.setattr(loop, "_rate_sleep", lambda s: sleeps.append(s))
     loop.client = _QuotaClient(fail_times)
@@ -170,3 +173,21 @@ def test_hiz_limiti_disi_hata_degismedi(loop, monkeypatch):
             yield
     loop.client = Boom()
     assert loop._ask("selam", task_type="chat") == ""
+
+
+def test_hata_yolunda_spinner_durur(loop, monkeypatch):
+    # sızan spinner heartbeat'e nabız atıp hang bekçisini kör ederdi
+    class Boom(FakeClient):
+        def complete(self, *a, **k):
+            raise RuntimeError("baska bir hata")
+            yield
+    _quota_loop(loop, monkeypatch, fail_times=0)
+    loop.client = Boom()
+    assert loop._ask("selam", task_type="chat") == ""
+    assert loop._test_spin.stops >= 1
+
+
+def test_hiz_limiti_yolunda_spinner_durur(loop, monkeypatch):
+    _quota_loop(loop, monkeypatch, fail_times=1)
+    assert loop._ask("selam", task_type="chat") == "tamam"
+    assert loop._test_spin.stops >= 1
