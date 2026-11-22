@@ -95,3 +95,15 @@ def test_ogrenilmemis_gorev_llm_yoluna_gider(loop, monkeypatch):
     loop._last_intent = "TASK"
     out = loop._run_task("yepyeni bir görev", report=None)
     assert out == "✅ LLM sonucu"           # öğrenilmemiş -> LLM
+
+
+def test_llm_yoluna_dusunce_metrik_sayar(loop, monkeypatch, tmp_path):
+    """Öğrenilen katman çözemezse record(llm_free=False) çağrılır (oran anlamlı olsun)."""
+    import agent.learned_router as LR
+    monkeypatch.setattr(LR, "find_learned_solution", lambda t, min_score=0.7: None)
+    rec = {"calls": []}
+    monkeypatch.setattr(LR, "record", lambda llm_free: rec["calls"].append(llm_free))
+    monkeypatch.setattr(loop, "_run_with_method", lambda *a, **k: "✅ LLM")
+    loop._last_intent = "TASK"
+    loop._run_task("yeni görev", report=None)
+    assert False in rec["calls"]   # LLM kullanımı sayıldı

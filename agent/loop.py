@@ -405,6 +405,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         _learned = self._try_learned_layer(user_message)
         if _learned is not None:
             return _learned
+        # Öğrenilen katman çözemedi -> LLM yoluna gidiyoruz: metrik için say
+        try:
+            from agent import learned_router as _lr
+            _lr.record(llm_free=False)
+        except Exception:
+            pass
 
         # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
         if any(x in user_message.lower() for x in ["açık bul", "acik bul", "zafiyet testi", "sql injection testi", "xss testi", "güvenlik testi", "guvenlik testi", "bug bounty", "pentest"]):
