@@ -21,8 +21,10 @@ def _words(s: str) -> set:
 
 
 def match_score(task: str, past_task: str) -> float:
-    """Görev ne kadar benziyor? (ortak kelime / görev kelimeleri oranı, 0-1)."""
-    tw, pw = _words(task), _words(past_task)
+    """Görev ne kadar benziyor? Hedef belirteci (nokta içeren token: domain/dosya)
+    HARİÇ — çünkü genelleme tam da hedef farklıyken gerekir; yapı benzerliğine bak."""
+    tw = {w for w in _words(task) if "." not in w}
+    pw = {w for w in _words(past_task) if "." not in w}
     if not tw or not pw:
         return 0.0
     return len(tw & pw) / len(tw)
