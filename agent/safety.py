@@ -76,7 +76,34 @@ def needs_approval(command: str) -> tuple:
     return False, ""
 
 
+_HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+# Gövdesi çalıştırılan heredoc'lar (sh/python/node'a beslenen) KORUNUR: gövde kod, veri değil.
+_HEREDOC_EXEC = re.compile(r"\|\s*(sh|bash|zsh|python\S*|node|perl|ruby|eval|xargs)\b|"
+                           r"\b(sh|bash|zsh|python\S*|node|perl|ruby)\s+(-\s*)?<<")
+
+
+def _strip_heredoc_bodies(command: str) -> str:
+    """cat/tee ile DOSYAYA YAZILAN heredoc gövdesini (düz veri: HTML/JS/CSS) çıkar.
+    Gövdedeki '> //yorum' gibi metinler yönlendirme sanılmasın. Başlık satırı
+    (cat > hedef << EOF) olduğu gibi kalır -> hedef yine denetlenir."""
+    if "<<" not in command:
+        return command
+    out, skip_tag = [], None
+    for line in command.split("\n"):
+        if skip_tag is not None:
+            if line.strip() == skip_tag:
+                skip_tag = None
+                out.append(line)
+            continue
+        out.append(line)
+        m = _HEREDOC_RE.search(line)
+        if m and re.search(r"\b(cat|tee)\b", line) and not _HEREDOC_EXEC.search(line):
+            skip_tag = m.group(2)
+    return "\n".join(out)
+
+
 def _writes_outside(command: str) -> bool:
+    command = _strip_heredoc_bodies(command)
     work = str(CONFIG.work_dir.resolve())
     backup = str(CONFIG.backup_dir.resolve())
     base = str(CONFIG.base_dir.resolve())
