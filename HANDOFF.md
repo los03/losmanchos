@@ -75,6 +75,12 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Yapıldı [11-22]: use_ext aracı + sistem promptuna ext indeksi (edinilen özellikler artık çağrılabilir+farkında); LLM'siz oran metriği düzeltildi (record(False)); çok-parametreli genelleme (hedef+tek sayı, korumacı). 344 test
 - Yapıldı [11-22]: /hakkinda (sade in-app anlatım) + öğrenme katmanı KENDİNİ DÜZELTİR (learned_router.record_outcome: replay 2 kez başarısızsa strateji güvenilmez işaretlenir, bir daha körlemesine kullanılmaz; başarıda sıfırlanır → bozuk önbellek birikmez). 346 test
 - Yapıldı [11-22]: /evrimgecmis (soyağacı trendi) + /edin <repo> (yatay gen orkestratörü transplant_from_repo: klonla→lisans→aday→karantina≥2 test→ext_ terfi). Uçtan uca testli (sahte repo+LLM, gerçek karantina). 350 test. Canlı /edin internet+LLM ister, sandbox'ta sahte ile doğrulandı
+- CHECKPOINT [11-22, 353 test]: Sistem olgun ve tutarlı.
+  • Öğrenme (LLM-az): RUN_COMMAND, öğrenme-katmanı-önce (learned_router: hedef+sayı genelleme, kendini düzelten), hata halkası, skill (tembel+oto), strateji, obsstore(FTS5), diary, compaction(bütçeli). /durum'da LLM'siz oran.
+  • Evrim (organizma): evolution_engine (fitness+soyağacı), /evrimles N (yalın tek-çağrı mutasyon), yatay gen /edin <repo> (lisans+tarama+karantina≥2test→ext_), ikisi tek soyağacında, /evrimgecmis trend.
+  • Güvenlik: tek zemin (safety+classify_risk), guard (çökme/takılma→los-good), test_runner(syntax→statik→import→test), acceptance (tüm takım+hakem), kanıt kapısı (dürüst hüküm), rate-limit backoff, net/Tor.
+  • Kullanım: /hakkinda /komutlar /durum /evrimgecmis /evrimles /edin. smoke_test tüm agent+tools dinamik tarar.
+  • Dal: claude/losmanchos-setup-quss03. Sıradaki aday: /edin'i canlı repoyla dene; evrim döngüsüne otomatik yatay-gen; learned-layer'ı bug bounty yoluna da taşı.
 <!-- OPEN:END -->
 
 ## Geçmiş
