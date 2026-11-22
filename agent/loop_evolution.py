@@ -33,26 +33,43 @@ class EvolutionMixin:
         except Exception:
             pass
 
-    def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2) -> str:
-        """OTONOM NESİL DÖNGÜSÜ (organizma evrimi):
-        Her nesil: fitness ölç → bir mutasyon (self-edit) → test+fitness →
-        iyileşirse tut (versiyon↑), test kırılırsa GÜVENLE geri al, 2 nesil
-        iyileşme olmazsa dur (yakınsadı). Sınırlı: en çok max_n nesil.
-        Her nesil `_run_evolution`'ın kendi test kapısından geçer."""
+    def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2,
+                           time_budget_sec: int = 600, steps_per_gen: int = 5) -> str:
+        """OTONOM NESİL DÖNGÜSÜ (organizma evrimi) — zaman-bütçeli, kesintiye dayanıklı:
+        Her nesil: fitness ölç → mutasyon (self-edit) → test+fitness → iyileşirse tut
+        (versiyon↑), test kırılırsa GÜVENLE geri al, durgunsa dur. Her nesil ANINDA
+        günlüğe yazılır (ilerleme kaybolmaz). `time_budget_sec` aşılınca durur; istendiği
+        an güvenle kesilebilir. Her nesil `_run_evolution` test kapısından geçer.
+
+        Yavaşlık LLM gidiş-gelişlerinin doğasında — bu yüzden 'hızlı' değil 'güvenli,
+        bütçeli, arka planda bırakılabilir' olarak tasarlandı."""
+        import time as _t
         from agent import evolution_engine as _ee
+        from agent import diary as _diary
         n = max(1, min(int(n), max_n))
         _prompt = ("Kendi kodunda SOMUT, KÜÇÜK ve test edilebilir bir iyileştirme yap: "
                    "eksik bir test ekle, küçük bir hata/kenar durumu düzelt, ya da bir "
                    "fonksiyona değer katan ufak bir iyileştirme. Tek dosya, mevcut testleri BOZMA.")
+        # Nesil başına adım sayısını geçici düşür (her nesil daha az LLM çağrısı = hızlı)
+        _orig_steps = getattr(CONFIG, "evolution_base_steps", 15)
+        try:
+            CONFIG.evolution_base_steps = max(2, int(steps_per_gen))
+        except Exception:
+            pass
         rows, stall = [], 0
+        t0 = _t.time()
         start = _ee.measure_fitness(CONFIG.base_dir)
-        self.on_info(f"🧬 Evrim başlıyor — {n} nesil hedefi (başlangıç fitness {start['score']})")
-        for gen in range(1, n + 1):
+        self.on_info(f"🧬 Evrim başlıyor — {n} nesil hedefi, {time_budget_sec}s bütçe "
+                     f"(başlangıç fitness {start['score']})")
+        try:
+          for gen in range(1, n + 1):
             if getattr(self, "stop_requested", False):
-                break
+                self.on_info("  ⏹ durduruldu"); break
+            if _t.time() - t0 > time_budget_sec:
+                self.on_info(f"  ⏱ zaman bütçesi ({time_budget_sec}s) doldu — duruyorum"); break
             base = _ee.measure_fitness(CONFIG.base_dir)
             head = self._git_head()
-            self.on_info(f"\n🧬 Nesil denemesi {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
+            self.on_info(f"\n🧬 Nesil {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
             try:
                 self._run_evolution(_prompt)
             except Exception as _e:
@@ -65,6 +82,12 @@ class EvolutionMixin:
                 after = base
             improved = after["score"] > base["score"]
             rows.append((gen, base["score"], after["score"], improved))
+            # İlerlemeyi ANINDA günlüğe yaz (kesilirse kaybolmasın)
+            try:
+                _diary.append_entry(f"Evrim nesil {gen}: fitness {base['score']}→{after['score']}"
+                                    f" ({'iyileşti' if improved else 'değişmedi'})")
+            except Exception:
+                pass
             if improved:
                 self.on_success(f"  ✓ iyileşme: {base['score']} → {after['score']}")
                 stall = 0
@@ -74,6 +97,8 @@ class EvolutionMixin:
             if stall >= stall_stop:
                 self.on_info(f"  🛑 {stall_stop} nesil iyileşme yok — yakınsadı, duruyorum")
                 break
+        finally:
+            CONFIG.evolution_base_steps = _orig_steps   # ayarı geri yükle
         final = _ee.measure_fitness(CONFIG.base_dir)
         gained = final["score"] - start["score"]
         return (f"🧬 Evrim bitti: {len(rows)} nesil denendi, fitness {start['score']} → "

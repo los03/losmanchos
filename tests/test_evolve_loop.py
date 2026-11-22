@@ -55,3 +55,21 @@ def test_test_kirilinca_geri_alinir(monkeypatch):
     monkeypatch.setattr(lp, "_git_reset_hard", lambda ref: reset.__setitem__("called", True))
     lp.evolve_generations(n=1, stall_stop=5)
     assert reset["called"] is True   # test kırıldı -> güvenle geri alındı
+
+
+def test_zaman_butcesi_durdurur(monkeypatch):
+    """time_budget aşılınca döngü durur (20 dk sorunu bir daha olmasın)."""
+    lp = _loop()
+    import agent.evolution_engine as ee
+    import time as _t
+    monkeypatch.setattr(ee, "measure_fitness", lambda b=None: {"score": 100, "tests_passed": 50, "tests_failed": 0})
+    # her nesil 'uzun sürsün' gibi: zaman ileri sarılır
+    calls = {"n": 0}
+    base_time = [1000.0]
+    monkeypatch.setattr(_t, "time", lambda: base_time[0])
+    def evo(m):
+        calls["n"] += 1; base_time[0] += 100   # her nesil 100s "sürer"
+    monkeypatch.setattr(lp, "_run_evolution", evo)
+    monkeypatch.setattr(lp, "_git_head", lambda: "h")
+    lp.evolve_generations(n=10, time_budget_sec=150, stall_stop=99)
+    assert calls["n"] <= 2   # 150s bütçe -> ~1-2 nesil sonra durur, 10 değil
