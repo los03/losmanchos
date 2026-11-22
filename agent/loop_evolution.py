@@ -160,6 +160,13 @@ class EvolutionMixin:
             if improved:
                 self.on_success(f"  ✓ iyileşme: {base['score']} → {after['score']}")
                 stall = 0
+                # Yalın mod da nesil kaydetsin (soyağacı/versiyon↑) — eskiden sadece çok-adımlı yol yazıyordu
+                if lean and after.get("tests_failed", 0) == 0:
+                    try:
+                        _e = _ee.accept_generation(after, note="yalın mutasyon")
+                        self.on_success(f"  🧬 NESİL {_e['generation']} → v{_e['version']}")
+                    except Exception:
+                        pass
             else:
                 self.on_info(f"  · iyileşme yok ({after['score']})")
                 stall += 1

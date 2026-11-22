@@ -73,3 +73,18 @@ def test_zaman_butcesi_durdurur(monkeypatch):
     monkeypatch.setattr(lp, "_git_head", lambda: "h")
     lp.evolve_generations(n=10, time_budget_sec=150, stall_stop=99, lean=False)
     assert calls["n"] <= 2   # 150s bütçe -> ~1-2 nesil sonra durur, 10 değil
+
+
+def test_yalin_iyilesme_nesil_kaydeder(tmp_path, monkeypatch):
+    """Yalın modda fitness artınca accept_generation çağrılır (soyağacı↑)."""
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import agent.evolution_engine as ee; importlib.reload(ee)
+    lp = _loop()
+    scores = iter([100, 100, 130, 130])   # start, base, after(↑), final
+    monkeypatch.setattr(ee, "measure_fitness", lambda b=None: {"score": next(scores), "tests_passed": 50, "tests_failed": 0})
+    monkeypatch.setattr(lp, "_lean_candidates", lambda: ["agent/x.py"])
+    monkeypatch.setattr(lp, "_evolve_once_lean", lambda t: (True, "ok"))
+    monkeypatch.setattr(lp, "_git_head", lambda: "h")
+    lp.evolve_generations(n=1, lean=True, stall_stop=5)
+    assert ee.load_lineage()["generation"] >= 1   # nesil kaydedildi
