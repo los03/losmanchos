@@ -201,3 +201,34 @@ def test_oto_skill_kismi_basarida_yazilmaz(tmp_path, monkeypatch):
                  StepResult(1, "b", Observation("error_response"), resolved=False)]
     r._maybe_save_skill()
     assert not (tmp_path / "skills").exists() or not list((tmp_path / "skills").glob("*/SKILL.md"))
+
+
+# --- rate-limit backoff ---
+
+def test_rate_limit_backoff_bekler_ve_yeniden_dener(monkeypatch):
+    from agent.method import MethodRunner, _is_rate_limit_err
+    assert _is_rate_limit_err("Mesajlar çok sık")
+    import time as _t
+    monkeypatch.setattr(_t, "sleep", lambda s: None)   # testte bekleme
+
+    class RLClient:
+        def __init__(self): self.n = 0
+        def complete(self, prompt, task_type="chat"):
+            self.n += 1
+            if self.n == 1:
+                raise RuntimeError("Mesajlar çok sık. Daha sonra tekrar deneyin.")
+            yield "SONUC"
+    r = MethodRunner(client=RLClient(), expertise={"steps": []}, task="t")
+    assert r._ask("soru") == "SONUC"      # beklendi, yeniden denendi, aldı
+
+
+def test_rate_limit_surekli_ise_pes_eder(monkeypatch):
+    from agent.method import MethodRunner
+    import time as _t
+    monkeypatch.setattr(_t, "sleep", lambda s: None)
+    class Always:
+        def complete(self, prompt, task_type="chat"):
+            raise RuntimeError("rate limit")
+            yield
+    r = MethodRunner(client=Always(), expertise={"steps": []}, task="t")
+    assert r._ask("x") == ""              # 3 deneme sonra boş döner (sonsuz değil)

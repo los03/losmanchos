@@ -60,6 +60,13 @@ RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
 PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
 
 
+def _is_rate_limit_err(e) -> bool:
+    """Hata metni LLM hız limiti mi? (çok sık istek / rate limit / too many)."""
+    t = str(e or "").lower()
+    return any(x in t for x in ("çok sık", "cok sik", "rate limit", "rate_limit",
+                                "too many", "429", "mesajlar çok", "slow down"))
+
+
 class MethodRunner:
     def __init__(self, client, expertise: dict, task: str,
                  on_info: Callable[[str], None] = None,
@@ -1002,20 +1009,29 @@ class MethodRunner:
                     _spin.stop()
             return "".join(chunks)
 
-        try:
-            return _once()
-        except Exception as e:
-            # Ağ koptuysa boşuna hata basma: bağlantıyı bekle, 1 kez yeniden dene
-            from tools import net as _net
-            if _net.looks_like_net_error(e) and not _net.is_online():
-                self.on_error("📡 internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
-                if _net.wait_online(max_wait=120, on_status=self.on_info):
-                    try:
-                        return _once()
-                    except Exception as e2:
-                        e = e2
-            self.on_error(f"LLM hatasi: {e}")
-            return ""
+        import time as _time
+        for _attempt in range(3):
+            try:
+                return _once()
+            except Exception as e:
+                # Hız limiti ("çok sık", rate limit): üstel backoff ile bekle, yeniden dene
+                if _is_rate_limit_err(e) and _attempt < 2:
+                    _wait = 8 * (2 ** _attempt)   # 8s, 16s
+                    self.on_info(f"⏳ LLM hız limiti — {_wait}s bekleniyor ({_attempt + 1}/2)")
+                    _time.sleep(_wait)
+                    continue
+                # Ağ koptuysa: bağlantıyı bekle, 1 kez yeniden dene
+                from tools import net as _net
+                if _net.looks_like_net_error(e) and not _net.is_online():
+                    self.on_error("📡 internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
+                    if _net.wait_online(max_wait=120, on_status=self.on_info):
+                        try:
+                            return _once()
+                        except Exception as e2:
+                            e = e2
+                self.on_error(f"LLM hatasi: {e}")
+                return ""
+        return ""
 
     def _format_observation_signals(self, obs: Observation) -> str:
         """Gozlem verisini LLM'e HAM olarak ver. Yorum YOK.
