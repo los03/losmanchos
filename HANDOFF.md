@@ -6,7 +6,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-22)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-22 otonom)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -54,6 +54,8 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
 **Son değişiklikler:**
 (ilk kayıt; sonraki checkpoint'te güncellenir)
+- Yapıldı [11-22 otonom]: **oto-skill + skill kütüphanesi + /durum + hata halkası + net-Tor + run entegrasyon testleri.** (1) method._maybe_save_skill: tam başarılı görev→oto-skill. (2) 9 skill (termux-api/dosya-ara/sistem-bilgi/web-vuln/paket-yonet/ag-bypass...). (3) /durum panosu. (4) executor._known_fix göster + pip-install öğren halkası. (5) selfheal net-engelde Tor dener sonra dürüst durur; skills/ag-bypass. (6) run entegrasyon testleri. 223 test
+- AÇIK: `_run_task` 583 satır — artık entegrasyon testi var, güvenli bölünebilir
 <!-- OPEN:END -->
 
 ## Geçmiş

@@ -54,7 +54,9 @@ geçer. `executor.fix_tmp` Termux'ta `/tmp`'yi yazılabilir dizine çevirir.
 - `agent/compaction.py` — oturum içi özetleme (token + geçmiş kirliliği).
 - `agent/diary.py` — oturumlar arası kalıcı günlük (`state/diary.md`), açılışta boot recall.
 - `agent/obsstore.py` — SQLite+FTS5 aranabilir gözlem deposu; kademeli erişim (search→get). Araçlar: search_memory/get_memory.
-- `agent/skillbook.py` — tembel skill sistemi (`skills/<ad>/SKILL.md`); index prompt'a, eşleşen skill göreve yüklenir. Araçlar: load_skill/save_skill.
+- `agent/skillbook.py` — tembel skill sistemi (`skills/<ad>/SKILL.md`); index prompt'a, eşleşen skill göreve yüklenir. Araçlar: load_skill/save_skill. Görev tam başarılıysa `method._maybe_save_skill` oto-skill yazar (skills/oto-*, kişisel).
+- `agent/status.py` — /durum panosu (skill/hafıza/gözlem/strateji/çökme/açık-iş).
+- Hata halkası: `executor._known_fix` komut hatasında geçmiş çözümü gösterir; pip auto-install başarılıysa çözümü öğrenir (memory.add_error).
 
 **Evrim güvenliği:** `agent/test_runner.py` `full_test` = syntax→STATIK(tanımsız isim)→
 import→test. `agent/acceptance.py` = baştan kabul kriterleri, sonda TÜM test takımı +
