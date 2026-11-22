@@ -21,6 +21,7 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 
 ## MİMARİ HARİTASI
 Giriş: `losmanchos.py` (CLI döngüsü, banner, `/komut`lar) → `agent/loop.py` `AgentLoop.run()`.
+`run()` ince orkestratör: `_prepare_turn` (context/compaction/prompt-mühendisi) → `_dispatch_intent` (özel niyetler; None=TASK'e düş) → `_run_task` (araç döngüsü).
 
 **Akış (run içinde):**
 `compaction` (12 turda özetle) → `prompt_engineer` (ham isteği netleştir) →
@@ -52,6 +53,8 @@ geçer. `executor.fix_tmp` Termux'ta `/tmp`'yi yazılabilir dizine çevirir.
 - `agent/strategy_memory.py` — işe yarayan komut dizilerini kaydeder, benzer görevde gösterir.
 - `agent/compaction.py` — oturum içi özetleme (token + geçmiş kirliliği).
 - `agent/diary.py` — oturumlar arası kalıcı günlük (`state/diary.md`), açılışta boot recall.
+- `agent/obsstore.py` — SQLite+FTS5 aranabilir gözlem deposu; kademeli erişim (search→get). Araçlar: search_memory/get_memory.
+- `agent/skillbook.py` — tembel skill sistemi (`skills/<ad>/SKILL.md`); index prompt'a, eşleşen skill göreve yüklenir. Araçlar: load_skill/save_skill.
 
 **Evrim güvenliği:** `agent/test_runner.py` `full_test` = syntax→STATIK(tanımsız isim)→
 import→test. `agent/acceptance.py` = baştan kabul kriterleri, sonda TÜM test takımı +
