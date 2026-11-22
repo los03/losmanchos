@@ -12,7 +12,8 @@ Guvenlik (otomatik terfi icin):
 NOT: Bu dosya terfi kararini verir. Evrimlesen ajanin kendini terfi ettirmemesi icin CONFIG.judge_files
 listesine eklenmesi onerilir (liste agent tarafindan degistirilemez; sahibi ekler).
 
-CLI:  python -m agent.route_gate eval [--apply] [--limit N]
+CLI:  python -m agent.route_gate status                    (veri hazir mi? sunucu gerekmez)
+      python -m agent.route_gate eval [--apply] [--limit N]
 """
 import json
 import re
@@ -145,10 +146,34 @@ def update_routes(local, traces_path=None, routes_path=None, apply: bool = False
     return report
 
 
+def readiness(traces_path=None, routes_path=None) -> dict:
+    """Egitime/degerlendirmeye hazirlik: terfi edilebilir amac basina eval ornek sayisi, toplam egitim ornegi."""
+    import tempfile
+    import os
+    from agent import router
+    from tools import distill
+    routes = router.load_routes(routes_path)
+    per = {}
+    for purpose in PROMOTABLE:
+        n = len(distill.eval_calls(traces_path, purpose=purpose))
+        per[purpose] = {"eval_good": n, "need": MIN_N, "ready": n >= MIN_N,
+                        "route": routes.get(purpose, "deepseek")}
+    fd, tmp = tempfile.mkstemp(suffix=".jsonl")
+    os.close(fd)
+    try:
+        train = distill.export_sft(tmp, traces_path)
+    finally:
+        os.unlink(tmp)
+    return {"train_examples": train, "train_need": 200, "train_ready": train >= 200, "purposes": per}
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[:1] == ["status"]:
+        print(json.dumps(readiness(), ensure_ascii=False, indent=2))
+        sys.exit(0)
     if a[:1] != ["eval"]:
-        print("kullanim: python -m agent.route_gate eval [--apply] [--limit N]")
+        print("kullanim: python -m agent.route_gate status | eval [--apply] [--limit N]")
         sys.exit(2)
     from agent.local_client import LocalClient
     lc = LocalClient()

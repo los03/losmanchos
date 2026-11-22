@@ -94,3 +94,22 @@ def test_update_routes_no_data_or_unpromotable_changes_nothing(tmp_path):
     _write_traces(t, 100, purpose="chat")                        # terfi edilemez amac
     assert G.update_routes(FakeLocal(lambda p: "x"), t, r, apply=True) == [] and not r.exists()
     assert G.update_routes(FakeLocal(), tmp_path / "yok.jsonl", r, apply=True) == []
+
+
+def test_readiness_counts_eval_and_train(tmp_path):
+    t = tmp_path / "t.jsonl"
+    rows = []
+    for i in range(40):                                  # 40 intent cagrisi, id'ler 5'in kati => eval
+        rows.append({"kind": "call", "id": f"{i * 5:012x}", "task_id": "T", "task": "chat",
+                     "purpose": "intent", "prompt": f"p{i}", "system": "",
+                     "response": "yeterince uzun cevap metni " + str(i), "ok": True})
+    for i in range(3):                                   # 3 egitim cagrisi (eval degil)
+        rows.append({"kind": "call", "id": f"{i * 5 + 1:012x}", "task_id": "T", "task": "chat",
+                     "purpose": "plan_steps", "prompt": f"q{i}", "system": "",
+                     "response": "yeterince uzun cevap metni " + str(i), "ok": True})
+    rows.append({"kind": "label", "task_id": "T", "label": "good"})
+    t.write_text("\n".join(json.dumps(r) for r in rows))
+    r = G.readiness(t, tmp_path / "routing.json")
+    assert r["purposes"]["intent"] == {"eval_good": 40, "need": 30, "ready": True, "route": "deepseek"}
+    assert r["purposes"]["plan_steps"]["eval_good"] == 0 and not r["purposes"]["command"]["ready"]
+    assert r["train_examples"] == 3 and r["train_ready"] is False

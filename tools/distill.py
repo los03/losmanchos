@@ -168,7 +168,8 @@ def _read(path=None):
 
 
 def _labels(rows):
-    """(gorev_etiketleri, cagri_etiketleri). Ikisinde de son yazilan kazanir."""
+    """(gorev_etiketleri, cagri_etiketleri). Ikisinde de son yazilan kazanir.
+    `rows` bir yineleyici olabilir (dosya akisi); cagri satirlari bellekte tutulmaz."""
     task_lab, call_lab = {}, {}
     for r in rows:
         if r.get("kind") != "label":
@@ -200,10 +201,9 @@ def is_eval(call_id: str) -> bool:
 
 def eval_calls(path=None, purpose: Optional[str] = None) -> list:
     """Degerlendirme setindeki, 'good' etiketli, basarili cagrilar (ogretmen cevabi = referans)."""
-    rows = list(_read(path))
-    lab = _labels(rows)
+    lab = _labels(_read(path))
     out = []
-    for c in rows:
+    for c in _read(path):
         if c.get("kind") != "call" or not c.get("ok") or not is_eval(c.get("id")):
             continue
         if label_of(c, lab) != "good" or not (c.get("response") or "").strip():
@@ -215,19 +215,21 @@ def eval_calls(path=None, purpose: Optional[str] = None) -> list:
 
 
 def stats(path=None) -> dict:
-    rows = list(_read(path))
-    lab = _labels(rows)
-    calls = [r for r in rows if r.get("kind") == "call"]
+    lab = _labels(_read(path))
     by_label = {"good": 0, "bad": 0, "unknown": 0}
     by_task = {}
     chars = 0
-    for c in calls:
+    n_calls = 0
+    for c in _read(path):
+        if c.get("kind") != "call":
+            continue
+        n_calls += 1
         l = label_of(c, lab)
         by_label[l] = by_label.get(l, 0) + 1
         k = c.get("purpose") or c["task"]
         by_task[k] = by_task.get(k, 0) + 1
         chars += len(c.get("prompt", "")) + len(c.get("response", ""))
-    return {"calls": len(calls), "by_label": by_label, "by_task": by_task,
+    return {"calls": n_calls, "by_label": by_label, "by_task": by_task,
             "est_tokens": chars // 3}
 
 
@@ -239,13 +241,12 @@ def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: in
     """SFT jsonl: {"messages":[system?,user,assistant], "task", "purpose", "label"}. Satir sayisini dondurur.
     Tekrar ayiklama: birebir ayni (prompt, cevap) bir kez; ayni prompt'a en fazla `max_per_prompt` cevap
     (bir prompt yuzlerce kez tekrarlanip modeli o kaliba kilitlemesin)."""
-    rows = list(_read(path))
-    lab = _labels(rows)
+    lab = _labels(_read(path))
     allowed = {"good"} | ({"unknown"} if include_unknown else set())
     seen_pairs, per_prompt = set(), {}
     n = 0
     with open(out_path, "w", encoding="utf-8") as f:
-        for c in rows:
+        for c in _read(path):
             if c.get("kind") != "call" or not c.get("ok"):
                 continue
             l = label_of(c, lab)
