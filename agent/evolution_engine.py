@@ -5,12 +5,20 @@ Organizma benzetmesi: her başarılı evrim bir NESİL. "Bir üst versiyona geç
 ölçülebilir olmalı -> fitness skoru. Soyağacı state/evolution.json'da tutulur:
 her nesil {generation, version, fitness, ts, note}.
 
-Fitness = geçen test sayısı (asıl sağlık) + yetenek zenginliği (skill + modül).
+Fitness = ANLAMLI geçen test sayısı (asıl sağlık) + yetenek zenginliği + test ÇEŞİTLİLİĞİ.
 Testler fitness'ın çekirdeği: bir mutasyon fitness'ı DÜŞÜRMEDEN geçerse kabul;
 düşürürse (test kırılırsa) reddedilir. Böylece organizma "işe yarayanı tutar".
 
+Test KANDIRMA koruması (ajan kendi skorunu şişirmesin):
+- Anlamsız test (assert yok / sadece sabit assert: `assert True`, `assert 1 == 1`)
+  skora SAYILMAZ (geçen testten düşülür).
+- Modül bonusu sadece gerçek modüllere (içi boş/saplama dosya bonus vermez).
+- Çeşitlilik: gerçek testi olan modül sayısı bonus verir; aynı modüle yüzlerce test
+  eklemek yerine testsiz modülleri kapsamak daha çok kazandırır.
+
 Sadece stdlib + pytest (zaten var). state/ git'e girmez.
 """
+import ast
 import json
 import re
 import subprocess
@@ -24,9 +32,74 @@ def _lineage_file() -> Path:
     return CONFIG.state_dir / "evolution.json"
 
 
+def _const_expr(node) -> bool:
+    """Değişken/çağrı/öznitelik/indeks içermeyen ifade (assert True, 1 == 1, not False)."""
+    return not any(isinstance(x, (ast.Name, ast.Call, ast.Attribute, ast.Subscript))
+                   for x in ast.walk(node))
+
+
+def _is_meaningful_test(fn) -> bool:
+    """En az bir sabit-olmayan assert ya da raises/warns/assertX çağrısı var mı?"""
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Assert) and not _const_expr(n.test):
+            return True
+        if isinstance(n, ast.Call):
+            f = n.func
+            name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
+            if name in ("raises", "warns") or name.startswith("assert"):
+                return True
+    return False
+
+
+def analyze_tests(base_dir: Path) -> dict:
+    """tests/test_*.py AST taraması. {meaningful, trivial, tested_modules(set)}.
+    Sadece okur; test çalıştırmaz. Bozuk dosya atlanır."""
+    meaningful = trivial = 0
+    tested = set()
+    tdir = base_dir / "tests"
+    if not tdir.exists():
+        return {"meaningful": 0, "trivial": 0, "tested_modules": tested}
+    for tf in sorted(tdir.glob("test_*.py")):
+        try:
+            tree = ast.parse(tf.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        file_meaningful = 0
+        for n in ast.walk(tree):
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test"):
+                if _is_meaningful_test(n):
+                    meaningful += 1
+                    file_meaningful += 1
+                else:
+                    trivial += 1
+        if file_meaningful:
+            tested.add(tf.stem[len("test_"):])
+    return {"meaningful": meaningful, "trivial": trivial, "tested_modules": tested}
+
+
+def _real_modules(base_dir: Path) -> list:
+    """agent/*.py içinde saplama olmayanlar (>= 8 kod satırı). __init__ hariç."""
+    out = []
+    adir = base_dir / "agent"
+    if not adir.exists():
+        return out
+    for f in sorted(adir.glob("*.py")):
+        if f.name == "__init__.py":
+            continue
+        try:
+            lines = [l for l in f.read_text(encoding="utf-8").splitlines()
+                     if l.strip() and not l.strip().startswith("#")]
+        except Exception:
+            continue
+        if len(lines) >= 8:
+            out.append(f.stem)
+    return out
+
+
 def measure_fitness(base_dir: Path = None) -> dict:
-    """Mevcut sürümün fitness'ını ölç. {score, tests_passed, tests_failed, skills, modules}.
-    Çekirdek: geçen test sayısı. Yan: skill + modül zenginliği (yetenek)."""
+    """Mevcut sürümün fitness'ını ölç.
+    {score, tests_passed, tests_failed, skills, modules, trivial_tests, effective_tests,
+     covered_modules}. Çekirdek: ANLAMLI geçen test sayısı (anlamsız testler sayılmaz)."""
     base_dir = base_dir or CONFIG.base_dir
     passed = failed = 0
     try:
@@ -41,11 +114,15 @@ def measure_fitness(base_dir: Path = None) -> dict:
     except Exception:
         pass
     skills = len(list((base_dir / "skills").glob("*/SKILL.md"))) if (base_dir / "skills").exists() else 0
-    modules = len(list((base_dir / "agent").glob("*.py"))) if (base_dir / "agent").exists() else 0
-    # Skor: geçen test ağırlıklı; başarısız test AĞIR ceza; yetenek küçük bonus
-    score = passed * 10 - failed * 100 + skills * 2 + modules
+    mods = _real_modules(base_dir)
+    ta = analyze_tests(base_dir)
+    covered = len([m for m in mods if m in ta["tested_modules"]])
+    effective = max(0, passed - ta["trivial"])
+    # Skor: anlamlı geçen test ağırlıklı; başarısız test AĞIR ceza; yetenek + çeşitlilik küçük bonus
+    score = effective * 10 - failed * 100 + skills * 2 + len(mods) + covered * 3
     return {"score": score, "tests_passed": passed, "tests_failed": failed,
-            "skills": skills, "modules": modules}
+            "skills": skills, "modules": len(mods), "trivial_tests": ta["trivial"],
+            "effective_tests": effective, "covered_modules": covered}
 
 
 def load_lineage() -> dict:
