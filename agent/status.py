@@ -87,6 +87,13 @@ def build_status() -> str:
         lines.append(_ee.summary())
     except Exception:
         pass
+    try:
+        from agent import learned_router as _lr
+        _ls = _lr.stats_summary()
+        if _ls:
+            lines.append(_ls)
+    except Exception:
+        pass
     lines.append(f"🧩 Skill: {sk_n} ({sk_auto} otomatik öğrenilen)")
     if sk_names:
         lines.append("   " + ", ".join(sk_names[:10]))

@@ -383,6 +383,10 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             _ee  # (ileride sayaç eklenebilir)
         except Exception:
             pass
+        try:
+            from agent import learned_router as _lr; _lr.record(llm_free=True)
+        except Exception:
+            pass
         return "🧠 Öğrenilen katmandan çözüldü (LLM kullanılmadı):\n\n" + "\n\n".join(outs)[:2000]
 
     def _run_task(self, user_message: str, report) -> str:

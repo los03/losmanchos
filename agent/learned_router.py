@@ -50,3 +50,37 @@ def find_learned_solution(task: str, min_score: float = 0.7):
                 "score": round(best_score, 2),
                 "uses": best.get("uses", 1)}
     return None
+
+
+def _stats_file():
+    from config import CONFIG
+    return CONFIG.state_dir / "llm_stats.json"
+
+
+def record(llm_free: bool):
+    """Bir görev LLM'siz mi (öğrenilen katman) yoksa LLM ile mi çözüldü — say."""
+    import json
+    f = _stats_file()
+    try:
+        d = json.loads(f.read_text(encoding="utf-8"))
+    except Exception:
+        d = {"llm_free": 0, "llm_used": 0}
+    d["llm_free" if llm_free else "llm_used"] = d.get("llm_free" if llm_free else "llm_used", 0) + 1
+    try:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(d), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def stats_summary() -> str:
+    import json
+    try:
+        d = json.loads(_stats_file().read_text(encoding="utf-8"))
+    except Exception:
+        return ""
+    free, used = d.get("llm_free", 0), d.get("llm_used", 0)
+    tot = free + used
+    if not tot:
+        return ""
+    return f"⚡ LLM'siz çözülen: {free}/{tot} görev (%{int(100*free/tot)})"
