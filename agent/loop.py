@@ -206,8 +206,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             pass
         # --- OTURUM ÖZETLEME: uzun konuşmada bağlamı sıkıştır (token + kirlilik) ---
         try:
-            if self.compactor.tick():
-                self.compactor.compact(self.client, self.memory, self._get_history(), self.on_info)
+            _hist = self._get_history()
+            if self.compactor.should_compact(_hist):
+                self.compactor.compact(self.client, self.memory, _hist, self.on_info)
         except Exception as _ce:
             self.on_info(f"(özetleme atlandı: {_ce})")
 

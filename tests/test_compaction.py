@@ -52,3 +52,17 @@ def test_summarize_hata_bos_doner():
             raise OSError("ağ")
             yield
     assert summarize_history(Boom(), "x") == ""
+
+
+def test_should_compact_butce_asiminda():
+    c = Compactor(threshold=100, char_budget=50)   # tur eşiği yüksek
+    assert c.should_compact("x" * 60) is True       # bütçe aşıldı -> sıkıştır
+    c2 = Compactor(threshold=100, char_budget=50)
+    assert c2.should_compact("kısa") is False        # ne tur ne bütçe
+
+
+def test_should_compact_tur_esiginde():
+    c = Compactor(threshold=3, char_budget=99999)   # min 3'e zorlanır
+    assert c.should_compact("x") is False
+    assert c.should_compact("x") is False
+    assert c.should_compact("x") is True             # 3. turda

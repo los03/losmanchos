@@ -40,14 +40,25 @@ def summarize_history(client, history_text: str) -> str:
 class Compactor:
     """Tur sayar; eşiğe gelince özetle + yeni oturum aç."""
 
-    def __init__(self, threshold: int = DEFAULT_THRESHOLD):
+    def __init__(self, threshold: int = DEFAULT_THRESHOLD, char_budget: int = 14000):
         self.threshold = max(3, int(threshold))
+        self.char_budget = char_budget   # geçmiş bu kadar karakteri geçerse de sıkıştır
         self.turns = 0
 
     def tick(self) -> bool:
-        """Yeni bir tur geldi. True dönerse özetleme zamanı."""
+        """Yeni bir tur geldi. True dönerse (tur eşiği) özetleme zamanı."""
         self.turns += 1
         return self.turns >= self.threshold
+
+    def should_compact(self, history_text: str = "") -> bool:
+        """Tur eşiği VEYA bağlam bütçesi (geçmiş çok büyüdü) aşıldıysa True.
+        Böylece uzun tek turlar da bağlamı şişirmeden sıkıştırılır."""
+        self.turns += 1
+        if self.turns >= self.threshold:
+            return True
+        if history_text and len(history_text) > self.char_budget:
+            return True
+        return False
 
     def compact(self, client, memory, history_text: str, on_info=None) -> str:
         """Geçmişi özetle, belleğe yaz, yeni oturum aç. Özeti döndürür."""
