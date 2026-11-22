@@ -33,3 +33,6 @@ last_try
 sh_task.py
 _sandbox.py
 skills/oto-*/
+
+# gizli dosyalar (ajan/Claude oturumu eklemesi)
+download/deepseek_token.txt

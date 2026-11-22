@@ -66,6 +66,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Yapıldı [11-22]: LLM-kullanım sayacı (learned_router.record/stats_summary); /durum'da '⚡ LLM'siz çözülen: X/Y görev' gösterir — vizyon metriği (LLM kullanımı zamanla düşmeli). 258 test
 - AÇIK (vizyon sıradaki): komut GENELLEME — öğrenilen çözümü yeni parametreye (farklı hedef/dosya) uyarlamak; şu an birebir replay (%70 eşik). learned_router.find_learned_solution genişletilebilir
 - Yapıldı [11-22]: **komut genelleme** (learned_router.generalize): öğrenilen çözüm birebir replay değil, yeni hedefe (URL/domain/yol) uyarlanır — öğrenme katmanı daha çok görevi LLM'siz çözer. 261 test
+- Yapıldı [11-22 claude oturumu]: prompt'taki 3 AÇIK doğrulandı: hang/watchdog (heartbeat+guard) VAR, apk/ takipte değil (0 dosya), loop.py bölünmüş (2341→1165 + loop_* mixin'ler). 261 test geçti (sandbox). Bulgu: `download/deepseek_token.txt` git'te takipliydi → `git rm --cached` + .gitignore. GEÇMİŞTE hâlâ duruyor (+ eski `state/token`) → `git filter-repo` + DeepSeek token yenile (kullanıcı kararı, force-push). `download/` ayrılması ertelendi (kullanıcı 'download hariç' demişti)
 <!-- OPEN:END -->
 
 ## Geçmiş
