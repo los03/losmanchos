@@ -136,6 +136,13 @@ def handle_command(cmd: str, client, loop, agent_state, split):
     if name == "/help":
         render.menu()
         return True
+    if name in ("/durum", "/status"):
+        try:
+            from agent.status import build_status
+            print(build_status(), flush=True)
+        except Exception as e:
+            split.error(f"Durum hatası: {e}")
+        return True
     if name == "/compact":
         try:
             loop.compactor.compact(client, loop.memory, loop._get_history(), split.status)
