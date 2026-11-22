@@ -22,7 +22,8 @@ def test_solve_ag_engelinde_erken_durur(monkeypatch):
     ok, msg = selfheal.solve("overpass'tan sokak çek", maxn=6)
     assert ok is False
     assert "ORTAM ENGELİ" in msg          # dürüst bildirim
-    assert calls["n"] == 2                # 6 değil, 2 denemede durdu
+    assert "Tor" in msg                   # Tor denendiği belirtilir
+    assert calls["n"] == 2                # 1. netblok Tor dener, 2. durur (6 değil)
 
 
 def test_solve_kod_hatasinda_devam_eder(monkeypatch):

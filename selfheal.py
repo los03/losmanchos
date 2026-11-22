@@ -227,15 +227,28 @@ def solve(goal, maxn=6):
                 print("  inceleme atlandı:", e)
             return True, res
         blob = out + "\n" + err
-        # DEVRE KESİCİ: ağ hatası + ilerleme yok (yeni=[]) üst üste -> ortam engeli, dur
+        # DEVRE KESİCİ: ağ hatası + ilerleme yok (yeni=[]).
+        # 1. kez -> Tor/torsocks ile aşmayı DENE (pes etme, önce bypass).
+        # 2. kez -> Tor da olmadı, dürüstçe dur.
         if _is_net_block(blob) and not new:
             net_block_streak += 1
-            if net_block_streak >= 2:
-                print(f"[dur] {net_block_streak} kez ağ engeli, ilerleme yok — ortam engeli")
-                return False, ("ORTAM ENGELİ: Hedef sunucuya bu ağdan erişilemiyor "
-                               "(bağlantı resetleniyor/çözülemiyor). Kod değişikliği bunu çözmez. "
-                               "Öneriler: farklı bir ağ/VPN dene, veriyi başka cihazdan indir, "
-                               "ya da erişilebilen alternatif bir kaynak/sunucu kullan.")
+            if net_block_streak == 1:
+                print("[ağ engeli] Tor/torsocks ile aşma deneniyor...")
+                msgs += [{"role": "assistant", "content": "```python\n" + code + "\n```"},
+                         {"role": "user", "content":
+                          "Bu bir AĞ ENGELİ (host bu ağdan erişilemiyor). Kodu yeniden yazma; "
+                          "bunun yerine isteği Tor üzerinden geçir. Betiğin EN BAŞINA şunu ekle "
+                          "ve tüm ağ isteklerini torsocks ile yap:\n"
+                          "import os,subprocess,time\n"
+                          "subprocess.run('command -v tor >/dev/null || pkg install -y tor torsocks',shell=True)\n"
+                          "subprocess.run('pgrep tor >/dev/null || (tor --RunAsDaemon 1 --SocksPort 9050 && sleep 20)',shell=True)\n"
+                          "# sonra: os.environ ALL_PROXY='socks5h://127.0.0.1:9050' veya komutları 'torsocks ' ile çalıştır\n"
+                          "Tam, çalışır betiği ver."}]
+                continue
+            print(f"[dur] {net_block_streak} kez ağ engeli (Tor dahil) — ortam engeli")
+            return False, ("ORTAM ENGELİ: Hedef sunucuya bu ağdan erişilemiyor; Tor/torsocks de "
+                           "sonuç vermedi. Öneriler: telefonun SİSTEM VPN'ini aç (bunu ajan yapamaz, "
+                           "sen yapmalısın), farklı bir ağ dene, ya da erişilebilen alternatif kaynak kullan.")
         else:
             net_block_streak = 0
         hints = [h for rx, h in HINTS if re.search(rx, blob, re.I)]
