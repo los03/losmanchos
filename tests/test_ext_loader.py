@@ -35,3 +35,16 @@ def test_call_ext(el, monkeypatch):
     assert r == "cba"
     assert "yok" in E.call_ext("kripto", "olmayan").lower()
     assert "yok" in E.call_ext("hicyok", "x").lower()
+
+
+def test_use_ext_araci(tmp_path, monkeypatch):
+    """use_ext aracı edinilen özelliği JSON args ile çağırır."""
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "ext_kripto.py").write_text("def sifrele(s):\n    return s.upper()\n")
+    import agent.ext_loader as E; importlib.reload(E)
+    import tools.ext_tools as T; importlib.reload(T)
+    out = T.use_ext("kripto", "sifrele", args='{"s": "abc"}')
+    assert out == "ABC"
+    assert "json" in T.use_ext("kripto", "sifrele", args="bozuk").lower()

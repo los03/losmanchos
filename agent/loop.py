@@ -73,6 +73,14 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 result += "\n\n" + _sk
         except Exception:
             pass
+        try:
+            from agent import ext_loader
+            _ext = ext_loader.list_ext()
+            if _ext:
+                result += "\n\n## EDİNİLEN ÖZELLİKLER (use_ext ile çağır)\n" + "\n".join(
+                    f"- {m}: {', '.join(fs)}" for m, fs in _ext.items() if fs)
+        except Exception:
+            pass
         return result
 
     def _identity_prefix(self) -> str:
