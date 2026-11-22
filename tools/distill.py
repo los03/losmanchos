@@ -231,11 +231,18 @@ def stats(path=None) -> dict:
             "est_tokens": chars // 3}
 
 
-def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: int = 20) -> int:
-    """SFT jsonl: {"messages":[system?,user,assistant], "task":..., "label":...}. Satir sayisini dondurur."""
+MAX_PER_PROMPT = 2   # ayni (system+prompt) icin en fazla bu kadar FARKLI cevap egitime girer
+
+
+def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: int = 20,
+               max_per_prompt: int = MAX_PER_PROMPT) -> int:
+    """SFT jsonl: {"messages":[system?,user,assistant], "task", "purpose", "label"}. Satir sayisini dondurur.
+    Tekrar ayiklama: birebir ayni (prompt, cevap) bir kez; ayni prompt'a en fazla `max_per_prompt` cevap
+    (bir prompt yuzlerce kez tekrarlanip modeli o kaliba kilitlemesin)."""
     rows = list(_read(path))
     lab = _labels(rows)
     allowed = {"good"} | ({"unknown"} if include_unknown else set())
+    seen_pairs, per_prompt = set(), {}
     n = 0
     with open(out_path, "w", encoding="utf-8") as f:
         for c in rows:
@@ -247,6 +254,11 @@ def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: in
                 continue
             if is_eval(c.get("id")):      # degerlendirme seti egitime girmez
                 continue
+            pk = (c.get("system") or "") + "\x00" + c["prompt"]
+            if (pk, resp) in seen_pairs or per_prompt.get(pk, 0) >= max_per_prompt:
+                continue
+            seen_pairs.add((pk, resp))
+            per_prompt[pk] = per_prompt.get(pk, 0) + 1
             msgs = []
             if c.get("system"):
                 msgs.append({"role": "system", "content": c["system"]})

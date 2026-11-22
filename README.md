@@ -50,6 +50,17 @@ Komutlar: `start "görev"` · `note "metin"` · `checkpoint "mesaj"` · `done "�
 - `agent/learn.py` ders çalışma + eleştirmen kapısı, `agent/toolsmith.py` eksik aracı (pkg → pip → GitHub release) kurar. İkisi de `loop_method.py` içindeki görev akışına bağlı.
 - Hakem dosyaları (`CONFIG.judge_files`, `tests/`) agent tarafından değiştirilemez.
 
+## Kendi modeline giden yol (DeepSeek bağımlılığını azaltma)
+
+1. **Veri biriktir:** ajan her LLM çağrısını `state/traces.jsonl`'e yazar (token maskelenir, `LOS_DISTILL=0` kapatır).
+   Durum: `python -m tools.distill stats`. Görev başarıyla bitince çağrılar "good", başarısız komutu üreten çağrı "bad".
+2. **Dışa aktar:** `python -m tools.distill export sft.jsonl` (tekrarlar ayıklanır, değerlendirme seti ayrı tutulur).
+3. **Eğit (Colab/Kaggle GPU):** `python scripts/train_lora.py --data sft.jsonl --out out` → GGUF'a çevir (dosya başındaki yönerge).
+4. **Telefonda sun:** `pkg install llama-cpp`, `sh scripts/local_model.sh start ~/models/los.gguf`.
+5. **Hakem kapısı:** `python -m agent.route_gate eval --apply` yerel modeli ayrılmış eval setinde DeepSeek ile kıyaslar,
+   yetenen amaçları (`intent`, `plan_steps`, `command`) `state/routing.json`'a yerel olarak yazar; düşerse geri alır.
+   Yerel hata/boş cevapta çağrı otomatik DeepSeek'e düşer. Rota dosyası yoksa her şey DeepSeek'tedir.
+
 ## Token Alma
 
 1. chat.deepseek.com ac, giris yap

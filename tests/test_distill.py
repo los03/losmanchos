@@ -239,3 +239,16 @@ def test_purpose_recorded_and_defaults_to_task(ds):
     rows = _rows(ds)
     assert rows[0]["purpose"] == "chat" and rows[1]["purpose"] == "intent"
     assert D.stats(ds.file)["by_task"] == {"chat": 1, "intent": 1}
+
+
+def test_export_dedupes_pairs_and_caps_per_prompt(ds, tmp_path):
+    ds.begin_task()
+    for i in range(5):                       # ayni prompt, ayni cevap x5 -> 1
+        ds.record_call("chat", "", "ayni", "ayni cevap yeterince uzun metin", 1, True)
+    for i in range(4):                       # ayni prompt, 4 farkli cevap -> en fazla 2 (biri yukarida sayildi)
+        ds.record_call("chat", "", "ayni", f"farkli cevap numara {i} yeterince uzun", 1, True)
+    ds.record_call("chat", "", "baska", "baska prompt cevabi yeterince uzun", 1, True)
+    ds.mark_good(); ds.end_task()
+    out = tmp_path / "o.jsonl"
+    assert D.export_sft(out, ds.file) == 3                      # ayni:2 + baska:1
+    assert D.export_sft(out, ds.file, max_per_prompt=10) == 6   # 1 ortak + 4 farkli + baska
