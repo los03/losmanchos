@@ -78,6 +78,17 @@ class MethodMixin:
         )
         result = runner.run()
 
+        try:  # damitma etiketi: asama sonucu belli (tum adimlar cozuldu -> good, hicbiri -> bad)
+            from tools.distill import get_store
+            _rs = [r for r in getattr(runner, "results", []) if r.observation.kind != "skipped"]
+            _ok = sum(1 for r in _rs if r.resolved)
+            if _rs and _ok == len(_rs):
+                get_store().settle("good")
+            elif _rs and _ok == 0:
+                get_store().settle("bad")
+        except Exception:
+            pass
+
         try:
             if _learner is not None:
                 _learner.learn_from(user_message, runner=runner, report=result)

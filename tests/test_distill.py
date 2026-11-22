@@ -132,3 +132,83 @@ def test_run_exception_labels_bad(ds, monkeypatch):
     with pytest.raises(ValueError):
         lp.run("x")
     assert [r["label"] for r in _rows(ds) if r["kind"] == "label"] == ["bad"]
+
+
+def test_call_label_overrides_task_label(ds, tmp_path):
+    ds.begin_task()
+    ds.record_call("command", "", "p1", "kotu komut uretimi metni uzun", 1, True)
+    ds.mark_last("bad")                                   # komut patladi
+    ds.record_call("command", "", "p2", "duzeltilmis komut uretimi uzun", 1, True)
+    ds.mark_good(); ds.end_task()                         # gorev sonunda basarili
+    s = D.stats(ds.file)
+    assert s["by_label"] == {"good": 1, "bad": 1, "unknown": 0}
+    out = tmp_path / "o.jsonl"
+    assert D.export_sft(out, ds.file) == 1
+    assert json.loads(out.read_text().splitlines()[0])["messages"][-2]["content"] == "p2"
+
+
+def test_settle_labels_pending_calls_once(ds):
+    ds.begin_task()
+    ds.record_call("chat", "", "a", "cevap a yeterince uzun", 1, True)
+    ds.record_call("chat", "", "b", "cevap b yeterince uzun", 1, True)
+    ds.settle("bad")                                      # method engine asamasi basarisiz
+    ds.record_call("chat", "", "c", "cevap c yeterince uzun", 1, True)
+    ds.mark_good(); ds.end_task()                         # eski akis basarili
+    assert D.stats(ds.file)["by_label"] == {"good": 1, "bad": 2, "unknown": 0}
+    ds.begin_task(); ds.settle("good")                    # bos settle: yazilmaz
+    n = len(_rows(ds))
+    ds.settle("good")
+    assert len(_rows(ds)) == n
+
+
+def test_failed_command_marks_generating_call_bad(ds, monkeypatch):
+    lp = make_loop(monkeypatch, "TASK", ["```bash\nfoo\n```", ""], exec_ok=False)
+    orig = lp._ask
+
+    def ask(prompt, task_type="chat"):
+        out = orig(prompt, task_type)
+        ds.record_call(task_type, "", prompt, out or "bos", 0.1, True)
+        return out
+    lp._ask = ask
+    lp.run("x")
+    rows = _rows(ds)
+    first = [r for r in rows if r["kind"] == "call"][0]
+    assert any(r.get("call_ids") == [first["id"]] and r["label"] == "bad" for r in rows)
+
+
+def _fake_runner(resolved_flags):
+    from types import SimpleNamespace as NS
+    return NS(results=[NS(observation=NS(kind="success" if f else "no_response"), resolved=f)
+                       for f in resolved_flags])
+
+
+@pytest.mark.parametrize("flags,expected", [([True, True], "good"), ([False, False], "bad"),
+                                            ([True, False], None)])
+def test_method_engine_settles(ds, monkeypatch, flags, expected):
+    import agent.expert as E
+    import agent.learn as LR
+    import agent.method as M
+    lp = make_loop(monkeypatch, "TASK", [])
+    runner = _fake_runner(flags)
+    runner.run = lambda: "RAPOR"
+    runner.memory_notes = []
+    monkeypatch.setattr(M, "MethodRunner", lambda **k: runner)
+    monkeypatch.setattr(E, "get_expertise", lambda *a, **k: {"domain": "x", "steps": []})
+
+    class StubLearner:
+        def __init__(self, *a, **k): pass
+        def check_scope(self, t): return True, ""
+        def prepare(self, t): return ""
+        def learn_from(self, *a, **k): return []
+    monkeypatch.setattr(LR, "Learner", StubLearner)
+    lp._green = lambda s: None
+    ds.begin_task()
+    cid = ds.record_call("chat", "", "p", "method engine cevabi yeterince uzun", 1, True)
+    import agent.loop as L
+    # make_loop genel motoru sahte ile degistirir; gercek metodu sinifdan cagir
+    assert L.AgentLoop._run_with_method(lp, "gorev", target=None, recon=None) == "RAPOR"
+    labels = [r for r in _rows(ds) if r["kind"] == "label"]
+    if expected is None:                       # kismen cozuldu: asama etiketsiz, gorev karar verir
+        assert labels == []
+    else:
+        assert labels == [{**labels[0], "call_ids": [cid], "label": expected}]

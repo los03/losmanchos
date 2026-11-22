@@ -907,6 +907,11 @@ class AgentLoop(PromptMixin, BugBountyMixin, ImproveMixin, UiMixin, EvolutionMix
 
     def _step_command_failed(self, ctl, cmd: str, result_output: str) -> str:
         state, report = ctl.state, ctl.report
+        try:  # damitma: bu komutu uretmis LLM cagrisi kotu ornek
+            from tools.distill import get_store
+            get_store().mark_last("bad")
+        except Exception:
+            pass
         self.memory.add_error(result_output[:300], command=cmd)
         report.errors += 1
 

@@ -5,10 +5,14 @@ ileride kucuk bir yerel model bununla ince ayarlanir (LoRA, Colab/Kaggle GPU'da,
 
 Kayit: state/traces.jsonl (gitignore'da). Satir turleri:
   {"kind":"call", "id", "task_id", "ts", "task", "model", "system", "prompt", "response", "secs", "ok"}
-  {"kind":"label", "task_id", "label": "good"|"bad"|"unknown", "ts"}
-Etiket gorev duzeyindedir: gorev basariyla bittiyse (loop._record_success) o gorevin tum
-cagrilari "good" sayilir. Basari sinyali olmayan akislar (sohbet, niyet) "unknown" kalir,
-disari aktarimda varsayilan olarak ALINMAZ. Hata/istisna ile biten gorev "bad".
+  {"kind":"label", "task_id", "label": "good"|"bad"|"unknown", "ts"}        (gorev duzeyi)
+  {"kind":"label", "call_ids":[...], "label": "good"|"bad", "ts"}            (cagri duzeyi)
+Gorev duzeyi: gorev basariyla bittiyse (loop._record_success) o gorevin cagrilari "good" sayilir.
+Basari sinyali olmayan akislar (sohbet, niyet) "unknown" kalir, disari aktarimda varsayilan
+olarak ALINMAZ. Hata/istisna ile biten gorev "bad".
+Cagri duzeyi etiket gorev etiketini EZER (son yazilan kazanir): basarisiz komutu uretmis cagri,
+ya da sonucu belli olmus bir asama (method engine) sonradan gorev "good" bitse bile kendi
+etiketini korur. Boylece "hata yapip sonra duzelten" gorevin hatali cagrilari egitime girmez.
 
 Gizlilik: token/anahtar kaliplari kayittan once maskelenir. LOS_DISTILL=0 ile kapatilir.
 Dosya LOS_DISTILL_MAX_MB (varsayilan 64) asilirsa traces.1.jsonl'e doner (eskisi ezilir).
@@ -60,6 +64,8 @@ class DistillStore:
             self.max_bytes = 64 * 1024 * 1024
         self.task_id: Optional[str] = None
         self.task_good = False
+        self.last_call_id: Optional[str] = None
+        self.pending: list = []   # son settle()'dan beri kaydedilen cagri id'leri
 
     # -- dosya --
     def _append(self, row: dict) -> None:
@@ -83,6 +89,8 @@ class DistillStore:
         except Exception:
             model = ""
         cid = uuid.uuid4().hex[:12]
+        self.last_call_id = cid
+        self.pending.append(cid)
         self._append({
             "kind": "call", "id": cid, "task_id": self.task_id, "ts": int(time.time()),
             "task": task, "model": model, "system": redact(system or ""),
@@ -91,10 +99,28 @@ class DistillStore:
         })
         return cid
 
+    # -- cagri duzeyi etiket --
+    def _label_calls(self, ids, label: str) -> None:
+        if self.enabled and ids:
+            self._append({"kind": "label", "call_ids": list(ids), "label": label,
+                          "ts": int(time.time())})
+
+    def mark_last(self, label: str) -> None:
+        """Son LLM cagrisini etiketle (ornek: komutu uretmis cagri, komut basarisiz oldu -> bad)."""
+        if self.last_call_id:
+            self._label_calls([self.last_call_id], label)
+
+    def settle(self, label: str) -> None:
+        """Son settle()'dan beri biriken tum cagrilari etiketle (bir asama sonucu belli oldu)."""
+        ids, self.pending = self.pending, []
+        self._label_calls(ids, label)
+
     # -- gorev duzeyi --
     def begin_task(self) -> Optional[str]:
         self.task_id = uuid.uuid4().hex[:12] if self.enabled else None
         self.task_good = False
+        self.last_call_id = None
+        self.pending = []
         return self.task_id
 
     def mark_good(self) -> None:
@@ -104,6 +130,7 @@ class DistillStore:
     def end_task(self, failed: bool = False) -> Optional[str]:
         tid, good = self.task_id, self.task_good
         self.task_id, self.task_good = None, False
+        self.last_call_id, self.pending = None, []
         if not self.enabled or not tid:
             return None
         label = "bad" if failed else ("good" if good else "unknown")
@@ -138,12 +165,24 @@ def _read(path=None):
         return
 
 
-def _labels(rows) -> dict:
-    lab = {}
+def _labels(rows):
+    """(gorev_etiketleri, cagri_etiketleri). Ikisinde de son yazilan kazanir."""
+    task_lab, call_lab = {}, {}
     for r in rows:
-        if r.get("kind") == "label":
-            lab[r["task_id"]] = r["label"]
-    return lab
+        if r.get("kind") != "label":
+            continue
+        if r.get("call_ids"):
+            for cid in r["call_ids"]:
+                call_lab[cid] = r["label"]
+        elif r.get("task_id"):
+            task_lab[r["task_id"]] = r["label"]
+    return task_lab, call_lab
+
+
+def label_of(call: dict, labels) -> str:
+    """Cagrinin gecerli etiketi: once cagri duzeyi, yoksa gorev duzeyi, yoksa unknown."""
+    task_lab, call_lab = labels
+    return call_lab.get(call.get("id")) or task_lab.get(call.get("task_id")) or "unknown"
 
 
 def stats(path=None) -> dict:
@@ -154,7 +193,7 @@ def stats(path=None) -> dict:
     by_task = {}
     chars = 0
     for c in calls:
-        l = lab.get(c.get("task_id"), "unknown")
+        l = label_of(c, lab)
         by_label[l] = by_label.get(l, 0) + 1
         by_task[c["task"]] = by_task.get(c["task"], 0) + 1
         chars += len(c.get("prompt", "")) + len(c.get("response", ""))
@@ -172,7 +211,7 @@ def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: in
         for c in rows:
             if c.get("kind") != "call" or not c.get("ok"):
                 continue
-            l = lab.get(c.get("task_id"), "unknown")
+            l = label_of(c, lab)
             resp = (c.get("response") or "").strip()
             if l not in allowed or len(resp) < min_chars or not (c.get("prompt") or "").strip():
                 continue
