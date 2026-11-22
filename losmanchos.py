@@ -136,6 +136,16 @@ def handle_command(cmd: str, client, loop, agent_state, split):
     if name == "/help":
         render.menu()
         return True
+    if name in ("/evrimles", "/evolve"):
+        try:
+            _n = int(arg.strip()) if arg.strip().isdigit() else 3
+        except Exception:
+            _n = 3
+        try:
+            print(loop.evolve_generations(_n), flush=True)
+        except Exception as e:
+            split.error(f"Evrim hatası: {e}")
+        return True
     if name in ("/durum", "/status"):
         try:
             from agent.status import build_status

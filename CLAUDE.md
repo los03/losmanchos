@@ -63,6 +63,8 @@ import→test. `agent/acceptance.py` = baştan kabul kriterleri, sonda TÜM test
 hakem dosyası teyidi. `guard.py` = çökme/takılma bekçisi (`agent/heartbeat.py` ile),
 hata→yeniden başlat→LLM onarım→`los-good` etiketine rollback.
 
+**Evrim/nesiller:** `agent/evolution_engine.py` = fitness skoru (geçen test + yetenek) + versiyon soyağacı (state/evolution.json). `EvolutionMixin.evolve_generations(n)` = otonom nesil döngüsü (`/evrimles N`): her nesil mutasyon→test→fitness, iyileşirse versiyon↑, test kırılırsa git reset ile geri al, 2 nesil durgunsa dur. Her nesil _run_evolution test kapılı.
+
 **Devir:** `agent/handoff.py` + `HANDOFF.md` — oturumlar arası iş devri.
 
 ## TERMUX NOTLARI

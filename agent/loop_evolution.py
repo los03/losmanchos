@@ -15,6 +15,70 @@ log = logging.getLogger("los.loop")
 
 
 class EvolutionMixin:
+    def _git_head(self) -> str:
+        import subprocess
+        try:
+            return subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(CONFIG.base_dir),
+                                  capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception:
+            return ""
+
+    def _git_reset_hard(self, ref: str):
+        import subprocess
+        if not ref:
+            return
+        try:
+            subprocess.run(["git", "reset", "--hard", ref], cwd=str(CONFIG.base_dir),
+                           capture_output=True, text=True, timeout=20)
+        except Exception:
+            pass
+
+    def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2) -> str:
+        """OTONOM NESİL DÖNGÜSÜ (organizma evrimi):
+        Her nesil: fitness ölç → bir mutasyon (self-edit) → test+fitness →
+        iyileşirse tut (versiyon↑), test kırılırsa GÜVENLE geri al, 2 nesil
+        iyileşme olmazsa dur (yakınsadı). Sınırlı: en çok max_n nesil.
+        Her nesil `_run_evolution`'ın kendi test kapısından geçer."""
+        from agent import evolution_engine as _ee
+        n = max(1, min(int(n), max_n))
+        _prompt = ("Kendi kodunda SOMUT, KÜÇÜK ve test edilebilir bir iyileştirme yap: "
+                   "eksik bir test ekle, küçük bir hata/kenar durumu düzelt, ya da bir "
+                   "fonksiyona değer katan ufak bir iyileştirme. Tek dosya, mevcut testleri BOZMA.")
+        rows, stall = [], 0
+        start = _ee.measure_fitness(CONFIG.base_dir)
+        self.on_info(f"🧬 Evrim başlıyor — {n} nesil hedefi (başlangıç fitness {start['score']})")
+        for gen in range(1, n + 1):
+            if getattr(self, "stop_requested", False):
+                break
+            base = _ee.measure_fitness(CONFIG.base_dir)
+            head = self._git_head()
+            self.on_info(f"\n🧬 Nesil denemesi {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
+            try:
+                self._run_evolution(_prompt)
+            except Exception as _e:
+                self.on_info(f"  nesil hata: {_e}")
+            after = _ee.measure_fitness(CONFIG.base_dir)
+            # GÜVENLİK: test kırıldıysa bu nesli geri al (los-good mantığı)
+            if after.get("tests_failed", 0) > 0 and head:
+                self.on_error("  ⛔ test kırıldı — nesil geri alınıyor")
+                self._git_reset_hard(head)
+                after = base
+            improved = after["score"] > base["score"]
+            rows.append((gen, base["score"], after["score"], improved))
+            if improved:
+                self.on_success(f"  ✓ iyileşme: {base['score']} → {after['score']}")
+                stall = 0
+            else:
+                self.on_info(f"  · iyileşme yok ({after['score']})")
+                stall += 1
+            if stall >= stall_stop:
+                self.on_info(f"  🛑 {stall_stop} nesil iyileşme yok — yakınsadı, duruyorum")
+                break
+        final = _ee.measure_fitness(CONFIG.base_dir)
+        gained = final["score"] - start["score"]
+        return (f"🧬 Evrim bitti: {len(rows)} nesil denendi, fitness {start['score']} → "
+                f"{final['score']} ({'+' if gained >= 0 else ''}{gained}). {_ee.summary()}")
+
     def _run_evolution(self, user_message: str) -> str:
         """Kendi kodunu analiz et / duzenle."""
         from agent.self_model import get_self_model

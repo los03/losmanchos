@@ -60,6 +60,8 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - AÇIK (bilinçli ertelendi): `_run_task` (583 satır) bölme — asıl TASK araç-döngüsü için entegrasyon testi YOK; test ağı olmadan bölmek çekirdeği bozma riski. Önce TASK-döngüsü test koşumu (sahte method/parser) gerek, sonra güvenli bölünür. Çalışıyor, acil değil
 - AÇIK (kullanıcı 'download hariç' dedi): `download/`+`download_denizli/` ayrılması ertelendi
 - Yapıldı [11-22]: #1 rate-limit backoff (method._ask: 'çok sık'ta bekle-yeniden-dene), #2 paralel recon (bugbounty.parallel_recon: crt.sh/wayback/nmap eşzamanlı+ayrı timeout), #5 _run_task bölündü (583→50; legacy durum-makinesi _legacy_task_loop'a izole, method motoru primer), #6 hafıza hijyeni (Memory.prune, açılışta; add_fact kapı dersleri korur). 239 test
+- Yapıldı [11-22]: **otonom nesil döngüsü (organizma evrimi).** evolution_engine (fitness+soyağacı) + EvolutionMixin.evolve_generations + /evrimles N. Her nesil mutasyon→test+fitness, iyileşirse v↑, test kırılırsa git reset geri al, 2 nesil durgunsa dur (yakınsama). 246 test
+- AÇIK (evrim hayali kalan): (a) özellik kopyalama/yatay-gen (GitHub'dan otomatik özellik çıkar+test+tut), (b) daha zengin fitness (test kandırmasın diye görev-çeşitliliği ölçütü)
 <!-- OPEN:END -->
 
 ## Geçmiş
