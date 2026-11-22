@@ -82,6 +82,11 @@ def build_status() -> str:
     cr_n, cr_last = _crashes()
     diary_last = _diary_last()
     lines = ["## 📊 LOS DURUM", ""]
+    try:
+        from agent import evolution_engine as _ee
+        lines.append(_ee.summary())
+    except Exception:
+        pass
     lines.append(f"🧩 Skill: {sk_n} ({sk_auto} otomatik öğrenilen)")
     if sk_names:
         lines.append("   " + ", ".join(sk_names[:10]))

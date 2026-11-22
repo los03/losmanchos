@@ -348,6 +348,17 @@ class EvolutionMixin:
                             )
                             if _cm_ok:
                                 self.on_info(f'  ✓ Kalici: {_cm_msg}')
+                                # NESİL: fitness ölç, iyileşmeyse bir üst versiyona geç
+                                try:
+                                    from agent import evolution_engine as _ee
+                                    _fit = _ee.measure_fitness(CONFIG.base_dir)
+                                    if _fit.get("tests_failed", 0) == 0:
+                                        _entry = _ee.accept_generation(_fit, note=f"{_p} ({_mode})")
+                                        self.on_success(
+                                            f'  🧬 NESİL {_entry["generation"]} → v{_entry["version"]} '
+                                            f'(fitness {_entry["fitness"]}, {_fit["tests_passed"]} test)')
+                                except Exception as _ee_e:
+                                    self.on_info(f'  (nesil kaydı atlandı: {_ee_e})')
                             else:
                                 self.on_info(f'  ⚠ Commit: {_cm_msg[:150]}')
                             try:
