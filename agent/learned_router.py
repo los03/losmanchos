@@ -99,10 +99,23 @@ def _target_of(text: str):
     return m.group(1).rstrip(".,;)") if m else None
 
 
+def _single_number(text: str):
+    """Metinde TAM bir sayı varsa onu döndür (yoksa/çok sayıdaysa None)."""
+    nums = re.findall(r"(?<![\w.])(\d{1,6})(?![\w.])", text or "")
+    return nums[0] if len(nums) == 1 else None
+
+
 def generalize(commands: list, past_task: str, new_task: str) -> list:
-    """Öğrenilen komutları YENİ hedefe uyarla: geçmiş görevdeki hedef belirteci,
-    yeni görevdekiyle değiştirilir. Belirteç yoksa/aynıysa birebir döner."""
+    """Öğrenilen komutları YENİ göreve uyarla (çok-parametreli, KORUMACI):
+    1) Hedef belirteci (URL/domain/yol) geçmiş→yeni değiştirilir.
+    2) Her iki görevde de TEK ve FARKLI bir sayı varsa (port/adet), o da uyarlanır —
+       ama yalnızca o sayı komutlarda birebir geçiyorsa (yanlış ikame olmasın).
+    Emin olunmayan hiçbir şey değiştirilmez → birebir kalır."""
+    out = list(commands)
     old_t, new_t = _target_of(past_task), _target_of(new_task)
-    if not old_t or not new_t or old_t == new_t:
-        return commands
-    return [c.replace(old_t, new_t) for c in commands]
+    if old_t and new_t and old_t != new_t:
+        out = [c.replace(old_t, new_t) for c in out]
+    on, nn = _single_number(past_task), _single_number(new_task)
+    if on and nn and on != nn and any(re.search(rf"(?<![\w.]){re.escape(on)}(?![\w.])", c) for c in out):
+        out = [re.sub(rf"(?<![\w.]){re.escape(on)}(?![\w.])", nn, c) for c in out]
+    return out
