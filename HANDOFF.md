@@ -81,6 +81,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
   • Güvenlik: tek zemin (safety+classify_risk), guard (çökme/takılma→los-good), test_runner(syntax→statik→import→test), acceptance (tüm takım+hakem), kanıt kapısı (dürüst hüküm), rate-limit backoff, net/Tor.
   • Kullanım: /hakkinda /komutlar /durum /evrimgecmis /evrimles /edin. smoke_test tüm agent+tools dinamik tarar.
   • Dal: claude/losmanchos-setup-quss03. Sıradaki aday: /edin'i canlı repoyla dene; evrim döngüsüne otomatik yatay-gen; learned-layer'ı bug bounty yoluna da taşı.
+- Yapıldı [11-22, 357 test]: **öğrenme→replay halkası BUG'ı düzeltildi (vizyonun kalbi).** `StepResult.action` adım AÇIKLAMASINI (doğal dil) tutuyordu; `_learn_strategy`/`_maybe_save_skill` bunu "işe yarayan komut" diye kaydediyordu → learned_router metni `executor.run` ile oynatınca açıklamayı komut sanıp patlıyordu (method-motoru görevlerinde öğrenme katmanı GERÇEKTE çalışmıyordu). Çözüm: `StepResult`e `exec_kind`/`exec_command` alanları (çalıştırılan somut komut+türü, method.py:758'de set edilir); strateji+oto-skill artık yalnız `exec_kind=="shell"` adımların `exec_command`'ini kaydediyor. skip (max deneme) yolu zaten `resolved=False` → filtreleniyor. Uçtan uca regresyon testi eklendi (method öğrenir→learned_router AYNI komutu replay'e verir, açıklama sızmaz). Testler: tests/test_method.py. Not: StrategyMemory'de eski (buggy) açıklama-kayıtları varsa `state/strategy*.json` temizlenebilir; yeni kayıtlar temiz
 <!-- OPEN:END -->
 
 ## Geçmiş
