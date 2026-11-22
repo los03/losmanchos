@@ -247,6 +247,46 @@ def _check_deps(cmd: str) -> list:
     return missing
 
 
+_ERR_LINE_RE = re.compile(r"error|warning|fail|exception|denied|refused|traceback|"
+                          r"hata|uyar|başarısız|reddedildi|⚠|✗|❌", re.I)
+
+
+def crush_output(out: str, max_lines: int = 200) -> str:
+    """Token Crusher (EGC/PaiCLI esinli): araç çıktısını LLM'e vermeden sıkıştır.
+    - Üst üste tekrar eden aynı satırları '(×N)' diye birleştir.
+    - Çok uzunsa: hata/uyarı satırlarını KORUYARAK kırp (önemli sinyal kaybolmasın).
+    Saf regex/stdlib; DeepSeek token maliyetini düşürür. Davranış değiştirmez (sadece metin)."""
+    if not out or "\n" not in out:
+        return out
+    lines = out.split("\n")
+    # 1) üst üste tekrarları birleştir
+    collapsed, i = [], 0
+    while i < len(lines):
+        j = i
+        while j + 1 < len(lines) and lines[j + 1] == lines[i]:
+            j += 1
+        n = j - i + 1
+        collapsed.append(lines[i] + (f"   (×{n})" if n >= 3 else ""))
+        if n == 2:
+            collapsed.append(lines[i])   # 2 tekrar: aynen bırak
+        i = j + 1
+    if len(collapsed) <= max_lines:
+        return "\n".join(collapsed)
+    # 2) uzunsa: baş + hata/uyarı satırları + son, ortayı at
+    head = collapsed[:max_lines // 2]
+    tail = collapsed[-max_lines // 4:]
+    mid = [ln for ln in collapsed[max_lines // 2:-max_lines // 4] if _ERR_LINE_RE.search(ln)]
+    mid = mid[:max_lines // 4]
+    dropped = len(collapsed) - len(head) - len(mid) - len(tail)
+    out2 = head
+    if mid:
+        out2 += [f"   ... ({dropped} satır atlandı, önemli/hata satırları korundu) ..."] + mid
+    else:
+        out2 += [f"   ... ({dropped} satır atlandı) ..."]
+    out2 += tail
+    return "\n".join(out2)
+
+
 def run(command: str, cwd: Path = None, timeout: int = None,
         dry_run: bool = False) -> ExecResult:
     # Güvenlik
@@ -262,11 +302,24 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     if _risk == "block":
         _risk_log(command, "BLOCK")
         return ExecResult(command, "Komut engellendi (geri donusu olmayan islem)", 1, skipped="block")
+
+    # "confirm" davranışı (LOS_CONFIRM / CONFIG.confirm_mode):
+    #   "run" (varsayılan, otonom): çalıştır ama işaretle (sessiz no-op DEĞİL)
+    #   "block": riskli komutu engelle
+    #   "preview": eski davranış, sadece önizle (çalıştırma)
+    _confirm_note = ""
     if _risk == "confirm":
         _risk_log(command, "CONFIRM")
+        _mode = getattr(CONFIG, "confirm_mode", "run")
+        if _mode == "block":
+            return ExecResult(command, "Riskli komut engellendi (LOS_CONFIRM=block)", 1,
+                              skipped="confirm-block")
+        if _mode == "preview":
+            return ExecResult(command, _dry_run_preview(command), 0, skipped="dry-run")
+        _confirm_note = "⚠ riskli komut çalıştırıldı (geri alma: git / yedek)\n"
 
-    # Dry run
-    if dry_run or _risk != "safe":
+    # Dry run (yalnızca açıkça istendiğinde önizle)
+    if dry_run:
         preview = _dry_run_preview(command)
         return ExecResult(command, preview, 0, skipped="dry-run")
 
@@ -344,6 +397,7 @@ def run(command: str, cwd: Path = None, timeout: int = None,
 
     out = ANSI_RE.sub("", out or "")
     out = san_mod.clean(out)
+    out = crush_output(out)   # Token Crusher: tekrar eden satırları birleştir (token tasarrufu)
 
     # ── Akıllı çıktı sınırı ──
     # grep/find/ls büyük listeler döndürür → LLM boğulur.
@@ -378,7 +432,7 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     if backups:
         out += f"\n💾 {len(backups)} yedek alındı"
 
-    result = ExecResult(command, out.rstrip(), code, timed_out)
+    result = ExecResult(command, (_confirm_note + out).rstrip(), code, timed_out)
     result.backups = backups
 
     # Eğer hata "ModuleNotFoundError" içeriyorsa, kütüphaneyi kur ve komutu tekrar dene
