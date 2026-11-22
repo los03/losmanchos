@@ -65,6 +65,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Yapıldı [11-22]: **öğrenme-katmanı-önce yönlendirme** (learned_router) + **yalın tek-çağrı evrim**. (1) _run_task artık method motorundan ÖNCE öğrenilen stratejilere bakar; %70+ eşleşmede LLM'siz komutları doğrudan çalıştırır (vizyon: LLM'i az kullan). (2) evolve_generations lean=True: nesil=1 LLM çağrısı+test (hızlı+etkili), _evo_step_cap ile gerçek adım tavanı. 257 test
 - Yapıldı [11-22]: LLM-kullanım sayacı (learned_router.record/stats_summary); /durum'da '⚡ LLM'siz çözülen: X/Y görev' gösterir — vizyon metriği (LLM kullanımı zamanla düşmeli). 258 test
 - AÇIK (vizyon sıradaki): komut GENELLEME — öğrenilen çözümü yeni parametreye (farklı hedef/dosya) uyarlamak; şu an birebir replay (%70 eşik). learned_router.find_learned_solution genişletilebilir
+- Yapıldı [11-22]: **komut genelleme** (learned_router.generalize): öğrenilen çözüm birebir replay değil, yeni hedefe (URL/domain/yol) uyarlanır — öğrenme katmanı daha çok görevi LLM'siz çözer. 261 test
 <!-- OPEN:END -->
 
 ## Geçmiş

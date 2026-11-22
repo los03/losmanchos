@@ -45,10 +45,12 @@ def find_learned_solution(task: str, min_score: float = 0.7):
         if sc > best_score:
             best, best_score = s, sc
     if best and best_score >= min_score:
-        return {"commands": best.get("commands", [])[:6],
+        _cmds = generalize(best.get("commands", [])[:6], best.get("task", ""), task)
+        return {"commands": _cmds,
                 "past_task": best.get("task", ""),
                 "score": round(best_score, 2),
-                "uses": best.get("uses", 1)}
+                "uses": best.get("uses", 1),
+                "generalized": _cmds != best.get("commands", [])[:6]}
     return None
 
 
@@ -84,3 +86,21 @@ def stats_summary() -> str:
     if not tot:
         return ""
     return f"⚡ LLM'siz çözülen: {free}/{tot} görev (%{int(100*free/tot)})"
+
+
+_TARGET_RE = re.compile(r"(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(?:/\S*)?)")
+
+
+def _target_of(text: str):
+    """Metindeki hedef belirteci (URL/domain/yol) — genelleme için."""
+    m = _TARGET_RE.search(text or "")
+    return m.group(1).rstrip(".,;)") if m else None
+
+
+def generalize(commands: list, past_task: str, new_task: str) -> list:
+    """Öğrenilen komutları YENİ hedefe uyarla: geçmiş görevdeki hedef belirteci,
+    yeni görevdekiyle değiştirilir. Belirteç yoksa/aynıysa birebir döner."""
+    old_t, new_t = _target_of(past_task), _target_of(new_task)
+    if not old_t or not new_t or old_t == new_t:
+        return commands
+    return [c.replace(old_t, new_t) for c in commands]
