@@ -52,6 +52,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - NOT: sandbox'ta `httpx` yoktu, `pip install -r requirements.txt` sonrası testler toplandı
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
+- [22:45] [doğrulayıcı] method.py: yalnızca ls/pwd/echo/--version çalıştıran adım 'yalnızca gözlem' (kanıt değil): hüküm/rapor ayrı sayar, strateji+skill öğrenmeye girmez. Log: 3/6 'doğrulandı' aslında ls idi. AÇIK: komutun amacına uygun içerik doğrulaması yok (bina sayısı 0 iken ✓); seçenek->eylem çevirisinde LLM açıklama metni döndürüyor (bilinmeyen file op / sh: Çalışma). Dikkat: Termux'taki gerçek kod main değil claude/losmanchos-setup-quss03
 **Son değişiklikler:**
 (ilk kayıt; sonraki checkpoint'te güncellenir)
 - Yapıldı [11-22 otonom]: **oto-skill + skill kütüphanesi + /durum + hata halkası + net-Tor + run entegrasyon testleri.** (1) method._maybe_save_skill: tam başarılı görev→oto-skill. (2) 9 skill (termux-api/dosya-ara/sistem-bilgi/web-vuln/paket-yonet/ag-bypass...). (3) /durum panosu. (4) executor._known_fix göster + pip-install öğren halkası. (5) selfheal net-engelde Tor dener sonra dürüst durur; skills/ag-bypass. (6) run entegrasyon testleri. 223 test
