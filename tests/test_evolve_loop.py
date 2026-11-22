@@ -19,7 +19,7 @@ def test_stall_durdurur(monkeypatch):
     monkeypatch.setattr(ee, "measure_fitness", lambda b=None: {"score": 100, "tests_passed": 50, "tests_failed": 0})
     monkeypatch.setattr(lp, "_run_evolution", lambda m: "ok")
     monkeypatch.setattr(lp, "_git_head", lambda: "abc")
-    out = lp.evolve_generations(n=10, stall_stop=2)
+    out = lp.evolve_generations(n=10, stall_stop=2, lean=False)
     assert "nesil denendi" in out  # 10 değil, stall'da durdu
 
 
@@ -35,7 +35,7 @@ def test_iyilesme_devam_eder(monkeypatch):
     monkeypatch.setattr(ee, "measure_fitness", fit)
     monkeypatch.setattr(lp, "_run_evolution", evo)
     monkeypatch.setattr(lp, "_git_head", lambda: "h")
-    out = lp.evolve_generations(n=3, stall_stop=2)
+    out = lp.evolve_generations(n=3, stall_stop=2, lean=False)
     assert "fitness 100 → 130" in out or "→ 130" in out   # 3 nesil, +30
 
 
@@ -53,7 +53,7 @@ def test_test_kirilinca_geri_alinir(monkeypatch):
     monkeypatch.setattr(lp, "_run_evolution", lambda m: "x")
     monkeypatch.setattr(lp, "_git_head", lambda: "safe-head")
     monkeypatch.setattr(lp, "_git_reset_hard", lambda ref: reset.__setitem__("called", True))
-    lp.evolve_generations(n=1, stall_stop=5)
+    lp.evolve_generations(n=1, stall_stop=5, lean=False)
     assert reset["called"] is True   # test kırıldı -> güvenle geri alındı
 
 
@@ -71,5 +71,5 @@ def test_zaman_butcesi_durdurur(monkeypatch):
         calls["n"] += 1; base_time[0] += 100   # her nesil 100s "sürer"
     monkeypatch.setattr(lp, "_run_evolution", evo)
     monkeypatch.setattr(lp, "_git_head", lambda: "h")
-    lp.evolve_generations(n=10, time_budget_sec=150, stall_stop=99)
+    lp.evolve_generations(n=10, time_budget_sec=150, stall_stop=99, lean=False)
     assert calls["n"] <= 2   # 150s bütçe -> ~1-2 nesil sonra durur, 10 değil

@@ -33,8 +33,67 @@ class EvolutionMixin:
         except Exception:
             pass
 
+    def _lean_candidates(self) -> list:
+        """Yalın evrim için güvenli hedef dosyalar: testi olan, hakem olmayan agent modülleri."""
+        import os
+        base = CONFIG.base_dir
+        judge = set(getattr(CONFIG, "judge_files", ()))
+        out = []
+        for p in sorted((base / "agent").glob("*.py")):
+            rel = f"agent/{p.name}"
+            if rel in judge or p.name == "__init__.py":
+                continue
+            if (base / "tests" / f"test_{p.stem}.py").exists():   # testle korunan
+                out.append(rel)
+        return out
+
+    def _evolve_once_lean(self, target_rel: str) -> tuple:
+        """TEK LLM çağrısıyla mutasyon (LLM'i az kullan): dosyayı ver, bir iyileştirme iste,
+        tam yeni halini al, uygula, test et. (değişti_mi, not). Çok adımlı değil → hızlı."""
+        import re
+        from agent.test_runner import full_test
+        path = CONFIG.base_dir / target_rel
+        if not path.exists():
+            return False, f"{target_rel} yok"
+        try:
+            src = path.read_text(encoding="utf-8")
+        except Exception as e:
+            return False, f"okunamadı: {e}"
+        if len(src) > 12000:
+            return False, f"{target_rel} çok büyük (yalın evrim atlıyor)"
+        prompt = (
+            f"Aşağıdaki Python dosyasında SADECE BİR tane küçük, güvenli, test edilebilir "
+            f"iyileştirme yap: eksik docstring, bir kenar-durumu koruması, ufak netlik. "
+            f"Mevcut davranışı ve testleri BOZMA. İmzaları değiştirme.\n"
+            f"CEVABIN: iyileştirme gerekliyse SADECE tek ```python ... ``` bloğunda dosyanın "
+            f"TAM yeni hali; gerek yoksa tek kelime NONE. Açıklama yazma.\n\n"
+            f"DOSYA {target_rel}:\n```python\n{src}\n```")
+        try:
+            raw = "".join(self.client.complete(prompt, task_type="chat"))
+        except Exception as e:
+            return False, f"LLM hatası: {e}"
+        if "NONE" in (raw or "")[:20].upper() and "```" not in (raw or ""):
+            return False, "LLM: iyileştirme yok"
+        m = re.search(r"```(?:python)?\s*\n(.*?)```", raw or "", re.S)
+        if not m:
+            return False, "LLM blok döndürmedi"
+        new = m.group(1).strip() + "\n"
+        if len(new) < 0.6 * len(src):     # şüpheli kısalma -> reddet
+            return False, "çıktı çok kısaldı, reddedildi"
+        try:
+            compile(new, target_rel, "exec")
+        except SyntaxError as e:
+            return False, f"sözdizimi hatası: {e}"
+        head = self._git_head()
+        path.write_text(new, encoding="utf-8")
+        ok, msg = full_test(path, CONFIG.base_dir)
+        if not ok:
+            self._git_reset_hard(head) if head else path.write_text(src, encoding="utf-8")
+            return False, f"test geçmedi, geri alındı: {msg[:100]}"
+        return True, f"{target_rel} iyileştirildi (tek çağrı)"
+
     def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2,
-                           time_budget_sec: int = 600, steps_per_gen: int = 5) -> str:
+                           time_budget_sec: int = 600, steps_per_gen: int = 5, lean: bool = True) -> str:
         """OTONOM NESİL DÖNGÜSÜ (organizma evrimi) — zaman-bütçeli, kesintiye dayanıklı:
         Her nesil: fitness ölç → mutasyon (self-edit) → test+fitness → iyileşirse tut
         (versiyon↑), test kırılırsa GÜVENLE geri al, durgunsa dur. Her nesil ANINDA
@@ -72,7 +131,16 @@ class EvolutionMixin:
             head = self._git_head()
             self.on_info(f"\n🧬 Nesil {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
             try:
-                self._run_evolution(_prompt)
+                if lean:
+                    _cands = self._lean_candidates()
+                    if _cands:
+                        _target = _cands[(gen - 1) % len(_cands)]   # her nesil sırayla bir dosya
+                        _ch, _note = self._evolve_once_lean(_target)
+                        self.on_info(f"  {'✓' if _ch else '·'} {_note}")
+                    else:
+                        self.on_info("  (yalın hedef yok)")
+                else:
+                    self._run_evolution(_prompt)
             except Exception as _e:
                 self.on_info(f"  nesil hata: {_e}")
             after = _ee.measure_fitness(CONFIG.base_dir)
