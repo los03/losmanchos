@@ -91,3 +91,12 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 ## Geçmiş
 <!-- HISTORY -->
+
+<!-- OPEN:BEGIN -->
+**Görev:** (otomatik açıldı)
+**Başladı:** 2026-11-22 22:45 · branch `claude/verifier-honest` · commit `82e3d17`
+**Durum:** YARIM
+**Notlar:**
+**Son değişiklikler:**
+(henüz yok)
+<!-- OPEN:END -->
