@@ -67,6 +67,32 @@ RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
 PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
 
 
+def _split_cmd(cmd: str) -> list:
+    """Komutu &&, ||, ;, |, satır sonunda böl — TIRNAK İÇİNDEKİLERİ bölmeden
+    (grep -E 'a|b' tek komuttur)."""
+    segs, cur, q, i = [], [], None, 0
+    while i < len(cmd):
+        c = cmd[i]
+        if q:
+            cur.append(c)
+            if c == q:
+                q = None
+        elif c in ("'", '"'):
+            q = c
+            cur.append(c)
+        elif c == "\n" or c == ";":
+            segs.append("".join(cur)); cur = []
+        elif c in "&|":
+            segs.append("".join(cur)); cur = []
+            if i + 1 < len(cmd) and cmd[i + 1] == c:
+                i += 1
+        else:
+            cur.append(c)
+        i += 1
+    segs.append("".join(cur))
+    return [x.strip() for x in segs if x.strip()]
+
+
 # Yönelim (orientation) komutları: dizin/ortam gösterir, hiçbir şeyi ÜRETMEZ/DOĞRULAMAZ.
 # Sadece bunlardan oluşan bir adım "exit=0" olsa da kanıt değildir (ls/pwd/echo/sürüm).
 _ORIENT_CMDS = {"ls", "pwd", "cd", "echo", "printf", "true", ":", "which", "type"}
@@ -79,7 +105,7 @@ def _is_orientation_cmd(cmd: str) -> bool:
     cmd = (cmd or "").strip()
     if not cmd or "$(" in cmd or "`" in cmd or ">" in cmd or "<<" in cmd:
         return False
-    segs = [x.strip() for x in re.split(r"&&|\|\||;|\||\n", cmd) if x.strip()]
+    segs = _split_cmd(cmd)
     if not segs:
         return False
     for seg in segs:
@@ -96,6 +122,31 @@ def _is_orientation_cmd(cmd: str) -> bool:
         if len(toks) == 2 and toks[1] in _VERSION_FLAGS:
             continue                  # node --version, python3 -V ...
         return False
+    return True
+
+
+# İçerik OKUYAN/gösteren komutlar: çıktıları VERİdir (HTML/JS/log satırı). Verinin içindeki
+# "error", "[]", "{}" gibi sözcükler komutun başarısızlığı değildir -> sinyal yalnız stderr'den.
+_DATA_CMDS = {"grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "sed", "awk", "wc",
+              "sort", "uniq", "cut", "tr", "nl", "ls", "stat", "file", "jq",
+              "cd", "pwd", "find", "diff", "cmp", "md5sum", "sha256sum"}
+
+
+def _output_is_data(cmd: str) -> bool:
+    """True: boru hattındaki HER komut içerik okuyucu (grep/cat/sed/wc...). Komut ikamesi,
+    bilinmeyen komut (curl, python, node...) varsa False -> eski sıkı denetim."""
+    cmd = (cmd or "").strip()
+    if not cmd or "$(" in cmd or "`" in cmd or "<<" in cmd:
+        return False
+    segs = _split_cmd(cmd)
+    if not segs:
+        return False
+    for seg in segs:
+        toks = seg.split()
+        while toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0]):
+            toks = toks[1:]
+        if not toks or toks[0] not in _DATA_CMDS:
+            return False
     return True
 
 
@@ -673,6 +724,7 @@ class MethodRunner:
             r = subprocess.run(action, shell=True, capture_output=True,
                                text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
             out = (r.stdout or "") + (r.stderr or "")
+            _stderr = r.stderr or ""
             try:
                 from tools import sanitize as _san
                 out = _san.clean(out)   # sırlar (Bearer/api_key/token) LLM'e ham gitmesin
@@ -687,11 +739,18 @@ class MethodRunner:
                 "forbidden", "unauthorized", "timeout", "connection refused",
                 "could not resolve", "cannot open", "permission denied",
                 "no such file", "not acceptable", "bad gateway",
-                "service unavailable", "empty response", "[]", "{}",
-            )
+                "service unavailable", "empty response",
+            )   # NOT: "[]"/"{}" alt dize DEĞİL — {"a": []} meşru veri; bos sonuc _empty ile yakalanir
             _out_l = (out or "").strip().lower()
-            _http_err = _http_error_status(out)
-            _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
+            if _output_is_data(action):
+                # içerik okuyan komut: veri içindeki 'error'/'[]'/'HTTP 404' metni hata değil;
+                # yalnız stderr'e bak (grep: dosya yok -> stderr; eşleşme yok -> exit=1)
+                _se_l = _stderr.strip().lower()
+                _http_err = None
+                _has_err_sig = bool(_out_l == "") or any(sig in _se_l for sig in _err_sig)
+            else:
+                _http_err = _http_error_status(out)
+                _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
             # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
             _empty = _out_l in ("", "[]", "{}", "null", "none")
 

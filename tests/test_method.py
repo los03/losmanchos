@@ -397,3 +397,66 @@ def test_sadece_ls_ise_strateji_hic_kaydedilmez(tmp_path, monkeypatch):
     r.results = [_orient_sr(cmd="pwd"), _orient_sr(cmd="ls -la")]
     r._learn_strategy()
     assert not SM.get_strategy().data["strategies"]
+
+
+# --- veri çıktısı hata sayılmaz (harita.html grep'i: JS'teki [] / {} yüzünden ✗ alıyordu) ---
+from agent.method import _output_is_data
+
+
+@_pytest_orient.mark.parametrize("cmd", [
+    "grep -n -i -E 'maplibre|Darıca' harita.html", "cat a.html", "grep -c x f | wc -l",
+    "cd work && sed -n '1,20p' a.html", "head -5 a.js",
+])
+def test_veri_komutu_taninir(cmd):
+    assert _output_is_data(cmd)
+
+
+@_pytest_orient.mark.parametrize("cmd", [
+    "", "curl -s http://x | grep a", "python3 a.py", "grep a f $(ls)",
+    "cat > a << 'E'\nx\nE", "node -e 'x'",
+])
+def test_veri_komutu_degil(cmd):
+    assert not _output_is_data(cmd)
+
+
+def _shell(tmp_path, monkeypatch, cmd):
+    import config
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path)
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "a"}]}, task="t")
+    return r._exec_shell(cmd, cmd)
+
+
+def test_grep_js_satirlari_basari_sayilir(tmp_path, monkeypatch):
+    (tmp_path / "h.html").write_text(
+        '<script src="maplibre.js"></script>\n'
+        '<script>var m={sources:{},layers:[]}; // maplibre Darıca\n'
+        'img.onerror=function(){}</script>\n', encoding="utf-8")
+    o = _shell(tmp_path, monkeypatch, "grep -n -i -E 'maplibre|Darıca' h.html")
+    assert o.kind == "success", o.detail
+
+
+def test_grep_eslesme_yoksa_hata(tmp_path, monkeypatch):
+    (tmp_path / "h.html").write_text("merhaba\n", encoding="utf-8")
+    assert _shell(tmp_path, monkeypatch, "grep -n zzz h.html").kind == "error_response"
+
+
+def test_grep_dosya_yoksa_hata(tmp_path, monkeypatch):
+    assert _shell(tmp_path, monkeypatch, "grep -n x yok.html").kind == "error_response"
+
+
+def test_bos_dizi_iceren_veri_curl_disinda_basari(tmp_path, monkeypatch):
+    (tmp_path / "d.json").write_text('{"results": []}\n', encoding="utf-8")
+    assert _shell(tmp_path, monkeypatch, "cat d.json").kind == "success"
+
+
+def test_curl_disi_komutta_error_cikti_hala_hata(tmp_path, monkeypatch):
+    # veri komutu olmayan (python) komutta çıktıdaki 'error' hâlâ hata sinyali
+    o = _shell(tmp_path, monkeypatch, "python3 -c \"print('error: bozuk')\"")
+    assert o.kind == "error_response"
+
+
+def test_tirnak_ici_boru_bolmez():
+    from agent.method import _split_cmd
+    assert _split_cmd("grep -E 'a|b' f && wc -l f") == ["grep -E 'a|b' f", "wc -l f"]
+    assert _split_cmd('echo "x;y" ; ls') == ['echo "x;y"', "ls"]
+    assert _split_cmd("a | b || c") == ["a", "b", "c"]
