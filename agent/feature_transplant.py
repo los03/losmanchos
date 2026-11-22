@@ -236,3 +236,27 @@ def transplant(candidate: dict, repo: str, license_spdx: Optional[str], llm: Cal
                    else "# Üçüncü taraf kod atıfları\n\n") + entry, encoding="utf-8")
     return {"ok": True, "stage": "terfi", "reason": "", "name": candidate["name"],
             "module": f"agent.ext_{slug}"}
+
+
+def transplant_from_repo(repo_dir, llm, base_dir, repo_url: str = "", log=print,
+                         max_try: int = 3) -> dict:
+    """Bir repodan özellik EDİN (orkestratör): lisans → aday çıkar → sırayla dene.
+    İlk başarılı terfiyi döndürür. -> {ok, module?, name?, tried, reason?}."""
+    from pathlib import Path as _P
+    repo_dir = _P(repo_dir)
+    spdx, _why = detect_license(repo_dir)
+    log(f"   lisans: {spdx or 'bilinmiyor'}")
+    if spdx not in _ALLOWED_LICENSES:
+        return {"ok": False, "tried": 0, "reason": f"izinsiz lisans: {spdx}"}
+    cands = extract_candidates(repo_dir)
+    log(f"   {len(cands)} aday fonksiyon bulundu")
+    tried = 0
+    for c in cands[:max_try]:
+        tried += 1
+        log(f"   deneniyor: {c.get('name','?')} ({c.get('file','?')})")
+        res = transplant(c, repo_url or str(repo_dir), spdx, llm, base_dir)
+        if res.get("ok"):
+            log(f"   ✓ edinildi: {res['module']}")
+            return {"ok": True, "module": res["module"], "name": res.get("name"), "tried": tried}
+        log(f"   ✗ {res.get('stage','?')}: {res.get('reason','')[:60]}")
+    return {"ok": False, "tried": tried, "reason": "hiçbir aday terfi edemedi"}

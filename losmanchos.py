@@ -146,6 +146,36 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         except Exception as e:
             split.error(f"Evrim hatası: {e}")
         return True
+    if name in ("/edin", "/transplant"):
+        if not arg.strip():
+            split.error("Kullanım: /edin <git-repo-url veya yerel-yol> (sadece izinli lisans)")
+            return True
+        try:
+            import tempfile, subprocess, shutil
+            from pathlib import Path as _P
+            from config import CONFIG as _C
+            from agent.feature_transplant import transplant_from_repo
+            src = arg.strip()
+            _llm = lambda pr: "".join(client.complete(pr, task_type="chat"))
+            if src.startswith(("http://", "https://", "git@")):
+                _tmp = tempfile.mkdtemp(prefix="los_edin_")
+                split.status(f"klonlanıyor: {src}")
+                r = subprocess.run(["git", "clone", "--depth", "1", src, _tmp],
+                                   capture_output=True, text=True, timeout=180)
+                if r.returncode != 0:
+                    split.error(f"klonlanamadı: {r.stderr[-150:]}"); shutil.rmtree(_tmp, ignore_errors=True); return True
+                _repo_dir = _tmp
+            else:
+                _repo_dir = src; _tmp = None
+            res = transplant_from_repo(_repo_dir, _llm, _C.base_dir, repo_url=src, log=split.status)
+            if res.get("ok"):
+                split.success(f"🧬 Özellik edinildi: {res['module']} ({res.get('name')}). use_ext ile çağırabilirsin.")
+            else:
+                split.warn(f"Edinilemedi: {res.get('reason','?')} ({res.get('tried',0)} aday denendi)")
+            if _tmp: shutil.rmtree(_tmp, ignore_errors=True)
+        except Exception as e:
+            split.error(f"Edin hatası: {e}")
+        return True
     if name in ("/evrimgecmis", "/soyagaci", "/lineage"):
         try:
             from agent.evolution_engine import history_text

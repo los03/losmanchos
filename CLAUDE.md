@@ -64,6 +64,8 @@ import→test. `agent/acceptance.py` = baştan kabul kriterleri, sonda TÜM test
 hakem dosyası teyidi. `guard.py` = çökme/takılma bekçisi (`agent/heartbeat.py` ile),
 hata→yeniden başlat→LLM onarım→`los-good` etiketine rollback.
 
+**Yatay gen (edin):** `agent/feature_transplant.py` `transplant_from_repo` + `/edin <repo>`: izinli-lisanslı repodan aday fonksiyon çıkar → LLM test yazar → karantina (≥2 anlamlı test) → `agent/ext_<ad>.py` olarak terfi. `ext_loader`+`use_ext` ile kullanılır. Komutlar: /durum /evrimgecmis /evrimles /edin /hakkinda.
+
 **Evrim/nesiller:** `agent/evolution_engine.py` = fitness skoru (geçen test + yetenek) + versiyon soyağacı (state/evolution.json). `EvolutionMixin.evolve_generations(n)` = otonom nesil döngüsü (`/evrimles N`): her nesil mutasyon→test→fitness, iyileşirse versiyon↑, test kırılırsa git reset ile geri al, 2 nesil durgunsa dur. Her nesil _run_evolution test kapılı.
 
 **Devir:** `agent/handoff.py` + `HANDOFF.md` — oturumlar arası iş devri.
