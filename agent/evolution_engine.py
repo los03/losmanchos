@@ -181,3 +181,22 @@ def summary() -> str:
     if last:
         s += f" · fitness {last.get('fitness','?')} ({last.get('tests_passed','?')} test)"
     return s
+
+
+def history_text(n: int = 15) -> str:
+    """Son n neslin fitness trendini göster (organizmanın gelişim soyağacı)."""
+    lin = load_lineage()
+    h = lin.get("history", [])
+    if not h:
+        return "🧬 Henüz evrim nesli yok. '/evrimles N' ile başlat."
+    import time as _t
+    lines = [f"🧬 EVRİM SOYAĞACI — v{lin.get('version','0.1.0')}, {lin.get('generation',0)} nesil"]
+    prev = None
+    for e in h[-n:]:
+        f = e.get("fitness", 0)
+        arrow = "" if prev is None else (" ↑" if f > prev else (" ↓" if f < prev else " ="))
+        ts = _t.strftime("%m-%d %H:%M", _t.localtime(e.get("ts", 0)))
+        lines.append(f"  nesil {e.get('generation','?')} · v{e.get('version','?')} · "
+                     f"fitness {f}{arrow} · {ts}")
+        prev = f
+    return "\n".join(lines)
