@@ -54,3 +54,18 @@ def test_crush_output():
     from agent.executor import crush_output
     assert "(×5)" in crush_output("\n".join(["x"]*5))
     assert crush_output("tek") == "tek"
+
+
+def test_known_fix_gecmis_cozumu_hatirlar(tmp_path, monkeypatch):
+    """Komut hata verince geçmişte öğrenilen çözüm çıktıya eklenmeli."""
+    import config
+    from agent import executor
+    import agent.memory as mem_mod
+    monkeypatch.setattr(config.CONFIG, "memory_file", tmp_path / "m.json")
+    m = mem_mod.Memory()
+    m.add_error("ModuleNotFoundError: No module named 'requests'", solution="pip install requests")
+    # executor'ın cache'ini bu belleğe ayarla
+    executor._MEM_CACHE["mem"] = m
+    out = executor._known_fix("Traceback... ModuleNotFoundError: No module named 'requests'")
+    assert "pip install requests" in out
+    executor._MEM_CACHE["mem"] = None   # temizle

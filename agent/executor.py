@@ -287,6 +287,20 @@ def crush_output(out: str, max_lines: int = 200) -> str:
     return "\n".join(out2)
 
 
+_MEM_CACHE = {"mem": None}
+
+
+def _known_fix(error_text: str) -> str:
+    """Geçmişte bu hataya bulunan çözümü döndür (varsa). Memory tek sefer yüklenir."""
+    try:
+        if _MEM_CACHE["mem"] is None:
+            from agent import memory as _m
+            _MEM_CACHE["mem"] = _m.Memory()
+        return _MEM_CACHE["mem"].lookup_solution(error_text) or ""
+    except Exception:
+        return ""
+
+
 def run(command: str, cwd: Path = None, timeout: int = None,
         dry_run: bool = False) -> ExecResult:
     # Güvenlik
@@ -431,6 +445,12 @@ def run(command: str, cwd: Path = None, timeout: int = None,
         out += f"\n⏱ Zaman aşımı ({timeout}s)"
     if backups:
         out += f"\n💾 {len(backups)} yedek alındı"
+
+    # Proaktif: hata verdiyse geçmişte bulunan çözümü hatırlat (varsa)
+    if code != 0 and out:
+        _fix = _known_fix(out)
+        if _fix:
+            out = out.rstrip() + f"\n💡 Bilinen çözüm (geçmişten): {_fix[:200]}"
 
     result = ExecResult(command, (_confirm_note + out).rstrip(), code, timed_out)
     result.backups = backups
