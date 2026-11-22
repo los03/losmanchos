@@ -52,6 +52,7 @@ class EvolutionMixin:
                    "fonksiyona değer katan ufak bir iyileştirme. Tek dosya, mevcut testleri BOZMA.")
         # Nesil başına adım sayısını geçici düşür (her nesil daha az LLM çağrısı = hızlı)
         _orig_steps = getattr(CONFIG, "evolution_base_steps", 15)
+        self._evo_step_cap = max(2, int(steps_per_gen))   # gerçek adım tavanı (prompt şişirmesin)
         try:
             CONFIG.evolution_base_steps = max(2, int(steps_per_gen))
         except Exception:
@@ -99,6 +100,7 @@ class EvolutionMixin:
                 break
         finally:
             CONFIG.evolution_base_steps = _orig_steps   # ayarı geri yükle
+            self._evo_step_cap = 0
         final = _ee.measure_fitness(CONFIG.base_dir)
         gained = final["score"] - start["score"]
         return (f"🧬 Evrim bitti: {len(rows)} nesil denendi, fitness {start['score']} → "
@@ -224,6 +226,10 @@ class EvolutionMixin:
             CONFIG.evolution_base_steps,
             min(CONFIG.max_steps, CONFIG.evolution_base_steps + len(user_message) // 10)
         )
+        # Nesil döngüsü sıkı bir adım tavanı dayatabilir (hız); prompt uzunluğu şişirmesin
+        _cap = getattr(self, "_evo_step_cap", 0)
+        if _cap:
+            _evo_max = min(_evo_max, int(_cap))
         _evo_stall = 0
         _evo_last = None
         for step in range(1, _evo_max + 1):
