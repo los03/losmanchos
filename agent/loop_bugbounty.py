@@ -27,9 +27,15 @@ class BugBountyMixin:
         import re as _re, os as _os, tempfile as _tmp
         low = (user_message or "").lower()
 
-        # 1) Hedef URL
+        # 1) Hedef URL — bu MESAJDA yoksa sessizce varsayılana DÜŞME, hedefi SOR.
+        #    (Önceki mesajdaki URL'yi otomatik alma: yanlış/izinsiz hedefe kaymasın.)
         m = _re.search(r'(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', user_message or "")
-        target = (m.group(1) if m else "http://demo.testfire.net").rstrip(".,;)")
+        if not m:
+            return ("🎯 Hedef belirtilmedi. Lütfen taranacak adresi AÇIKÇA yaz "
+                    "(örn: `testphp.vulnweb.com adresine pasif bug bounty yap`).\n"
+                    "⚠ Yalnızca YETKİLİ hedefler: kendi sistemin, bilerek açık test siteleri "
+                    "(testphp.vulnweb.com, demo.testfire.net) ya da kapsamındaki bir program.")
+        target = m.group(1).rstrip(".,;)")
         if not target.startswith("http"):
             target = "http://" + target
 
