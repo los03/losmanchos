@@ -6,7 +6,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği
-**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-21 22:45)
+**Başladı:** 2026-11-21 10:26 · branch `fix/claude` → devam: `claude/losmanchos-setup-quss03` (checkpoint 2026-11-22)
 **Durum:** YARIM (kod hazır, 67 test geçiyor; Termux'ta gerçek kullanımda denenmedi)
 **Notlar:**
 - Yapıldı: `agent/executor.py` risk sınıflandırıcı bileşik komutları (; && | $() find -delete xargs) yakalıyor; testi `tests/test_risk.py`
@@ -39,6 +39,8 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - NOT [21:40]: GitHub analizi yapıldı (Three, gptme, ouroboros). Losmanchos güvenlik kapısında Three'den ÖNDE (test+statik+judge_files). Eksik/eklenebilir: (a) oturum özetleme/compaction (token + JSON-leak kökü), (b) evrim için kabul-kriteri kapısı (ouroboros), (c) doğrulanmış/güven-skorlu bellek (Three: model prensip belleğini kendi yazmasın), (d) read-only mod, (e) zamanlanmış otonom koşu. Ayrıntı sohbet geçmişinde
 - Yapıldı [22:15]: **#1 compaction + #2 kabul kapısı + #3 güven-skorlu bellek** (GitHub analizinden). (1) `agent/compaction.py`: her 12 turda geçmişi özetle→belleğe yaz→yeni oturum; /compact manuel. Token + JSON-sızıntı kökü çözüldü. (2) `agent/acceptance.py`: evrim başında kabul kriterleri (baseline+expertise done_when), sonda TÜM pytest takımı + hakem dosyası teyidi. (3) `memory`: confidence/validated; model notu düşük güven, add_lesson doğrulanmış yüksek, recall güveni ağırlıklandırır; bugbounty BULGU→ders. Testler: test_compaction/test_acceptance/test_memory. #4(read-only) #5(zamanlanmış) yapılmadı (kullanıcı istemedi)
 - Yapıldı [22:45]: **oturum günlüğü + CLAUDE.md.** `agent/diary.py` oturumlar arası kalıcı hafıza (çıkışta özet→state/diary.md, açılışta boot recall). `CLAUDE.md` yeni oturum için mimari harita+kurallar; HANDOFF başı ona yönlendirir. Testler test_diary.py. Guardrail/run-split/araç-kaydı kurulumdan sonraya ertelendi (çalışan uygulamayı kurulum öncesi bozmamak için)
+- Yapıldı [11-22]: **intent + client birim testleri** (evrim kapısı artık test ediyor; eskiden testsiz yamalıyordu). test_intent.py, test_client.py. 184 test. Hâlâ testsiz: scanner, expert, method'un bazı yolları
+- Yapıldı [11-22]: selfheal devre kesici (kalıcı ağ engelinde dur+dürüst bildir); last_try.py kalıntısı git/test dışı
 - AÇIK (karar kullanıcıda): `executor.run`'da "confirm" riskli komutlar çalıştırılmıyor, sessizce dry-run önizlemesine dönüyor; `safety.needs_approval` ölü (hep False). Gerçek onay yok. Otonomi vizyonu için: ya engelle, ya sor, ya çalıştır — netleşmeli
 - AÇIK: `download/` (137 .py/.sh) + `download_denizli/` (14) alakasız kişisel scriptler hâlâ git'te; ajanın self-analiz bağlamını şişiriyor, ayrılmalı
 - AÇIK: `run()` hâlâ ~690 satırlık tek metot; sıradaki bölme adayı
