@@ -55,3 +55,28 @@ def call_ext(module: str, func: str, **kwargs):
 
 def count() -> int:
     return len(list_ext())
+
+
+def health_check(log=None) -> dict:
+    """Her edinilen ext_ modülünü import etmeyi dene; BOZUK olanı devre dışı bırak
+    (ext_<ad>.py -> ext_<ad>.py.disabled). Edinilen özellik sistemi DÜŞÜRMESİN.
+    -> {ok: [...], disabled: [...]}. Kendini-değiştiren sistem için bağışıklık."""
+    import importlib.util as _u
+    ok, disabled = [], []
+    for p in sorted(_ext_dir().glob("ext_*.py")):
+        if p.stem == "ext_loader":
+            continue
+        try:
+            spec = _u.spec_from_file_location(p.stem, p)
+            mod = _u.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            ok.append(p.stem)
+        except Exception as e:
+            try:
+                p.rename(p.with_suffix(".py.disabled"))
+            except Exception:
+                pass
+            disabled.append(p.stem)
+            if log:
+                log(f"⚠ Bozuk edinilen özellik devre dışı: {p.stem} ({type(e).__name__})")
+    return {"ok": ok, "disabled": disabled}

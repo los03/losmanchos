@@ -323,6 +323,13 @@ def main():
         _br = _diary.boot_recall(loop.memory)
         if _br:
             print("  🧠 Geçmiş oturumdan hatırlananlar yüklendi", flush=True)
+        try:
+            from agent import ext_loader as _exth
+            _hc = _exth.health_check(log=lambda m: print("  " + m, flush=True))
+            if _hc["disabled"]:
+                print(f"  🧬 {len(_hc['disabled'])} bozuk edinilen özellik devre dışı bırakıldı", flush=True)
+        except Exception:
+            pass
         _pruned = loop.memory.prune()   # hafıza hijyeni: düşük değerli notları buda
         if _pruned:
             print(f"  🧹 Hafıza temizlendi ({_pruned} eski not budandı)", flush=True)
