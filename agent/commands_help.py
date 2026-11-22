@@ -7,6 +7,7 @@ _CMDS = [
     ("/evrimles N", "Kendini N nesil geliştir (mutasyon→test→tut/geri-al)"),
     ("/evrimgecmis", "Evrim soyağacı (nesil·versiyon·fitness trendi)"),
     ("/edin <repo>", "Başka (izinli-lisans) repodan özellik edin (yatay gen)"),
+    ("/geridon", "Bilinen-iyi sürüme (los-good) dön (evrim işe yaramadıysa)"),
     ("/compact", "Konuşma bağlamını özetle (token tasarrufu)"),
     ("/hatirla", "Belleğe not ekle"),
     ("/upgrade", "Preflight + otomatik iyileştirme"),
