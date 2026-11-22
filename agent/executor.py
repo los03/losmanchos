@@ -472,6 +472,17 @@ def run(command: str, cwd: Path = None, timeout: int = None,
                 code = retry_code
                 result = ExecResult(command, out.rstrip(), code, timed_out)
                 result.backups = backups
+                # Öğren: bu hata -> bu çözüm (bir dahaki sefere _known_fix hatırlatır)
+                if retry_code == 0:
+                    try:
+                        if _MEM_CACHE["mem"] is None:
+                            from agent import memory as _m
+                            _MEM_CACHE["mem"] = _m.Memory()
+                        _MEM_CACHE["mem"].add_error(
+                            f"No module named '{missing_mod}'",
+                            solution=install_cmd, command=command)
+                    except Exception:
+                        pass
             else:
                 print(f"  ❌ {missing_mod} kurulamadı: {install_out[:200]}")
 
