@@ -1,5 +1,6 @@
 import os, sys, json, tempfile, shutil, py_compile, types, traceback
-ROOT = os.path.expanduser("~/losmanchos")
+# Dosyanın bulunduğu dizin (sabit yol değil — her ortamda çalışır)
+ROOT = os.path.dirname(os.path.abspath(__file__)) or os.path.expanduser("~/losmanchos")
 sys.path.insert(0, ROOT); os.chdir(ROOT)
 R = []
 def test(name):
