@@ -133,6 +133,13 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         else:
             split.status(f"Model: {CONFIG.model} (chat|reasoner)")
         return True
+    if name in ("/komutlar", "/commands"):
+        try:
+            from agent.commands_help import commands_text
+            print(commands_text(), flush=True)
+        except Exception as e:
+            split.error(str(e))
+        return True
     if name == "/help":
         render.menu()
         return True
