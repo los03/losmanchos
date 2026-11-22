@@ -94,6 +94,13 @@ def build_status() -> str:
             lines.append(_ls)
     except Exception:
         pass
+    try:
+        from agent import ext_loader as _ext
+        _en = _ext.count()
+        if _en:
+            lines.append(f"🧬 Edinilen özellik (yatay gen): {_en}")
+    except Exception:
+        pass
     lines.append(f"🧩 Skill: {sk_n} ({sk_auto} otomatik öğrenilen)")
     if sk_names:
         lines.append("   " + ", ".join(sk_names[:10]))
