@@ -182,6 +182,12 @@ def main():
             render.error(f"Oturum açılamadı: {e}")
             sys.exit(1)
 
+    try:  # state/routing.json varsa bazı görev türleri yerel modele gider (yoksa DeepSeek aynen)
+        from agent.router import build_client
+        client = build_client(client, on_info=print)
+    except Exception as e:
+        print(f"  ⚠ yönlendirici atlandı: {e}")
+
     loop = AgentLoop(
         client,
         on_token=lambda t: None,
