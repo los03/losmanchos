@@ -1,13 +1,14 @@
 """selfupgrade birim testleri: preflight önerilerini LLM ile uygulama + güvenlik.
 
-selfupgrade kendi kaynak dosyalarını LLM çıktısıyla TAM YAZAR (self_editor'dan
-ayrı yol). Güvenlik kapıları: önizleme (confirm=False yazmaz), kod bloğu yoksa/çok
-kısaysa atla, boyut-küçülme (shrink) koruması, syntax hatasında yazmama. auto_upgrade
-filtrelemesi: high asla, medium opsiyonel. BASE monkeypatch ile temp'e alınır
-(gerçek repoya yazmasın). Evrim kapısı test_<modul>.py çalıştırır."""
+selfupgrade artık tam-yazma YAPMAZ: değişikliği self_editor.propose'a devreder
+(PATCH-ONLY politika; self_editor ile tek güvenlik zemini). Güvenlik kapıları:
+önizleme (confirm=False yazmaz), kod bloğu yoksa/çok kısaysa atla, boyut-küçülme
+(shrink) koruması, syntax hatasında yazmama, hakem dosyası reddi, propose reddi,
+import hatasında geri alma. BASE monkeypatch ile temp'e alınır."""
 import pytest
 from agent import selfupgrade as SU
 from agent.preflight import Suggestion, PreflightResult
+from agent.self_editor import PatchResult
 
 
 class FakeLoop:
@@ -73,6 +74,61 @@ def test_syntax_hatali_kod_yazilmaz(base):
     r = SU.apply_suggestion(FakeLoop(f"```python\n{bozuk}```"), _sg(), confirm=True)
     assert "SYNTAX" in r.upper()
     assert f.read_text(encoding="utf-8") == orig     # yazılmadı
+
+
+# ─── PATCH-ONLY politika: self_editor.propose'a devir ───
+
+def _valid_code():
+    return "# scanner\n" + "x = 1\n" * 55 + "def scan_sqli():\n    return True\n"
+
+
+def test_hakem_dosyasi_reddedilir(base, monkeypatch):
+    import config
+    monkeypatch.setattr(config.CONFIG, "judge_files", ("agent/scanner.py",))
+    r = SU.apply_suggestion(FakeLoop(f"```python\n{_valid_code()}```"), _sg(), confirm=True)
+    assert "Hakem dosyasi" in r
+
+
+def test_propose_e_devreder_basari(base, monkeypatch):
+    import agent.self_editor as SE
+    captured = {}
+    class FakeEd:
+        def propose(self, rel, new, reason="", require_approval=None):
+            captured["rel"] = rel; captured["new"] = new
+            return PatchResult(True, rel, "patched")
+    monkeypatch.setattr(SE, "get_self_editor", lambda: FakeEd())
+    import subprocess
+    monkeypatch.setattr(subprocess, "run",
+                        lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    r = SU.apply_suggestion(FakeLoop(f"```python\n{_valid_code()}```"), _sg(), confirm=True)
+    assert "Uygulandi (patch)" in r
+    assert captured["rel"] == "agent/scanner.py"      # self_editor'a devredildi (tam yazma yok)
+
+
+def test_propose_reddederse_patch_only_mesaji(base, monkeypatch):
+    import agent.self_editor as SE
+    monkeypatch.setattr(SE, "get_self_editor",
+                        lambda: type("E", (), {"propose": lambda self, rel, new, reason="", require_approval=None:
+                                               PatchResult(False, rel, "rejected", error="çok büyük")})())
+    r = SU.apply_suggestion(FakeLoop(f"```python\n{_valid_code()}```"), _sg(), confirm=True)
+    assert "patch-only politika" in r
+
+
+def test_import_hatasinda_geri_alinir(base, monkeypatch):
+    f = base / "agent" / "scanner.py"
+    orig = f.read_text(encoding="utf-8")
+    import agent.self_editor as SE
+    # propose dosyayı 'değiştirdi' (simüle: biz bozuk içerik yazalım), sonra import fail
+    def _propose(self, rel, new, reason="", require_approval=None):
+        (base / rel).write_text("bozuk import tetikler\n", encoding="utf-8")
+        return PatchResult(True, rel, "patched")
+    monkeypatch.setattr(SE, "get_self_editor", lambda: type("E", (), {"propose": _propose})())
+    import subprocess
+    monkeypatch.setattr(subprocess, "run",
+                        lambda *a, **k: type("R", (), {"returncode": 1, "stdout": "", "stderr": "ImportError"})())
+    r = SU.apply_suggestion(FakeLoop(f"```python\n{_valid_code()}```"), _sg(), confirm=True)
+    assert "Import hatasi, geri alindi" in r
+    assert f.read_text(encoding="utf-8") == orig      # birebir eski içeriğe döndü
 
 
 # ─── auto_upgrade filtreleme ───
