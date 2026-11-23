@@ -80,3 +80,21 @@ def test_edit_smali_metot_sayisi_degisirse_uyarir(apk):
 
 def test_suggest_close_match_bos_old():
     assert "old_text boş" in A._suggest_close_match("içerik", "   ", "x.smali")
+
+
+# ─── traversal guard: decompiled_dir DIŞINA okuma/yazma engeli ───
+
+def test_read_disari_yol_reddedilir(apk, tmp_path):
+    gizli = tmp_path / "gizli.txt"
+    gizli.write_text("SIR", encoding="utf-8")
+    out = A.apk_read_snippet(str(apk), "../gizli.txt")
+    assert "dizin dışı" in out
+    assert "SIR" not in out                      # okunmadı
+
+
+def test_edit_disari_yol_yazmaz(apk, tmp_path):
+    hedef = tmp_path / "disari.txt"
+    hedef.write_text("orijinal", encoding="utf-8")
+    out = A.apk_edit_snippet(str(apk), "../disari.txt", "orijinal", "ELE GECIRILDI")
+    assert "dizin dışı" in out
+    assert hedef.read_text(encoding="utf-8") == "orijinal"   # yazılmadı
