@@ -553,6 +553,7 @@ class BugBountyMixin:
             on_error=lambda s: self.on_info(s),
             recon=recon,
             memory_summary=_mem_summary,
+            learn_key=user_message,   # strateji/skill TEMİZ ham istekle kaydedilsin
         )
         result = runner.run()
 

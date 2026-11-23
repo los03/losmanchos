@@ -100,6 +100,36 @@ def test_strateji_ogrenilir_ve_prompta_gelir(tmp_path, monkeypatch):
     assert "nmap -sV" in hint
 
 
+def test_learn_key_temiz_kaydedilir(tmp_path, monkeypatch):
+    """Strateji, env/[ORTAM]/memory ile ŞİŞMİŞ task ile DEĞİL, TEMİZ learn_key
+    (ham kullanıcı isteği) ile kaydedilmeli — yoksa learned_router ham istekle
+    eşleştiremez (kirli anahtar = kötü eşleşme)."""
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import agent.strategy_memory as SM
+    importlib.reload(SM); SM._STRATEGY = None
+    import agent.learned_router as LR; importlib.reload(LR)
+
+    from agent.method import MethodRunner, StepResult, Observation
+    sismis = ("disk kullanımını raporla\n\n[ORTAM] Çalışma dizini: /data/work. "
+              "Dosyaları buraya yaz. /tmp yazılamaz.\n\nBaglam: Yapilan testler: []\n\n"
+              "## ONCEKI BILDIKLERIN (memory)\nçok sayıda eski not...")
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "disk"}]},
+                     task=sismis, learn_key="disk kullanımını raporla")
+    s = StepResult(0, "disk göster", Observation("success"), resolved=True)
+    s.exec_kind = "shell"; s.exec_command = "df -h"
+    r.results = [s]
+    r._learn_strategy()
+
+    saved = SM.get_strategy().data["strategies"]
+    assert saved, "strateji kaydedilmedi"
+    key = saved[0]["task"]
+    assert key == "disk kullanımını raporla"          # TEMİZ anahtar
+    assert "ORTAM" not in key and "memory" not in key  # şişme sızmadı
+    # ham istekle eşleşir
+    assert LR.find_learned_solution("disk kullanımını raporla lütfen") is not None
+
+
 def test_ogrenme_replay_halkasi_kapaniyor(tmp_path, monkeypatch):
     """UÇTAN UCA: method motoru komutu öğrenir -> learned_router AYNI komutu
     replay için geri verir. Vizyonun kalbi: LLM'siz tekrar-oynatma gerçekten çalışır.

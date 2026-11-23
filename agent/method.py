@@ -92,10 +92,15 @@ class MethodRunner:
                  on_success: Callable[[str], None] = None,
                  on_error: Callable[[str], None] = None,
                  recon: dict = None,
-                 memory_summary: str = ""):
+                 memory_summary: str = "",
+                 learn_key: str = ""):
         self.client = client
         self.exp = expertise or {}
         self.task = task
+        # ÖĞRENME ANAHTARI: strateji/skill kaydı ve araması için TEMİZ görev metni
+        # (ham kullanıcı isteği). self.task env/[ORTAM]/memory bağlamıyla şişmiş olur;
+        # onu anahtar yaparsak learned_router ham istekle eşleştiremez (kirli eşleşme).
+        self.learn_key = (learn_key or task or "").strip()
         self.recon = recon or {}
         self.memory_summary = (memory_summary or "").strip()
         self.steps = self.exp.get("steps", []) or []
@@ -112,7 +117,7 @@ class MethodRunner:
         self._strategy_hint = ""
         try:
             from agent.strategy_memory import get_strategy
-            self._strategy_hint = get_strategy().format_for_prompt(task) or ""
+            self._strategy_hint = get_strategy().format_for_prompt(self.learn_key) or ""
         except Exception:
             pass
 
@@ -784,7 +789,7 @@ class MethodRunner:
             # Gozlem anlamliysa memory'ye not
             if obs.kind == "no_response" and obs.reason:
                 self.memory_notes.append(
-                    f"{self.task[:60]} | adim {idx+1} | yanit yok ({obs.reason}): {obs.detail[:120]}"
+                    f"{self.learn_key[:60]} | adim {idx+1} | yanit yok ({obs.reason}): {obs.detail[:120]}"
                 )
 
             # LLM karar versin: devam mi, tekrar mi, atla mi, dur mu
@@ -846,7 +851,7 @@ class MethodRunner:
                 _ok, _msg = selfheal.solve(self.task, 5)
                 if _ok:
                     self.on_success(f"  ✓ selfheal: {_msg[:150]}")
-                    self.memory_notes.append(f"COZUM: {self.task[:60]} | selfheal -> {_msg[:100]}")
+                    self.memory_notes.append(f"COZUM: {self.learn_key[:60]} | selfheal -> {_msg[:100]}")
                     _sh_note = f"\n\n## SELFHEAL\n✓ {_msg}"
                 else:
                     self.on_error(f"  ✗ selfheal başarısız: {_msg[:150]}")
@@ -883,9 +888,10 @@ class MethodRunner:
                     ok_cmds.append(cmd)
         if len(ok_cmds) < 2:
             return
-        # Ad: görevden 2-3 anlamlı kelime (slug)
-        words = [w for w in re.findall(r"\w{3,}", (self.task or "").lower())
-                 if w not in ("için", "bir", "yap", "ile", "olan", "http", "https", "www")][:3]
+        # Ad: TEMİZ görevden 2-3 anlamlı kelime (slug) — env/[ORTAM] boilerplate değil
+        words = [w for w in re.findall(r"\w{3,}", (self.learn_key or "").lower())
+                 if w not in ("için", "bir", "yap", "ile", "olan", "http", "https", "www",
+                              "ortam", "dizin", "dizini", "baglam", "hedef")][:3]
         name = "oto-" + "-".join(words) if words else ""
         if not name or len(name) < 6:
             return
@@ -893,7 +899,7 @@ class MethodRunner:
         # Var olan skill'i (kullanıcı/örnek) EZME; sadece yeni oto-skill yaz
         if skillbook.load(name):
             return
-        desc = (self.task or "").strip().split("\n")[0][:120]
+        desc = (self.learn_key or "").strip().split("\n")[0][:120]
         body = ("Bu yöntem geçmişte bu görevi ÇÖZDÜ. İşe yarayan komutlar (sırayla):\n"
                 + "\n".join(f"{i+1}. {c[:160]}" for i, c in enumerate(ok_cmds[:8])))
         tags = self.exp.get("domain", "genel")
@@ -915,7 +921,7 @@ class MethodRunner:
             return   # çalıştırılabilir komut yok -> yanlış öğrenme olmasın
         from agent.strategy_memory import get_strategy
         plan = [s.get("action", "")[:120] for s in self.steps[:5]]
-        get_strategy().record(self.task, plan, ok_cmds, success=True)
+        get_strategy().record(self.learn_key, plan, ok_cmds, success=True)
         self.on_info(f"   📚 Strateji öğrenildi ({len(ok_cmds)} işe yarayan komut)")
 
     def _apply_user_answer(self, answer: str, unresolved: list):
@@ -978,7 +984,7 @@ class MethodRunner:
                               "detail": obs.detail, "payload": obs.payload_sent})
                 # Basarili seçeneği bulduk, diğerlerini denemeye gerek yok
                 self.memory_notes.append(
-                    f"COZUM: {self.task[:60]} | secenek [{n}] '{label[:60]}' -> {obs.detail[:100]}"
+                    f"COZUM: {self.learn_key[:60]} | secenek [{n}] '{label[:60]}' -> {obs.detail[:100]}"
                 )
                 break
             elif obs.kind == "no_response":
@@ -998,7 +1004,7 @@ class MethodRunner:
         else:
             self.on_info(f"  · {n_tried} seçenek denendi, hiçbiri basarili olmadi")
             self.memory_notes.append(
-                f"COZULEMEDI: {self.task[:60]} | {n_tried} alternatif denendi"
+                f"COZULEMEDI: {self.learn_key[:60]} | {n_tried} alternatif denendi"
             )
 
     # ─── Yardimcilar ───────────────────────────────────────────
