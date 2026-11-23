@@ -240,6 +240,13 @@ def patch_file(path: str, old: str, new: str, count: int = 1) -> str:
     p = p.resolve()
     if not p.exists():
         raise FileNotFoundError("dosya yok: " + str(p))
+    # GUVENLIK: kök (repo) DIŞINDAKİ dosyalar yamanmaz. Önceden relative_to'nun
+    # ValueError'ı yutuluyordu → judge/tests koruması atlanır, Termux'ta ~/.bashrc
+    # gibi repo-dışı dosyalar sessizce yazılabilirdi.
+    try:
+        p.relative_to(root)
+    except ValueError:
+        raise PermissionError("kök dışı yol, agent degistiremez: " + str(p))
     try:
         from config import CONFIG as _C
         _rel = p.relative_to(root).as_posix()

@@ -78,14 +78,14 @@ def test_patch_file_hakem_ve_testler_korunur(root):
     assert (root / "guard.py").read_text() == SRC
 
 
-@pytest.mark.xfail(strict=True, reason="BİLİNEN AÇIK: kök dışı mutlak yol sessizce yamalanabiliyor "
-                   "(relative_to ValueError yutuluyor). Hakem dosyası: insan onaylı düzeltme gerek; "
-                   "düzelince bu işaret kalkmalı (strict).")
 def test_patch_file_kok_disi_yol_reddedilmeli(root, tmp_path_factory):
+    # DÜZELTİLDİ: kök (repo) dışı yol artık PermissionError ile reddedilir
+    # (relative_to ValueError'ı yutulmuyor; judge/tests koruması atlanamıyor).
     outside = tmp_path_factory.mktemp("disari") / "x.txt"
     outside.write_text("gizli")
     with pytest.raises(PermissionError):
         ST.patch_file(str(outside), "gizli", "ELE GECIRILDI")
+    assert outside.read_text() == "gizli"      # dosya DEĞİŞMEDİ
 
 
 def test_affected_tests(root):
