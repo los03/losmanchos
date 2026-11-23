@@ -62,6 +62,23 @@ RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
 PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
 
 
+_HTTP_ERR_RES = (
+    re.compile(r"(?i)\bhttp[:=\s]\s*([45]\d\d)\b"),                       # HTTP:406  HTTP 503
+    re.compile(r"(?i)\bhttp/\d(?:\.\d)?\s+([45]\d\d)\b"),                   # HTTP/1.1 404
+    re.compile(r"(?i)\b(?:http_code|status_code|statuscode|status)\s*[:=]\s*([45]\d\d)\b"),
+)
+
+
+def _http_error_status(out: str):
+    """Çıktıda HTTP 4xx/5xx durum kodu varsa (int) döndür, yoksa None.
+    `curl -w "HTTP:%{http_code}"` exit=0 verir ama 406/429 gövdesi veri değildir."""
+    for rx in _HTTP_ERR_RES:
+        m = rx.search(out or "")
+        if m:
+            return int(m.group(1))
+    return None
+
+
 def _is_rate_limit_err(e) -> bool:
     """Hata metni LLM hız limiti mi? (çok sık istek / rate limit / too many)."""
     t = str(e or "").lower()
@@ -636,7 +653,8 @@ class MethodRunner:
                 "service unavailable", "empty response", "[]", "{}",
             )
             _out_l = (out or "").strip().lower()
-            _has_err_sig = any(sig in _out_l for sig in _err_sig) if _out_l else True
+            _http_err = _http_error_status(out)
+            _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
             # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
             _empty = _out_l in ("", "[]", "{}", "null", "none")
 
@@ -645,7 +663,8 @@ class MethodRunner:
                 _why = f"exit={r.returncode}"
             elif _empty or _has_err_sig:
                 kind = "error_response"
-                _why = "exit=0 ama ciktida hata/bos sinyali var"
+                _why = (f"exit=0 ama HTTP {_http_err} hatasi" if _http_err
+                        else "exit=0 ama ciktida hata/bos sinyali var")
             else:
                 kind = "success"
                 _why = "exit=0 ve temiz cikti"

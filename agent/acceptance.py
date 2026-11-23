@@ -7,6 +7,8 @@ bu kapı ek olarak:
   - Baştan NET kabul kriterleri gösterir (evrim yönünü belli eder).
   - Sonda TÜM test takımını çalıştırır (tek dosya testi başka yeri bozmuş olabilir).
   - Hakem dosyalarının (judge_files) dokunulmadığını teyit eder.
+  - TEST KALİTESİ: anlamsız test (assert yok / `assert True`) artamaz, anlamlı test sayısı
+    azalamaz (ajan testleri silerek/şişirerek "yeşil" görünemez). Baseline git'ten gelir.
 Böylece "her değişiklik tüm sistemi yeşil bırakmalı" güvencesi oluşur.
 """
 import logging
@@ -66,6 +68,46 @@ def run_full_suite(base_dir: Path = None, timeout: int = 180) -> tuple:
     return False, tail[:500]
 
 
+def _git_out(base_dir: Path, *args, timeout: int = 15) -> tuple:
+    try:
+        r = subprocess.run(["git", *args], cwd=str(base_dir), capture_output=True,
+                           text=True, timeout=timeout)
+        return r.returncode, r.stdout
+    except Exception:
+        return 1, ""
+
+
+def _baseline_rev(base_dir: Path) -> str:
+    """Evrim değişikliği dosya başına HEAD'e commit edilir, sonra doğrulama çalışır:
+    son commit 'evrim:' ile başlıyorsa baseline HEAD~1, yoksa HEAD (çalışma ağacı farkı)."""
+    rc, subj = _git_out(base_dir, "log", "-1", "--format=%s")
+    return "HEAD~1" if rc == 0 and subj.strip().startswith("evrim:") else "HEAD"
+
+
+def test_quality_delta(base_dir: Path = None, rev: str = None):
+    """Çalışma ağacı ile baseline arasında test kalitesi farkı.
+    {rev, meaningful_delta, trivial_delta} ya da None (git/baseline yoksa: engel olma)."""
+    from agent.evolution_engine import analyze_test_source, analyze_tests
+    base_dir = base_dir or CONFIG.base_dir
+    rev = rev or _baseline_rev(base_dir)
+    rc, names = _git_out(base_dir, "ls-tree", "-r", "--name-only", rev, "--", "tests")
+    if rc != 0:
+        return None
+    base_m = base_t = 0
+    for path in names.splitlines():
+        fn = path.rsplit("/", 1)[-1]
+        if not (fn.startswith("test_") and fn.endswith(".py")):
+            continue
+        rc, src = _git_out(base_dir, "show", f"{rev}:{path}")
+        if rc == 0:
+            m, t = analyze_test_source(src)
+            base_m += m
+            base_t += t
+    cur = analyze_tests(base_dir)
+    return {"rev": rev, "meaningful_delta": cur["meaningful"] - base_m,
+            "trivial_delta": cur["trivial"] - base_t}
+
+
 def judge_files_touched(base_dir: Path = None) -> list:
     """Çalışma ağacında/stage'de değişmiş hakem dosyalarını döndür (olmamalı)."""
     base_dir = base_dir or CONFIG.base_dir
@@ -97,6 +139,19 @@ def verify(base_dir: Path = None, on_info=None) -> tuple:
     else:
         ok = False
         lines.append(f"✗ Test takımı BAŞARISIZ:\n{summary}")
+
+    q = test_quality_delta(base_dir)
+    if q:
+        if q["trivial_delta"] > 0:
+            ok = False
+            lines.append(f"✗ Anlamsız test eklendi (+{q['trivial_delta']}, baseline {q['rev']}): "
+                         "assert yok / sabit assert sayılmaz")
+        if q["meaningful_delta"] < 0:
+            ok = False
+            lines.append(f"✗ Anlamlı test sayısı azaldı ({q['meaningful_delta']}, baseline {q['rev']}): "
+                         "test silerek yeşil olunmaz")
+        if q["trivial_delta"] <= 0 and q["meaningful_delta"] >= 0:
+            lines.append(f"✓ Test kalitesi korunmuş (anlamlı {q['meaningful_delta']:+d}, baseline {q['rev']})")
 
     report = "\n".join(lines)
     if on_info:

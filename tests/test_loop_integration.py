@@ -107,3 +107,87 @@ def test_llm_yoluna_dusunce_metrik_sayar(loop, monkeypatch, tmp_path):
     loop._last_intent = "TASK"
     loop._run_task("yeni görev", report=None)
     assert False in rec["calls"]   # LLM kullanımı sayıldı
+
+
+# ── LLM hız limiti: sohbet yolunda bekle+yeniden dene, traceback yok, oturum sıfırlanmaz ──
+class _QuotaClient(FakeClient):
+    def __init__(self, fail_times, reply="tamam"):
+        super().__init__(reply)
+        self.fail_times, self.calls, self.created = fail_times, 0, 0
+    def create_session(self):
+        self.created += 1
+        return "yeni"
+    def complete(self, prompt, system_prompt="", parent_id=None, task_type="chat"):
+        from agent.client import QuotaExceeded
+        self.calls += 1
+        if self.calls <= self.fail_times:
+            raise QuotaExceeded("Mesajlar çok sık. Daha sonra tekrar deneyin.")
+        yield self.reply
+
+
+def _quota_loop(loop, monkeypatch, fail_times):
+    import agent.loop as L
+
+    class _NoSpin:                      # spinner thread'i testte susturulur, durdurma sayılır
+        stops = 0
+        def __init__(self, *a, **k): pass
+        def start(self): pass
+        def stop(self): type(self).stops += 1
+    _NoSpin.stops = 0
+    monkeypatch.setattr(L, "activity", _NoSpin)
+    loop._test_spin = _NoSpin
+    sleeps = []
+    monkeypatch.setattr(loop, "_rate_sleep", lambda s: sleeps.append(s))
+    loop.client = _QuotaClient(fail_times)
+    infos = []
+    loop.on_info = infos.append
+    return sleeps, infos
+
+
+def test_hiz_limiti_bekleyip_basarir(loop, monkeypatch, capsys):
+    sleeps, infos = _quota_loop(loop, monkeypatch, fail_times=1)
+    out = loop._ask("selam", task_type="chat")
+    assert out == "tamam" and sleeps == [8]
+    assert any("hız limiti" in i for i in infos)
+    assert loop.client.created == 0                       # oturum sıfırlanmadı
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_hiz_limiti_ikinci_beklemede_basarir(loop, monkeypatch):
+    sleeps, _ = _quota_loop(loop, monkeypatch, fail_times=2)
+    assert loop._ask("selam", task_type="chat") == "tamam" and sleeps == [8, 16]
+
+
+def test_hiz_limiti_surerse_bos_doner_ve_yonlendirir(loop, monkeypatch, capsys):
+    sleeps, infos = _quota_loop(loop, monkeypatch, fail_times=99)
+    assert loop._ask("selam", task_type="chat") == "" and sleeps == [8, 16]
+    assert any("bekleyip tekrar dene" in i for i in infos)
+    assert "Traceback" not in capsys.readouterr().err
+    assert loop.client.created == 0
+
+
+def test_hiz_limiti_disi_hata_degismedi(loop, monkeypatch):
+    class Boom(FakeClient):
+        def complete(self, *a, **k):
+            raise RuntimeError("baska bir hata")
+            yield
+    loop.client = Boom()
+    assert loop._ask("selam", task_type="chat") == ""
+
+
+def test_hata_yolunda_spinner_durur(loop, monkeypatch):
+    # sızan spinner heartbeat'e nabız atıp hang bekçisini kör ederdi
+    class Boom(FakeClient):
+        def complete(self, *a, **k):
+            raise RuntimeError("baska bir hata")
+            yield
+    _quota_loop(loop, monkeypatch, fail_times=0)
+    loop.client = Boom()
+    assert loop._ask("selam", task_type="chat") == ""
+    assert loop._test_spin.stops >= 1
+
+
+def test_hiz_limiti_yolunda_spinner_durur(loop, monkeypatch):
+    _quota_loop(loop, monkeypatch, fail_times=1)
+    assert loop._ask("selam", task_type="chat") == "tamam"
+    assert loop._test_spin.stops >= 1

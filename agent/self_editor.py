@@ -89,6 +89,48 @@ class SelfEditor:
             return "(değişiklik yok)"
         return "\n".join(diff[:max_lines])
 
+    def _apply_small_patch(self, rel: str, target: Path, new_content: str) -> bool:
+        """<=10 degisiklik blogunu patch_file ile uygula. Saf ekleme/silme bloklari baglam
+        satirina demirlenir. Sonuc new_content ile BIREBIR eslesmezse dosya eski haline doner
+        ve False doner (eskiden eksik uygulanip 'patched' deniyordu)."""
+        import difflib
+        try:
+            old_text = target.read_text(encoding="utf-8", errors="replace")
+        except Exception:
+            return False
+        ratio = len(new_content) / max(1, len(old_text))
+        if not (0.5 < ratio < 2.0):
+            return False
+        old = old_text.splitlines(keepends=True)
+        new = new_content.splitlines(keepends=True)
+        ops = [op for op in difflib.SequenceMatcher(None, old, new).get_opcodes() if op[0] != "equal"]
+        if not (0 < len(ops) <= 10):
+            return False
+        from agent.self_tools import patch_file
+        try:
+            for _t, i1, i2, j1, j2 in ops:
+                ob, nb = "".join(old[i1:i2]), "".join(new[j1:j2])
+                if not ob:   # saf ekleme: onceki satirlara demirle (yoksa sonrakine)
+                    before = next((a for k in (1, 2, 3, 5) if (a := "".join(old[max(0, i1 - k):i1]))
+                                   and old_text.count(a) == 1), "")
+                    if before:
+                        ob, nb = before, before + nb
+                    elif i1 == 0 and old:
+                        ob, nb = old[0], nb + old[0]
+                    else:
+                        raise ValueError("ekleme icin benzersiz baglam yok")
+                patch_file(rel, ob, nb)
+            if target.read_text(encoding="utf-8", errors="replace") != new_content:
+                raise ValueError("uygulanan sonuc istenenle eslesmiyor")
+            return True
+        except Exception as e:
+            log.info(f"Kucuk patch uygulanamadi, geri alindi: {e}")
+            try:
+                target.write_text(old_text, encoding="utf-8")
+            except Exception:
+                pass
+            return False
+
     def propose(self, rel: str, new_content: str,
                 reason: str = "", require_approval: bool = None) -> PatchResult:
         rel = rel.strip().lstrip("/")
@@ -108,30 +150,8 @@ class SelfEditor:
                 )
 
         # KUCUK DEGISIKLIK: patch_file ile yap (token limiti sorunu cozumu)
-        if target.exists():
-            try:
-                import difflib
-                _old = target.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
-                _new = new_content.splitlines(keepends=True)
-                _sm = difflib.SequenceMatcher(None, _old, _new)
-                _changes = [(t, i1, i2, j1, j2) for t, i1, i2, j1, j2 in _sm.get_opcodes() if t != "equal"]
-                _size_ratio = len(new_content) / max(1, len(target.read_text(encoding="utf-8", errors="replace")))
-                if 0 < len(_changes) <= 10 and 0.5 < _size_ratio < 2.0:
-                    from agent.self_tools import patch_file
-                    _ok = True
-                    for _t, _i1, _i2, _j1, _j2 in _changes:
-                        _ob = "".join(_old[_i1:_i2])
-                        _nb = "".join(_new[_j1:_j2])
-                        if _ob and _nb:
-                            try:
-                                patch_file(rel, _ob, _nb)
-                            except Exception as _pe:
-                                _ok = False
-                                break
-                    if _ok:
-                        return PatchResult(True, rel, "patched", error="")
-            except Exception:
-                pass
+        if target.exists() and self._apply_small_patch(rel, target, new_content):
+            return PatchResult(True, rel, "patched", error="")
         try:
             target.resolve().relative_to(self.base.resolve())
         except ValueError:
@@ -169,36 +189,11 @@ class SelfEditor:
                 return PatchResult(False, rel, action, error="kullanıcı reddetti",
                                    diff_preview=diff)
 
-        snap = self.snapshot(rel) if action == "update" else None
-
-        try:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            # GUVENLIK: tam yazma yerine patch_file kullan
-            if len(new_content) < len(target.read_text(encoding="utf-8", errors="replace")) * 0.5:
-                return PatchResult(False, rel, "rejected", error="GUVENLIK: tam yazma reddedildi (cok kucuk)")
-            # GUVENLIK: tam yazma YASAK. Sadece patch_file kullan.
-            return PatchResult(False, rel, "rejected", error="GUVENLIK: tam dosya yazma reddedildi. patch_file kullanin.")
-        except Exception as e:
-            return PatchResult(False, rel, action, error=f"yazma: {e}")
-
-        try:
-            import py_compile
-            py_compile.compile(str(target), doraise=True)
-        except Exception as e:
-            if snap:
-                self.restore(rel, snap)
-            return PatchResult(False, rel, action, error=f"compile: {e}")
-
-        self.patch_count += 1
-        log.info(f"✅ Patch: {rel} ({action})")
-
-        try:
-            from agent.self_model import get_self_model
-            get_self_model().invalidate()
-        except Exception:
-            pass
-
-        return PatchResult(True, rel, action, snapshot=snap or "", diff_preview=diff)
+        # GUVENLIK: tam dosya yazma YASAK (kucuk degisiklikler _apply_small_patch ile uygulanir).
+        # Yan etkisiz ret: klasor olusturma/snapshot yok.
+        return PatchResult(False, rel, "rejected",
+                           error="GUVENLIK: tam dosya yazma reddedildi. patch_file kullanin.",
+                           diff_preview=diff)
 
     def rollback(self, rel: str, snapshot_path: str) -> bool:
         return self.restore(rel, snapshot_path)
@@ -212,14 +207,3 @@ def get_self_editor() -> SelfEditor:
     if _EDITOR is None:
         _EDITOR = SelfEditor()
     return _EDITOR
-
-    def patch(self, path, old, new, count=1):
-        """Tek bir blogu degistir. Tum dosyayi istemez."""
-        try:
-            from agent import self_tools as _T
-            result = _T.patch_file(path, old, new, count=count)
-            print("  [patch] " + result)
-            return True
-        except Exception as exc:
-            print("  [patch] HATA: " + str(exc))
-            return False

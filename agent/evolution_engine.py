@@ -51,6 +51,22 @@ def _is_meaningful_test(fn) -> bool:
     return False
 
 
+def analyze_test_source(src: str) -> tuple:
+    """Tek test dosyası kaynağı -> (anlamlı, anlamsız) test sayısı. Bozuk kaynak -> (0, 0)."""
+    try:
+        tree = ast.parse(src)
+    except Exception:
+        return 0, 0
+    m = t = 0
+    for n in ast.walk(tree):
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test"):
+            if _is_meaningful_test(n):
+                m += 1
+            else:
+                t += 1
+    return m, t
+
+
 def analyze_tests(base_dir: Path) -> dict:
     """tests/test_*.py AST taraması. {meaningful, trivial, tested_modules(set)}.
     Sadece okur; test çalıştırmaz. Bozuk dosya atlanır."""
@@ -61,18 +77,13 @@ def analyze_tests(base_dir: Path) -> dict:
         return {"meaningful": 0, "trivial": 0, "tested_modules": tested}
     for tf in sorted(tdir.glob("test_*.py")):
         try:
-            tree = ast.parse(tf.read_text(encoding="utf-8"))
+            src = tf.read_text(encoding="utf-8")
         except Exception:
             continue
-        file_meaningful = 0
-        for n in ast.walk(tree):
-            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test"):
-                if _is_meaningful_test(n):
-                    meaningful += 1
-                    file_meaningful += 1
-                else:
-                    trivial += 1
-        if file_meaningful:
+        m, t = analyze_test_source(src)
+        meaningful += m
+        trivial += t
+        if m:
             tested.add(tf.stem[len("test_"):])
     return {"meaningful": meaningful, "trivial": trivial, "tested_modules": tested}
 
