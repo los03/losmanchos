@@ -237,12 +237,20 @@ def solve(goal, maxn=6):
                 msgs += [{"role": "assistant", "content": "```python\n" + code + "\n```"},
                          {"role": "user", "content":
                           "Bu bir AĞ ENGELİ (host bu ağdan erişilemiyor). Kodu yeniden yazma; "
-                          "bunun yerine isteği Tor üzerinden geçir. Betiğin EN BAŞINA şunu ekle "
-                          "ve tüm ağ isteklerini torsocks ile yap:\n"
-                          "import os,subprocess,time\n"
-                          "subprocess.run('command -v tor >/dev/null || pkg install -y tor torsocks',shell=True)\n"
-                          "subprocess.run('pgrep tor >/dev/null || (tor --RunAsDaemon 1 --SocksPort 9050 && sleep 20)',shell=True)\n"
-                          "# sonra: os.environ ALL_PROXY='socks5h://127.0.0.1:9050' veya komutları 'torsocks ' ile çalıştır\n"
+                          "isteği bir SOCKS5 proxy (Tor) üzerinden geçir. İDEMPOTENT ol:\n"
+                          "import os,socket,subprocess,time\n"
+                          "def _socks_up():\n"
+                          "    s=socket.socket(); s.settimeout(1)\n"
+                          "    try: s.connect(('127.0.0.1',9050)); return True\n"
+                          "    except Exception: return False\n"
+                          "    finally: s.close()\n"
+                          "if not _socks_up():\n"
+                          "    subprocess.run('command -v tor >/dev/null || pkg install -y tor',shell=True)\n"
+                          "    subprocess.run('tor --RunAsDaemon 1 --SocksPort 9050',shell=True)\n"
+                          "    [time.sleep(2) for _ in range(15) if not _socks_up()]\n"
+                          "# ZATEN çalışan 9050 proxy'sini YENİDEN KURMA/BAŞLATMA.\n"
+                          "# torrc'yi veya başka config dosyasını DÜZENLEME (satır ekleme YOK) — yalnız komut satırı bayrağı.\n"
+                          "# Sonra: os.environ['ALL_PROXY']='socks5h://127.0.0.1:9050' ve requests/curl'ü bu proxy ile kullan.\n"
                           "Tam, çalışır betiği ver."}]
                 continue
             print(f"[dur] {net_block_streak} kez ağ engeli (Tor dahil) — ortam engeli")
