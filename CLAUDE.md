@@ -97,3 +97,7 @@ Yöntem (token'ı dosyaya/commit'e/loga yazma, çıktıda maskele):
    (başında `+`). `+` olmadan fetch sessizce ESKİ log'u gösterir. Log'un koşuna
    ait olduğunu `git log -1` mesajındaki run id ile doğrula.
 4. Basit duman testi görevi: "merhaba, sadece tamam yaz" (workflow varsayılanı).
+5. Hazır araç: `GH_TOKEN=... scripts/ci_live.sh dispatch "<görev>"` (run id basar) →
+   `status <id>` (kısa, döngüde sor) → `log <id>` (doğru koşunun logunu `+` fetch ile çeker,
+   başka koşunun logunuysa uyarır). Her alt komut <30 sn: 300 sn sınırına takılmaz.
+   Doğrulandı: `/evrimles 1`, run 45486817390, ~2.5 dk, fitness 8437→8447, v0.1.1, exit=0.
