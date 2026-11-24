@@ -245,3 +245,49 @@ def test_run_task_chat_dali(loop, monkeypatch):
     loop._last_intent = "CHAT"
     out = loop._run_task("nasılsın bugün", report=None)
     assert out and isinstance(out, str)
+
+
+# ─── Hızlı yol (_try_oneshot): basit iş -> 1 LLM çağrısı ───
+
+def test_oneshot_basari(loop):
+    loop.client = FakeClient("```bash\necho tek_atis_calisti\n```")
+    out = loop._try_oneshot("work klasorune not oluştur")
+    assert out is not None and "Tek-atış" in out and "tek_atis_calisti" in out
+
+
+def test_oneshot_soru_atlar(loop):
+    # soru -> hiç LLM çağırmadan None (basit iş değil)
+    called = {"n": 0}
+    class Spy(FakeClient):
+        def complete(self, *a, **k):
+            called["n"] += 1
+            yield self.reply
+    loop.client = Spy("```bash\necho x\n```")
+    assert loop._try_oneshot("bu nasıl yapılır?") is None
+    assert called["n"] == 0
+
+
+def test_oneshot_fiil_yoksa_atlar(loop):
+    assert loop._try_oneshot("merhaba dünya güzel gün") is None
+
+
+def test_oneshot_yapilamaz_none(loop):
+    loop.client = FakeClient("YAPILAMAZ")
+    assert loop._try_oneshot("imkansız bir şey oluştur") is None
+
+
+def test_oneshot_basarisiz_komut_fallback(loop):
+    loop.client = FakeClient("```bash\nfalse\n```")   # exit!=0
+    assert loop._try_oneshot("bir şey çalıştır") is None   # -> motora düşer
+
+
+def test_oneshot_run_task_motora_gitmez(loop, monkeypatch):
+    # _try_oneshot başarınca _run_with_method HİÇ çağrılmaz
+    monkeypatch.setattr(loop, "_try_learned_layer", lambda m: None)
+    loop.client = FakeClient("```bash\necho hizli_yol\n```")
+    called = {"method": False}
+    monkeypatch.setattr(loop, "_run_with_method",
+                        lambda *a, **k: called.__setitem__("method", True) or "MOTOR")
+    loop._last_intent = "TASK"
+    out = loop._run_task("work'e dosya oluştur", report=None)
+    assert "Tek-atış" in out and called["method"] is False

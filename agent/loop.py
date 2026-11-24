@@ -438,6 +438,79 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             pass
         return "🧠 Öğrenilen katmandan çözüldü (LLM kullanılmadı):\n\n" + "\n\n".join(outs)[:2000]
 
+    def _try_oneshot(self, user_message: str):
+        """BASİT/tek-adımlık iş için TEK LLM çağrısı: komut(lar)ı iste, çalıştır, doğrula.
+        Başarırsa rapor döndürür (motora hiç gitmez); emin değilse/başarısızsa None
+        (→ tam method motoruna düş). İçerik LİTERAL ele alınır (over-interpretation'ı keser).
+        Güvenlik: her komut executor.run'dan (safety+classify_risk) geçer."""
+        msg = (user_message or "").strip()
+        if not msg or len(msg) > 200 or msg.endswith("?") or "\n" in msg:
+            return None
+        low = msg.lower()
+        _verbs = ("oluştur", "olustur", "yaz", "çalıştır", "calistir", "kur", "sil",
+                  "listele", "göster", "goster", "kopyala", "taşı", "tasi", "indir",
+                  "ekle", "create", "write", "run", "list", "show", "make")
+        if not any(v in low for v in _verbs):
+            return None
+        import re as _re
+        self.on_info("⚡ Hızlı yol deneniyor (basit iş, tek çağrı)...")
+        prompt = (
+            self._identity_prefix() +
+            "Bu görevi yerine getirecek shell komut(lar)ını ver. KURALLAR:\n"
+            "- İçerik/metin/parametre LİTERALDİR; anlamlı bir kelime olsa bile onu "
+            "görev/araştırma konusu sanma, aynen kullan.\n"
+            f"- Çalışma dizini: {CONFIG.work_dir} (göreli yol kullan, /tmp YOK).\n"
+            "- Cevabın SADECE tek ```bash ... ``` bloğu olsun; gerekirse birkaç komut.\n"
+            "- Birkaç komutla YAPILAMAZSA sadece: YAPILAMAZ\n\n"
+            "GÖREV: " + user_message
+        )
+        try:
+            raw = self._ask(prompt, task_type="command")
+        except Exception:
+            return None
+        if not raw or "YAPILAMAZ" in raw.upper()[:60]:
+            self.on_info("  · hızlı yol: uygun değil → motora düşülüyor")
+            return None
+        # Bloğu esnek yakala: ```bash / ```sh / ```; satırbaşı opsiyonel.
+        m = _re.search(r"```[a-zA-Z]*\s*\n?(.*?)```", raw, _re.DOTALL)
+        block = m.group(1) if m else raw   # fence yoksa ham metni dene (tek komut olabilir)
+        cmds = []
+        for c in block.strip().splitlines():
+            c = c.strip()
+            if not c or c.startswith("#") or c in ("```", "bash", "sh"):
+                continue
+            if c.upper() == "DONE":
+                continue
+            # prose satırı mı? (komut değil) -> hızlı yolu iptal et, motora bırak
+            if c.endswith((".", ":", "?")) and " " in c and not any(
+                    s in c for s in (">", "|", "&&", "/", "=", "'", '"')):
+                cmds = []
+                break
+            cmds.append(c)
+        if not cmds or len(cmds) > 6:
+            self.on_info("  · hızlı yol: net komut çıkmadı → motora düşülüyor")
+            return None
+        outs, ran = [], []
+        for cmd in cmds:
+            r = executor.run(cmd)
+            o = (r.output or "")[:600]
+            self.on_command(cmd)
+            self.on_output(o, r.ok)
+            outs.append(f"$ {cmd}\n{o}")
+            if r.skipped and ("block" in (r.skipped or "") or "yasak" in (r.skipped or "").lower()):
+                return None   # güvenlik engeli -> motora bırak
+            if not r.ok:
+                return None   # tek-atışta olmadı -> tam motora düş (güvenli fallback)
+            ran.append(cmd)
+        # Öğren: bir dahaki sefere LLM'siz (learned_router replay'i yakalasın)
+        try:
+            from agent.strategy_memory import get_strategy
+            get_strategy().record(user_message, ["tek-atış"], ran, success=True)
+        except Exception:
+            pass
+        self.on_info("⚡ Tek-atış: 1 LLM çağrısıyla tamamlandı")
+        return "⚡ Tek-atış (1 LLM çağrısı) ile tamamlandı:\n\n" + "\n\n".join(outs)[:2000]
+
     def _run_task(self, user_message: str, report) -> str:
         """Normal TASK akışı (araç döngüsü). _dispatch_intent None dönünce çalışır."""
         intent = getattr(self, "_last_intent", "TASK")
@@ -481,6 +554,14 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.context.data["_task_evolved"] = False
         except Exception:
             pass
+
+        # ═══ HIZLI YOL: basit/tek-adımlık iş -> 1 LLM çağrısı (yavaş motoru atla) ═══
+        # Gerçek koşu bulgusu: "dosya oluştur içine X yaz" gibi düz işi motor 4 adıma
+        # bölüp her adımda ayrı LLM çağrısı yapıyordu (yavaş + içeriği yanlış yorumluyordu).
+        if intent == "TASK":
+            _fast = self._try_oneshot(user_message)
+            if _fast is not None:
+                return _fast
 
         # ═══ YENI: genel motoru dene (TASK icin) ═══
         # Basarisiz olursa eski akisa doner (fallback).
