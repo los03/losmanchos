@@ -324,3 +324,18 @@ def test_oneshot_compound_tek_satir(loop, tmp_path):
 def test_oneshot_sadece_prose_bail(loop):
     loop.client = FakeClient("Bu görevi yapmak için önce şu adımları dikkatle izlemeniz gerekir efendim.")
     assert loop._try_oneshot("bir şey oluştur") is None   # komut değil -> motora
+
+
+def test_oneshot_sonra_learned_replay_llmsiz(loop, monkeypatch):
+    """VİZYON HALKASI: hızlı yol (1 çağrı) komutu öğrenir -> aynı iş 2. kez gelince
+    öğrenme katmanı LLM'e HİÇ gitmeden (0 çağrı) oynatır."""
+    import importlib, agent.strategy_memory as SM, agent.learned_router as LR
+    importlib.reload(SM); SM._STRATEGY = None
+    importlib.reload(LR)
+    task = "work klasorune kayit.txt olustur icine ok yaz"
+    loop.client = FakeClient("```bash\necho kayit_ok\n```")
+    out1 = loop._try_oneshot(task)                 # 1. kez: 1 LLM çağrısı
+    assert out1 and "kayit_ok" in out1
+    # 2. kez: learned layer devreye girer, LLM yok
+    out2 = loop._try_learned_layer(task)
+    assert out2 is not None and "LLM kullanılmadı" in out2 and "kayit_ok" in out2
