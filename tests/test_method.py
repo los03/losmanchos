@@ -391,7 +391,7 @@ from agent.method import _is_orientation_cmd
 
 
 @_pytest_orient.mark.parametrize("cmd", [
-    "ls -la", "pwd", "cd /x && pwd && ls -la", "echo merhaba",
+    "ls -la", "pwd", "cd /x && pwd && ls -la", "ls -1 | true",
     "node --version", "python3 -V", "command -v node", "which curl && pwd",
 ])
 def test_yonelim_komutu_taninir(cmd):
@@ -400,7 +400,7 @@ def test_yonelim_komutu_taninir(cmd):
 
 @_pytest_orient.mark.parametrize("cmd", [
     "", "df -h", "nmap -sV x.com", "cat > a.html << 'E'\nx\nE",
-    "echo x > a.txt", "ls $(pwd)", "ls | tee out.txt", "curl -s http://x",
+    "echo x > a.txt", "echo merhaba", "ls $(pwd)", "ls | tee out.txt", "curl -s http://x",
     "grep -c BUILDINGS evler3d.html", "mkdir -p d && ls",
 ])
 def test_yonelim_degil(cmd):
@@ -426,7 +426,7 @@ def test_hukum_ls_ile_tamamlandi_denmez():
 
 def test_hukum_sadece_gozlem_tamamlandi_denmez():
     r = _run()
-    r.results = [_orient_sr(), _orient_sr(cmd="echo bitti")]
+    r.results = [_orient_sr(), _orient_sr(cmd="which curl")]
     v = r._completion_verdict()
     assert "DOĞRULANMADI" in v and "TAMAMLANDI" not in v
 
@@ -535,3 +535,17 @@ def test_tirnak_ici_boru_bolmez():
     assert _split_cmd("grep -E 'a|b' f && wc -l f") == ["grep -E 'a|b' f", "wc -l f"]
     assert _split_cmd('echo "x;y" ; ls') == ['echo "x;y"', "ls"]
     assert _split_cmd("a | b || c") == ["a", "b", "c"]
+
+
+def test_hukum_hepsi_atlandiysa_yapilamadi():
+    """Tüm adımlar atlandı/çözülmedi: 'yalnızca gözlem' değil YAPILAMADI denmeli."""
+    from agent.method import StepResult, Observation
+    r = _run()
+    r.results = [StepResult(0, "x", Observation("skipped"), resolved=False)]
+    v = r._completion_verdict()
+    assert "YAPILAMADI" in v and "0/1" in v and "yalnızca gözlem" not in v
+
+
+def test_echo_tek_basina_yonelim_sayilmaz_degil():
+    # echo kendi metnini basar; ls/pwd gibi yönelim listesinde DEĞİL (main testleri echo'yu gerçek adım sayar)
+    assert not _is_orientation_cmd("echo BULUNDU")

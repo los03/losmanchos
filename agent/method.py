@@ -94,8 +94,8 @@ def _split_cmd(cmd: str) -> list:
 
 
 # Yönelim (orientation) komutları: dizin/ortam gösterir, hiçbir şeyi ÜRETMEZ/DOĞRULAMAZ.
-# Sadece bunlardan oluşan bir adım "exit=0" olsa da kanıt değildir (ls/pwd/echo/sürüm).
-_ORIENT_CMDS = {"ls", "pwd", "cd", "echo", "printf", "true", ":", "which", "type"}
+# Sadece bunlardan oluşan bir adım "exit=0" olsa da kanıt değildir (ls/pwd/which/sürüm).
+_ORIENT_CMDS = {"ls", "pwd", "cd", "true", ":", "which", "type"}
 _VERSION_FLAGS = {"--version", "-v", "-V", "version"}
 
 
@@ -1302,7 +1302,7 @@ class MethodRunner:
     def _completion_verdict(self) -> str:
         """Kanıt kapısı (Linghun esinli): adımların GERÇEK sonucuna göre dürüst hüküm.
         Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı.
-        Yalnızca yönelim komutu (ls/pwd/echo/--version) çalıştıran adım KANIT sayılmaz."""
+        Yalnızca yönelim komutu (ls/pwd/which/--version) çalıştıran adım KANIT sayılmaz."""
         total = len(self.results)
         resolved = sum(1 for r in self.results if r.resolved)
         verified = sum(1 for r in self.results if r.resolved and not r.orientation_only)
@@ -1314,13 +1314,16 @@ class MethodRunner:
             return "❓ HÜKÜM: adım çalışmadı."
         if resolved == total and obs_only == 0:
             return f"✅ HÜKÜM: TAMAMLANDI ({resolved}/{total} adım doğrulandı)."
+        if resolved == 0:
+            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım çözüldü). "
+                    f"Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
         if verified == 0 and weak:
             return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulandı"
-                    + (f"; {obs_only} adım yalnızca gözlem: ls/pwd/echo" if obs_only else "")
+                    + (f"; {obs_only} adım yalnızca gözlem: ls/pwd" if obs_only else "")
                     + "). Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
         if verified == 0:
             return (f"⚠ HÜKÜM: DOĞRULANMADI ({obs_only}/{total} adım yalnızca gözlem: "
-                    f"ls/pwd/echo). Üretilen/değişen bir şeyin kanıtı yok.")
+                    f"ls/pwd). Üretilen/değişen bir şeyin kanıtı yok.")
         extra = f", {obs_only} adım yalnızca gözlem" if obs_only else ""
         if not weak:
             return (f"⚠ HÜKÜM: KISMEN ({verified}/{total} doğrulandı{extra}). "
