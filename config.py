@@ -40,6 +40,11 @@ class Config:
     provider: str = os.getenv("LOS_PROVIDER", "auto")
     claude_model: str = os.getenv("LOS_CLAUDE_MODEL", "")   # "" -> claude CLI varsayılanı
     claude_timeout: int = int(os.getenv("LOS_CLAUDE_TIMEOUT", "180"))
+    # OpenAI-uyumlu sağlayıcı (provider=openai): herhangi bir LLM (GPT/Gemini/Ollama/...)
+    openai_base_url: str = os.getenv("LOS_OPENAI_BASE_URL", "")
+    openai_api_key: str = os.getenv("LOS_OPENAI_API_KEY", "")
+    openai_model: str = os.getenv("LOS_OPENAI_MODEL", "")
+    openai_timeout: int = int(os.getenv("LOS_OPENAI_TIMEOUT", "180"))
     thinking: bool = field(default_factory=lambda: _env_bool("LOS_THINKING", False))
     search: bool = field(default_factory=lambda: _env_bool("LOS_SEARCH", False))
 

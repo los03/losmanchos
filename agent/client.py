@@ -356,6 +356,13 @@ def make_client(provider: str = None):
     prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
     if prov == "auto":
         prov = "claude" if shutil.which("claude") else "deepseek"
+    if prov in ("openai", "openai-compat", "local"):
+        from agent.openai_client import OpenAIClient, OpenAICompatError
+        try:
+            return OpenAIClient()
+        except OpenAICompatError as e:
+            print(f"  ⚠ OpenAI-uyumlu sağlayıcı kullanılamadı ({e}); DeepSeek'e düşülüyor.")
+            return DeepSeekClient()
     if prov == "claude":
         from agent.claude_client import ClaudeCodeClient, ClaudeCodeError
         try:
