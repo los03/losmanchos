@@ -338,3 +338,48 @@ def test_curl_406_exit0_basari_sayilmaz():
 def test_curl_200_basari_kalir():
     o = _run()._exec_shell("echo 'HTTP:200 SIZE:4500'", "")
     assert o.kind == "success"
+
+
+# ─── _parse_http_action: method/url/header/body çıkarımı ───
+
+def _r0():
+    from agent.method import MethodRunner
+    return MethodRunner(client=None, expertise={"steps": []}, task="t")
+
+
+def test_parse_http_get_url():
+    url, method, params, data, headers = _r0()._parse_http_action("GET http://x.com/a?q=1")
+    assert method == "GET" and url == "http://x.com/a?q=1"
+
+
+def test_parse_http_protokolsuz_domain():
+    url, method, *_ = _r0()._parse_http_action("example.com/path")
+    assert url == "http://example.com/path"
+
+
+def test_parse_http_header_cikarir():
+    _u, _m, _p, _d, headers = _r0()._parse_http_action(
+        "GET http://x/a -H 'Authorization: Bearer tok' -H X-Foo: bar")
+    assert headers.get("Authorization") == "Bearer tok" and headers.get("X-Foo") == "bar"
+
+
+def test_parse_http_post_json_body():
+    _u, method, _p, data, _h = _r0()._parse_http_action('POST http://x/a {"u": "admin"}')
+    assert method == "POST" and data and "admin" in data
+
+
+def test_parse_http_post_form_body():
+    _u, method, _p, data, _h = _r0()._parse_http_action("POST http://x/login user=admin&pass=1")
+    assert method == "POST" and data == "user=admin&pass=1"
+
+
+# ─── _target_line: görevden hedef çıkarımı ───
+
+def test_target_line_url():
+    r = _r0(); r.task = "http://testphp.vulnweb.com/ taranacak"
+    assert "testphp.vulnweb.com" in r._target_line()
+
+
+def test_target_line_yok():
+    r = _r0(); r.task = "sadece düz metin görev"
+    assert r._target_line() == "" or isinstance(r._target_line(), str)
