@@ -52,6 +52,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         self.on_info = on_info or (lambda t: None)
         self.on_command = on_command or (lambda c: None)
         self.on_output = on_output or (lambda o, ok: None)
+        # Yeşil/kırmızı varyantlar: ayrı geçilmezse info'ya düşer (ikon mesajda zaten var).
+        # (loop_evolution/loop_bugbounty self.on_success/on_error çağırıyor — eksikti,
+        # yalnız fitness GERÇEKTEN yükselince ulaşılan dalda AttributeError veriyordu.)
+        self.on_success = self.on_info
+        self.on_error = self.on_info
         self.stop_requested = False
         from agent.compaction import Compactor
         self.compactor = Compactor()

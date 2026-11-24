@@ -262,3 +262,31 @@ def test_evrim_pytest_yoksa_durur(loop, monkeypatch):
                                            "pytest_ok": False})
     out = loop.evolve_generations(n=1, time_budget_sec=30)
     assert "pytest" in out.lower() and ("yapılamadı" in out or "yapilamadi" in out.lower())
+
+
+# ─── on_success/on_error eksikliği + iyileşme dalı crash'i (CI'da yakalandı) ───
+
+def test_agentloop_on_success_error_var(loop):
+    assert callable(getattr(loop, "on_success", None))
+    assert callable(getattr(loop, "on_error", None))
+    loop.on_success("x"); loop.on_error("y")   # çökmemeli
+
+
+def test_evrim_iyilesme_dali_crashlemez(loop, monkeypatch):
+    import agent.evolution_engine as EE
+    vals = [
+        {"score": 100, "tests_passed": 10, "tests_failed": 0, "pytest_ok": True},  # start
+        {"score": 100, "tests_passed": 10, "tests_failed": 0, "pytest_ok": True},  # base
+        {"score": 110, "tests_passed": 11, "tests_failed": 0, "pytest_ok": True},  # after (iyileşti)
+        {"score": 110, "tests_passed": 11, "tests_failed": 0, "pytest_ok": True},  # final
+    ]
+    st = {"i": 0}
+    def fake_mf(base=None):
+        v = vals[min(st["i"], len(vals) - 1)]; st["i"] += 1; return v
+    monkeypatch.setattr(EE, "measure_fitness", fake_mf)
+    monkeypatch.setattr(EE, "accept_generation", lambda f, note="": {"generation": 1, "version": "0.1.1"})
+    monkeypatch.setattr(EE, "summary", lambda: "")
+    monkeypatch.setattr(loop, "_lean_candidates", lambda: ["agent/x.py"])
+    monkeypatch.setattr(loop, "_evolve_add_test", lambda rel: (True, "test eklendi"))
+    out = loop.evolve_generations(n=1, time_budget_sec=30)  # AttributeError VERMEMELİ
+    assert "100" in out and "110" in out        # fitness 100 → 110 raporlandı
