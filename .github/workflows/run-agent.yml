@@ -24,11 +24,12 @@ jobs:
           TASK: ${{ github.event.inputs.task }}
           LOS_PROVIDER: deepseek
         run: |
-          sudo mkdir -p /sdcard/Download && sudo chown -R $USER /sdcard
+          { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; ls -ld /sdcard /sdcard/Download; id; } > /tmp/pre.txt 2>&1
           mkdir -p state
           printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
           set +e
-          printf '%s\n/exit\n' "$TASK" | timeout 3000 python -u losmanchos.py > /tmp/out.txt 2>&1
+          cp /tmp/pre.txt /tmp/out.txt
+          printf '%s\n/exit\n' "$TASK" | timeout 3000 python -u losmanchos.py >> /tmp/out.txt 2>&1
           echo "exit=$?" >> /tmp/out.txt
           sed -i "s/$DEEPSEEK_TOKEN/***/g" /tmp/out.txt
           rm -f state/token
