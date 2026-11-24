@@ -54,12 +54,100 @@ class StepResult:
     exec_command: str = ""   # ÇALIŞTIRILAN somut komut (açıklama değil) — replay için
     resolved: bool = False   # bu adim basariyla tamamlandi mi
 
+    @property
+    def orientation_only(self) -> bool:
+        """Adım yalnızca yönelim komutu (ls/pwd/echo/--version) çalıştırdı: kanıt DEĞİL."""
+        return self.exec_kind == "shell" and _is_orientation_cmd(self.exec_command)
+
 
 # Recon bloğu ve prompt üst sınırları (DeepSeek "içerik çok uzun" hatasını önler).
 # 307596 wayback URL binlerce gruba bölününce prompt patlıyordu.
 RECON_MAX_GROUPS = 40          # TAM modda gösterilecek en çok grup
 RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
 PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
+
+
+def _split_cmd(cmd: str) -> list:
+    """Komutu &&, ||, ;, |, satır sonunda böl — TIRNAK İÇİNDEKİLERİ bölmeden
+    (grep -E 'a|b' tek komuttur)."""
+    segs, cur, q, i = [], [], None, 0
+    while i < len(cmd):
+        c = cmd[i]
+        if q:
+            cur.append(c)
+            if c == q:
+                q = None
+        elif c in ("'", '"'):
+            q = c
+            cur.append(c)
+        elif c == "\n" or c == ";":
+            segs.append("".join(cur)); cur = []
+        elif c in "&|":
+            segs.append("".join(cur)); cur = []
+            if i + 1 < len(cmd) and cmd[i + 1] == c:
+                i += 1
+        else:
+            cur.append(c)
+        i += 1
+    segs.append("".join(cur))
+    return [x.strip() for x in segs if x.strip()]
+
+
+# Yönelim (orientation) komutları: dizin/ortam gösterir, hiçbir şeyi ÜRETMEZ/DOĞRULAMAZ.
+# Sadece bunlardan oluşan bir adım "exit=0" olsa da kanıt değildir (ls/pwd/echo/sürüm).
+_ORIENT_CMDS = {"ls", "pwd", "cd", "echo", "printf", "true", ":", "which", "type"}
+_VERSION_FLAGS = {"--version", "-v", "-V", "version"}
+
+
+def _is_orientation_cmd(cmd: str) -> bool:
+    """True: komut yalnızca ls/pwd/cd/echo/which/--version gibi YÖNELİM işlerinden oluşuyor.
+    Yazma (>, >>, tee), komut ikamesi ($(), `) ya da başka her şey -> False (muhafazakâr)."""
+    cmd = (cmd or "").strip()
+    if not cmd or "$(" in cmd or "`" in cmd or ">" in cmd or "<<" in cmd:
+        return False
+    segs = _split_cmd(cmd)
+    if not segs:
+        return False
+    for seg in segs:
+        toks = seg.split()
+        while toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0]):
+            toks = toks[1:]          # VAR=deger on eki
+        if not toks:
+            return False
+        head = toks[0]
+        if head in _ORIENT_CMDS:
+            continue
+        if head == "command" and len(toks) > 1 and toks[1] == "-v":
+            continue
+        if len(toks) == 2 and toks[1] in _VERSION_FLAGS:
+            continue                  # node --version, python3 -V ...
+        return False
+    return True
+
+
+# İçerik OKUYAN/gösteren komutlar: çıktıları VERİdir (HTML/JS/log satırı). Verinin içindeki
+# "error", "[]", "{}" gibi sözcükler komutun başarısızlığı değildir -> sinyal yalnız stderr'den.
+_DATA_CMDS = {"grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "sed", "awk", "wc",
+              "sort", "uniq", "cut", "tr", "nl", "ls", "stat", "file", "jq",
+              "cd", "pwd", "find", "diff", "cmp", "md5sum", "sha256sum"}
+
+
+def _output_is_data(cmd: str) -> bool:
+    """True: boru hattındaki HER komut içerik okuyucu (grep/cat/sed/wc...). Komut ikamesi,
+    bilinmeyen komut (curl, python, node...) varsa False -> eski sıkı denetim."""
+    cmd = (cmd or "").strip()
+    if not cmd or "$(" in cmd or "`" in cmd or "<<" in cmd:
+        return False
+    segs = _split_cmd(cmd)
+    if not segs:
+        return False
+    for seg in segs:
+        toks = seg.split()
+        while toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0]):
+            toks = toks[1:]
+        if not toks or toks[0] not in _DATA_CMDS:
+            return False
+    return True
 
 
 _HTTP_ERR_RES = (
@@ -641,6 +729,7 @@ class MethodRunner:
             r = subprocess.run(action, shell=True, capture_output=True,
                                text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
             out = (r.stdout or "") + (r.stderr or "")
+            _stderr = r.stderr or ""
             try:
                 from tools import sanitize as _san
                 out = _san.clean(out)   # sırlar (Bearer/api_key/token) LLM'e ham gitmesin
@@ -655,11 +744,18 @@ class MethodRunner:
                 "forbidden", "unauthorized", "timeout", "connection refused",
                 "could not resolve", "cannot open", "permission denied",
                 "no such file", "not acceptable", "bad gateway",
-                "service unavailable", "empty response", "[]", "{}",
-            )
+                "service unavailable", "empty response",
+            )   # NOT: "[]"/"{}" alt dize DEĞİL — {"a": []} meşru veri; bos sonuc _empty ile yakalanir
             _out_l = (out or "").strip().lower()
-            _http_err = _http_error_status(out)
-            _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
+            if _output_is_data(action):
+                # içerik okuyan komut: veri içindeki 'error'/'[]'/'HTTP 404' metni hata değil;
+                # yalnız stderr'e bak (grep: dosya yok -> stderr; eşleşme yok -> exit=1)
+                _se_l = _stderr.strip().lower()
+                _http_err = None
+                _has_err_sig = bool(_out_l == "") or any(sig in _se_l for sig in _err_sig)
+            else:
+                _http_err = _http_error_status(out)
+                _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
             # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
             _empty = _out_l in ("", "[]", "{}", "null", "none")
 
@@ -911,7 +1007,7 @@ class MethodRunner:
         # Skill gövdesi "işe yarayan komutlar" der -> açıklama değil GERÇEK komut yaz
         ok_cmds = []
         for r in self.results:
-            if r.resolved and r.exec_kind == "shell":
+            if r.resolved and r.exec_kind == "shell" and not r.orientation_only:
                 cmd = (r.exec_command or "").strip()
                 if cmd and cmd not in ok_cmds:
                     ok_cmds.append(cmd)
@@ -942,7 +1038,7 @@ class MethodRunner:
         ok_cmds = []
         for r in self.results:
             # sadece shell türü + gerçek komut (learned_router executor.run ile oynatacak)
-            if r.resolved and r.exec_kind == "shell":
+            if r.resolved and r.exec_kind == "shell" and not r.orientation_only:
                 cmd = (r.exec_command or "").strip()
                 if cmd and cmd not in ok_cmds:
                     ok_cmds.append(cmd)
@@ -1205,27 +1301,42 @@ class MethodRunner:
 
     def _completion_verdict(self) -> str:
         """Kanıt kapısı (Linghun esinli): adımların GERÇEK sonucuna göre dürüst hüküm.
-        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı."""
+        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı.
+        Yalnızca yönelim komutu (ls/pwd/echo/--version) çalıştıran adım KANIT sayılmaz."""
         total = len(self.results)
         resolved = sum(1 for r in self.results if r.resolved)
+        verified = sum(1 for r in self.results if r.resolved and not r.orientation_only)
+        obs_only = resolved - verified
         # Kanıt zayıf adımlar: 'success' dışı ama atlanmamış (çözülemedi)
         weak = [r for r in self.results
                 if not r.resolved and r.observation.kind != "skipped"]
         if total == 0:
             return "❓ HÜKÜM: adım çalışmadı."
-        if resolved == total:
+        if resolved == total and obs_only == 0:
             return f"✅ HÜKÜM: TAMAMLANDI ({resolved}/{total} adım doğrulandı)."
-        if resolved == 0:
-            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulanamadı). "
-                    f"Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
-        return (f"⚠ HÜKÜM: KISMEN ({resolved}/{total} doğrulandı, {len(weak)} adım doğrulanamadı). "
+        if verified == 0 and weak:
+            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulandı"
+                    + (f"; {obs_only} adım yalnızca gözlem: ls/pwd/echo" if obs_only else "")
+                    + "). Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
+        if verified == 0:
+            return (f"⚠ HÜKÜM: DOĞRULANMADI ({obs_only}/{total} adım yalnızca gözlem: "
+                    f"ls/pwd/echo). Üretilen/değişen bir şeyin kanıtı yok.")
+        extra = f", {obs_only} adım yalnızca gözlem" if obs_only else ""
+        if not weak:
+            return (f"⚠ HÜKÜM: KISMEN ({verified}/{total} doğrulandı{extra}). "
+                    f"Gözlem adımları kanıt sayılmadı.")
+        return (f"⚠ HÜKÜM: KISMEN ({verified}/{total} doğrulandı, "
+                f"{len(weak)} adım doğrulanamadı{extra}). "
                 f"Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
 
     def _format_report(self) -> str:
         lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}",
                  self._completion_verdict(), ""]
         for r in self.results:
-            mark = "✓" if r.resolved else ("⚠" if r.observation.kind == "no_response" else "✗")
+            if r.resolved and r.orientation_only:
+                mark = "·"   # yalnızca gözlem: kanıt değil
+            else:
+                mark = "✓" if r.resolved else ("⚠" if r.observation.kind == "no_response" else "✗")
             lines.append(f"{mark} [{r.step_idx + 1}] {r.action[:70]}")
             lines.append(f"   gozlem: {r.observation.kind}"
                          + (f" ({r.observation.reason})" if r.observation.reason else "")
@@ -1301,7 +1412,9 @@ class MethodRunner:
             lines.append("")
 
         resolved = sum(1 for r in self.results if r.resolved)
-        lines.append(f"ÖZET: {resolved}/{len(self.results)} adim basarili")
+        _obs = sum(1 for r in self.results if r.resolved and r.orientation_only)
+        lines.append(f"ÖZET: {resolved - _obs}/{len(self.results)} adim basarili"
+                     + (f" (+{_obs} yalnizca gozlem)" if _obs else ""))
         if self.memory_notes:
             lines.append("\n## NOTLAR (memory'ye yazilacak)")
             for n in self.memory_notes:

@@ -52,6 +52,9 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - NOT: sandbox'ta `httpx` yoktu, `pip install -r requirements.txt` sonrası testler toplandı
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
+- [22:45] [doğrulayıcı] method.py: yalnızca ls/pwd/echo/--version çalıştıran adım 'yalnızca gözlem' (kanıt değil): hüküm/rapor ayrı sayar, strateji+skill öğrenmeye girmez. Log: 3/6 'doğrulandı' aslında ls idi. AÇIK: komutun amacına uygun içerik doğrulaması yok (bina sayısı 0 iken ✓); seçenek->eylem çevirisinde LLM açıklama metni döndürüyor (bilinmeyen file op / sh: Çalışma). Dikkat: Termux'taki gerçek kod main değil claude/losmanchos-setup-quss03
+- [22:56] [safety] _writes_outside heredoc gövdesini tarıyordu: <script> sonrası '//' ya da <style> sonrası '/*' satırı '> /...' sanılıp 'work_dir dışına yazma' ile harita.html engelleniyordu. Düzeltildi: yalnızca cat/tee heredoc gövdesi atlanır, sh/python/node'a beslenen gövde ve başlık hedefi denetlenir. AÇIK: FORBIDDEN regex'leri hâlâ tüm komutu (gövde dahil) tarar; python3 - << heredoc gövdesi kod olduğu için hâlâ false-positive üretebilir
+- [23:03] [shell-sinyal] _exec_shell: grep/cat/sed çıktısındaki 'error', '[]', '{}' (JS verisi) başarılı grep'i ✗ yapıyordu -> LLM 'dur' dedi, alternatif [3] dosyayı baştan üretti. Düzeltme: içerik okuyan komutta sinyal yalnız stderr+exit; '[]'/'{}' alt dize sinyali kaldırıldı (boş çıktı _empty ile yakalanır); _split_cmd tırnağa duyarlı. AÇIK: alternatif seçeneği 'başarılı' sayma kriteri hâlâ zayıf (ls/rewrite ✓ sayılıyor); alternatifler LLM'den komut yerine açıklama alıyor (sh: harita.html: not found); harita.html 1936 bayt + OSM raster -> 3D bina yok, vektör kaynak (OpenFreeMap/MapTiler) gerekir
 **Son değişiklikler:**
 (ilk kayıt; sonraki checkpoint'te güncellenir)
 - Yapıldı [11-22 otonom]: **oto-skill + skill kütüphanesi + /durum + hata halkası + net-Tor + run entegrasyon testleri.** (1) method._maybe_save_skill: tam başarılı görev→oto-skill. (2) 9 skill (termux-api/dosya-ara/sistem-bilgi/web-vuln/paket-yonet/ag-bypass...). (3) /durum panosu. (4) executor._known_fix göster + pip-install öğren halkası. (5) selfheal net-engelde Tor dener sonra dürüst durur; skills/ag-bypass. (6) run entegrasyon testleri. 223 test
@@ -109,3 +112,12 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 ## Geçmiş
 <!-- HISTORY -->
+
+<!-- OPEN:BEGIN -->
+**Görev:** (otomatik açıldı)
+**Başladı:** 2026-11-22 22:45 · branch `claude/verifier-honest` · commit `82e3d17`
+**Durum:** YARIM
+**Notlar:**
+**Son değişiklikler:**
+(henüz yok)
+<!-- OPEN:END -->

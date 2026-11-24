@@ -383,3 +383,155 @@ def test_target_line_url():
 def test_target_line_yok():
     r = _r0(); r.task = "sadece düz metin görev"
     assert r._target_line() == "" or isinstance(r._target_line(), str)
+
+
+# --- dürüst doğrulayıcı: yönelim komutları (ls/pwd/echo) kanıt DEĞİL ---
+import pytest as _pytest_orient
+from agent.method import _is_orientation_cmd
+
+
+@_pytest_orient.mark.parametrize("cmd", [
+    "ls -la", "pwd", "cd /x && pwd && ls -la", "echo merhaba",
+    "node --version", "python3 -V", "command -v node", "which curl && pwd",
+])
+def test_yonelim_komutu_taninir(cmd):
+    assert _is_orientation_cmd(cmd)
+
+
+@_pytest_orient.mark.parametrize("cmd", [
+    "", "df -h", "nmap -sV x.com", "cat > a.html << 'E'\nx\nE",
+    "echo x > a.txt", "ls $(pwd)", "ls | tee out.txt", "curl -s http://x",
+    "grep -c BUILDINGS evler3d.html", "mkdir -p d && ls",
+])
+def test_yonelim_degil(cmd):
+    assert not _is_orientation_cmd(cmd)
+
+
+def _orient_sr(resolved=True, cmd="ls -la", kind="success"):
+    from agent.method import StepResult, Observation
+    s = StepResult(0, "x", Observation(kind), resolved=resolved)
+    s.exec_kind = "shell"; s.exec_command = cmd
+    return s
+
+
+def test_hukum_ls_ile_tamamlandi_denmez():
+    """Gerçek log: 3 adım yalnızca ls/pwd + 3 adım hata -> eskiden 'KISMEN 3/6'."""
+    r = _run()
+    r.results = [_orient_sr(), _orient_sr(cmd="pwd && ls"),
+                 _orient_sr(resolved=False, cmd="curl x", kind="error_response")]
+    v = r._completion_verdict()
+    assert "YAPILAMADI" in v and "0/3" in v and "yalnızca gözlem" in v
+    assert "TAMAMLANDI" not in v
+
+
+def test_hukum_sadece_gozlem_tamamlandi_denmez():
+    r = _run()
+    r.results = [_orient_sr(), _orient_sr(cmd="echo bitti")]
+    v = r._completion_verdict()
+    assert "DOĞRULANMADI" in v and "TAMAMLANDI" not in v
+
+
+def test_hukum_gercek_adim_ve_gozlem_karisik():
+    r = _run()
+    real = _orient_sr(cmd="df -h")
+    r.results = [_orient_sr(), real]
+    v = r._completion_verdict()
+    assert "KISMEN" in v and "1/2" in v
+
+
+def test_rapor_gozlem_adimi_tik_almaz():
+    r = _run()
+    r.results = [_orient_sr()]
+    rep = r._format_report()
+    assert "· [1]" in rep and "✓ [1]" not in rep
+    assert "yalnizca gozlem" in rep
+
+
+def test_ls_pwd_stratejiye_ogrenilmez(tmp_path, monkeypatch):
+    """Hafıza zehirlenmesi regresyonu: 'Strateji öğrenildi (3 işe yarayan komut)' ls'ten çıkıyordu."""
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import agent.strategy_memory as SM
+    importlib.reload(SM); SM._STRATEGY = None
+    from agent.method import MethodRunner
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "a"}]}, task="harita üret")
+    r.results = [_orient_sr(cmd="pwd && ls -la"), _orient_sr(cmd="ls"),
+                 _orient_sr(cmd="nmap -sV x.com")]
+    r._learn_strategy()
+    saved = SM.get_strategy().data["strategies"]
+    assert saved and saved[0]["commands"] == ["nmap -sV x.com"]
+
+
+def test_sadece_ls_ise_strateji_hic_kaydedilmez(tmp_path, monkeypatch):
+    import config, importlib
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    import agent.strategy_memory as SM
+    importlib.reload(SM); SM._STRATEGY = None
+    from agent.method import MethodRunner
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "a"}]}, task="harita üret")
+    r.results = [_orient_sr(cmd="pwd"), _orient_sr(cmd="ls -la")]
+    r._learn_strategy()
+    assert not SM.get_strategy().data["strategies"]
+
+
+# --- veri çıktısı hata sayılmaz (harita.html grep'i: JS'teki [] / {} yüzünden ✗ alıyordu) ---
+from agent.method import _output_is_data
+
+
+@_pytest_orient.mark.parametrize("cmd", [
+    "grep -n -i -E 'maplibre|Darıca' harita.html", "cat a.html", "grep -c x f | wc -l",
+    "cd work && sed -n '1,20p' a.html", "head -5 a.js",
+])
+def test_veri_komutu_taninir(cmd):
+    assert _output_is_data(cmd)
+
+
+@_pytest_orient.mark.parametrize("cmd", [
+    "", "curl -s http://x | grep a", "python3 a.py", "grep a f $(ls)",
+    "cat > a << 'E'\nx\nE", "node -e 'x'",
+])
+def test_veri_komutu_degil(cmd):
+    assert not _output_is_data(cmd)
+
+
+def _shell(tmp_path, monkeypatch, cmd):
+    import config
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path)
+    r = MethodRunner(client=None, expertise={"steps": [{"action": "a"}]}, task="t")
+    return r._exec_shell(cmd, cmd)
+
+
+def test_grep_js_satirlari_basari_sayilir(tmp_path, monkeypatch):
+    (tmp_path / "h.html").write_text(
+        '<script src="maplibre.js"></script>\n'
+        '<script>var m={sources:{},layers:[]}; // maplibre Darıca\n'
+        'img.onerror=function(){}</script>\n', encoding="utf-8")
+    o = _shell(tmp_path, monkeypatch, "grep -n -i -E 'maplibre|Darıca' h.html")
+    assert o.kind == "success", o.detail
+
+
+def test_grep_eslesme_yoksa_hata(tmp_path, monkeypatch):
+    (tmp_path / "h.html").write_text("merhaba\n", encoding="utf-8")
+    assert _shell(tmp_path, monkeypatch, "grep -n zzz h.html").kind == "error_response"
+
+
+def test_grep_dosya_yoksa_hata(tmp_path, monkeypatch):
+    assert _shell(tmp_path, monkeypatch, "grep -n x yok.html").kind == "error_response"
+
+
+def test_bos_dizi_iceren_veri_curl_disinda_basari(tmp_path, monkeypatch):
+    (tmp_path / "d.json").write_text('{"results": []}\n', encoding="utf-8")
+    assert _shell(tmp_path, monkeypatch, "cat d.json").kind == "success"
+
+
+def test_curl_disi_komutta_error_cikti_hala_hata(tmp_path, monkeypatch):
+    # veri komutu olmayan (python) komutta çıktıdaki 'error' hâlâ hata sinyali
+    o = _shell(tmp_path, monkeypatch, "python3 -c \"print('error: bozuk')\"")
+    assert o.kind == "error_response"
+
+
+def test_tirnak_ici_boru_bolmez():
+    from agent.method import _split_cmd
+    assert _split_cmd("grep -E 'a|b' f && wc -l f") == ["grep -E 'a|b' f", "wc -l f"]
+    assert _split_cmd('echo "x;y" ; ls') == ['echo "x;y"', "ls"]
+    assert _split_cmd("a | b || c") == ["a", "b", "c"]
