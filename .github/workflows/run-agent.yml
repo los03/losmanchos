@@ -14,6 +14,21 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: "Calisma dalini hazirla (kalici agent-work)"
+        run: |
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          git fetch origin main agent-work 2>/dev/null || git fetch origin main
+          if git rev-parse -q --verify origin/agent-work >/dev/null; then
+            git checkout -q -B agent-work origin/agent-work
+            # main'deki yeni commit'leri al (yalniz fast-forward/temiz birlesme; cakisirsa birakir)
+            git merge --no-edit origin/main || { git merge --abort; echo "UYARI: main birlesmedi (cakisma), agent-work oldugu gibi"; }
+          else
+            git checkout -q -B agent-work origin/main
+          fi
+          git log --oneline -1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -23,6 +38,7 @@ jobs:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
           TASK: ${{ github.event.inputs.task }}
           LOS_PROVIDER: deepseek
+          LOS_AUTOUPDATE: "0"
         run: |
           { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; ls -ld /sdcard /sdcard/Download; id; } > /tmp/pre.txt 2>&1
           mkdir -p state
@@ -33,6 +49,22 @@ jobs:
           echo "exit=$?" >> /tmp/out.txt
           sed -i "s/$DEEPSEEK_TOKEN/***/g" /tmp/out.txt
           rm -f state/token
+      - name: "Degisiklikleri kalici yap (agent-work, testler gecerse)"
+        if: always()
+        run: |
+          set +e
+          git add -A
+          git diff --cached --quiet || git commit -qm "evrim: CI run ${{ github.run_id }} (otomatik)"
+          if [ "$(git rev-parse HEAD)" = "$(git rev-parse -q --verify origin/agent-work || echo none)" ]; then
+            echo "Degisiklik yok, push edilmedi."; exit 0
+          fi
+          if python -m pytest -q -p no:cacheprovider > /tmp/pytest.txt 2>&1; then
+            tail -1 /tmp/pytest.txt
+            git push origin HEAD:agent-work && echo "agent-work guncellendi: $(git rev-parse --short HEAD)"
+          else
+            tail -5 /tmp/pytest.txt
+            echo "TESTLER GECMEDI -> push edilmedi (degisiklik runner ile birlikte kaybolur)"
+          fi
       - name: Publish log
         if: always()
         run: |
