@@ -260,3 +260,24 @@ def test_try_all_options_secenek_yok():
     r = _runner(c, [{"action": "x"}])
     r._try_all_options({"options": []}, [])   # çökmemeli, sessiz döner
     assert r.memory_notes == [] or True
+
+
+# ═══ ORTAM ENGELİ devre kesici: erişilemez hedefte erken dur ═══
+
+def test_ortam_engeli_erken_durur(monkeypatch):
+    # Her HTTP isteği 'reset' -> 2 üst üste ağ-engeli -> kalan adımlar + alternatif atlanır
+    _patch_requests(monkeypatch,
+                    exc=_FakeRequests.exceptions.ConnectionError("Connection reset by peer"))
+    # her adım http olsun
+    c = ScriptClient([_spec(kind="http", action=f"GET http://unreachable.test/{i}", why="dene")
+                      for i in range(6)])
+    # alternatif döngüsü çağrılırsa yakala (ÇAĞRILMAMALI)
+    called = {"alt": False}
+    monkeypatch.setattr(MethodRunner, "_try_all_options",
+                        lambda self, *a, **k: called.__setitem__("alt", True))
+    r = _runner(c, [{"action": f"adim {i}"} for i in range(6)])
+    out = r.run()
+    assert r._env_blocked is True
+    assert len(r.results) <= 3          # 6 adımın hepsi çalışmadı (2-3'te durdu)
+    assert called["alt"] is False       # alternatifler ATLANDI
+    assert "ORTAM ENGELİ" in out

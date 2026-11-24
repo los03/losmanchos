@@ -737,8 +737,14 @@ class MethodRunner:
 
         self.on_info(f"🧭 {len(self.steps)} adimlik metodoloji uygulaniyor")
 
+        # TOKEN TASARRUFU / ORTAM ENGELİ: hedef erişilemezken (üst üste ağ-engeli:
+        # connection reset / dns / timeout) boşuna LLM yakmayı bırak. Kalan adımları,
+        # alternatifleri ve selfheal'i ATLA — hiçbiri erişilemeyen hedefi çözemez.
+        self._env_blocked = False
+        _net_block_streak = 0
+
         for idx in range(len(self.steps)):
-            if self.stop_requested:
+            if self.stop_requested or self._env_blocked:
                 break
             step = self.steps[idx]
             self.on_info(f"\n▸ Adım {idx + 1}/{len(self.steps)}: {step['action'][:60]}")
@@ -792,6 +798,19 @@ class MethodRunner:
                     f"{self.learn_key[:60]} | adim {idx+1} | yanit yok ({obs.reason}): {obs.detail[:120]}"
                 )
 
+            # ORTAM ENGELİ devre kesici: üst üste ağ-engeli (reset/dns/timeout) ->
+            # hedef bu ağdan erişilemiyor; kalan adımları + alternatif + selfheal'i
+            # ATLA (boşuna LLM/komut yakma). Gerçek yanıt (success/error) sayacı sıfırlar.
+            if obs.kind == "no_response" and obs.reason in ("reset", "dns", "timeout"):
+                _net_block_streak += 1
+                if _net_block_streak >= 2:
+                    self._env_blocked = True
+                    self.on_error("  🛑 ORTAM ENGELİ: hedefe bu ağdan erişilemiyor "
+                                  f"({obs.reason}) — boşuna LLM yakmamak için durdu")
+                    break
+            elif obs.kind in ("success", "error_response"):
+                _net_block_streak = 0   # sunucudan gerçek yanıt geldi
+
             # LLM karar versin: devam mi, tekrar mi, atla mi, dur mu
             if idx < len(self.steps) - 1:
                 decision = self._next_action(sr, idx + 1)
@@ -816,9 +835,10 @@ class MethodRunner:
                     self.on_info("  ⏭ LLM 'atla' dedi")
                     continue
 
-        # Is bitti — cozulmemis adimlar icin TUM seçenekleri sirayla dene (otonom)
+        # Is bitti — cozulmemis adimlar icin TUM seçenekleri sirayla dene (otonom).
+        # ORTAM ENGELİ varsa ATLA: erişilemeyen hedef için alternatif üretmek boşa LLM.
         unresolved = [r for r in self.results if not r.resolved and r.observation.kind != "skipped"]
-        if unresolved:
+        if unresolved and not self._env_blocked:
             self.on_info(f"\n🤔 {len(unresolved)} adim cozulemedi — alternatifler otomatik denenecek")
             try:
                 from .ask_user import propose_options
@@ -838,7 +858,8 @@ class MethodRunner:
         # güvenlik-alanı selfheal atlaması ÇALIŞMIYORDU — düzeltildi).
         _exp = getattr(self, "exp", None)
         _dom = _exp.get("domain", "") if isinstance(_exp, dict) else ""
-        if unresolved and _dom != "security" and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps):
+        if (unresolved and not self._env_blocked and _dom != "security"
+                and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps)):
             try:
                 import sys as _sys, os as _os
                 _root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
@@ -871,7 +892,13 @@ class MethodRunner:
             self._maybe_save_skill()
         except Exception:
             pass
-        return self._format_report() + _sh_note
+        _env_note = ""
+        if getattr(self, "_env_blocked", False):
+            _env_note = ("\n\n## ORTAM ENGELİ\n🛑 Hedefe bu ağdan erişilemiyor "
+                         "(üst üste bağlantı reset/dns/timeout). Kalan adımlar, "
+                         "alternatifler ve selfheal ATLANDI (boşuna LLM/komut yakmamak için). "
+                         "Öneri: sistem VPN'i aç, farklı ağ dene veya erişilebilir bir hedef seç.")
+        return self._format_report() + _sh_note + _env_note
 
     def _maybe_save_skill(self):
         """Görev tam çözüldüyse (tüm adımlar) işe yarayan yöntemi SKILL olarak kaydet.
