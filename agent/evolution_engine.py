@@ -113,17 +113,22 @@ def measure_fitness(base_dir: Path = None) -> dict:
      covered_modules}. Çekirdek: ANLAMLI geçen test sayısı (anlamsız testler sayılmaz)."""
     base_dir = base_dir or CONFIG.base_dir
     passed = failed = 0
+    pytest_ok = True
     try:
         r = subprocess.run(["python", "-m", "pytest", "-q", "--no-header",
                             "-p", "no:cacheprovider"],
                            cwd=str(base_dir), capture_output=True, text=True, timeout=300)
         out = (r.stdout or "") + (r.stderr or "")
+        # pytest KURULU DEĞİL mi? (CI/yeni kurulumda olabilir) — 0 testi sessizce
+        # geçerli sanma; fitness anlamsız olur, evrim buna güvenmemeli.
+        if "No module named pytest" in out or "No module named 'pytest'" in out:
+            pytest_ok = False
         mp = re.search(r"(\d+) passed", out)
         mf = re.search(r"(\d+) failed", out)
         passed = int(mp.group(1)) if mp else 0
         failed = int(mf.group(1)) if mf else 0
     except Exception:
-        pass
+        pytest_ok = False
     skills = len(list((base_dir / "skills").glob("*/SKILL.md"))) if (base_dir / "skills").exists() else 0
     mods = _real_modules(base_dir)
     ta = analyze_tests(base_dir)
@@ -133,7 +138,8 @@ def measure_fitness(base_dir: Path = None) -> dict:
     score = effective * 10 - failed * 100 + skills * 2 + len(mods) + covered * 3
     return {"score": score, "tests_passed": passed, "tests_failed": failed,
             "skills": skills, "modules": len(mods), "trivial_tests": ta["trivial"],
-            "effective_tests": effective, "covered_modules": covered}
+            "effective_tests": effective, "covered_modules": covered,
+            "pytest_ok": pytest_ok}
 
 
 def load_lineage() -> dict:

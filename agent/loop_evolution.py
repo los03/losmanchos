@@ -210,8 +210,12 @@ class EvolutionMixin:
         rows, stall = [], 0
         t0 = _t.time()
         start = _ee.measure_fitness(CONFIG.base_dir)
+        # pytest yoksa fitness anlamsız (0 test) — bozuk ölçümle evrim yapma, net dur.
+        if not start.get("pytest_ok", True):
+            return ("⚠ Evrim yapılamadı: pytest kurulu değil (fitness ölçülemiyor). "
+                    "Kur: pip install -r requirements.txt  (ya da pip install pytest)")
         self.on_info(f"🧬 Evrim başlıyor — {n} nesil hedefi, {time_budget_sec}s bütçe "
-                     f"(başlangıç fitness {start['score']})")
+                     f"(başlangıç fitness {start['score']}, {start['tests_passed']} test)")
         try:
           for gen in range(1, n + 1):
             if getattr(self, "stop_requested", False):

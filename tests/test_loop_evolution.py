@@ -240,3 +240,25 @@ def test_clean_evo_file(loop, monkeypatch):
     loop._last_evo_file = str(f)
     loop._clean_evo_file()
     assert not f.exists() and loop._last_evo_file is None
+
+
+# ─── pytest yoksa evrim net dursun (CI'da yakalanan bug) ───
+
+def test_measure_fitness_pytest_yok_isaretler(monkeypatch):
+    import agent.evolution_engine as EE, subprocess
+    monkeypatch.setattr(subprocess, "run",
+                        lambda *a, **k: type("R", (), {"returncode": 1, "stdout": "",
+                        "stderr": "No module named pytest"})())
+    r = EE.measure_fitness()
+    assert r["pytest_ok"] is False and r["tests_passed"] == 0
+
+
+def test_evrim_pytest_yoksa_durur(loop, monkeypatch):
+    import agent.evolution_engine as EE
+    monkeypatch.setattr(EE, "measure_fitness",
+                        lambda base=None: {"score": 0, "tests_passed": 0, "tests_failed": 0,
+                                           "skills": 0, "modules": 1, "trivial_tests": 0,
+                                           "effective_tests": 0, "covered_modules": 0,
+                                           "pytest_ok": False})
+    out = loop.evolve_generations(n=1, time_budget_sec=30)
+    assert "pytest" in out.lower() and ("yapılamadı" in out or "yapilamadi" in out.lower())
