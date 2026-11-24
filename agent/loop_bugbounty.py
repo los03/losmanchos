@@ -131,7 +131,6 @@ class BugBountyMixin:
             self.on_info(f"⚠ Yeni motor hata verdi, eski yola donuluyor: {_me}")
 
         # 3) Python test scripti
-        want_lit = repr(sorted(want))
         # === GENEL TARAYICI: agent/scanner.py ===
         try:
             from agent.scanner import Scanner, ParallelScanner

@@ -315,6 +315,8 @@ class MethodRunner:
             "  ORNEK: {\"kind\":\"shell\",\"action\":\"curl -s 'http://x/y?a=1'\","
             "\"payload_sent\":\"curl...\",\"why\":\"...\"}\n"
             "- Hedef erisilemez/dosya yok ise: {\"kind\":\"none\",\"why\":\"neden\"}\n"
+            "- VERI UYDURMA YASAGI: arama/API basarisiz olursa degeri (koordinat, ID, "
+            "URL, isim) UYDURMA; gercek veri yoksa 'none' + neden.\n"
             "- JSON disinda aciklama, markdown, kod blogu YAZMA."
         )
         raw = self._ask(prompt)
@@ -405,6 +407,10 @@ class MethodRunner:
             "farkli bir yaklasim dene veya 'atla' de.\n"
             "5) Kanit varsa 'finding.var' = true yaz, 'evidence' alanina "
             "ciktidan AYNEN alinti yap (yorum degil, kanit).\n"
+            "6) VERI UYDURMA YASAGI: bir arama/geocode/API/okuma BASARISIZ olursa "
+            "(403, bos yanit, hata) o degeri (koordinat, ID, URL, isim, sayi) ASLA "
+            "tahminle ya da uydurmayla doldurma. Gercek veri alinamadiysa farkli bir "
+            "GERCEK kaynak dene; olmazsa 'none' + neden yaz.\n"
             "\n"
             "## FINDING ALANI (ZORUNLU)\n"
             "Her adimda 'finding' alanini EKLE:\n"

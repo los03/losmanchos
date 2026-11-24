@@ -353,13 +353,16 @@ class EvolutionMixin:
         # Okuma sayaci (self_read dongusunu kir)
         _read_count = {}
 
+        # f-string ifadesinde '\\' yalniz Python 3.12+'da gecerli (requires-python >=3.9)
+        _web_part = ('## INTERNET ARAMASI\n' + _web_ctx + '\n\n') if _web_ctx else ''
+        _exp_part = (_exp_ctx + '\n\n') if _exp_ctx else ''
         base_prompt = (
             f"Kullanici istegi: {user_message}\n\n"
             f"## SENIN KOD TABANIN\n{context}\n\n"
             f"## GECMIS DEGISIKLIKLERIN\n{mem_ctx}\n\n"
             f"{_git_ctx}\n\n"
-            f"{('## INTERNET ARAMASI\n' + _web_ctx + '\n\n') if _web_ctx else ''}"
-            f"{(_exp_ctx + '\n\n') if _exp_ctx else ''}"
+            f"{_web_part}"
+            f"{_exp_part}"
             f"## ARAÇLAR\n"
             f"- Dosya okumak icin: <self_read>agent/foo.py</self_read>\n"
             f"- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):\n"
