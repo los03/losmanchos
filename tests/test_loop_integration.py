@@ -191,3 +191,57 @@ def test_hiz_limiti_yolunda_spinner_durur(loop, monkeypatch):
     _quota_loop(loop, monkeypatch, fail_times=1)
     assert loop._ask("selam", task_type="chat") == "tamam"
     assert loop._test_spin.stops >= 1
+
+
+# ─── _dispatch_intent dalları (özel niyetler) ───
+
+def _set_intent(monkeypatch, value):
+    import agent.intent as I
+    monkeypatch.setattr(I, "classify_intent", lambda text, client=None: value)
+
+
+def test_dispatch_ui_command(loop, monkeypatch):
+    _set_intent(monkeypatch, "UI_COMMAND")
+    monkeypatch.setattr(loop, "_handle_ui_command", lambda m: "UI_OK")
+    assert loop._dispatch_intent("/clear") == "UI_OK"
+
+
+def test_dispatch_bug_bounty(loop, monkeypatch):
+    _set_intent(monkeypatch, "BUG_BOUNTY")
+    monkeypatch.setattr(loop, "_run_bugbounty_shortcut", lambda m: "BB_OK")
+    assert loop._dispatch_intent("testphp.vulnweb.com pentest") == "BB_OK"
+
+
+def test_dispatch_evolution(loop, monkeypatch):
+    _set_intent(monkeypatch, "EVOLUTION")
+    monkeypatch.setattr(loop, "_run_evolution", lambda m: "EVO_OK")
+    assert loop._dispatch_intent("kendini gelistir") == "EVO_OK"
+
+
+def test_dispatch_self_check(loop, monkeypatch):
+    _set_intent(monkeypatch, "TASK")
+    out = loop._dispatch_intent("self-check yap")
+    assert "halind" in out.lower() or "kontrol" in out.lower()   # preflight çıktısı
+
+
+def test_dispatch_task_none_duser(loop, monkeypatch):
+    # TASK + özel tetikleyici yok -> None (normal TASK akışına düşer)
+    _set_intent(monkeypatch, "TASK")
+    assert loop._dispatch_intent("sıradan bir görev tanımı") is None
+
+
+def test_run_task_bugbounty_keyword_kisayolu(loop, monkeypatch):
+    # intent TASK olsa bile 'pentest' gibi anahtar kelime kısa devreye sokar
+    monkeypatch.setattr(loop, "_try_learned_layer", lambda m: None)
+    monkeypatch.setattr(loop, "_run_bugbounty_shortcut", lambda m: "BB_SHORTCUT")
+    loop._last_intent = "TASK"
+    assert loop._run_task("siteye pentest yap", report=None) == "BB_SHORTCUT"
+
+
+def test_run_task_chat_dali(loop, monkeypatch):
+    monkeypatch.setattr(loop, "_try_learned_layer", lambda m: None)
+    import agent.planner as planner
+    monkeypatch.setattr(planner, "is_chat_message", lambda *a, **k: True)
+    loop._last_intent = "CHAT"
+    out = loop._run_task("nasılsın bugün", report=None)
+    assert out and isinstance(out, str)
