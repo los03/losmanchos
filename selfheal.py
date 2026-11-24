@@ -185,10 +185,28 @@ def review(goal, new):
         notes.append(f + ": " + str(ok) + "/" + str(len(ps)) + " yama uygulandı (geri alma: git checkout -- " + f + ")")
     return notes
 
+def _is_net_block(text):
+    """Çıktı kalıcı ağ/host engeli mi? (reset/no address/handshake timeout)."""
+    try:
+        from tools.net import looks_like_net_error
+        return looks_like_net_error(text)
+    except Exception:
+        import re as _re
+        return bool(_re.search(r"reset by peer|no address associated|handshake|"
+                               r"name resolution|getaddrinfo|connection refused",
+                               str(text), _re.I))
+
+
 def solve(goal, maxn=6):
-    """(ok, mesaj) dondurur. sys.exit kullanmaz."""
+    """(ok, mesaj) dondurur. sys.exit kullanmaz.
+
+    DEVRE KESİCİ: aynı ağ hatası ilerlemesiz (yeni=[]) üst üste tekrarlarsa,
+    bu ortamsal engeldir (host bu ağdan erişilemiyor) — kod yeniden yazmak
+    çözmez. Boşa deneme yapmadan durup dürüstçe bildir.
+    """
     msgs = [{"role": "system", "content": SYS}, {"role": "user", "content": "Hedef: " + goal}]
     last = ""
+    net_block_streak = 0
     for i in range(1, maxn + 1):
         code = code_of(llm_safe(msgs))
         if not code.strip():
@@ -209,6 +227,38 @@ def solve(goal, maxn=6):
                 print("  inceleme atlandı:", e)
             return True, res
         blob = out + "\n" + err
+        # DEVRE KESİCİ: ağ hatası + ilerleme yok (yeni=[]).
+        # 1. kez -> Tor/torsocks ile aşmayı DENE (pes etme, önce bypass).
+        # 2. kez -> Tor da olmadı, dürüstçe dur.
+        if _is_net_block(blob) and not new:
+            net_block_streak += 1
+            if net_block_streak == 1:
+                print("[ağ engeli] Tor/torsocks ile aşma deneniyor...")
+                msgs += [{"role": "assistant", "content": "```python\n" + code + "\n```"},
+                         {"role": "user", "content":
+                          "Bu bir AĞ ENGELİ (host bu ağdan erişilemiyor). Kodu yeniden yazma; "
+                          "isteği bir SOCKS5 proxy (Tor) üzerinden geçir. İDEMPOTENT ol:\n"
+                          "import os,socket,subprocess,time\n"
+                          "def _socks_up():\n"
+                          "    s=socket.socket(); s.settimeout(1)\n"
+                          "    try: s.connect(('127.0.0.1',9050)); return True\n"
+                          "    except Exception: return False\n"
+                          "    finally: s.close()\n"
+                          "if not _socks_up():\n"
+                          "    subprocess.run('command -v tor >/dev/null || pkg install -y tor',shell=True)\n"
+                          "    subprocess.run('tor --RunAsDaemon 1 --SocksPort 9050',shell=True)\n"
+                          "    [time.sleep(2) for _ in range(15) if not _socks_up()]\n"
+                          "# ZATEN çalışan 9050 proxy'sini YENİDEN KURMA/BAŞLATMA.\n"
+                          "# torrc'yi veya başka config dosyasını DÜZENLEME (satır ekleme YOK) — yalnız komut satırı bayrağı.\n"
+                          "# Sonra: os.environ['ALL_PROXY']='socks5h://127.0.0.1:9050' ve requests/curl'ü bu proxy ile kullan.\n"
+                          "Tam, çalışır betiği ver."}]
+                continue
+            print(f"[dur] {net_block_streak} kez ağ engeli (Tor dahil) — ortam engeli")
+            return False, ("ORTAM ENGELİ: Hedef sunucuya bu ağdan erişilemiyor; Tor/torsocks de "
+                           "sonuç vermedi. Öneriler: telefonun SİSTEM VPN'ini aç (bunu ajan yapamaz, "
+                           "sen yapmalısın), farklı bir ağ dene, ya da erişilebilen alternatif kaynak kullan.")
+        else:
+            net_block_streak = 0
         hints = [h for rx, h in HINTS if re.search(rx, blob, re.I)]
         last = v.get("neden", "")
         msgs += [{"role": "assistant", "content": "```python\n" + code + "\n```"},

@@ -143,6 +143,19 @@ def code_block(path, content, max_lines=60, show_line_no=True):
 
 
 # ---------------------------------------------------------------- durum gostergesi
+_ACTIVE = set()   # dönen tüm spinner'lar (girdi öncesi durdurulsun)
+
+
+def stop_all_activities():
+    """Girdi almadan önce çağrılır: arka planda dönen sayaç kalıp
+    kullanıcının yazdığı metni \\r ile silmesin."""
+    for a in list(_ACTIVE):
+        try:
+            a.stop()
+        except Exception:
+            pass
+
+
 class Activity:
     """Uzun suren islemlerde canli durum: ne yapiyor + spinner + gecen sure."""
 
@@ -164,12 +177,19 @@ class Activity:
 
     def start(self):
         self._start = time.perf_counter()
+        _ACTIVE.add(self)
         self._thread = threading.Thread(target=self._spin, daemon=True)
         self._thread.start()
 
     def _spin(self):
+        try:
+            from agent import heartbeat as _hb   # spinner dönerken bekçi takıldı sanmasın
+        except Exception:
+            _hb = None
         i = 0
         while not self._stop.is_set():
+            if _hb is not None:
+                _hb.pulse()
             elapsed = time.perf_counter() - self._start
             frame = self.FRAMES[i % len(self.FRAMES)]
             sys.stdout.write(
@@ -182,10 +202,11 @@ class Activity:
 
     def stop(self, final=None):
         self._stop.set()
+        _ACTIVE.discard(self)
         if self._thread:
             self._thread.join(timeout=1)
         elapsed = time.perf_counter() - self._start if self._start else 0
-        sys.stdout.write("\r" + " " * 70 + "\r")
+        sys.stdout.write("\r" + " " * 70 + "\r" + _RESET)  # satırı temizle + biçimi sıfırla
         sys.stdout.flush()
         if final:
             print(_c(_GREEN, f"  ✓ {final}") + _c(_DIM, f"  ({elapsed:.1f}s)"))

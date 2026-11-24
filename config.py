@@ -36,6 +36,10 @@ class Config:
     device_id: str = os.getenv("DS_DEVICE_ID", "ryy6lteOc1quGpmhyQbfzGkgUuhzMUowOVOhVG3mWkU=")
     rangers_id: str = os.getenv("DS_RANGERS_ID", "7706178786617754373")
     model: str = os.getenv("LOS_MODEL", "deepseek-chat")
+    # LLM sağlayıcı: "deepseek" | "claude" | "auto" (auto: claude kuruluysa claude)
+    provider: str = os.getenv("LOS_PROVIDER", "auto")
+    claude_model: str = os.getenv("LOS_CLAUDE_MODEL", "")   # "" -> claude CLI varsayılanı
+    claude_timeout: int = int(os.getenv("LOS_CLAUDE_TIMEOUT", "180"))
     thinking: bool = field(default_factory=lambda: _env_bool("LOS_THINKING", False))
     search: bool = field(default_factory=lambda: _env_bool("LOS_SEARCH", False))
 
@@ -52,6 +56,8 @@ class Config:
     max_retries: int = 5
     token_budget: int = 50_000
     auto_upgrade: bool = os.getenv("LOS_AUTO_UPGRADE", "1") != "0"
+    prompt_refine: bool = os.getenv("LOS_REFINE", "1") != "0"  # prompt mühendisi katmanı
+    confirm_mode: str = os.getenv("LOS_CONFIRM", "run")  # run|block|preview — riskli komut davranışı
     py_sandbox_timeout: int = 30
 
     quiet_mode: bool = field(default_factory=lambda: _env_bool("LOS_QUIET", False))

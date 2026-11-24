@@ -1,0 +1,72 @@
+"""agent/bugbounty.py: kategori/hedef tespiti, bağlam, onbellekli recon, _run (ağsız)."""
+import agent.bugbounty as BB
+from agent import crtcache
+
+
+def test_detect_category():
+    assert BB.detect_category("xss ve sqli ara") == "web_vuln"
+    assert BB.detect_category("nmap ile port tara") == "network"
+    assert BB.detect_category("subdomain recon subfinder") == "web_recon"
+    assert BB.detect_category("merhaba nasılsın") is None
+    assert BB.detect_category("") is None
+
+
+def test_detect_category_buyuk_kucuk_harf():
+    assert BB.detect_category("XSS bul") == "web_vuln"
+
+
+def test_extract_target_oncelik_url():
+    assert BB.extract_target("tara https://a.example.com/x ve b.com") == "https://a.example.com/x"
+
+
+def test_extract_target_domain_ve_ip():
+    assert BB.extract_target("testphp.vulnweb.com xss") == "vulnweb.com"
+    assert BB.extract_target("10.0.0.5 nmap") == "10.0.0.5"
+    assert BB.extract_target("hedef yok") == ""
+
+
+def test_build_context_ve_format():
+    ctx = BB.build_context("https://t.example.com xss testi")
+    assert ctx.category == "web_vuln"
+    assert ctx.target == "https://t.example.com"
+    assert ctx.tools_needed and ctx.strategy
+    out = BB.format_context(ctx)
+    assert "web_vuln" in out and "Hedef: https://t.example.com" in out
+
+
+def test_build_context_alakasiz_none():
+    assert BB.build_context("bugün hava güzel") is None
+    assert BB.is_bugbounty_message("bugün hava güzel") is False
+    assert BB.is_bugbounty_message("sqli dene") is True
+
+
+def test_format_context_bos():
+    assert BB.format_context(None) == ""
+    assert BB.format_context(BB.BugBountyContext()) == ""
+
+
+def test_detect_tools_anahtarlari(monkeypatch):
+    monkeypatch.setattr(BB.shutil, "which", lambda n: "/x/" + n if n == "nmap" else None)
+    t = BB.detect_tools()
+    assert t["nmap"] is True and t["subfinder"] is False
+    assert set(t) == set(BB._TOOL_CHECKS)
+
+
+def test_recon_crtsh_onbellekten_ag_yok(monkeypatch):
+    crtcache.clear()
+    crtcache.put("t.com", {"b.t.com", "a.t.com"})
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "urlopen",
+                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("ağ çağrıldı")))
+    assert BB.recon_crtsh("t.com", log=lambda *a: None) == ["a.t.com", "b.t.com"]
+    crtcache.clear()
+
+
+def test_run_hata_yutar_bos_doner():
+    msgs = []
+    assert BB._run(["__olmayan_komut_xyz__"], timeout=3, log=msgs.append) == ""
+    assert msgs and "hata" in msgs[0]
+
+
+def test_run_stdout_strip():
+    assert BB._run(["echo", "merhaba"], timeout=5) == "merhaba"

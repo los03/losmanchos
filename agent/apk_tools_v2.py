@@ -79,11 +79,25 @@ def apk_overview(decompiled_dir: str) -> str:
 # ─────────────────────────────────────────────────────────────
 # 2. READ SNIPPET
 # ─────────────────────────────────────────────────────────────
+def _within(root: Path, rel_path: str):
+    """rel_path decompiled_dir İÇİNDE mi? (.. ile dışarı yazma/okuma engeli)
+    Döner: (resolved_path, None) güvenliyse, (None, hata_mesajı) değilse."""
+    try:
+        root_r = root.resolve()
+        p = (root / rel_path).resolve()
+        p.relative_to(root_r)
+        return p, None
+    except Exception:
+        return None, f"❌ Yol dizin dışı (izin yok): {rel_path}"
+
+
 def apk_read_snippet(decompiled_dir: str, rel_path: str,
                      start: int = 1, lines: int = 60) -> str:
     """Bir dosyanın belirli satır aralığını okur. Büyük dosyalar için güvenli."""
     root = Path(decompiled_dir)
-    p = root / rel_path
+    p, _err = _within(root, rel_path)
+    if _err:
+        return _err
 
     if not p.exists():
         return f"❌ Dosya yok: {rel_path}"
@@ -144,7 +158,9 @@ def apk_edit_snippet(decompiled_dir: str, rel_path: str,
                      reason: str = "") -> str:
     """Dosyanın belirli bir bloğunu değiştirir. Snapshot alır, TAM dosya yazmaz."""
     root = Path(decompiled_dir)
-    p = root / rel_path
+    p, _err = _within(root, rel_path)
+    if _err:
+        return _err
 
     if not p.exists():
         return f"❌ Dosya yok: {rel_path}"

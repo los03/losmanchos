@@ -1,0 +1,618 @@
+# -*- coding: utf-8 -*-
+"""AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu.
+
+agent/loop.py'den ayrildi (evrim yamalari tek dev dosyada cakismasin diye).
+Metotlar AgentLoop'a mixin olarak eklenir; self.* ayni nesnedir."""
+import logging
+
+from config import CONFIG
+from agent import parser
+from agent.parser import Kind
+from agent.tools import parse_tool_call
+from agent.loop_prompts import _final_clean
+
+log = logging.getLogger("los.loop")
+
+
+class EvolutionMixin:
+    def _git_head(self) -> str:
+        import subprocess
+        try:
+            return subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(CONFIG.base_dir),
+                                  capture_output=True, text=True, timeout=10).stdout.strip()
+        except Exception:
+            return ""
+
+    def _git_reset_hard(self, ref: str):
+        import subprocess
+        if not ref:
+            return
+        try:
+            subprocess.run(["git", "reset", "--hard", ref], cwd=str(CONFIG.base_dir),
+                           capture_output=True, text=True, timeout=20)
+        except Exception:
+            pass
+
+    def _lean_candidates(self) -> list:
+        """Yalın evrim için güvenli hedef dosyalar: testi olan, hakem olmayan agent modülleri."""
+        import os
+        base = CONFIG.base_dir
+        judge = set(getattr(CONFIG, "judge_files", ()))
+        out = []
+        for p in sorted((base / "agent").glob("*.py")):
+            rel = f"agent/{p.name}"
+            if rel in judge or p.name == "__init__.py":
+                continue
+            if (base / "tests" / f"test_{p.stem}.py").exists():   # testle korunan
+                out.append(rel)
+        return out
+
+    def _evolve_once_lean(self, target_rel: str) -> tuple:
+        """TEK LLM çağrısıyla mutasyon (LLM'i az kullan): dosyayı ver, bir iyileştirme iste,
+        tam yeni halini al, uygula, test et. (değişti_mi, not). Çok adımlı değil → hızlı."""
+        import re
+        from agent.test_runner import full_test
+        path = CONFIG.base_dir / target_rel
+        if not path.exists():
+            return False, f"{target_rel} yok"
+        try:
+            src = path.read_text(encoding="utf-8")
+        except Exception as e:
+            return False, f"okunamadı: {e}"
+        if len(src) > 12000:
+            return False, f"{target_rel} çok büyük (yalın evrim atlıyor)"
+        prompt = (
+            f"Aşağıdaki Python dosyasında SADECE BİR tane küçük, güvenli, test edilebilir "
+            f"iyileştirme yap: eksik docstring, bir kenar-durumu koruması, ufak netlik. "
+            f"Mevcut davranışı ve testleri BOZMA. İmzaları değiştirme.\n"
+            f"CEVABIN: iyileştirme gerekliyse SADECE tek ```python ... ``` bloğunda dosyanın "
+            f"TAM yeni hali; gerek yoksa tek kelime NONE. Açıklama yazma.\n\n"
+            f"DOSYA {target_rel}:\n```python\n{src}\n```")
+        try:
+            raw = "".join(self.client.complete(prompt, task_type="chat"))
+        except Exception as e:
+            return False, f"LLM hatası: {e}"
+        if "NONE" in (raw or "")[:20].upper() and "```" not in (raw or ""):
+            return False, "LLM: iyileştirme yok"
+        m = re.search(r"```(?:python)?\s*\n(.*?)```", raw or "", re.S)
+        if not m:
+            return False, "LLM blok döndürmedi"
+        new = m.group(1).strip() + "\n"
+        if len(new) < 0.6 * len(src):     # şüpheli kısalma -> reddet
+            return False, "çıktı çok kısaldı, reddedildi"
+        try:
+            compile(new, target_rel, "exec")
+        except SyntaxError as e:
+            return False, f"sözdizimi hatası: {e}"
+        head = self._git_head()
+        path.write_text(new, encoding="utf-8")
+        ok, msg = full_test(path, CONFIG.base_dir)
+        if not ok:
+            self._git_reset_hard(head) if head else path.write_text(src, encoding="utf-8")
+            return False, f"test geçmedi, geri alındı: {msg[:100]}"
+        return True, f"{target_rel} iyileştirildi (tek çağrı)"
+
+    def revert_to_good(self) -> str:
+        """Bilinen-iyi sürüme (los-good etiketi) GÜVENLE dön — evrim geri işe yaramadıysa.
+        Çalışma ağacını los-good'a sıfırlar (sonraki commit'ler gider). Etiket yoksa uyarır."""
+        import subprocess
+        base = str(CONFIG.base_dir)
+        r = subprocess.run(["git", "rev-parse", "-q", "--verify", "refs/tags/los-good^{commit}"],
+                           cwd=base, capture_output=True, text=True)
+        if r.returncode != 0:
+            return "⚠ 'los-good' etiketi yok — dönülecek bilinen-iyi sürüm kaydı yok."
+        subprocess.run(["git", "reset", "--hard", "los-good"], cwd=base,
+                       capture_output=True, text=True, timeout=20)
+        cur = subprocess.run(["git", "log", "--oneline", "-1"], cwd=base,
+                             capture_output=True, text=True).stdout.strip()
+        return f"↩ Bilinen-iyi sürüme dönüldü (los-good): {cur}"
+
+    def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2,
+                           time_budget_sec: int = 600, steps_per_gen: int = 5, lean: bool = True) -> str:
+        """OTONOM NESİL DÖNGÜSÜ (organizma evrimi) — zaman-bütçeli, kesintiye dayanıklı:
+        Her nesil: fitness ölç → mutasyon (self-edit) → test+fitness → iyileşirse tut
+        (versiyon↑), test kırılırsa GÜVENLE geri al, durgunsa dur. Her nesil ANINDA
+        günlüğe yazılır (ilerleme kaybolmaz). `time_budget_sec` aşılınca durur; istendiği
+        an güvenle kesilebilir. Her nesil `_run_evolution` test kapısından geçer.
+
+        Yavaşlık LLM gidiş-gelişlerinin doğasında — bu yüzden 'hızlı' değil 'güvenli,
+        bütçeli, arka planda bırakılabilir' olarak tasarlandı."""
+        import time as _t
+        from agent import evolution_engine as _ee
+        from agent import diary as _diary
+        n = max(1, min(int(n), max_n))
+        _prompt = ("Kendi kodunda SOMUT, KÜÇÜK ve test edilebilir bir iyileştirme yap: "
+                   "eksik bir test ekle, küçük bir hata/kenar durumu düzelt, ya da bir "
+                   "fonksiyona değer katan ufak bir iyileştirme. Tek dosya, mevcut testleri BOZMA.")
+        # Nesil başına adım sayısını geçici düşür (her nesil daha az LLM çağrısı = hızlı)
+        _orig_steps = getattr(CONFIG, "evolution_base_steps", 15)
+        self._evo_step_cap = max(2, int(steps_per_gen))   # gerçek adım tavanı (prompt şişirmesin)
+        try:
+            CONFIG.evolution_base_steps = max(2, int(steps_per_gen))
+        except Exception:
+            pass
+        rows, stall = [], 0
+        t0 = _t.time()
+        start = _ee.measure_fitness(CONFIG.base_dir)
+        self.on_info(f"🧬 Evrim başlıyor — {n} nesil hedefi, {time_budget_sec}s bütçe "
+                     f"(başlangıç fitness {start['score']})")
+        try:
+          for gen in range(1, n + 1):
+            if getattr(self, "stop_requested", False):
+                self.on_info("  ⏹ durduruldu"); break
+            if _t.time() - t0 > time_budget_sec:
+                self.on_info(f"  ⏱ zaman bütçesi ({time_budget_sec}s) doldu — duruyorum"); break
+            base = _ee.measure_fitness(CONFIG.base_dir)
+            head = self._git_head()
+            self.on_info(f"\n🧬 Nesil {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
+            _applied = False
+            try:
+                if lean:
+                    _cands = self._lean_candidates()
+                    if _cands:
+                        _target = _cands[(gen - 1) % len(_cands)]   # her nesil sırayla bir dosya
+                        _ch, _note = self._evolve_once_lean(_target)
+                        _applied = _ch
+                        self.on_info(f"  {'✓' if _ch else '·'} {_note}")
+                    else:
+                        self.on_info("  (yalın hedef yok)")
+                else:
+                    self._run_evolution(_prompt)
+            except Exception as _e:
+                self.on_info(f"  nesil hata: {_e}")
+            after = _ee.measure_fitness(CONFIG.base_dir)
+            # GÜVENLİK: test kırıldıysa bu nesli geri al (los-good mantığı)
+            if after.get("tests_failed", 0) > 0 and head:
+                self.on_error("  ⛔ test kırıldı — nesil geri alınıyor")
+                self._git_reset_hard(head)
+                after = base
+            improved = after["score"] > base["score"]
+            rows.append((gen, base["score"], after["score"], improved))
+            # İlerlemeyi ANINDA günlüğe yaz (kesilirse kaybolmasın)
+            try:
+                _diary.append_entry(f"Evrim nesil {gen}: fitness {base['score']}→{after['score']}"
+                                    f" ({'iyileşti' if improved else 'değişmedi'})")
+            except Exception:
+                pass
+            if improved:
+                self.on_success(f"  ✓ iyileşme: {base['score']} → {after['score']}")
+                stall = 0
+                # Yalın mod da nesil kaydetsin (soyağacı/versiyon↑) — eskiden sadece çok-adımlı yol yazıyordu
+                if lean and after.get("tests_failed", 0) == 0:
+                    try:
+                        _e = _ee.accept_generation(after, note="yalın mutasyon")
+                        self.on_success(f"  🧬 NESİL {_e['generation']} → v{_e['version']}")
+                    except Exception:
+                        pass
+            else:
+                self.on_info(f"  · iyileşme yok ({after['score']})")
+                # NÖTR MUTASYON GERİ ALMA: test geçse bile fitness artmadıysa değişikliği
+                # TUTMA (çalışma ağacı kirlenmesin, "yalnızca iyileşmeyi tut" sözleşmesi).
+                if lean and _applied and head:
+                    self._git_reset_hard(head)
+                    self.on_info("  ↩ nötr mutasyon geri alındı (ağaç temiz)")
+                stall += 1
+            if stall >= stall_stop:
+                self.on_info(f"  🛑 {stall_stop} nesil iyileşme yok — yakınsadı, duruyorum")
+                break
+        finally:
+            CONFIG.evolution_base_steps = _orig_steps   # ayarı geri yükle
+            self._evo_step_cap = 0
+        final = _ee.measure_fitness(CONFIG.base_dir)
+        gained = final["score"] - start["score"]
+        return (f"🧬 Evrim bitti: {len(rows)} nesil denendi, fitness {start['score']} → "
+                f"{final['score']} ({'+' if gained >= 0 else ''}{gained}). {_ee.summary()}")
+
+    def _run_evolution(self, user_message: str) -> str:
+        """Kendi kodunu analiz et / duzenle."""
+        from agent.self_model import get_self_model
+        from agent.self_tools import self_read_file
+        from agent.code_memory import get_code_memory
+        from agent.git_analyzer import full_report
+
+        self.on_info("🧬 Kendi kod tabanimi tariyorum...")
+        try:
+            files = get_self_model().scan()
+            self.on_info(f"   {len(files)} Python dosyasi bulundu")
+        except Exception as e:
+            return f"❌ Kod taramasi basarisiz: {e}"
+
+        context = get_self_model().prompt_context(budget_chars=3000)
+        mem = get_code_memory()
+        mem_ctx = mem.summary(5)
+
+        # Git raporu (son commit'ler, TODO, test eksikleri)
+        try:
+            _git_ctx = full_report(CONFIG.base_dir)
+            self.on_info(f"   📊 Git raporu: {len(_git_ctx)} karakter")
+        except Exception as _ge:
+            _git_ctx = f"(git raporu alinamadi: {_ge})"
+            self.on_info(f"   ⚠ Git raporu alinamadi: {_ge}")
+
+        # Internet aramasi (sadece ilk turda, kullanici istegi varsa)
+        _web_ctx = ""
+        if len(user_message) > 15 and any(w in user_message.lower() for w in ["ekle", "gelistir", "iyilestir", "ozellik", "feature"]):
+            try:
+                from agent.web_search import full_search
+                self.on_info("   🌐 Internet aranıyor...")
+                _web_ctx = full_search(user_message[:80])[:2000]
+                self.on_info(f"   🌐 Internet: {len(_web_ctx)} karakter")
+            except Exception as _we:
+                _web_ctx = ""
+                self.on_info(f"   ⚠ Internet aramasi: {_we}")
+
+        # LLM'den uzmanlik al (ezber yok, LLM her seferinde uretir)
+        _exp_ctx = ""
+        try:
+            from agent.expert import get_expertise, format_expertise
+            self.on_info("   🎓 LLM'den uzmanlik aliniyor...")
+            _exp = get_expertise(user_message, self.client)
+            _exp_ctx = format_expertise(_exp)
+            self.on_info(f"   🎓 Alan: {_exp['domain']} ({len(_exp.get('methodology', []))} adim)")
+            # KABUL KRİTERLERİ (önce kriter, sonra doğrula)
+            try:
+                from agent import acceptance as _acc
+                _crit = _acc.baseline_criteria() + _acc.criteria_from_expertise(_exp)
+                self.on_info("   📋 Kabul kriterleri:")
+                for _c in _crit:
+                    self.on_info(f"      • {_c}")
+            except Exception:
+                pass
+        except Exception as _ee:
+            self.on_info(f"   ⚠ Uzmanlik alinamadi: {_ee}")
+
+        # Birikimli gecmis — her turda LLM'e gidecek
+        history = []
+        # Okuma sayaci (self_read dongusunu kir)
+        _read_count = {}
+
+        base_prompt = (
+            f"Kullanici istegi: {user_message}\n\n"
+            f"## SENIN KOD TABANIN\n{context}\n\n"
+            f"## GECMIS DEGISIKLIKLERIN\n{mem_ctx}\n\n"
+            f"{_git_ctx}\n\n"
+            f"{('## INTERNET ARAMASI\n' + _web_ctx + '\n\n') if _web_ctx else ''}"
+            f"{(_exp_ctx + '\n\n') if _exp_ctx else ''}"
+            f"## ARAÇLAR\n"
+            f"- Dosya okumak icin: <self_read>agent/foo.py</self_read>\n"
+            f"- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):\n"
+            f"  <read_range>{{\"path\": \"agent/x.py\", \"start\": 140, \"end\": 180}}</read_range>\n"
+            f"- Dosya degistirmek icin (ONERILEN, her boyutta calisir):\n"
+            f"  <self_edit>{{\"path\": \"agent/foo.py\", \"old\": \"eski satirlar (aynen)\", \"new\": \"yeni satirlar\", \"reason\": \"sebep\"}}</self_edit>\n"
+            f"- Kucuk dosyalarda tam icerik de kullanilabilir:\n"
+            f"  <self_edit>{{\"path\": \"agent/foo.py\", \"content\": \"TAM YENI ICERIK\"}}</self_edit>\n\n"
+            f"ONEMLI: Buyuk dosyalarda (500+ satir) SADECE old/new modunu kullan. content modu buyuk dosyalarda CALISMAZ.\n\n"
+            f"## KRITIK: GERCEK DEGER YAZ\n"
+            f"- <self_edit> icine GERCEK degerler yaz. Sablon/placeholder DEGIL.\n"
+            f"- YANLIS: {{\"path\": \"...\", \"old\": \"...\"}}  (literal ...)\n"
+            f"- DOGRU: {{\"path\": \"agent/foo.py\", \"old\": \"eski satir\", \"new\": \"yeni satir\"}}\n"
+            f"- Cift suslu {{{{...}}}} KULLANMA. Tek suslu {{...}} kullan.\n\n"
+            f"## CALISMA STRATEJISI (3 FAZ)\n"
+            f"### FAZ 1: KESIF\n"
+            f"- Hedef dosyayi <self_read> (harita) ve <read_range> (detay) ile incele.\n"
+            f"- Kac okuma gerektigine SEN karar ver. Acele etme, tam anla.\n"
+            f"- Okuma bitince dogrudan FAZ 2'ye gec.\n\n"
+            f"### FAZ 2: KARAR + UYGULAMA\n"
+            f"- Anladiktan sonra <self_edit> ile degisikligi yaz.\n"
+            f"- Format: {{\"path\":\"...\",\"old\":\"eski satirlar (aynen)\",\"new\":\"yeni satirlar\"}}\n"
+            f"- Buyuk degisikliklerde content modu da kullanilabilir.\n\n"
+            f"### FAZ 3: DOGRULAMA (otomatik)\n"
+            f"- Patch uygulandiktan sonra sistem python sentaksini kontrol eder.\n"
+            f"- Hata varsa ROLLBACK yapilir ve sana hata mesaji gelir.\n"
+            f"- Bu durumda FAZ 2'ye don, hatayi duzelt, tekrar <self_edit> yaz.\n"
+            f"- Basarili olunca gorev biter.\n\n"
+            f"## KENDINI GELISTIRME GOREVI\n"
+            f"1. GIT RAPORU'nu incele: TODO/FIXME, test eksikleri, sik degisen dosyalar ne anlatiyor?\n"
+            f"1b. INTERNET ARAMASI varsa: benzer projelerden/kutuphanelerden fikir al.\n"
+            f"2. 3 somut oneri uret: 'agent/X.py dosyasina Y ekle' (kucuk, guvenli, test edilebilir).\n"
+            f"3. En kritik ve guvenli olani sec ve FAZ 1-2-3 ile uygula.\n"
+            f"4. Oncelik: guvenlik > bug > test > feature > refactor.\n"
+            f"5. SADECE okumakla kalma. En az 1 <self_edit> yaz.\n\n"
+            f"## KESIN KURALLAR\n"
+            f"1. Kullanici DEGISIKLIK istediyse, DONE yazmadan ONCE mutlaka <self_edit>...</self_edit> kullan.\n"
+            f"2. <self_edit> icindeki content, dosyanin TAM yeni halidir.\n"
+            f"3. Dosyayi once <self_read> ile oku, sonra degistir.\n"
+            f"4. SADECE analiz/oneri istendiyse DONE yazabilirsin.\n"
+            f"5. Degisiklik istendiyse ve <self_edit> yazmadiysan gorev BASARISIZ sayilir.\n\n"
+            f"Simdi istegi yerine getir."
+        )
+
+        # Evrim adim sayisi: gorev uzunluguna gore dinamik (6-20)
+        # Ise gore dinamik: kisa is 10 tur, uzun is 60 tur
+        _evo_max = max(
+            CONFIG.evolution_base_steps,
+            min(CONFIG.max_steps, CONFIG.evolution_base_steps + len(user_message) // 10)
+        )
+        # Nesil döngüsü sıkı bir adım tavanı dayatabilir (hız); prompt uzunluğu şişirmesin
+        _cap = getattr(self, "_evo_step_cap", 0)
+        if _cap:
+            _evo_max = min(_evo_max, int(_cap))
+        _evo_stall = 0
+        _evo_last = None
+        for step in range(1, _evo_max + 1):
+            self.on_info(f"\n▸ Evrim adimi {step}/{_evo_max}")
+
+            # Her turda base_prompt + birikmis history
+            if history:
+                full_prompt = base_prompt + "\n\n## ONCEKI TURLAR\n" + "\n---\n".join(history)
+            else:
+                full_prompt = base_prompt
+
+            try:
+                raw = self._ask(full_prompt, task_type="chat")
+            except Exception as e:
+                return f"❌ LLM hatasi: {e}"
+            # ═══ Evrim durgunluk kontrolu ═══
+            _evo_sig = (raw or "")[:120]
+            if _evo_sig == _evo_last:
+                _evo_stall += 1
+                if _evo_stall >= CONFIG.stall_limit:
+                    self.on_info(f"  🛑 Evrim: {_evo_stall} adim ilerleme yok, durduruluyor")
+                    break
+            else:
+                _evo_last = _evo_sig
+                _evo_stall = 0
+
+            if not raw.strip():
+                return "⚠ LLM bos yanit dondu."
+
+            parsed = parser.classify(raw)
+            self.on_info(f"  → {parsed.kind.value}")
+
+
+            if parsed.kind == Kind.READ_RANGE:
+                import json as _j
+                try:
+                    d = _j.loads(parsed.content)
+                    _p = d.get('path', '')
+                    _s = int(d.get('start', 1))
+                    _e = int(d.get('end', _s + 50))
+                    from agent.self_tools import read_range as _rr
+                    _content = _rr(_p, _s, _e)
+                    self.on_info(f"  📖 read_range: {_p} [{_s}:{_e}] ({len(_content)} bayt)")
+                    history.append(f"READ_RANGE {_p} [{_s}:{_e}]:\n```\n{_content[:3000]}\n```")
+                except Exception as _re_err:
+                    self.on_info(f"  read_range hata: {_re_err}")
+                    history.append(f"read_range HATA: {_re_err}")
+                continue
+
+            if parsed.kind == Kind.SELF_READ:
+                path = parsed.content.strip()
+                # 3+ okumada durdur
+                if _read_count.get(path, 0) >= 2:
+                    self.on_info(f"  ⚠ {path} 3+ kez okundu, evrim durduruluyor")
+                    return f"⚠ {path} cok kez okundu, evrim tamamlanamadi. Lutfen daha spesifik bir degisiklik isteyin."
+                self.on_info(f"  📖 Okunuyor: {path}")
+                try:
+                    from ui.code_display import activity
+                    _a = activity(f"okuyorum: {path}")
+                    _a.start()
+                    content = self_read_file(path, max_lines=500)
+                    _a.stop()
+                except Exception:
+                    content = self_read_file(path, max_lines=500)
+                history.append(f"OKUNAN DOSYA: {path}\n```\n{content[:3000]}\n```")
+                # Dongu kirici: ayni dosya 2+ kez okunduysa edit zorla
+                _read_count[path] = _read_count.get(path, 0) + 1
+                if _read_count[path] >= 2:
+                    # 2. okumadan sonra: prompt'u guncelle (self_read yasak)
+                    history.append(
+                        f"UYARI: {path} zaten {_read_count[path]} kez okundu. "
+                        f"Bu dosyayi ARTIK OKUMA. Simdi SADECE <self_edit> ile degisikligi yap."
+                    )
+                    # Bir sonraki turda LLM'e "self_read yasak" de
+                    base_prompt = (
+                        base_prompt + "\n\n## UYARI\n"
+                        + f"{path} zaten okundu. Harita yeterli olmali. "
+                        + f"Detay icin <read_range> kullan veya <self_edit> ile KARAR ver."
+                    )
+                continue
+
+            if parsed.kind == Kind.TOOL:
+                try:
+                    tool = parse_tool_call(parsed.content)
+                    if tool:
+                        from tools.registry import get_registry
+                        _reg = get_registry()
+                        _tool_name = tool['name']
+                        _available = [t['name'] for t in _reg.list_tools()]
+                        if _tool_name in _available:
+                            _result = _reg.call(_tool_name, **(tool.get('kwargs') or {}))
+                            history.append(f"ARAC: {_tool_name}\n{str(_result)[:2000]}")
+                        else:
+                            history.append(f"HATA: Bilinmeyen araç: {_tool_name}. Mevcut: {_available[:10]}")
+                    continue
+                except Exception as e:
+                    history.append(f"HATA: Araç çağrısı: {e}")
+                    continue
+
+            if parsed.kind == Kind.SELF_EDIT:
+                # ═══ recent_tools: self_edit kaydet (sadece state varsa) ═══
+                try:
+                    if not hasattr(state, "_recent_tools"):
+                        state._recent_tools = []
+                    state._recent_tools.append("self_edit")
+                    if len(state._recent_tools) > 20:
+                        state._recent_tools = state._recent_tools[-20:]
+                except NameError:
+                    pass  # evrim modunda state yok, sorun degil
+                # self_edit: old/new (diff) veya content (tam) modu
+                import json, difflib
+                _ok = False
+                _mode = ""
+                _old_s = ""
+                _new_s = ""
+                _c = ""
+                try:
+                    d = json.loads(parsed.content)
+                    _p = d.get('path', '')
+                    _old_s = d.get('old', '') or ''
+                    _new_s = d.get('new', '') or ''
+                    _c = d.get('content', '') or ''
+
+                    # ═ MOD 1: diff (old + new) — ONERILEN ═
+                    if _p and _old_s and _new_s:
+                        _mode = "diff"
+                        from agent.self_tools import patch_file as _pf
+                        _pf(_p, _old_s, _new_s)
+                        self.on_info(f'  OK: patch (diff): {_p}')
+                        _ok = True
+
+                    # ═ MOD 2: tam icerik ═
+                    elif _p and _c:
+                        from pathlib import Path
+                        t = CONFIG.base_dir / _p
+                        if t.exists():
+                            _old_text = t.read_text(encoding='utf-8', errors='replace')
+                            # KESIK ICERIK: %70'ten kucukse diff uygulama
+                            if len(_c) < len(_old_text) * 0.2:
+                                self.on_info(f'  icerik kesik ({len(_c)}/{len(_old_text)} bayt), patch uygulanmadi')
+                            else:
+                                _old = _old_text.splitlines(keepends=True)
+                                _new = _c.splitlines(keepends=True)
+                                sm = difflib.SequenceMatcher(None, _old, _new)
+                                changes = [(tag, i1, i2, j1, j2) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != 'equal']
+                                if 0 < len(changes) <= 10:
+                                    _all_ok = True
+                                    for tag, i1, i2, j1, j2 in changes:
+                                        ob = ''.join(_old[i1:i2])
+                                        nb = ''.join(_new[j1:j2])
+                                        if ob and nb:
+                                            try:
+                                                from agent.self_tools import patch_file as pf
+                                                pf(_p, ob, nb)
+                                            except Exception as _pe:
+                                                self.on_info(f'  patch hata: {_pe}')
+                                                _all_ok = False
+                                                break
+                                    if _all_ok:
+                                        self.on_info(f'  OK: self_edit -> patch: {_p} ({len(changes)} blok)')
+                                        _ok = True
+                except Exception as _e:
+                    self.on_info(f'  self_edit hata: {_e}')
+                try:
+                    import json as _j
+                    _dbg = _j.loads(parsed.content) if parsed.content.strip().startswith('{') else {}
+                    self.on_info(f'  [DEBUG] mode={_mode!r} p={_p!r} old_len={len(_old_s)} new_len={len(_new_s)} c_len={len(_c)} ok={_ok}')
+                except Exception as _de:
+                    self.on_info(f'  [DEBUG] parse hata: {_de} | raw={parsed.content[:200]!r}')
+                # ═══ PATCH SONRASI: TEST + ROLLBACK + COMMIT ═══
+                if _ok and _p:
+                    try:
+                        from agent.test_runner import full_test, git_commit_file
+                        from agent.code_memory import get_code_memory
+
+                        _target = CONFIG.base_dir / _p
+                        self.on_info(f'  🧪 Testler calisiyor: {_p}')
+                        _test_ok, _test_msg = full_test(_target, CONFIG.base_dir)
+
+                        if not _test_ok:
+                            self.on_info(f'  ❌ TEST BASARISIZ: {_test_msg[:200]}')
+                            import subprocess as _sp
+                            _rb = _sp.run(
+                                ["git", "checkout", "--", _p],
+                                cwd=str(CONFIG.base_dir),
+                                capture_output=True, text=True, timeout=10,
+                            )
+                            if _rb.returncode == 0:
+                                self.on_info(f'  ↩ Rollback OK: {_p} eski haline dondu')
+                            else:
+                                self.on_info(f'  ⚠ Rollback basarisiz: {_rb.stderr[:150]}')
+                            try:
+                                get_code_memory().record_patch(
+                                    file=_p, action=_mode, reason="test failed",
+                                    diff=_new_s[:500], tested_ok=False,
+                                )
+                            except Exception:
+                                pass
+                            history.append(
+                                f'### TEST HATASI: {_p} patch uygulandi ama testler gecmedi. '
+                                f'Hata: {_test_msg[:300]}. Rollback yapildi. '
+                                f'Simdi hatayi duzelt ve tekrar <self_edit> yaz.'
+                            )
+                            _ok = False
+                            continue
+                        else:
+                            self.on_info(f'  ✓ Testler OK: {_test_msg[:100]}')
+                            _cm_ok, _cm_msg = git_commit_file(
+                                _target, CONFIG.base_dir,
+                                f"evrim: {_p} ({_mode})"
+                            )
+                            if _cm_ok:
+                                self.on_info(f'  ✓ Kalici: {_cm_msg}')
+                                # NESİL: fitness ölç, iyileşmeyse bir üst versiyona geç
+                                try:
+                                    from agent import evolution_engine as _ee
+                                    _fit = _ee.measure_fitness(CONFIG.base_dir)
+                                    if _fit.get("tests_failed", 0) == 0:
+                                        _entry = _ee.accept_generation(_fit, note=f"{_p} ({_mode})")
+                                        self.on_success(
+                                            f'  🧬 NESİL {_entry["generation"]} → v{_entry["version"]} '
+                                            f'(fitness {_entry["fitness"]}, {_fit["tests_passed"]} test)')
+                                except Exception as _ee_e:
+                                    self.on_info(f'  (nesil kaydı atlandı: {_ee_e})')
+                            else:
+                                self.on_info(f'  ⚠ Commit: {_cm_msg[:150]}')
+                            try:
+                                get_code_memory().record_patch(
+                                    file=_p, action=_mode,
+                                    reason=str(_dbg.get('reason', ''))[:200] if '_dbg' in dir() else "",
+                                    diff=_new_s[:500], tested_ok=True,
+                                )
+                            except Exception:
+                                pass
+                            history.append(f'SELF_EDIT OK: {_p} (test+commit)')
+                            # KABUL KAPISI: tüm takımı doğrula (başka yeri bozmuş olabilir)
+                            try:
+                                from agent import acceptance as _acc
+                                _acc_ok, _acc_rep = _acc.verify(CONFIG.base_dir, self.on_info)
+                                if not _acc_ok:
+                                    self.on_info(_acc_rep)
+                                    return (f'⚠ Evrim: {_p} commit edildi AMA kabul doğrulaması '
+                                            f'BAŞARISIZ — bir sonraki turda düzeltilmeli.\n{_acc_rep[:400]}')
+                                return f'✅ Evrim tamamlandi: {_p} guncellendi, test edildi, commit edildi ve TÜM testler geçti.'
+                            except Exception:
+                                return f'Evrim tamamlandi: {_p} guncellendi, test edildi ve commit edildi.'
+                    except Exception as _te:
+                        self.on_info(f'  ⚠ Test/commit hatasi: {_te}')
+
+                if _ok:
+                    history.append(f'SELF_EDIT->PATCH: {_p}')
+                    return f'Evrim tamamlandi: {_p} guncellendi (test atlandi)'
+                else:
+                    self.on_info('  HATA: self_edit uygulanamadi.')
+                    history.append('HATA: self_edit uygulanamadi. Dogru format: {"path":"...","old":"...","new":"..."}')
+                    continue
+
+            if parsed.kind == Kind.DONE:
+                change_words = ["ekle", "duzelt", "sil", "yaz", "degistir", "guncelle", "kaldir"]
+                wants_change = any(w in user_message.lower() for w in change_words)
+                _total_reads = sum(_read_count.values()) if _read_count else 0
+                if wants_change and _total_reads >= 3:
+                    self.on_info("  ⚠ 3+ okuma yapildi, DONE yasak. self_edit zorunlu.")
+                    history.append(
+                        "### HATA: En az 3 okuma yaptin. ARTIK DONE YAZAMAZSIN. "
+                        "Simdi <self_edit>{\"path\":\"...\",\"old\":\"eski satirlar\",\"new\":\"yeni satirlar\"} ile degisikligi yaz."
+                    )
+                    continue
+                if wants_change and step < _evo_max:
+                    self.on_info("  ⚠ Degisiklik istendi ama self_edit yapilmadi, tekrar...")
+                    history.append(
+                        "### HATA: Onceki cevabinda <self_edit> yoktu. "
+                        "Simdi <self_edit>{\"path\":\"...\",\"old\":\"eski satirlar\",\"new\":\"yeni satirlar\"} ile degisikligi yaz."
+                    )
+                    continue
+                # Secenekleri/son mesaji context'e kaydet (sonraki "1", "2" secimleri icin)
+                try:
+                    final_msg = _final_clean(raw) or "Analiz tamamlandi."
+                    self.context.data['last_assistant_msg'] = final_msg[:2000]
+                    self.context.save()
+                except Exception:
+                    final_msg = _final_clean(raw) or "Analiz tamamlandi."
+                return final_msg
+
+            # COMMAND veya CHAT → history'ye ekle, devam
+            history.append(f"ONCEKI CEVAP ({parsed.kind.value}): {parsed.content[:500]}")
+            continue
+
+        return f"Evrim tamamlanamadi ({_evo_max} tur denendi)."

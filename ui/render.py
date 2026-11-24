@@ -86,28 +86,20 @@ def banner(session_id: str = "", work_dir: str = "", model: str = "",
     t.append("Termux Otonom Ajan", style=f"italic {_NIGHT_PALETTE[2]}")
     console.print(Align.center(t))
 
-    # 3) Bilgi satiri (kompakt)
-    info = Text()
+    # 3) Bilgi panosu (oturum · bütçe · dizin tek bordürlü panoda)
     sid = (session_id[:8] if session_id else "yeni")
-    info.append("🔑 ", style="dim")
-    info.append(sid, style="bright_white")
-    if token_budget > 0:
-        info.append("  ·  ", style="dim")
-        info.append("⚡ ", style="dim")
-        info.append(f"{token_budget}", style="bright_white")
-    console.print(Align.center(info))
-
-    # 4) Calisma dizini (kisaltilmis, ayri satir)
     wd = work_dir or "—"
-    if len(wd) > 40:
-        wd = "…" + wd[-39:]
-    wdt = Text()
-    wdt.append("📁 ", style="dim")
-    wdt.append(wd, style="bright_white")
-    console.print(Align.center(wdt))
-
-    # 5) Ayirici (kisa)
-    console.print(Align.center(Text("─" * 40, style=f"dim {_NIGHT_PALETTE[2]}")))
+    if len(wd) > 32:
+        wd = "…" + wd[-31:]     # 📁 ile aynı satıra sığsın (pano içi ~40 hücre)
+    info = Text()
+    info.append("🔑 ", style="dim"); info.append(sid, style="bright_white")
+    if token_budget > 0:
+        info.append("   ⚡ ", style="dim"); info.append(f"{token_budget}", style="bright_white")
+    info.append("\n📁 ", style="dim"); info.append(wd, style="bright_white")
+    console.print(Align.center(Panel(
+        info, box=box.ROUNDED, border_style=f"dim {_NIGHT_PALETTE[2]}",
+        padding=(0, 2), width=46,
+    )))
     console.print()
 
 
@@ -131,6 +123,21 @@ def status_bar(session_id: str = "", tokens: int = 0,
     model_short = "reasoner" if "reasoner" in model else "chat"
     line = f"🔑 {sid}  |  {net}  |  {model_short}  |  {tokens} tok  |  {steps} adim"
     console.print(f"[dim]{line}[/]")
+    console.print()
+
+
+def done_divider(ok: bool = True, elapsed: float = None, note: str = ""):
+    """İşlem bitti göstergesi: net bir çizgi + durum. Kullanıcı bitişi anlasın."""
+    import shutil
+    w = min(shutil.get_terminal_size((50, 20)).columns, 50)
+    icon = "✓" if ok else "✗"
+    col = NIGHT_GOLD if ok else "red"
+    label = "İŞLEM BİTTİ" if ok else "İŞLEM DURDU"
+    extra = (f"  ·  {elapsed:.1f}s" if elapsed else "") + (f"  ·  {note}" if note else "")
+    console.print()
+    console.print(Text("─" * w, style=f"dim {NIGHT_MID}"))
+    console.print(Text(f"{icon} {label}{extra}", style=f"bold {col}"))
+    console.print(Text("─" * w, style=f"dim {NIGHT_MID}"))
     console.print()
 
 
@@ -209,16 +216,55 @@ def report(text: str):
 # ═══════════════════════════════════════════════════════════
 # MENÜ — Alt komut satırı
 # ═══════════════════════════════════════════════════════════
+def capabilities_panel():
+    """Ajanın ne yapabildiğini gösteren temiz, bordürlü pano (başlangıç + /help)."""
+    rows = [
+        ("🛡️", "Bug bounty", "pasif recon + aktif tarama"),
+        ("📁", "Dosya & sistem", "dosya, komut, Termux ayarı"),
+        ("🎨", "Arayüz", "renk/tema değiştir (kalıcı)"),
+        ("🧬", "Evrim", "kodunu güvenle geliştirir"),
+        ("🧠", "Öğrenme", "bulgu & stratejiyi hatırlar"),
+        ("🔒", "Güvenlik", "yıkıcı komutlar engelli"),
+    ]
+    t = Table(box=box.SIMPLE, show_header=False, pad_edge=False, padding=(0, 1))
+    t.add_column(justify="center", width=3)
+    t.add_column(style=f"bold {NIGHT_GOLD}", no_wrap=True)
+    t.add_column(style="bright_white")
+    for icon, name, desc in rows:
+        t.add_row(icon, name, desc)
+    tip = Text()
+    tip.append("💡 ", style="dim")
+    tip.append("Doğal dilde yaz", style=f"bold {NIGHT_GOLD}")
+    tip.append("  ·  ", style="dim")
+    tip.append("!", style="bold bright_white")
+    tip.append(" ile ham geç", style="dim")
+    tip.append("  ·  ", style="dim")
+    tip.append("/help", style="bold bright_white")
+    tip.append(" komutlar", style="dim")
+    tip.append("  ·  ", style="dim")
+    tip.append("/hakkinda", style="bold bright_white")
+    tip.append(" bu nedir?", style="dim")
+    console.print(Panel(
+        Group(t, Text(), tip),
+        title=f"[bold {NIGHT_GOLD}]NELER YAPABİLİRİM[/]",
+        border_style=NIGHT_MID, box=box.ROUNDED, padding=(1, 2),
+    ))
+
+
 def menu():
-    """Ana ekranda sadece kısa ipucu göster."""
+    """Ana ekranda yetenekler panosunu göster."""
     console.print()
-    hint = Text()
-    hint.append("💡 ", style="dim")
-    hint.append("Bir şey yaz", style=f"bold {NIGHT_GOLD}")
-    hint.append(" veya ", style="dim")
-    hint.append("/help", style=f"bold {NIGHT_GOLD}")
-    hint.append(" ile komutları gör", style="dim")
-    console.print(Align.center(hint))
+    try:
+        capabilities_panel()
+    except Exception:
+        # Güvenli yedek: panoda hata olursa eski tek satırlık ipucu
+        hint = Text()
+        hint.append("💡 ", style="dim")
+        hint.append("Bir şey yaz", style=f"bold {NIGHT_GOLD}")
+        hint.append(" veya ", style="dim")
+        hint.append("/help", style=f"bold {NIGHT_GOLD}")
+        hint.append(" ile komutları gör", style="dim")
+        console.print(Align.center(hint))
     console.print()
 
 

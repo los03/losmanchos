@@ -496,3 +496,38 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
     if report:
         lines.extend(["", "## HackerOne Formatı Rapor", report])
     return "\n".join(lines)
+
+
+def parallel_recon(domain: str, tools: dict = None, log=print,
+                   timeouts: dict = None) -> dict:
+    """crt.sh / wayback / nmap'i EŞZAMANLI çalıştır, her birine ayrı zaman aşımı.
+    Biri takılırsa/resetlenirse diğerleri beklemez. Sıralıya göre çok daha hızlı.
+    Dönen: {"subdomains", "wayback", "ports"}."""
+    import concurrent.futures as _cf
+    tools = tools or {}
+    timeouts = timeouts or {"crtsh": 25, "wayback": 35, "nmap": 60}
+    out = {"subdomains": [], "wayback": [], "ports": []}
+
+    jobs = {}
+    ex = _cf.ThreadPoolExecutor(max_workers=3)
+    try:
+        jobs["subdomains"] = (ex.submit(recon_crtsh, domain, log=lambda *a: None),
+                              timeouts["crtsh"])
+        jobs["wayback"] = (ex.submit(recon_wayback, domain, log=lambda *a: None),
+                           timeouts["wayback"])
+        if tools.get("nmap"):
+            jobs["ports"] = (ex.submit(recon_nmap, domain, log=lambda *a: None),
+                             timeouts["nmap"])
+        for key, (fut, to) in jobs.items():
+            try:
+                res = fut.result(timeout=to)
+                out[key] = res or []
+                log(f"   {key}: {len(out[key])}")
+            except _cf.TimeoutError:
+                log(f"   {key}: zaman aşımı ({to}s) — atlandı")
+                fut.cancel()
+            except Exception as e:
+                log(f"   {key}: hata ({type(e).__name__})")
+    finally:
+        ex.shutdown(wait=False)
+    return out

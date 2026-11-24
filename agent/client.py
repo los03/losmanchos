@@ -72,21 +72,35 @@ class DeepSeekClient:
             raise DeepSeekError(f"PoW yanıtı geçersiz: {data}")
         return data["data"]["biz_data"]["challenge"]
 
-    def _solve_pow(self, ch: dict) -> str:
-        if not CONFIG.pow_native.exists():
-            raise DeepSeekError(f"pow_native bulunamadı: {CONFIG.pow_native}")
-        base = f"{ch['salt']}_{ch['expire_at']}_"
+    def _solve_wasm(self, ch: dict) -> str:
+        """Android dışı ortam (GitHub Actions vb.): deepseek-pow (wasmtime) ile çöz."""
         try:
-            result = subprocess.run(
-                [str(CONFIG.pow_native), str(CONFIG.so_path), base,
-                 ch["challenge"], str(ch["difficulty"])],
-                capture_output=True, text=True, timeout=60,
-            )
-        except subprocess.TimeoutExpired:
-            raise DeepSeekError("PoW zaman aşımı")
-        nonce = result.stdout.strip()
+            from deepseek_pow import Challenge
+            from deepseek_pow.solvers import DeepSeekHashV1Solver
+        except ImportError:
+            raise DeepSeekError("pow_native çalışmıyor ve deepseek-pow kurulu değil: pip install deepseek-pow")
+        sol = DeepSeekHashV1Solver().solve(Challenge(
+            algorithm=ch["algorithm"], challenge=ch["challenge"], salt=ch["salt"],
+            difficulty=ch["difficulty"], expire_at=ch["expire_at"]))
+        return str(int(sol.answer))
+
+    def _solve_pow(self, ch: dict) -> str:
+        base = f"{ch['salt']}_{ch['expire_at']}_"
+        nonce = ""
+        if CONFIG.pow_native.exists():
+            try:
+                result = subprocess.run(
+                    [str(CONFIG.pow_native), str(CONFIG.so_path), base,
+                     ch["challenge"], str(ch["difficulty"])],
+                    capture_output=True, text=True, timeout=60,
+                )
+                nonce = result.stdout.strip()
+            except subprocess.TimeoutExpired:
+                raise DeepSeekError("PoW zaman aşımı")
+            except OSError:
+                nonce = ""  # farklı mimari (x86 vb.) → WASM yedeği
         if not nonce:
-            raise DeepSeekError(f"PoW boş nonce: {result.stderr[:200]}")
+            nonce = self._solve_wasm(ch)
         try:
             answer = int(nonce)
         except (ValueError, TypeError):
@@ -329,3 +343,24 @@ class DeepSeekClient:
                     time.sleep(2 ** (attempt - 1))
 
         raise DeepSeekError(f"Completion başarısız: {last_err}")
+
+
+def make_client(provider: str = None):
+    """CONFIG.provider'a göre LLM istemcisi döndür (DeepSeek veya Claude Code).
+
+    provider: "deepseek" | "claude" | "auto" (None -> CONFIG.provider).
+      auto: `claude` CLI kuruluysa Claude Code, değilse DeepSeek.
+    DeepSeek her zaman yedek: Claude istenir ama kurulu değilse DeepSeek'e düşer.
+    """
+    import shutil
+    prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
+    if prov == "auto":
+        prov = "claude" if shutil.which("claude") else "deepseek"
+    if prov == "claude":
+        from agent.claude_client import ClaudeCodeClient, ClaudeCodeError
+        try:
+            return ClaudeCodeClient()
+        except ClaudeCodeError as e:
+            print(f"  ⚠ Claude Code kullanılamadı ({e}); DeepSeek'e düşülüyor.")
+            return DeepSeekClient()
+    return DeepSeekClient()

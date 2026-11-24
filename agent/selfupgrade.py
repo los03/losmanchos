@@ -74,51 +74,65 @@ def apply_suggestion(agent_loop, suggestion, confirm=False) -> str:
         return (f"Yeni kod cok kucuk ({len(new_code)} < {current and int(0.6*len(current))} "
                 f"bayt beklenirdi), LLM dosyayi kesmis olabilir -- atlandi")
 
+    # HAKEM DOSYASI KORUMASI (defense-in-depth; eskiden yoktu)
     try:
-        # Py compile kontrolu
-        import py_compile, tempfile, os, subprocess, sys as _sys
+        from config import CONFIG as _C
+        if rel in getattr(_C, "judge_files", ()):
+            return f"Hakem dosyasi, otomatik degistirilemez: {rel}"
+    except Exception:
+        pass
+
+    # Syntax ön-kontrolü (dosyaya DOKUNMADAN)
+    import py_compile, tempfile, os, subprocess, sys as _sys
+    tmp_path = None
+    try:
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as f:
             f.write(new_code)
             tmp_path = f.name
-        try:
-            py_compile.compile(tmp_path, doraise=True)
-        except Exception as e:
-            os.unlink(tmp_path)
-            return f"Yeni kod SYNTAX HATALI, uygulanmadi: {e}"
-        os.unlink(tmp_path)
+        py_compile.compile(tmp_path, doraise=True)
+    except Exception as e:
+        return f"Yeni kod SYNTAX HATALI, uygulanmadi: {e}"
+    finally:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except Exception:
+                pass
 
-        # Gercek import testi: ayri bir Python surecinde modulu import etmeyi dene
-        path.write_text(new_code, encoding="utf-8")
-        mod_name = rel[:-3].replace("/", ".") if rel.endswith(".py") else rel
+    # PATCH-ONLY POLİTİKA: tam dosya yazma YOK. Değişikliği self_editor.propose'a
+    # devret — küçük farkları patch_file ile uygular (judge/tests/kök korumalı),
+    # büyük/riskli değişikliği REDDEDER (dosya tam yazma ile ezilmez). Böylece
+    # selfupgrade ile self_editor tek güvenlik politikasında birleşir.
+    try:
+        from agent.self_editor import get_self_editor
+        pr = get_self_editor().propose(rel, new_code, reason=suggestion.message,
+                                       require_approval=False)
+    except Exception as e:
+        _log(rel, suggestion.message, f"HATA propose: {e}")
+        return f"Uygulama hatasi: {e}"
+    if not pr.ok:
+        return f"Uygulanmadi (patch-only politika): {pr.error or pr.action}"
+
+    # Import testi: ayri surecte modulu yukle; basarisizsa ESKI icerige tam geri dön
+    mod_name = rel[:-3].replace("/", ".") if rel.endswith(".py") else rel
+    try:
         check = subprocess.run(
             [_sys.executable, "-c", f"import {mod_name}"],
             cwd=str(BASE), capture_output=True, text=True, timeout=30,
         )
-        if check.returncode != 0:
-            # Geri al
-            path.write_text(current, encoding="utf-8")
-            err = (check.stderr or check.stdout or "").strip()[:300]
-            _log(rel, suggestion.message, "ROLLBACK import: " + err[:80])
-            return f"Import hatasi, geri alindi: {err}"
-
-        # Log
+    except Exception:
+        check = None
+    if check is not None and check.returncode != 0:
         try:
-            log_file = BASE / "state" / "selfupgrade.log"
-            log_file.parent.mkdir(parents=True, exist_ok=True)
-            from datetime import datetime as _dt
-            with open(log_file, "a", encoding="utf-8") as f:
-                f.write(f"[{_dt.now().isoformat()}] {rel} | {suggestion.message[:100]} | OK\n")
+            path.write_text(current, encoding="utf-8")   # birebir geri al
         except Exception:
             pass
+        err = (check.stderr or check.stdout or "").strip()[:300]
+        _log(rel, suggestion.message, "ROLLBACK import: " + err[:80])
+        return f"Import hatasi, geri alindi: {err}"
 
-        return f"✅ Uygulandi: {rel} (geri alma: git checkout -- {rel})"
-    except Exception as e:
-        try:
-            path.write_text(current, encoding="utf-8")
-        except Exception:
-            pass
-        _log(rel, suggestion.message, f"HATA geri alindi: {e}")
-        return f"Uygulama hatasi (geri alindi): {e}"
+    _log(rel, suggestion.message, "OK")
+    return f"✅ Uygulandi (patch): {rel} (geri alma: git checkout -- {rel})"
 
 
 def upgrade_all(agent_loop, confirm=False) -> str:

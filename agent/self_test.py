@@ -21,17 +21,21 @@ def smoke_test() -> dict:
         "agent.evolution_gate",
         "ui.render", "tools.registry",
     ]
-    # tools/*.py dosyalarini dinamik tara (ezber degil)
+    # agent/*.py ve tools/*.py dosyalarini dinamik tara (ezber degil, yeni/edinilen modüller de kapsanır)
     try:
         import glob as _glob
         from pathlib import Path as _P
-        tools_dir = CONFIG.base_dir / "tools"
-        if tools_dir.exists():
-            for py in _glob.glob(str(tools_dir / "*.py")):
+        for _sub, _pkg in (("agent", "agent"), ("tools", "tools")):
+            _d = CONFIG.base_dir / _sub
+            if not _d.exists():
+                continue
+            for py in _glob.glob(str(_d / "*.py")):
                 name = _P(py).stem
                 if name.startswith("_") or name == "__init__":
                     continue
-                modules.append(f"tools.{name}")
+                m = f"{_pkg}.{name}"
+                if m not in modules:
+                    modules.append(m)
     except Exception:
         pass
 

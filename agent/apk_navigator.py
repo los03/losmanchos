@@ -18,6 +18,17 @@ class APKNavigator:
         if not self.root.exists():
             raise ValueError(f"Dizin yok: {self.root}")
 
+    def _within(self, rel_path: str):
+        """rel_path decompiled kök İÇİNDE mi? (.. ile dışarı okuma/yazma engeli)
+        Döner: (path, None) güvenliyse, (None, hata) değilse."""
+        try:
+            root_r = self.root.resolve()
+            p = (self.root / rel_path).resolve()
+            p.relative_to(root_r)
+            return p, None
+        except Exception:
+            return None, f"❌ Yol dizin dışı (izin yok): {rel_path}"
+
     # ---- 1. Genel bakış ----
     def overview(self) -> str:
         """APK'nın özet yapısı."""
@@ -112,7 +123,9 @@ class APKNavigator:
     def read_snippet(self, rel_path: str, start: int = 1,
                      lines: int = 60) -> str:
         """Belirli dosyanın belirli satır aralığını oku."""
-        p = self.root / rel_path
+        p, _err = self._within(rel_path)
+        if _err:
+            return _err
         if not p.exists():
             return f"❌ Dosya yok: {rel_path}"
         if not p.is_file():
@@ -202,7 +215,9 @@ class APKNavigator:
     def edit_snippet(self, rel_path: str, old_text: str,
                      new_text: str, reason: str = "") -> str:
         """Dosyanın belirli bir bölümünü değiştir. TAM dosya yazma yok!"""
-        p = self.root / rel_path
+        p, _err = self._within(rel_path)
+        if _err:
+            return _err
         if not p.exists():
             return f"❌ Dosya yok: {rel_path}"
 
@@ -232,11 +247,7 @@ class APKNavigator:
 
         new_content = content.replace(old_text, new_text, 1)
 
-        # Snapshot
-        from agent.self_editor import get_self_editor
-        editor = get_self_editor()
-
-        # Dosyayı yaz
+        # Dosyayı yaz (blok değişimi; snapshot yukarıda alındı)
         try:
             p.write_text(new_content)
         except Exception as e:

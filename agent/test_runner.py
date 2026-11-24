@@ -1,5 +1,7 @@
 """Kod değişikliği sonrası test + rollback + commit."""
 
+import ast
+import builtins
 import subprocess
 import shutil
 import tempfile
@@ -8,6 +10,64 @@ from pathlib import Path
 from typing import Tuple, Optional
 
 log = logging.getLogger("los.test_runner")
+
+
+_MODULE_DUNDERS = {"__file__", "__name__", "__doc__", "__spec__", "__loader__",
+                   "__package__", "__builtins__", "__path__", "__dict__", "__class__",
+                   "__annotations__", "__qualname__", "__module__"}
+
+
+def _guards_nameerror(handler) -> bool:
+    t = handler.type
+    names = t.elts if isinstance(t, ast.Tuple) else [t]
+    return any(isinstance(x, ast.Name) and x.id in ("NameError", "Exception", "BaseException")
+               for x in names) or t is None
+
+
+def undefined_names(source: str, filename: str = "<src>") -> list:
+    """Dosyada hiçbir yerde bağlanmayan (tanım/import/atama/argüman) ama okunan isimler.
+    Kaba ama yanlış alarmı az: "tanım silinmiş, kullanımı kalmış" yamasını yakalar
+    (import kontrolü bunu görmez; hata ancak o fonksiyon çalışınca çıkar).
+    `except NameError` ile korunan bloklar ve `import *` olan dosyalar muaf."""
+    tree = ast.parse(source, filename)
+    bound = set(dir(builtins)) | _MODULE_DUNDERS
+    guarded = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and any(a.name == "*" for a in n.names):
+            return []
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            bound.update((a.asname or a.name).split(".")[0] for a in n.names)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(n.name)
+        elif isinstance(n, ast.arg):
+            bound.add(n.arg)
+        elif isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            bound.add(n.id)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            bound.add(n.name)
+        elif isinstance(n, (ast.Global, ast.Nonlocal)):
+            bound.update(n.names)
+        elif isinstance(n, ast.Try) and any(_guards_nameerror(h) for h in n.handlers):
+            for st in n.body:
+                guarded.update(id(x) for x in ast.walk(st))
+        for attr in ("name", "rest"):  # match/case yakalamaları
+            if type(n).__name__ in ("MatchAs", "MatchStar", "MatchMapping") and getattr(n, attr, None):
+                bound.add(getattr(n, attr))
+    return sorted({(n.lineno, n.id) for n in ast.walk(tree)
+                   if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)
+                   and n.id not in bound and id(n) not in guarded})
+
+
+def static_check(file_path: Path) -> Tuple[bool, str]:
+    try:
+        bad = undefined_names(file_path.read_text(encoding="utf-8"), str(file_path))
+    except SyntaxError as e:
+        return False, f"syntax: {e}"
+    except Exception as e:  # kontrolün kendisi bozuksa değişikliği engelleme
+        return True, f"(statik kontrol atlandi: {e})"
+    if bad:
+        return False, "tanimsiz isim: " + ", ".join(f"{n} (satir {ln})" for ln, n in bad[:10])
+    return True, "OK"
 
 
 def _run_cmd(cmd: list, cwd: Path, timeout: int = 15) -> Tuple[int, str]:
@@ -87,6 +147,12 @@ def full_test(file_path: Path, repo_root: Path) -> Tuple[bool, str]:
     ok, msg = syntax_check(file_path)
     if not ok:
         return False, f"SYNTAX: {msg}"
+
+    # 1b) Tanımsız isim (silinmiş tanım) — import bunu yakalamaz
+    if file_path.suffix == ".py":
+        ok, msg = static_check(file_path)
+        if not ok:
+            return False, f"STATIK: {msg}"
 
     # 2) Import (sadece .py ise)
     if file_path.suffix == ".py":

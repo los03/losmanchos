@@ -15,6 +15,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional, Callable
 
+from agent.executor import classify_risk
+
 try:
     import requests
     requests.packages.urllib3.disable_warnings()
@@ -47,7 +49,41 @@ class StepResult:
     observation: Observation
     decision: str = ""       # LLM'in karari: "devam" | "tekrar" | "atla" | "dur" | serbest
     next_action: str = ""    # LLM'in onerdigi sonraki somut eylem
+    next_spec: Optional[dict] = None  # sonraki adimin TAM eylem speci (token tasarrufu: yeniden sorma)
+    exec_kind: str = ""      # çalıştırılan eylem türü (shell/http/file...) — öğrenme için
+    exec_command: str = ""   # ÇALIŞTIRILAN somut komut (açıklama değil) — replay için
     resolved: bool = False   # bu adim basariyla tamamlandi mi
+
+
+# Recon bloğu ve prompt üst sınırları (DeepSeek "içerik çok uzun" hatasını önler).
+# 307596 wayback URL binlerce gruba bölününce prompt patlıyordu.
+RECON_MAX_GROUPS = 40          # TAM modda gösterilecek en çok grup
+RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
+PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
+
+
+_HTTP_ERR_RES = (
+    re.compile(r"(?i)\bhttp[:=\s]\s*([45]\d\d)\b"),                       # HTTP:406  HTTP 503
+    re.compile(r"(?i)\bhttp/\d(?:\.\d)?\s+([45]\d\d)\b"),                   # HTTP/1.1 404
+    re.compile(r"(?i)\b(?:http_code|status_code|statuscode|status)\s*[:=]\s*([45]\d\d)\b"),
+)
+
+
+def _http_error_status(out: str):
+    """Çıktıda HTTP 4xx/5xx durum kodu varsa (int) döndür, yoksa None.
+    `curl -w "HTTP:%{http_code}"` exit=0 verir ama 406/429 gövdesi veri değildir."""
+    for rx in _HTTP_ERR_RES:
+        m = rx.search(out or "")
+        if m:
+            return int(m.group(1))
+    return None
+
+
+def _is_rate_limit_err(e) -> bool:
+    """Hata metni LLM hız limiti mi? (çok sık istek / rate limit / too many)."""
+    t = str(e or "").lower()
+    return any(x in t for x in ("çok sık", "cok sik", "rate limit", "rate_limit",
+                                "too many", "429", "mesajlar çok", "slow down"))
 
 
 class MethodRunner:
@@ -56,10 +92,15 @@ class MethodRunner:
                  on_success: Callable[[str], None] = None,
                  on_error: Callable[[str], None] = None,
                  recon: dict = None,
-                 memory_summary: str = ""):
+                 memory_summary: str = "",
+                 learn_key: str = ""):
         self.client = client
         self.exp = expertise or {}
         self.task = task
+        # ÖĞRENME ANAHTARI: strateji/skill kaydı ve araması için TEMİZ görev metni
+        # (ham kullanıcı isteği). self.task env/[ORTAM]/memory bağlamıyla şişmiş olur;
+        # onu anahtar yaparsak learned_router ham istekle eşleştiremez (kirli eşleşme).
+        self.learn_key = (learn_key or task or "").strip()
         self.recon = recon or {}
         self.memory_summary = (memory_summary or "").strip()
         self.steps = self.exp.get("steps", []) or []
@@ -72,6 +113,13 @@ class MethodRunner:
         # Ayni (adim, eylem) icin tekrar deneme sayaci
         self._attempts: dict[str, int] = {}
         self.max_attempts_per_step = 3
+        # Strateji öğrenme: benzer geçmiş görevde işe yarayan komutları yükle (token-hafif)
+        self._strategy_hint = ""
+        try:
+            from agent.strategy_memory import get_strategy
+            self._strategy_hint = get_strategy().format_for_prompt(self.learn_key) or ""
+        except Exception:
+            pass
 
     # ─── Planlama ────────────────────────────────────────────────
     def _target_line(self) -> str:
@@ -178,15 +226,22 @@ class MethodRunner:
         lines.append("  GERCEK endpoint olup olmadigina SEN karar ver. Bir URL cop ise, "
                      "finding alanina {\"var\": true, \"type\": \"cop_url\", "
                      "\"evidence\": \"<neden cop>\"} yaz -> memory'ye kaydedilir.")
-        # Buyuk gruplar once
-        for dir_key, urls in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        # Buyuk gruplar once; grup sayisi ve toplam uzunluk sinirli
+        ranked = sorted(groups.items(), key=lambda kv: -len(kv[1]))
+        for dir_key, urls in ranked[:RECON_MAX_GROUPS]:
             lines.append(f"  {dir_key}/ ({len(urls)} URL):")
             for u in urls[:3]:
                 lines.append(f"    - {u}")
             if len(urls) > 3:
                 lines.append(f"    ... ({len(urls) - 3} tane daha)")
+        if len(ranked) > RECON_MAX_GROUPS:
+            lines.append(f"  ... ve {len(ranked) - RECON_MAX_GROUPS} grup daha "
+                         f"(en buyuk {RECON_MAX_GROUPS} grup gosterildi)")
 
-        return "\n".join(lines) + "\n"
+        out = "\n".join(lines) + "\n"
+        if len(out) > RECON_MAX_CHARS:
+            out = out[:RECON_MAX_CHARS] + "\n  ... (recon kisaltildi, sinir)\n"
+        return out
 
 
 
@@ -216,6 +271,8 @@ class MethodRunner:
         _mem_block = ""
         if self.memory_summary:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
+        if self._strategy_hint:
+            _mem_block += self._strategy_hint      # benzer görevde işe yarayan strateji
         first_step = self.steps[0] if self.steps else {}
         prompt = (
             f"GOREV: {self.task}\n"
@@ -282,7 +339,11 @@ class MethodRunner:
 
         target = self._target_line()
         target_block = f"\n## HEDEF (SOMUT)\n{target}\n" if target else ""
+        # TOKEN TASARRUFU: tam recon 1. adimda verildi; sonraki adimlarda kisa tut
+        # (adimlar arasi degismiyor, her seferinde 6KB gondermek israf).
         recon_block = self._recon_block()
+        if len(recon_block) > 1500:
+            recon_block = recon_block[:1500] + "\n  ... (tam recon 1. adimda verildi)\n"
         _mem_block = ""
         if self.memory_summary:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
@@ -563,10 +624,28 @@ class MethodRunner:
                 payload_sent=payload,
                 extra={"shell_quote_imbalance": True},
             )
+        # GÜVENLİK ZEMİNİ — executor ile aynı taban (bu yol da korumasiz kalmasin).
+        # safe komutlar serbest akar; sadece yasakli/geri-donusu-olmayan engellenir.
+        from agent import safety as _safety
+        _ok, _why = _safety.check(action)
+        if not _ok or classify_risk(action) == "block":
+            return Observation(
+                kind="error_response",
+                detail=f"Güvenlik: komut engellendi ({_why or 'geri donusu olmayan islem'}): {action[:120]}",
+                payload_sent=payload,
+                extra={"blocked": True},
+            )
         try:
+            from agent.executor import fix_tmp as _fix_tmp
+            action = _fix_tmp(action)   # Termux: /tmp yazılamaz -> yazılabilir dizin
             r = subprocess.run(action, shell=True, capture_output=True,
                                text=True, timeout=60, cwd=str(__import__('config').CONFIG.work_dir))
             out = (r.stdout or "") + (r.stderr or "")
+            try:
+                from tools import sanitize as _san
+                out = _san.clean(out)   # sırlar (Bearer/api_key/token) LLM'e ham gitmesin
+            except Exception:
+                pass
             # exit=0 TEK BASINA basari degil: ciktida hata sinyali ara
             # (Genel hata sinyalleri — hedefe ozgu degil)
             _err_sig = (
@@ -579,7 +658,8 @@ class MethodRunner:
                 "service unavailable", "empty response", "[]", "{}",
             )
             _out_l = (out or "").strip().lower()
-            _has_err_sig = any(sig in _out_l for sig in _err_sig) if _out_l else True
+            _http_err = _http_error_status(out)
+            _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
             # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
             _empty = _out_l in ("", "[]", "{}", "null", "none")
 
@@ -588,7 +668,8 @@ class MethodRunner:
                 _why = f"exit={r.returncode}"
             elif _empty or _has_err_sig:
                 kind = "error_response"
-                _why = "exit=0 ama ciktida hata/bos sinyali var"
+                _why = (f"exit=0 ama HTTP {_http_err} hatasi" if _http_err
+                        else "exit=0 ama ciktida hata/bos sinyali var")
             else:
                 kind = "success"
                 _why = "exit=0 ve temiz cikti"
@@ -656,18 +737,29 @@ class MethodRunner:
 
         self.on_info(f"🧭 {len(self.steps)} adimlik metodoloji uygulaniyor")
 
+        # TOKEN TASARRUFU / ORTAM ENGELİ: hedef erişilemezken (üst üste ağ-engeli:
+        # connection reset / dns / timeout) boşuna LLM yakmayı bırak. Kalan adımları,
+        # alternatifleri ve selfheal'i ATLA — hiçbiri erişilemeyen hedefi çözemez.
+        self._env_blocked = False
+        _net_block_streak = 0
+
         for idx in range(len(self.steps)):
-            if self.stop_requested:
+            if self.stop_requested or self._env_blocked:
                 break
             step = self.steps[idx]
             self.on_info(f"\n▸ Adım {idx + 1}/{len(self.steps)}: {step['action'][:60]}")
 
-            # Ilk eylem: idx==0 icin _initial_plan'dan gelen, sonraki icin _next_action
+            # Ilk eylem: idx==0 icin _initial_plan'dan gelen, sonraki icin _next_action.
+            # TOKEN TASARRUFU: onceki adimin sonunda zaten "sonraki eylem" hesaplandiysa
+            # (last.next_spec) onu KULLAN, ayni soruyu LLM'e iki kez sorma.
             if idx == 0:
                 action_spec = self._initial_plan()
             else:
                 last = self.results[-1] if self.results else StepResult(idx - 1, "?", Observation("skipped"))
-                action_spec = self._next_action(last, idx)
+                if last.next_spec and last.next_spec.get("action"):
+                    action_spec = last.next_spec
+                else:
+                    action_spec = self._next_action(last, idx)
 
             # Eylem dongusu (ayni adim icin tekrar deneme)
             attempt_key = f"{idx}:{action_spec.get('action', '')[:80]}"
@@ -695,19 +787,36 @@ class MethodRunner:
 
             sr = StepResult(step_idx=idx, action=step["action"],
                             observation=obs, resolved=(obs.kind == "success"))
+            # Öğrenme için ÇALIŞTIRILAN somut komutu ve türünü sakla (açıklama değil!)
+            sr.exec_kind = action_spec.get("kind", "")
+            sr.exec_command = (action_spec.get("action") or "").strip()
             self.results.append(sr)
 
             # Gozlem anlamliysa memory'ye not
             if obs.kind == "no_response" and obs.reason:
                 self.memory_notes.append(
-                    f"{self.task[:60]} | adim {idx+1} | yanit yok ({obs.reason}): {obs.detail[:120]}"
+                    f"{self.learn_key[:60]} | adim {idx+1} | yanit yok ({obs.reason}): {obs.detail[:120]}"
                 )
+
+            # ORTAM ENGELİ devre kesici: üst üste ağ-engeli (reset/dns/timeout) ->
+            # hedef bu ağdan erişilemiyor; kalan adımları + alternatif + selfheal'i
+            # ATLA (boşuna LLM/komut yakma). Gerçek yanıt (success/error) sayacı sıfırlar.
+            if obs.kind == "no_response" and obs.reason in ("reset", "dns", "timeout"):
+                _net_block_streak += 1
+                if _net_block_streak >= 2:
+                    self._env_blocked = True
+                    self.on_error("  🛑 ORTAM ENGELİ: hedefe bu ağdan erişilemiyor "
+                                  f"({obs.reason}) — boşuna LLM yakmamak için durdu")
+                    break
+            elif obs.kind in ("success", "error_response"):
+                _net_block_streak = 0   # sunucudan gerçek yanıt geldi
 
             # LLM karar versin: devam mi, tekrar mi, atla mi, dur mu
             if idx < len(self.steps) - 1:
                 decision = self._next_action(sr, idx + 1)
                 sr.decision = decision.get("decision", "devam")
                 sr.next_action = decision.get("action", "")
+                sr.next_spec = decision        # sonraki adim bastan bunu kullanacak (tekrar sorma)
                 _fnd = decision.get("finding") or {}
                 if _fnd.get("var"):
                     sr.observation.finding = _fnd
@@ -726,9 +835,10 @@ class MethodRunner:
                     self.on_info("  ⏭ LLM 'atla' dedi")
                     continue
 
-        # Is bitti — cozulmemis adimlar icin TUM seçenekleri sirayla dene (otonom)
+        # Is bitti — cozulmemis adimlar icin TUM seçenekleri sirayla dene (otonom).
+        # ORTAM ENGELİ varsa ATLA: erişilemeyen hedef için alternatif üretmek boşa LLM.
         unresolved = [r for r in self.results if not r.resolved and r.observation.kind != "skipped"]
-        if unresolved:
+        if unresolved and not self._env_blocked:
             self.on_info(f"\n🤔 {len(unresolved)} adim cozulemedi — alternatifler otomatik denenecek")
             try:
                 from .ask_user import propose_options
@@ -744,9 +854,12 @@ class MethodRunner:
 
         # --- selfheal: alternatifler de yetmediyse kendi kodunu yazip dene ---
         _sh_note = ""
-        _exp = getattr(self, "expertise", None)
+        # NOT: attribute adı self.exp (self.expertise diye okununca hep None dönüp
+        # güvenlik-alanı selfheal atlaması ÇALIŞMIYORDU — düzeltildi).
+        _exp = getattr(self, "exp", None)
         _dom = _exp.get("domain", "") if isinstance(_exp, dict) else ""
-        if unresolved and _dom != "security" and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps):
+        if (unresolved and not self._env_blocked and _dom != "security"
+                and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps)):
             try:
                 import sys as _sys, os as _os
                 _root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
@@ -761,14 +874,84 @@ class MethodRunner:
                 _ok, _msg = selfheal.solve(self.task, 5)
                 if _ok:
                     self.on_success(f"  ✓ selfheal: {_msg[:150]}")
-                    self.memory_notes.append(f"COZUM: {self.task[:60]} | selfheal -> {_msg[:100]}")
+                    self.memory_notes.append(f"COZUM: {self.learn_key[:60]} | selfheal -> {_msg[:100]}")
                     _sh_note = f"\n\n## SELFHEAL\n✓ {_msg}"
                 else:
                     self.on_error(f"  ✗ selfheal başarısız: {_msg[:150]}")
                     _sh_note = f"\n\n## SELFHEAL\n✗ {_msg}"
             except (Exception, SystemExit) as _e:
                 self.on_error(f"selfheal hata: {_e}")
-        return self._format_report() + _sh_note
+
+        # Strateji öğren: işe YARAYAN komutları kaydet (bir dahaki benzer görevde kullanılsın)
+        try:
+            self._learn_strategy()
+        except Exception:
+            pass
+        # Otomatik skill: görev TAM başarılıysa yöntemi yeniden-kullanılabilir skill yap
+        try:
+            self._maybe_save_skill()
+        except Exception:
+            pass
+        _env_note = ""
+        if getattr(self, "_env_blocked", False):
+            _env_note = ("\n\n## ORTAM ENGELİ\n🛑 Hedefe bu ağdan erişilemiyor "
+                         "(üst üste bağlantı reset/dns/timeout). Kalan adımlar, "
+                         "alternatifler ve selfheal ATLANDI (boşuna LLM/komut yakmamak için). "
+                         "Öneri: sistem VPN'i aç, farklı ağ dene veya erişilebilir bir hedef seç.")
+        return self._format_report() + _sh_note + _env_note
+
+    def _maybe_save_skill(self):
+        """Görev tam çözüldüyse (tüm adımlar) işe yarayan yöntemi SKILL olarak kaydet.
+        Kendini geliştirmenin halkası: aynı tür işi bir daha sıfırdan çözme."""
+        import re
+        total = len(self.results)
+        resolved = sum(1 for r in self.results if r.resolved)
+        if total < 2 or resolved != total:
+            return   # yalnızca TAM başarılı + anlamlı görevler
+        # Skill gövdesi "işe yarayan komutlar" der -> açıklama değil GERÇEK komut yaz
+        ok_cmds = []
+        for r in self.results:
+            if r.resolved and r.exec_kind == "shell":
+                cmd = (r.exec_command or "").strip()
+                if cmd and cmd not in ok_cmds:
+                    ok_cmds.append(cmd)
+        if len(ok_cmds) < 2:
+            return
+        # Ad: TEMİZ görevden 2-3 anlamlı kelime (slug) — env/[ORTAM] boilerplate değil
+        words = [w for w in re.findall(r"\w{3,}", (self.learn_key or "").lower())
+                 if w not in ("için", "bir", "yap", "ile", "olan", "http", "https", "www",
+                              "ortam", "dizin", "dizini", "baglam", "hedef")][:3]
+        name = "oto-" + "-".join(words) if words else ""
+        if not name or len(name) < 6:
+            return
+        from agent import skillbook
+        # Var olan skill'i (kullanıcı/örnek) EZME; sadece yeni oto-skill yaz
+        if skillbook.load(name):
+            return
+        desc = (self.learn_key or "").strip().split("\n")[0][:120]
+        body = ("Bu yöntem geçmişte bu görevi ÇÖZDÜ. İşe yarayan komutlar (sırayla):\n"
+                + "\n".join(f"{i+1}. {c[:160]}" for i, c in enumerate(ok_cmds[:8])))
+        tags = self.exp.get("domain", "genel")
+        ok, _msg = skillbook.save(name, desc, body, tags=tags)
+        if ok:
+            self.on_success(f"   🧩 Yeni skill öğrenildi: {name}")
+
+    def _learn_strategy(self):
+        """Çözülen adımların ÇALIŞTIRILAN SHELL komutlarını strateji olarak kaydet.
+        (Açıklama değil gerçek komut — yoksa öğrenme katmanı replay'de patlar.)"""
+        ok_cmds = []
+        for r in self.results:
+            # sadece shell türü + gerçek komut (learned_router executor.run ile oynatacak)
+            if r.resolved and r.exec_kind == "shell":
+                cmd = (r.exec_command or "").strip()
+                if cmd and cmd not in ok_cmds:
+                    ok_cmds.append(cmd)
+        if not ok_cmds:
+            return   # çalıştırılabilir komut yok -> yanlış öğrenme olmasın
+        from agent.strategy_memory import get_strategy
+        plan = [s.get("action", "")[:120] for s in self.steps[:5]]
+        get_strategy().record(self.learn_key, plan, ok_cmds, success=True)
+        self.on_info(f"   📚 Strateji öğrenildi ({len(ok_cmds)} işe yarayan komut)")
 
     def _apply_user_answer(self, answer: str, unresolved: list):
         """Kullanicinin cevabini uygula + memory'ye kaydet. (manuel mod icin)"""
@@ -830,7 +1013,7 @@ class MethodRunner:
                               "detail": obs.detail, "payload": obs.payload_sent})
                 # Basarili seçeneği bulduk, diğerlerini denemeye gerek yok
                 self.memory_notes.append(
-                    f"COZUM: {self.task[:60]} | secenek [{n}] '{label[:60]}' -> {obs.detail[:100]}"
+                    f"COZUM: {self.learn_key[:60]} | secenek [{n}] '{label[:60]}' -> {obs.detail[:100]}"
                 )
                 break
             elif obs.kind == "no_response":
@@ -850,19 +1033,68 @@ class MethodRunner:
         else:
             self.on_info(f"  · {n_tried} seçenek denendi, hiçbiri basarili olmadi")
             self.memory_notes.append(
-                f"COZULEMEDI: {self.task[:60]} | {n_tried} alternatif denendi"
+                f"COZULEMEDI: {self.learn_key[:60]} | {n_tried} alternatif denendi"
             )
 
     # ─── Yardimcilar ───────────────────────────────────────────
+    @staticmethod
+    def _truncate_prompt(prompt: str, limit: int = PROMPT_MAX_CHARS) -> str:
+        """Son çare: prompt sınırı aşarsa ORTADAN kırp. Baştaki görev ve
+        sondaki talimat (JSON formatı vb.) korunur; sadece orta doldurma atılır."""
+        if len(prompt) <= limit:
+            return prompt
+        head = int(limit * 0.6)
+        tail = limit - head
+        return (prompt[:head]
+                + f"\n\n... [prompt kisaltildi: {len(prompt) - limit} karakter atlandi] ...\n\n"
+                + prompt[-tail:])
+
     def _ask(self, prompt: str) -> str:
+        prompt = self._truncate_prompt(prompt)
         try:
+            from ui.code_display import activity as _activity
+        except Exception:
+            _activity = None
+
+        def _once():
             chunks = []
-            for c in self.client.complete(prompt, task_type="chat"):
-                chunks.append(c)
+            _spin = _activity("LLM düşünüyor") if _activity else None
+            if _spin:
+                _spin.start()
+            try:
+                for c in self.client.complete(prompt, task_type="chat"):
+                    if _spin and chunks == []:
+                        _spin.stop()      # ilk parça geldi, sayacı kapat
+                        _spin = None
+                    chunks.append(c)
+            finally:
+                if _spin:
+                    _spin.stop()
             return "".join(chunks)
-        except Exception as e:
-            self.on_error(f"LLM hatasi: {e}")
-            return ""
+
+        import time as _time
+        for _attempt in range(3):
+            try:
+                return _once()
+            except Exception as e:
+                # Hız limiti ("çok sık", rate limit): üstel backoff ile bekle, yeniden dene
+                if _is_rate_limit_err(e) and _attempt < 2:
+                    _wait = 8 * (2 ** _attempt)   # 8s, 16s
+                    self.on_info(f"⏳ LLM hız limiti — {_wait}s bekleniyor ({_attempt + 1}/2)")
+                    _time.sleep(_wait)
+                    continue
+                # Ağ koptuysa: bağlantıyı bekle, 1 kez yeniden dene
+                from tools import net as _net
+                if _net.looks_like_net_error(e) and not _net.is_online():
+                    self.on_error("📡 internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
+                    if _net.wait_online(max_wait=120, on_status=self.on_info):
+                        try:
+                            return _once()
+                        except Exception as e2:
+                            e = e2
+                self.on_error(f"LLM hatasi: {e}")
+                return ""
+        return ""
 
     def _format_observation_signals(self, obs: Observation) -> str:
         """Gozlem verisini LLM'e HAM olarak ver. Yorum YOK.
@@ -971,8 +1203,27 @@ class MethodRunner:
 
         return url, method, params, data, headers
 
+    def _completion_verdict(self) -> str:
+        """Kanıt kapısı (Linghun esinli): adımların GERÇEK sonucuna göre dürüst hüküm.
+        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı."""
+        total = len(self.results)
+        resolved = sum(1 for r in self.results if r.resolved)
+        # Kanıt zayıf adımlar: 'success' dışı ama atlanmamış (çözülemedi)
+        weak = [r for r in self.results
+                if not r.resolved and r.observation.kind != "skipped"]
+        if total == 0:
+            return "❓ HÜKÜM: adım çalışmadı."
+        if resolved == total:
+            return f"✅ HÜKÜM: TAMAMLANDI ({resolved}/{total} adım doğrulandı)."
+        if resolved == 0:
+            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulanamadı). "
+                    f"Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
+        return (f"⚠ HÜKÜM: KISMEN ({resolved}/{total} doğrulandı, {len(weak)} adım doğrulanamadı). "
+                f"Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
+
     def _format_report(self) -> str:
-        lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}", ""]
+        lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}",
+                 self._completion_verdict(), ""]
         for r in self.results:
             mark = "✓" if r.resolved else ("⚠" if r.observation.kind == "no_response" else "✗")
             lines.append(f"{mark} [{r.step_idx + 1}] {r.action[:70]}")

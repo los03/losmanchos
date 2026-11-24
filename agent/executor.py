@@ -145,6 +145,37 @@ _XARGS_DESTRUCT = re.compile(r"\bxargs\b.*\b(rm|mv|kill|shred)\b")
 _ANY_DESTRUCT = re.compile(r"(^|[\s;&|(])(rm|mv|kill|pkill|killall|shred)\s")
 
 
+# ─── Termux /tmp düzeltmesi ───────────────────────────────────────────
+# Termux'ta /tmp YAZILAMAZ (nmap -oN /tmp/x, mkdir /tmp/gb -> Permission denied).
+# /tmp yazılabilir değilse komuttaki /tmp referanslarını ajanın kendi yazılabilir
+# geçici dizinine çeviririz. Masaüstü/sandbox'ta /tmp yazılabilir -> dokunmayız.
+def _writable_tmp():
+    try:
+        if os.access("/tmp", os.W_OK):
+            return None  # /tmp zaten yazılabilir, çeviri gerekmez
+    except Exception:
+        pass
+    d = CONFIG.work_dir / ".tmp"
+    try:
+        d.mkdir(parents=True, exist_ok=True)
+    except Exception:
+        return None
+    return d
+
+
+_TMP_DIR = _writable_tmp()
+# /tmp -> yeni dizin. Sadece dizin olarak kullanıldığı yerler (/, boşluk, sonu, tırnak).
+_TMP_RE = re.compile(r"""/tmp(?=/|\s|$|["')])""")
+
+
+def fix_tmp(command: str, tmp_dir=None):
+    """Komuttaki /tmp'yi yazılabilir dizine çevir (Termux). Çeviri yoksa aynen döner."""
+    d = tmp_dir if tmp_dir is not None else _TMP_DIR
+    if not d or "/tmp" not in command:
+        return command
+    return _TMP_RE.sub(str(d).rstrip("/"), command)
+
+
 def classify_risk(cmd: str) -> str:
     """'safe' | 'confirm' | 'block'. block: geri donusu olmayan, hic calistirilmaz.
 
@@ -216,6 +247,60 @@ def _check_deps(cmd: str) -> list:
     return missing
 
 
+_ERR_LINE_RE = re.compile(r"error|warning|fail|exception|denied|refused|traceback|"
+                          r"hata|uyar|başarısız|reddedildi|⚠|✗|❌", re.I)
+
+
+def crush_output(out: str, max_lines: int = 200) -> str:
+    """Token Crusher (EGC/PaiCLI esinli): araç çıktısını LLM'e vermeden sıkıştır.
+    - Üst üste tekrar eden aynı satırları '(×N)' diye birleştir.
+    - Çok uzunsa: hata/uyarı satırlarını KORUYARAK kırp (önemli sinyal kaybolmasın).
+    Saf regex/stdlib; DeepSeek token maliyetini düşürür. Davranış değiştirmez (sadece metin)."""
+    if not out or "\n" not in out:
+        return out
+    lines = out.split("\n")
+    # 1) üst üste tekrarları birleştir
+    collapsed, i = [], 0
+    while i < len(lines):
+        j = i
+        while j + 1 < len(lines) and lines[j + 1] == lines[i]:
+            j += 1
+        n = j - i + 1
+        collapsed.append(lines[i] + (f"   (×{n})" if n >= 3 else ""))
+        if n == 2:
+            collapsed.append(lines[i])   # 2 tekrar: aynen bırak
+        i = j + 1
+    if len(collapsed) <= max_lines:
+        return "\n".join(collapsed)
+    # 2) uzunsa: baş + hata/uyarı satırları + son, ortayı at
+    head = collapsed[:max_lines // 2]
+    tail = collapsed[-max_lines // 4:]
+    mid = [ln for ln in collapsed[max_lines // 2:-max_lines // 4] if _ERR_LINE_RE.search(ln)]
+    mid = mid[:max_lines // 4]
+    dropped = len(collapsed) - len(head) - len(mid) - len(tail)
+    out2 = head
+    if mid:
+        out2 += [f"   ... ({dropped} satır atlandı, önemli/hata satırları korundu) ..."] + mid
+    else:
+        out2 += [f"   ... ({dropped} satır atlandı) ..."]
+    out2 += tail
+    return "\n".join(out2)
+
+
+_MEM_CACHE = {"mem": None}
+
+
+def _known_fix(error_text: str) -> str:
+    """Geçmişte bu hataya bulunan çözümü döndür (varsa). Memory tek sefer yüklenir."""
+    try:
+        if _MEM_CACHE["mem"] is None:
+            from agent import memory as _m
+            _MEM_CACHE["mem"] = _m.Memory()
+        return _MEM_CACHE["mem"].lookup_solution(error_text) or ""
+    except Exception:
+        return ""
+
+
 def run(command: str, cwd: Path = None, timeout: int = None,
         dry_run: bool = False) -> ExecResult:
     # Güvenlik
@@ -223,16 +308,32 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     if not ok:
         return ExecResult(command, msg, 1, skipped=msg)
 
+    # Termux: /tmp yazılamaz -> yazılabilir dizine çevir (komut çalışmadan önce)
+    command = fix_tmp(command)
+
     # Risk seviyesi
     _risk = classify_risk(command)
     if _risk == "block":
         _risk_log(command, "BLOCK")
         return ExecResult(command, "Komut engellendi (geri donusu olmayan islem)", 1, skipped="block")
+
+    # "confirm" davranışı (LOS_CONFIRM / CONFIG.confirm_mode):
+    #   "run" (varsayılan, otonom): çalıştır ama işaretle (sessiz no-op DEĞİL)
+    #   "block": riskli komutu engelle
+    #   "preview": eski davranış, sadece önizle (çalıştırma)
+    _confirm_note = ""
     if _risk == "confirm":
         _risk_log(command, "CONFIRM")
+        _mode = getattr(CONFIG, "confirm_mode", "run")
+        if _mode == "block":
+            return ExecResult(command, "Riskli komut engellendi (LOS_CONFIRM=block)", 1,
+                              skipped="confirm-block")
+        if _mode == "preview":
+            return ExecResult(command, _dry_run_preview(command), 0, skipped="dry-run")
+        _confirm_note = "⚠ riskli komut çalıştırıldı (geri alma: git / yedek)\n"
 
-    # Dry run
-    if dry_run or _risk != "safe":
+    # Dry run (yalnızca açıkça istendiğinde önizle)
+    if dry_run:
         preview = _dry_run_preview(command)
         return ExecResult(command, preview, 0, skipped="dry-run")
 
@@ -310,6 +411,7 @@ def run(command: str, cwd: Path = None, timeout: int = None,
 
     out = ANSI_RE.sub("", out or "")
     out = san_mod.clean(out)
+    out = crush_output(out)   # Token Crusher: tekrar eden satırları birleştir (token tasarrufu)
 
     # ── Akıllı çıktı sınırı ──
     # grep/find/ls büyük listeler döndürür → LLM boğulur.
@@ -344,7 +446,13 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     if backups:
         out += f"\n💾 {len(backups)} yedek alındı"
 
-    result = ExecResult(command, out.rstrip(), code, timed_out)
+    # Proaktif: hata verdiyse geçmişte bulunan çözümü hatırlat (varsa)
+    if code != 0 and out:
+        _fix = _known_fix(out)
+        if _fix:
+            out = out.rstrip() + f"\n💡 Bilinen çözüm (geçmişten): {_fix[:200]}"
+
+    result = ExecResult(command, (_confirm_note + out).rstrip(), code, timed_out)
     result.backups = backups
 
     # Eğer hata "ModuleNotFoundError" içeriyorsa, kütüphaneyi kur ve komutu tekrar dene
@@ -364,6 +472,17 @@ def run(command: str, cwd: Path = None, timeout: int = None,
                 code = retry_code
                 result = ExecResult(command, out.rstrip(), code, timed_out)
                 result.backups = backups
+                # Öğren: bu hata -> bu çözüm (bir dahaki sefere _known_fix hatırlatır)
+                if retry_code == 0:
+                    try:
+                        if _MEM_CACHE["mem"] is None:
+                            from agent import memory as _m
+                            _MEM_CACHE["mem"] = _m.Memory()
+                        _MEM_CACHE["mem"].add_error(
+                            f"No module named '{missing_mod}'",
+                            solution=install_cmd, command=command)
+                    except Exception:
+                        pass
             else:
                 print(f"  ❌ {missing_mod} kurulamadı: {install_out[:200]}")
 
@@ -387,6 +506,13 @@ def _run_shell(cmd, cwd, timeout):
         return "Timeout", -1
     except Exception as e:
         return str(e), -1
+# 3041b32 evrim yamasında tanım silinmiş, kullanım kalmıştı (NameError)
+SANDBOX_FORBIDDEN = {
+    "subprocess", "socket", "urllib", "requests", "httpx", "ctypes",
+    "importlib", "eval", "exec", "__import__", "compile",
+}
+
+
 def run_python_sandbox(code: str) -> ExecResult:
     for f in SANDBOX_FORBIDDEN:
         if re.search(rf"\b{re.escape(f)}\b", code):

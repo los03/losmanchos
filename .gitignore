@@ -18,3 +18,27 @@ temp/
 download/*.pdf
 download/losmanchos_TUM_KODLAR.txt
 download/los/
+# büyük ikililer ve dökümler (yerelde kalır, git'e girmez)
+apk/
+*.jar
+*.arsc
+*.dex
+download/*_dump.txt
+download/losmanchos_tum_kod.txt
+clicks.jsonl
+*.sse
+# selfheal/sandbox çalışma-anı kalıntıları (LLM deneme kodu, kod değil)
+last_try.py
+last_try
+sh_task.py
+_sandbox.py
+skills/oto-*/
+
+# gizli dosyalar (ajan/Claude oturumu eklemesi)
+download/deepseek_token.txt
+
+# test coverage artefaktları
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/

@@ -60,7 +60,8 @@ def self_critique(client: DeepSeekClient, command: str, output: str) -> Optional
         for chunk in client.complete(
             CRITIQUE_PROMPT.format(command=command, output=output[:2000])
         ):
-            text = "".join(chunks).strip()
+            chunks.append(chunk)           # BUG düzeltmesi: parça eklenmiyordu,
+        text = "".join(chunks).strip()     # text hep boş kalıp fonksiyon hep None dönüyordu
         if "GEREK_YOK" in text.upper():
             return None
         m = re.search(r"```(?:bash|sh)?\s*\n(.*?)```", text, re.DOTALL)
