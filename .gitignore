@@ -36,3 +36,9 @@ skills/oto-*/
 
 # gizli dosyalar (ajan/Claude oturumu eklemesi)
 download/deepseek_token.txt
+
+# test coverage artefaktları
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
