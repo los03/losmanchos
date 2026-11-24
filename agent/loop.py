@@ -444,7 +444,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         (→ tam method motoruna düş). İçerik LİTERAL ele alınır (over-interpretation'ı keser).
         Güvenlik: her komut executor.run'dan (safety+classify_risk) geçer."""
         msg = (user_message or "").strip()
-        if not msg or len(msg) > 200 or msg.endswith("?") or "\n" in msg:
+        if not msg or len(msg) > 250 or msg.endswith("?") or "\n" in msg:
             return None
         low = msg.lower()
         _verbs = ("oluştur", "olustur", "yaz", "çalıştır", "calistir", "kur", "sil",
@@ -477,17 +477,21 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         cmds = []
         for c in block.strip().splitlines():
             c = c.strip()
-            if not c or c.startswith("#") or c in ("```", "bash", "sh"):
+            # kabuk istem öneki ("$ ", "> ") ve dil etiketi/fence kalıntısı temizle
+            c = _re.sub(r"^\s*(\$|>|#\s*!)\s+", "", c)
+            if not c or c in ("```", "bash", "sh", "shell") or c.startswith("```"):
                 continue
-            if c.upper() == "DONE":
+            if c.startswith("#") or c.upper() == "DONE":
                 continue
-            # prose satırı mı? (komut değil) -> hızlı yolu iptal et, motora bırak
-            if c.endswith((".", ":", "?")) and " " in c and not any(
-                    s in c for s in (">", "|", "&&", "/", "=", "'", '"')):
+            # prose satırı mı? (komut değil) -> hızlı yolu iptal et, motora bırak.
+            # Kabuk işareti (operatör/yol/atama/tırnak) YOKSA ve cümle gibiyse prose say.
+            has_shell = any(s in c for s in (">", "|", "&&", "/", "=", "'", '"', "$(", "`", " -"))
+            looks_sentence = c.endswith((".", ":", "?")) or (len(c.split()) > 8)
+            if looks_sentence and not has_shell:
                 cmds = []
                 break
             cmds.append(c)
-        if not cmds or len(cmds) > 6:
+        if not cmds or len(cmds) > 8:
             self.on_info("  · hızlı yol: net komut çıkmadı → motora düşülüyor")
             return None
         outs, ran = [], []

@@ -291,3 +291,36 @@ def test_oneshot_run_task_motora_gitmez(loop, monkeypatch):
     loop._last_intent = "TASK"
     out = loop._run_task("work'e dosya oluştur", report=None)
     assert "Tek-atış" in out and called["method"] is False
+
+
+# ─── _try_oneshot dayanıklılık (LLM çıktı varyasyonları) ───
+
+def test_oneshot_fencesiz_komut(loop):
+    loop.client = FakeClient("echo fenceless_ok")
+    out = loop._try_oneshot("work'e bir şey yaz")
+    assert out and "fenceless_ok" in out
+
+
+def test_oneshot_dollar_onek_temizlenir(loop):
+    loop.client = FakeClient("```bash\n$ echo dollar_ok\n```")
+    out = loop._try_oneshot("bir komut çalıştır")
+    # "$ echo" değil "echo" çalıştı (çıktı dollar_ok) -> önek temizlendi
+    assert out and "dollar_ok" in out
+    assert out.rstrip().endswith("dollar_ok")   # komutun ÇIKTISI var = gerçekten çalıştı
+
+
+def test_oneshot_prose_plus_fence(loop):
+    loop.client = FakeClient("İşte komut:\n```bash\necho mixed_ok\n```\nUmarım işe yarar.")
+    out = loop._try_oneshot("dosya oluştur")
+    assert out and "mixed_ok" in out
+
+
+def test_oneshot_compound_tek_satir(loop, tmp_path):
+    loop.client = FakeClient("```bash\nmkdir -p altdizin && echo compound_ok\n```")
+    out = loop._try_oneshot("klasör oluştur ve yaz")
+    assert out and "compound_ok" in out
+
+
+def test_oneshot_sadece_prose_bail(loop):
+    loop.client = FakeClient("Bu görevi yapmak için önce şu adımları dikkatle izlemeniz gerekir efendim.")
+    assert loop._try_oneshot("bir şey oluştur") is None   # komut değil -> motora
