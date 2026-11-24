@@ -31,7 +31,15 @@ jobs:
           cp /tmp/pre.txt /tmp/out.txt
           printf '%s\n/exit\n' "$TASK" | timeout 3000 python -u losmanchos.py >> /tmp/out.txt 2>&1
           echo "exit=$?" >> /tmp/out.txt
-          sed -i "s/$DEEPSEEK_TOKEN/***/g" /tmp/out.txt
+          python3 - <<'PY'
+          import os
+          p = "/tmp/out.txt"
+          t = open(p, encoding="utf-8", errors="replace").read()
+          k = os.environ.get("DEEPSEEK_TOKEN", "")
+          if k:
+              t = t.replace(k, "***")
+          open(p, "w", encoding="utf-8").write(t)
+          PY
           rm -f state/token
       - name: Publish log
         if: always()
