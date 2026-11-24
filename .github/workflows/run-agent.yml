@@ -24,6 +24,7 @@ jobs:
           TASK: ${{ github.event.inputs.task }}
           LOS_PROVIDER: deepseek
         run: |
+          sudo mkdir -p /sdcard/Download && sudo chown -R $USER /sdcard
           mkdir -p state
           printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
           set +e
