@@ -1,2 +1,143 @@
-"""Evrim kapısı agent/loop_evolution.py yamasında bu dosyayı çalıştırır (test_<ad>.py kuralı)."""
-from tests.test_loop_split import *  # noqa: F401,F403
+"""loop_evolution birim testleri: organizma evrim döngüsünün güvenli parçaları.
+
+Tam döngü (LLM mutasyon + full_test + git) ağır; burada deterministik parçalar:
+güvenli-hedef seçimi (_lean_candidates), git head/reset, los-good'a dönüş,
+_evolve_once_lean erken-ret dalları (NONE / blok yok / çok kısa / syntax / yok)."""
+import subprocess
+import pytest
+from agent.loop import AgentLoop
+
+
+class FakeClient:
+    def __init__(self, reply=""):
+        self.reply = reply
+        self.session_id = "fake"
+    def create_session(self): return "fake"
+    def get_last_message_id(self): return 0
+    def complete(self, prompt, system_prompt="", parent_id=None, task_type="chat"):
+        yield self.reply
+
+
+@pytest.fixture
+def loop(tmp_path, monkeypatch):
+    import config
+    base = tmp_path / "base"; base.mkdir()
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path / "state")
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path / "work")
+    monkeypatch.setattr(config.CONFIG, "base_dir", base)
+    (tmp_path / "state").mkdir(); (tmp_path / "work").mkdir()
+    monkeypatch.setattr(config.CONFIG, "prompt_refine", False)
+    lp = AgentLoop(FakeClient())
+    lp.compactor.threshold = 9999
+    return lp
+
+
+# ─── _lean_candidates: testli, hakem-olmayan hedefler ───
+
+def test_lean_candidates(loop, monkeypatch, tmp_path):
+    import config
+    base = config.CONFIG.base_dir
+    (base / "agent").mkdir()
+    (base / "tests").mkdir()
+    for n in ("iyi.py", "guard.py", "__init__.py", "testsiz.py"):
+        (base / "agent" / n).write_text("x = 1\n", encoding="utf-8")
+    (base / "tests" / "test_iyi.py").write_text("def test(): pass\n", encoding="utf-8")
+    (base / "tests" / "test_guard.py").write_text("def test(): pass\n", encoding="utf-8")
+    monkeypatch.setattr(config.CONFIG, "judge_files", ("agent/guard.py",))
+    cands = loop._lean_candidates()
+    assert "agent/iyi.py" in cands         # testli + hakem değil
+    assert "agent/guard.py" not in cands   # hakem
+    assert "agent/__init__.py" not in cands
+    assert "agent/testsiz.py" not in cands # testi yok
+
+
+# ─── git head / reset ───
+
+@pytest.fixture
+def gitbase(loop):
+    import config
+    base = config.CONFIG.base_dir
+    def g(*a): subprocess.run(["git", *a], cwd=base, check=True, capture_output=True, text=True)
+    try:
+        g("init", "-q"); g("config", "user.email", "t@t"); g("config", "user.name", "t")
+        (base / "f.txt").write_text("v1\n", encoding="utf-8")
+        g("add", "-A"); g("commit", "-q", "-m", "ilk")
+    except Exception:
+        pytest.skip("git yok")
+    return base
+
+
+def test_git_head_ve_reset(loop, gitbase):
+    head = loop._git_head()
+    assert len(head) >= 7
+    (gitbase / "f.txt").write_text("BOZULDU\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=gitbase, capture_output=True)
+    subprocess.run(["git", "commit", "-q", "-m", "kötü"], cwd=gitbase, capture_output=True)
+    loop._git_reset_hard(head)
+    assert (gitbase / "f.txt").read_text(encoding="utf-8") == "v1\n"   # geri alındı
+
+
+def test_git_head_bos_reset_noop(loop, gitbase):
+    loop._git_reset_hard("")   # boş ref -> çökme yok, no-op
+    assert (gitbase / "f.txt").read_text(encoding="utf-8") == "v1\n"
+
+
+def test_revert_to_good_etiket_yok(loop, gitbase):
+    assert "los-good" in loop.revert_to_good() and "yok" in loop.revert_to_good()
+
+
+def test_revert_to_good_etiketli(loop, gitbase):
+    subprocess.run(["git", "tag", "los-good"], cwd=gitbase, capture_output=True)
+    (gitbase / "f.txt").write_text("sonra\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=gitbase, capture_output=True)
+    subprocess.run(["git", "commit", "-q", "-m", "sonra"], cwd=gitbase, capture_output=True)
+    out = loop.revert_to_good()
+    assert "dönüldü" in out
+    assert (gitbase / "f.txt").read_text(encoding="utf-8") == "v1\n"
+
+
+# ─── _evolve_once_lean erken-ret dalları (full_test'e varmadan) ───
+
+def _target(loop, content="# modül\n" + "x = 1\n" * 30):
+    import config
+    (config.CONFIG.base_dir / "agent").mkdir(exist_ok=True)
+    p = config.CONFIG.base_dir / "agent" / "hedef.py"
+    p.write_text(content, encoding="utf-8")
+    return "agent/hedef.py", content
+
+
+def test_evolve_lean_dosya_yok(loop):
+    ok, msg = loop._evolve_once_lean("agent/olmayan.py")
+    assert ok is False and "yok" in msg
+
+
+def test_evolve_lean_none(loop):
+    _target(loop)
+    loop.client = FakeClient("NONE")
+    ok, msg = loop._evolve_once_lean("agent/hedef.py")
+    assert ok is False and "iyileştirme yok" in msg
+
+
+def test_evolve_lean_blok_yok(loop):
+    _target(loop)
+    loop.client = FakeClient("düz metin, kod bloğu yok ama NONE da değil")
+    ok, msg = loop._evolve_once_lean("agent/hedef.py")
+    assert ok is False and "blok döndürmedi" in msg
+
+
+def test_evolve_lean_cok_kisa(loop):
+    rel, _ = _target(loop)
+    loop.client = FakeClient("```python\nx = 1\n```")   # eskinin %60'ından kısa
+    ok, msg = loop._evolve_once_lean(rel)
+    assert ok is False and "kısal" in msg
+
+
+def test_evolve_lean_syntax_hatasi(loop):
+    rel, src = _target(loop)
+    bozuk = "```python\n" + "# dolgu\n" * 30 + "def f(:\n  bozuk\n```"
+    loop.client = FakeClient(bozuk)
+    ok, msg = loop._evolve_once_lean(rel)
+    assert ok is False and ("sözdizimi" in msg or "syntax" in msg.lower())
+    # syntax kontrolü yazımdan ÖNCE -> dosya bozulmadı
+    import config
+    assert (config.CONFIG.base_dir / rel).read_text(encoding="utf-8") == src
