@@ -6,6 +6,8 @@ on:
         description: "Ajana verilecek görev"
         required: true
         default: "merhaba, sadece tamam yaz"
+permissions:
+  contents: write
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -24,4 +26,19 @@ jobs:
         run: |
           mkdir -p state
           printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
-          printf '%s\n/exit\n' "$TASK" | python losmanchos.py
+          set +e
+          printf '%s\n/exit\n' "$TASK" | timeout 3000 python -u losmanchos.py > /tmp/out.txt 2>&1
+          echo "exit=$?" >> /tmp/out.txt
+          sed -i "s/$DEEPSEEK_TOKEN/***/g" /tmp/out.txt
+          rm -f state/token
+      - name: Publish log
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          git checkout --orphan agent-logs
+          git rm -rf . -q
+          cp /tmp/out.txt out.txt
+          git add out.txt
+          git commit -qm "log ${{ github.run_id }}"
+          git push -f origin agent-logs
