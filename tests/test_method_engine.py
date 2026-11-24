@@ -28,6 +28,11 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
     import agent.strategy_memory as SM
     importlib.reload(SM); SM._STRATEGY = None
+    # Motoru test ediyoruz, selfheal'i DEĞİL: çözülemeyen adım sonrası ağır
+    # fallback'leri (gerçek selfheal.solve + alternatif döngüsü) hızlı stub'la.
+    import selfheal, agent.method as M
+    monkeypatch.setattr(selfheal, "solve", lambda task, n=5: (False, "stub"))
+    monkeypatch.setattr(M.MethodRunner, "_try_all_options", lambda self, *a, **k: None)
     return tmp_path
 
 
@@ -156,3 +161,76 @@ def test_motor_strateji_ogrenir(env):
     saved = get_strategy().data["strategies"]
     assert saved and "echo df-benzeri" in saved[0]["commands"]
     assert saved[0]["task"] == "disk kullanımını raporla"    # TEMİZ learn_key
+
+
+# ═══ HTTP yolu (requests mock'lu) ═══
+
+class _FakeResp:
+    def __init__(self, text="", status=200, headers=None):
+        self.text = text; self.status_code = status; self.headers = headers or {}
+
+
+class _FakeRequests:
+    class exceptions:
+        class Timeout(Exception): pass
+        class ConnectionError(Exception): pass
+    def __init__(self, resp=None, exc=None):
+        self._resp = resp; self._exc = exc
+    def request(self, method, url, **kw):
+        if self._exc:
+            raise self._exc
+        return self._resp
+
+
+def _patch_requests(monkeypatch, resp=None, exc=None):
+    import agent.method as M
+    monkeypatch.setattr(M, "requests", _FakeRequests(resp, exc))
+    monkeypatch.setattr(M, "HAS_REQUESTS", True)
+
+
+def test_http_basari_sql_hata_ve_yansima(monkeypatch):
+    payload = "1' OR '1'='1"      # ≥6 karakter -> yansıma tespiti çalışır
+    body = f"<html>ara: {payload} ... You have an error in your SQL syntax; near</html>"
+    _patch_requests(monkeypatch, resp=_FakeResp(body, 200))
+    c = ScriptClient([_spec(kind="http",
+                            action="GET http://hedef.test/search?q=x",
+                            payload_sent=payload, why="sqli dene")])
+    r = _runner(c, [{"action": "sqli test"}])
+    r.run()
+    obs = r.results[0].observation
+    assert obs.kind == "success" and obs.status == 200
+    assert obs.extra["sql_error"] is True and obs.extra["reflected"] is True
+
+
+def test_http_hata_statusu(monkeypatch):
+    _patch_requests(monkeypatch, resp=_FakeResp("Internal Server Error", 500))
+    c = ScriptClient([_spec(kind="http", action="GET http://hedef.test/x", why="dene")])
+    r = _runner(c, [{"action": "istek"}])
+    r.run()
+    assert r.results[0].observation.kind == "error_response"
+    assert r.results[0].observation.status == 500
+
+
+def test_http_timeout_no_response(monkeypatch):
+    _patch_requests(monkeypatch, exc=_FakeRequests.exceptions.Timeout("zaman aşımı"))
+    c = ScriptClient([_spec(kind="http", action="GET http://yavas.test/x", why="dene")])
+    r = _runner(c, [{"action": "istek"}])
+    r.run()
+    obs = r.results[0].observation
+    assert obs.kind == "no_response" and obs.reason == "timeout"
+
+
+# ═══ finding (bulgu) tespiti karardan gelir ═══
+
+def test_bulgu_karardan_kaydedilir():
+    c = ScriptClient([
+        _spec(kind="shell", action="echo tara", why="ilk"),
+        _spec(kind="shell", action="echo b", decision="devam",
+              finding={"var": True, "severity": "high", "type": "sqli",
+                       "evidence": "SQL syntax error"}, why="bulgu"),
+    ])
+    r = _runner(c, [{"action": "a"}, {"action": "b"}])
+    r.run()
+    # bulgu step0'ın gözlemine işlendi + memory_notes'a BULGU yazıldı
+    assert r.results[0].observation.finding.get("var") is True
+    assert any("BULGU" in n for n in r.memory_notes)
