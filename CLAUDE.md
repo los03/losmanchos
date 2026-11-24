@@ -7,7 +7,7 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 ## İLK İŞ: durumu oku
 1. `HANDOFF.md` oku — "Açık oturum" doluysa iş YARIM, oradan devam et.
 2. `python -m pytest -q` çalıştır (sandbox'ta `pip install -r requirements.txt` gerekebilir; `httpx` şart).
-3. Geliştirme dalı: `claude/losmanchos-setup-quss03`. `main`'e doğrudan push YOK.
+3. Geliştirme: `main`'den görev başına `claude/<görev>` dalı aç (eski `claude/losmanchos-setup-quss03` main'e birleşti ve silindi). `main`'e doğrudan push YOK; PR ile. Telefon açılışta kendi mevcut dalını `--ff-only` günceller: `main` dışı bir dalda kalmışsa main'i görmez (`git branch --show-current` ile bak).
 
 ## KURALLAR (bozma)
 - **Hakem dosyaları** (`CONFIG.judge_files`: guard.py, selfheal.py, agent/handoff.py,
