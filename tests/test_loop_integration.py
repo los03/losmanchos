@@ -339,3 +339,18 @@ def test_oneshot_sonra_learned_replay_llmsiz(loop, monkeypatch):
     # 2. kez: learned layer devreye girer, LLM yok
     out2 = loop._try_learned_layer(task)
     assert out2 is not None and "LLM kullanılmadı" in out2 and "kayit_ok" in out2
+
+
+def test_oneshot_orijinal_mesaj_kullanir(loop, monkeypatch):
+    """Hızlı yol, prompt-engineer'ın çok-satırlı refine'ını DEĞİL ham orijinali
+    kullanmalı (yoksa '\n' guard'ı takılıp motora düşer)."""
+    monkeypatch.setattr(loop, "_try_learned_layer", lambda m: None)
+    loop._original_message = "work klasorune dosya olustur"   # temiz, tek satır
+    loop.client = FakeClient("```bash\necho orig_ok\n```")
+    called = {"method": False}
+    monkeypatch.setattr(loop, "_run_with_method",
+                        lambda *a, **k: called.__setitem__("method", True) or "MOTOR")
+    loop._last_intent = "TASK"
+    # _run_task'a GELEN mesaj çok satırlı (refine edilmiş) olsa bile hızlı yol orijinalle çalışır
+    out = loop._run_task("İşte komut:\n```bash\necho x\n```\nAçıklama satırı.", report=None)
+    assert "orig_ok" in out and called["method"] is False

@@ -271,6 +271,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
     def run(self, user_message: str) -> str:
         self.stop_requested = False
+        # Hızlı yol için ham/orijinal isteği sakla (prompt-engineer onu çok-satırlı
+        # forma sokunca _try_oneshot guard'ları takılıyordu — orijinali kullan).
+        self._original_message = (user_message or "").strip()
         user_message = self._prepare_turn(user_message)
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
@@ -563,7 +566,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         # Gerçek koşu bulgusu: "dosya oluştur içine X yaz" gibi düz işi motor 4 adıma
         # bölüp her adımda ayrı LLM çağrısı yapıyordu (yavaş + içeriği yanlış yorumluyordu).
         if intent == "TASK":
-            _fast = self._try_oneshot(user_message)
+            # Hızlı yolu ORİJİNAL (ham) istekle dene — prompt-engineer refine'ı değil.
+            _fast = self._try_oneshot(getattr(self, "_original_message", "") or user_message)
             if _fast is not None:
                 return _fast
 
