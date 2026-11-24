@@ -53,6 +53,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [10:28] GitHub repo adı Dedtina -> losmanchos yapıldı (private, eski URL yönlendirir). PR #1 açık: fix/claude -> main. Yerel remote: git remote set-url origin https://github.com/los03/losmanchos.git
 - [10:37] chat düzeltmeleri: kimlik prompt'a eklendi (DeepSeek system_prompt'u yok sayıyor), CHAT cevabı iki kez basılıyordu
 **Son değişiklikler:**
+- Yapıldı [11-24, Claude, CANLI CI]: sandbox'ta DeepSeek erişimi YOK (DNS); canlı test Actions'tan yapılır, yöntem CLAUDE.md'de ('Canlı LLM testi'). Run 45485564606 başarılı (CHAT yolu, exit=0). Ayrıca: `test_offline.py` 14/15 — 'yedek yok' testi eski (`.bak` üretimi bilinçli kapatıldı); `losmanchos.py` token yokken çıplak traceback veriyor (düzgün mesaj verilmeli). İkisi AÇIK.
 (ilk kayıt; sonraki checkpoint'te güncellenir)
 - Yapıldı [11-22 otonom]: **oto-skill + skill kütüphanesi + /durum + hata halkası + net-Tor + run entegrasyon testleri.** (1) method._maybe_save_skill: tam başarılı görev→oto-skill. (2) 9 skill (termux-api/dosya-ara/sistem-bilgi/web-vuln/paket-yonet/ag-bypass...). (3) /durum panosu. (4) executor._known_fix göster + pip-install öğren halkası. (5) selfheal net-engelde Tor dener sonra dürüst durur; skills/ag-bypass. (6) run entegrasyon testleri. 223 test
 - AÇIK: `_run_task` 583 satır — artık entegrasyon testi var, güvenli bölünebilir
