@@ -141,3 +141,34 @@ def test_evolve_lean_syntax_hatasi(loop):
     # syntax kontrolü yazımdan ÖNCE -> dosya bozulmadı
     import config
     assert (config.CONFIG.base_dir / rel).read_text(encoding="utf-8") == src
+
+
+# ─── NÖTR mutasyon geri alma (canlı koşu bug'ı) ───
+
+def test_notr_mutasyon_geri_alinir(loop, gitbase, monkeypatch):
+    """Test geçse bile fitness ARTMADIYSA mutasyon TUTULMAMALI (ağaç kirlenmesin).
+    Canlı koşuda about.py nötr mutasyonla değişip diskte kalıyordu."""
+    import config, agent.evolution_engine as EE
+    # hedef dosya (commit'li)
+    (gitbase / "agent").mkdir(exist_ok=True)
+    tgt = gitbase / "agent" / "x.py"
+    tgt.write_text("orijinal = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=gitbase, capture_output=True)
+    subprocess.run(["git", "commit", "-q", "-m", "x ekle"], cwd=gitbase, capture_output=True)
+
+    # fitness HEP aynı (iyileşme yok), test kırılmıyor
+    monkeypatch.setattr(EE, "measure_fitness",
+                        lambda base: {"score": 100, "tests_passed": 10, "tests_failed": 0})
+    monkeypatch.setattr(loop, "_lean_candidates", lambda: ["agent/x.py"])
+    # mutasyonu simüle et: dosyayı değiştir, "başarılı" (test geçti) de
+    def _fake_lean(target_rel):
+        (gitbase / target_rel).write_text("MUTASYON = 999\n", encoding="utf-8")
+        return True, f"{target_rel} iyileştirildi"
+    monkeypatch.setattr(loop, "_evolve_once_lean", _fake_lean)
+
+    loop.evolve_generations(n=1, lean=True, time_budget_sec=60)
+    # iyileşme olmadığı için NÖTR mutasyon geri alındı -> dosya orijinal
+    assert tgt.read_text(encoding="utf-8") == "orijinal = 1\n"
+    # çalışma ağacı temiz (commit'siz değişiklik yok)
+    st = subprocess.run(["git", "status", "--short"], cwd=gitbase, capture_output=True, text=True).stdout
+    assert "x.py" not in st

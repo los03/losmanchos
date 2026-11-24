@@ -145,12 +145,14 @@ class EvolutionMixin:
             base = _ee.measure_fitness(CONFIG.base_dir)
             head = self._git_head()
             self.on_info(f"\n🧬 Nesil {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
+            _applied = False
             try:
                 if lean:
                     _cands = self._lean_candidates()
                     if _cands:
                         _target = _cands[(gen - 1) % len(_cands)]   # her nesil sırayla bir dosya
                         _ch, _note = self._evolve_once_lean(_target)
+                        _applied = _ch
                         self.on_info(f"  {'✓' if _ch else '·'} {_note}")
                     else:
                         self.on_info("  (yalın hedef yok)")
@@ -184,6 +186,11 @@ class EvolutionMixin:
                         pass
             else:
                 self.on_info(f"  · iyileşme yok ({after['score']})")
+                # NÖTR MUTASYON GERİ ALMA: test geçse bile fitness artmadıysa değişikliği
+                # TUTMA (çalışma ağacı kirlenmesin, "yalnızca iyileşmeyi tut" sözleşmesi).
+                if lean and _applied and head:
+                    self._git_reset_hard(head)
+                    self.on_info("  ↩ nötr mutasyon geri alındı (ağaç temiz)")
                 stall += 1
             if stall >= stall_stop:
                 self.on_info(f"  🛑 {stall_stop} nesil iyileşme yok — yakınsadı, duruyorum")
