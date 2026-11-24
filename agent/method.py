@@ -686,6 +686,49 @@ class MethodRunner:
             return Observation(kind="no_response", reason="unknown",
                                detail=f"{type(e).__name__}: {str(e)[:200]}", payload_sent=payload)
 
+    @staticmethod
+    def _file_policy(path, write: bool):
+        """LLM 'file' eylemi için yol politikası (safety zemininin dosya karşılığı).
+        Döner: None (izinli) ya da ret nedeni (str).
+        - Gizli alanlar (okuma+yazma yasak): ~/.ssh ~/.gnupg ~/.aws, repo state/, token dosyası
+        - Yazma yasak: repo içi (work_dir hariç: kod, hakem dosyaları, .git), ev dizini altındaki
+          gizli dosya/dizinler (~/.bashrc, ~/.config, ~/.termux ...)"""
+        from pathlib import Path
+        import config as _config
+        C = _config.CONFIG
+        try:
+            p = Path(path).expanduser().resolve()
+        except Exception:
+            return "gecersiz yol"
+
+        def _under(child, root):
+            try:
+                child.relative_to(Path(root).resolve())
+                return True
+            except Exception:
+                return False
+
+        home = Path.home().resolve()
+        base = Path(C.base_dir).resolve()
+        secret_dirs = [home / ".ssh", home / ".gnupg", home / ".aws", base / "state"]
+        if any(_under(p, d) for d in secret_dirs) or p == Path(C.token_file).resolve():
+            return "gizli alan (okuma/yazma yasak)"
+        if write:
+            if _under(p, base) and not _under(p, C.work_dir):
+                return "repo icine yazma yasak (yalniz work dizini)"
+            if _under(p, home):
+                rel = p.relative_to(home)
+                if rel.parts and rel.parts[0].startswith("."):
+                    return "ev dizinindeki gizli dosya/dizine yazma yasak"
+        return None
+
+    def _file_blocked(self, path, write: bool, payload: str):
+        why = self._file_policy(path, write)
+        if why is None:
+            return None
+        return Observation(kind="error_response", detail=f"file {'yazma' if write else 'okuma'} engellendi: {why}",
+                           payload_sent=payload, extra={"blocked": True})
+
     def _exec_file(self, action: str, payload: str) -> Observation:
         from pathlib import Path
         # action: "read /path" | "write /path content" | "exists /path"
@@ -697,6 +740,9 @@ class MethodRunner:
                 _p = Path(op).expanduser()
                 if not _p.is_absolute():
                     _p = Path(__import__("config").CONFIG.work_dir) / _p
+                _b = self._file_blocked(_p, True, payload)
+                if _b:
+                    return _b
                 _p.write_text(payload)
                 return Observation(kind="success", detail=f"{_p} yazildi", payload_sent=payload)
             except Exception as e:
@@ -710,6 +756,9 @@ class MethodRunner:
                                    payload_sent=payload)
             if op == "read":
                 p = Path(arg.strip())
+                _b = self._file_blocked(p, False, payload)
+                if _b:
+                    return _b
                 if not p.exists():
                     return Observation(kind="error_response", detail=f"{p} yok", payload_sent=payload)
                 return Observation(kind="success", detail=f"{p} okundu",
@@ -720,6 +769,9 @@ class MethodRunner:
                 lines = arg.split("\n", 1)
                 p = Path(lines[0].strip())
                 content = lines[1] if len(lines) > 1 else ""
+                _b = self._file_blocked(p, True, payload)
+                if _b:
+                    return _b
                 p.write_text(content)
                 return Observation(kind="success", detail=f"{p} yazildi", payload_sent=payload)
             return Observation(kind="skipped", detail=f"bilinmeyen file op: {op}",
