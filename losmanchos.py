@@ -30,6 +30,58 @@ def _restore_tty():
 from agent import heartbeat
 
 
+def _self_update(root=None):
+    """Açılışta GitHub'dan en güncel kodu çek (kullanıcı dal/pull ile uğraşmasın).
+    GÜVENLİ: sadece fast-forward (--ff-only); yerel commit sapması/çakışma varsa
+    DOKUNMAZ; ağ yoksa sessizce geçer. Yeni kod gelirse süreci BİR KEZ yeniden
+    başlatır (eski kod bellekte kalmasın). Kapatmak: LOS_AUTOUPDATE=0."""
+    import os
+    import subprocess
+    # Zaten yeniden başlatıldıysa (sonsuz döngü koruması) veya kapalıysa çık
+    if os.environ.get("LOS_UPDATED") == "1":
+        return
+    if os.environ.get("LOS_AUTOUPDATE", "1") == "0":
+        return
+    root = root or str(Path(__file__).resolve().parent)
+    if not (Path(root) / ".git").exists():
+        return
+
+    def _git(*a, timeout=25):
+        return subprocess.run(["git", *a], cwd=root, capture_output=True,
+                              text=True, timeout=timeout)
+
+    try:
+        # Yerel TAKİPLİ değişiklik varsa dokunma (kullanıcının düzenlemesini ezme)
+        st = _git("status", "--porcelain", "--untracked-files=no", timeout=10)
+        if st.returncode == 0 and st.stdout.strip():
+            print("  ℹ  otomatik güncelleme atlandı: yerel değişiklik var "
+                  "(git stash/commit sonrası tekrar dene)", flush=True)
+            return
+        # Uzaktan getir
+        f = _git("fetch", "--quiet")
+        if f.returncode != 0:
+            return  # ağ yok / uzak erişilemez -> sessizce devam
+        # Üst-akışa göre geride miyiz?
+        cnt = _git("rev-list", "--count", "HEAD..@{u}", timeout=10)
+        if cnt.returncode != 0:
+            return  # upstream yok
+        behind = int((cnt.stdout or "0").strip() or "0")
+        if behind <= 0:
+            return  # zaten güncel
+        print(f"  ⬇ GitHub'dan {behind} yeni commit — güncelleniyor...", flush=True)
+        pull = _git("pull", "--ff-only", "--quiet", timeout=60)
+        if pull.returncode != 0:
+            print("  ⚠ otomatik güncelleme atlandı (ff-only değil / çakışma): "
+                  + (pull.stderr or pull.stdout or "").strip()[:160], flush=True)
+            return
+        head = _git("rev-parse", "--short", "HEAD", timeout=10).stdout.strip()
+        print(f"  ✅ Güncellendi → {head}. Yeni kodla yeniden başlatılıyor...", flush=True)
+        os.environ["LOS_UPDATED"] = "1"   # tekrar güncelleme denemesin (döngü koruması)
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    except Exception as e:
+        print(f"  ℹ  otomatik güncelleme atlandı: {type(e).__name__}", flush=True)
+
+
 def setup_logging():
     logging.basicConfig(
         filename=str(CONFIG.log_dir / "losmanchos.log"),
@@ -272,12 +324,21 @@ def build_parser() -> argparse.ArgumentParser:
         "-c", "--command", type=str, default=None,
         help="Tek seferlik görev çalıştır ve çık",
     )
+    parser.add_argument(
+        "--no-update", action="store_true",
+        help="Açılışta GitHub'dan otomatik güncellemeyi atla",
+    )
     return parser
 
 
 def main():
     parser = build_parser()
     args = parser.parse_args()
+
+    # AÇILIŞTA OTOMATİK GÜNCELLEME: GitHub'dan en güncel kodu çek, gelirse yeniden
+    # başlat (kullanıcı artık dal/pull ile uğraşmaz). LOS_AUTOUPDATE=0 ile kapanır.
+    if not getattr(args, "no_update", False):
+        _self_update()
 
     setup_logging()
 
