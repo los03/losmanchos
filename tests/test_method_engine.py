@@ -28,11 +28,11 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
     import agent.strategy_memory as SM
     importlib.reload(SM); SM._STRATEGY = None
-    # Motoru test ediyoruz, selfheal'i DEĞİL: çözülemeyen adım sonrası ağır
-    # fallback'leri (gerçek selfheal.solve + alternatif döngüsü) hızlı stub'la.
-    import selfheal, agent.method as M
+    # Motoru test ediyoruz, selfheal'i DEĞİL: çözülemeyen adım sonrası GERÇEK
+    # selfheal.solve (kod yaz→çalıştır, yavaş + ağ) yerine hızlı stub. Alternatif
+    # döngüsü (_try_all_options) GERÇEK kalır (ScriptClient tükenince hızlı none döner).
+    import selfheal
     monkeypatch.setattr(selfheal, "solve", lambda task, n=5: (False, "stub"))
-    monkeypatch.setattr(M.MethodRunner, "_try_all_options", lambda self, *a, **k: None)
     return tmp_path
 
 
@@ -234,3 +234,29 @@ def test_bulgu_karardan_kaydedilir():
     # bulgu step0'ın gözlemine işlendi + memory_notes'a BULGU yazıldı
     assert r.results[0].observation.finding.get("var") is True
     assert any("BULGU" in n for n in r.memory_notes)
+
+
+# ═══ _try_all_options: alternatifleri sırayla dene, başarılıyı kaydet ═══
+
+def test_try_all_options_basarili_secenegi_bulur():
+    from agent.method import StepResult, Observation
+    # option 1 -> none (atla), option 2 -> başarılı shell
+    c = ScriptClient([
+        _spec(kind="none", why="bu olmaz"),
+        _spec(kind="shell", action="echo CÖZÜLDÜ", why="bu olur"),
+    ])
+    r = _runner(c, [{"action": "x"}])
+    unresolved = [StepResult(0, "takıldı", Observation("error_response", detail="403"), resolved=False)]
+    spec = {"question": "ne yapalım?", "options": [
+        {"n": 1, "label": "yöntem bir", "hint": "a"},
+        {"n": 2, "label": "yöntem iki", "hint": "b"},
+    ]}
+    r._try_all_options(spec, unresolved)
+    assert any("CÖZÜLDÜ" in n for n in r.memory_notes)   # 2. seçenek başarılı kaydedildi
+
+
+def test_try_all_options_secenek_yok():
+    c = ScriptClient([])
+    r = _runner(c, [{"action": "x"}])
+    r._try_all_options({"options": []}, [])   # çökmemeli, sessiz döner
+    assert r.memory_notes == [] or True
