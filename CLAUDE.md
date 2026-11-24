@@ -101,3 +101,11 @@ Yöntem (token'ı dosyaya/commit'e/loga yazma, çıktıda maskele):
    `status <id>` (kısa, döngüde sor) → `log <id>` (doğru koşunun logunu `+` fetch ile çeker,
    başka koşunun logunuysa uyarır). Her alt komut <30 sn: 300 sn sınırına takılmaz.
    Doğrulandı: `/evrimles 1`, run 45486817390, ~2.5 dk, fitness 8437→8447, v0.1.1, exit=0.
+6. **Kalıcılık:** workflow artık değişiklikleri KAYBETMEZ. Koşu `agent-work` dalından devam eder
+   (yoksa main'den açar, main'i temiz birleşirse alır), sonunda `git add -A` + `evrim: CI run <id>`
+   commit'i, **tam test takımı geçerse** normal push (force YOK, main'e dokunmaz). Testler kalırsa
+   push edilmez. `state/` ve `work/` .gitignore'da: token/oturum/hafıza commit'e girmez.
+   Doğrulandı: run 45488376383 (agent-work'e commit) → run 45488978777 fitness 8447/822 test'ten
+   başladı (önceki koşular hep 8437/821). agent-work'ü main'e almak = PR (kullanıcı kararı).
+   Dal belirtmek için `LOS_REF=<dal>` ile dispatch: workflow dosyası o daldaki sürümle çalışır.
+
