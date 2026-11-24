@@ -69,3 +69,36 @@ def test_known_fix_gecmis_cozumu_hatirlar(tmp_path, monkeypatch):
     out = executor._known_fix("Traceback... ModuleNotFoundError: No module named 'requests'")
     assert "pip install requests" in out
     executor._MEM_CACHE["mem"] = None   # temizle
+
+
+# ─── run() operasyonel dalları ───
+
+def test_run_preview_modu_calistirmaz(monkeypatch, tmp_path):
+    import config, agent.executor as E
+    monkeypatch.setattr(config.CONFIG, "confirm_mode", "preview")
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path)
+    r = E.run("rm foo.txt")          # confirm riski -> preview
+    assert r.skipped == "dry-run" and r.exit_code == 0
+
+
+def test_run_dry_run_parametresi(monkeypatch, tmp_path):
+    import config, agent.executor as E
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path)
+    r = E.run("echo x", dry_run=True)
+    assert r.skipped == "dry-run"
+
+
+def test_run_internet_yoksa_erteler(monkeypatch, tmp_path):
+    import config, agent.executor as E
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path)
+    monkeypatch.setattr(E.net_mod, "needs_network", lambda cmd: True)
+    monkeypatch.setattr(E.net_mod, "is_online", lambda timeout=3: False)
+    r = E.run("echo çevrimdışı")
+    assert r.skipped == "internet yok" and r.exit_code == 1
+
+
+def test_run_safety_blok(monkeypatch, tmp_path):
+    import config, agent.executor as E
+    monkeypatch.setattr(config.CONFIG, "work_dir", tmp_path)
+    r = E.run("sudo rm -rf /")
+    assert r.exit_code == 1 and r.skipped        # safety.check veya block
