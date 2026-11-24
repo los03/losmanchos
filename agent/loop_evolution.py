@@ -92,6 +92,82 @@ class EvolutionMixin:
             return False, f"test geçmedi, geri alındı: {msg[:100]}"
         return True, f"{target_rel} iyileştirildi (tek çağrı)"
 
+    def _clean_evo_file(self):
+        """Bu nesilde eklenen untracked _evo test dosyasını sil (git reset silmez)."""
+        import os
+        p = getattr(self, "_last_evo_file", None)
+        if p and os.path.exists(p):
+            try:
+                os.remove(p)
+            except Exception:
+                pass
+        self._last_evo_file = None
+
+    def _evolve_add_test(self, module_rel: str) -> tuple:
+        """FITNESS-ÖLÇÜLEBİLİR evrim (Bulgu 2): hedef modül için ANLAMLI bir pytest
+        testi yaz (ayrı tests/test_<ad>_evo.py — el-yazması testlere DOKUNMAZ). Test
+        tek başına GEÇERSE tut → tüm takımda tests_passed↑ → fitness↑. Reward-hacking'e
+        karşı: 'assert True'/sabit assert reddedilir, gerçek modül import edilmeli,
+        geçmeyen/anlamsız test SİLİNİR. Döner: (eklendi_mi, not)."""
+        import re as _re, subprocess, sys
+        from pathlib import Path
+        src_path = CONFIG.base_dir / module_rel
+        if not src_path.exists():
+            return False, f"{module_rel} yok"
+        stem = Path(module_rel).stem
+        mod = module_rel[:-3].replace("/", ".") if module_rel.endswith(".py") else module_rel
+        test_path = CONFIG.base_dir / "tests" / f"test_{stem}_evo.py"
+        if test_path.exists():
+            return False, f"{test_path.name} zaten var (bu modüle evo-test eklendi)"
+        try:
+            src = src_path.read_text(encoding="utf-8")[:6000]
+        except Exception as e:
+            return False, f"okunamadı: {e}"
+        prompt = (
+            f"'{mod}' modülü için TEK bir pytest test fonksiyonu yaz.\n"
+            f"KURALLAR:\n"
+            f"- Gerçek bir davranışı doğrula. 'assert True', sabit/anlamsız assert YASAK.\n"
+            f"- `from {mod} import ...` ile GERÇEK modülü kullan.\n"
+            f"- Ağ/kalıcı dosya yan etkisi yok (gerekirse pytest tmp_path fixture).\n"
+            f"- Mevcut koda karşı GEÇMELİ (davranışı olduğu gibi doğrula).\n"
+            f"- Cevabın SADECE tek ```python ... ``` bloğu olsun: import'lar + bir "
+            f"def test_...(): ...\n\n"
+            f"MODÜL KAYNAĞI:\n```python\n{src}\n```")
+        try:
+            raw = "".join(self.client.complete(prompt, task_type="chat"))
+        except Exception as e:
+            return False, f"LLM hatası: {e}"
+        m = _re.search(r"```(?:python)?\s*\n?(.*?)```", raw or "", _re.DOTALL)
+        if not m:
+            return False, "LLM blok döndürmedi"
+        code = m.group(1).strip() + "\n"
+        # Anlamlılık ön-süzgeci (reward-hacking'e karşı)
+        if "def test_" not in code or "assert" not in code or f"import" not in code:
+            return False, "geçerli test gövdesi yok"
+        if _re.search(r"assert\s+True\b", code) or not _re.search(r"\bassert\s+\S", code):
+            return False, "anlamsız test (assert True / boş)"
+        try:
+            compile(code, str(test_path), "exec")
+        except SyntaxError as e:
+            return False, f"syntax: {e}"
+        # Yaz + TEK BAŞINA çalıştır (geçmezse sil)
+        self._last_evo_file = str(test_path)
+        try:
+            test_path.write_text(code, encoding="utf-8")
+        except Exception as e:
+            self._last_evo_file = None
+            return False, f"yazılamadı: {e}"
+        try:
+            r = subprocess.run([sys.executable, "-m", "pytest", str(test_path), "-q"],
+                               cwd=str(CONFIG.base_dir), capture_output=True, text=True, timeout=120)
+        except Exception as e:
+            self._clean_evo_file()
+            return False, f"pytest çalışmadı: {e}"
+        if r.returncode != 0:
+            self._clean_evo_file()
+            return False, "yeni test geçmedi (silindi)"
+        return True, f"{test_path.name} eklendi (anlamlı test, tests_passed↑)"
+
     def revert_to_good(self) -> str:
         """Bilinen-iyi sürüme (los-good etiketi) GÜVENLE dön — evrim geri işe yaramadıysa.
         Çalışma ağacını los-good'a sıfırlar (sonraki commit'ler gider). Etiket yoksa uyarır."""
@@ -146,12 +222,16 @@ class EvolutionMixin:
             head = self._git_head()
             self.on_info(f"\n🧬 Nesil {gen}/{n} (fitness {base['score']}, {base['tests_passed']} test)")
             _applied = False
+            self._last_evo_file = None   # bu nesilde eklenen _evo test dosyası (untracked)
             try:
                 if lean:
                     _cands = self._lean_candidates()
                     if _cands:
                         _target = _cands[(gen - 1) % len(_cands)]   # her nesil sırayla bir dosya
-                        _ch, _note = self._evolve_once_lean(_target)
+                        # ÖNCE fitness-ÖLÇÜLEBİLİR yol: anlamlı test ekle (tests_passed↑).
+                        _ch, _note = self._evolve_add_test(_target)
+                        if not _ch:   # test eklenemezse kaynak tweak'e düş (nötr olabilir)
+                            _ch, _note = self._evolve_once_lean(_target)
                         _applied = _ch
                         self.on_info(f"  {'✓' if _ch else '·'} {_note}")
                     else:
@@ -164,6 +244,7 @@ class EvolutionMixin:
             # GÜVENLİK: test kırıldıysa bu nesli geri al (los-good mantığı)
             if after.get("tests_failed", 0) > 0 and head:
                 self.on_error("  ⛔ test kırıldı — nesil geri alınıyor")
+                self._clean_evo_file()      # untracked _evo testini de sil (git reset silmez)
                 self._git_reset_hard(head)
                 after = base
             improved = after["score"] > base["score"]
@@ -188,8 +269,10 @@ class EvolutionMixin:
                 self.on_info(f"  · iyileşme yok ({after['score']})")
                 # NÖTR MUTASYON GERİ ALMA: test geçse bile fitness artmadıysa değişikliği
                 # TUTMA (çalışma ağacı kirlenmesin, "yalnızca iyileşmeyi tut" sözleşmesi).
-                if lean and _applied and head:
-                    self._git_reset_hard(head)
+                if lean and _applied:
+                    self._clean_evo_file()           # untracked _evo testini sil
+                    if head:
+                        self._git_reset_hard(head)   # kaynak tweak'i geri al
                     self.on_info("  ↩ nötr mutasyon geri alındı (ağaç temiz)")
                 stall += 1
             if stall >= stall_stop:

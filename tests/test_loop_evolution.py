@@ -172,3 +172,71 @@ def test_notr_mutasyon_geri_alinir(loop, gitbase, monkeypatch):
     # çalışma ağacı temiz (commit'siz değişiklik yok)
     st = subprocess.run(["git", "status", "--short"], cwd=gitbase, capture_output=True, text=True).stdout
     assert "x.py" not in st
+
+
+# ─── Bulgu 2: _evolve_add_test (fitness-ölçülebilir evrim: anlamlı test ekle) ───
+
+def _mk_module(base):
+    (base / "agent").mkdir(exist_ok=True)
+    (base / "tests").mkdir(exist_ok=True)
+    (base / "agent" / "x.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+
+
+def test_add_test_basari(loop, monkeypatch):
+    import config, subprocess
+    base = config.CONFIG.base_dir
+    _mk_module(base)
+    loop.client = FakeClient("```python\nfrom agent.x import f\ndef test_f():\n    assert f() == 1\n```")
+    monkeypatch.setattr(subprocess, "run",
+                        lambda *a, **k: type("R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+    ch, note = loop._evolve_add_test("agent/x.py")
+    assert ch is True
+    assert (base / "tests" / "test_x_evo.py").exists()
+
+
+def test_add_test_anlamsiz_reddedilir(loop):
+    import config
+    _mk_module(config.CONFIG.base_dir)
+    loop.client = FakeClient("```python\nimport agent.x\ndef test_x():\n    assert True\n```")
+    ch, note = loop._evolve_add_test("agent/x.py")
+    assert ch is False and "anlamsız" in note
+    assert not (config.CONFIG.base_dir / "tests" / "test_x_evo.py").exists()
+
+
+def test_add_test_gecmezse_silinir(loop, monkeypatch):
+    import config, subprocess
+    base = config.CONFIG.base_dir
+    _mk_module(base)
+    loop.client = FakeClient("```python\nfrom agent.x import f\ndef test_f():\n    assert f() == 999\n```")
+    monkeypatch.setattr(subprocess, "run",
+                        lambda *a, **k: type("R", (), {"returncode": 1, "stdout": "FAILED", "stderr": ""})())
+    ch, note = loop._evolve_add_test("agent/x.py")
+    assert ch is False and "geçmedi" in note
+    assert not (base / "tests" / "test_x_evo.py").exists()   # geçmeyen test silindi
+
+
+def test_add_test_blok_yok(loop):
+    import config
+    _mk_module(config.CONFIG.base_dir)
+    loop.client = FakeClient("düz metin, kod bloğu yok")
+    assert loop._evolve_add_test("agent/x.py")[0] is False
+
+
+def test_add_test_zaten_varsa_atlar(loop):
+    import config
+    base = config.CONFIG.base_dir
+    _mk_module(base)
+    (base / "tests" / "test_x_evo.py").write_text("def test_eski(): assert 1\n", encoding="utf-8")
+    ch, note = loop._evolve_add_test("agent/x.py")
+    assert ch is False and "zaten var" in note
+
+
+def test_clean_evo_file(loop, monkeypatch):
+    import config
+    base = config.CONFIG.base_dir
+    (base / "tests").mkdir(exist_ok=True)
+    f = base / "tests" / "test_x_evo.py"
+    f.write_text("x=1\n", encoding="utf-8")
+    loop._last_evo_file = str(f)
+    loop._clean_evo_file()
+    assert not f.exists() and loop._last_evo_file is None
