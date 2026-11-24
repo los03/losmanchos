@@ -834,7 +834,9 @@ class MethodRunner:
 
         # --- selfheal: alternatifler de yetmediyse kendi kodunu yazip dene ---
         _sh_note = ""
-        _exp = getattr(self, "expertise", None)
+        # NOT: attribute adı self.exp (self.expertise diye okununca hep None dönüp
+        # güvenlik-alanı selfheal atlaması ÇALIŞMIYORDU — düzeltildi).
+        _exp = getattr(self, "exp", None)
         _dom = _exp.get("domain", "") if isinstance(_exp, dict) else ""
         if unresolved and _dom != "security" and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps):
             try:
