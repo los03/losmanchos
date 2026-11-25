@@ -61,5 +61,5 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           { echo "### train-cpu: ${{ job.status }} (rows=${{ steps.data.outputs.rows }}, go=${{ steps.data.outputs.go }}, dry=${{ inputs.dry_run }})"; echo '```'; \
-            tail -30 /tmp/kernel.log 2>/dev/null | cut -c1-200; cat /tmp/out/DONE.json 2>/dev/null; echo '```'; } > /tmp/body.md
+            tail -40 /tmp/kernel.log 2>/dev/null | cut -c1-200 || true; cat /tmp/out/DONE.json 2>/dev/null || true; echo '```'; } > /tmp/body.md
           gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null || true
