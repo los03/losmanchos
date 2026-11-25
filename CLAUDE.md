@@ -14,6 +14,19 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 5. **Token tasarrufu:** `state/`, `CODEMAP.md`, `*.json` önbelleklerine `grep -r`/`cat` ATMA (devasa çıktı);
    dosya yerine graf sorgusu, dosya içinde `file_map`/`read_range` kullan.
 
+## AJAN OTURUM DİSİPLİNİ (token — zorunlu)
+Bu kurallar hem insan hem kod ajanı için: gereksiz tur/çıktı = maliyet.
+
+1. **Tek çalışma ağacı.** Yeniden `git clone` YOK; var olan dizinde `git pull --ff-only`.
+2. **Hedefli test.** Değişen modül: `python -m pytest -q tests/test_<ilgili>.py`.
+   Full suite yalnız push öncesi **bir kez** (`python -m pytest -q`).
+3. **Dar okuma.** Tüm dosya/`sed` ile yüzlerce satır yok. Önce `codegraph find|show|impact`,
+   sonra en fazla ~80 satır pencere. Web aramada özet yeterli, uzun sayfa dump yok.
+4. **Actions.** Workflow tetikle; ara poll yağmuru yok. Bitince **tek** status/yorum oku.
+5. **DeepSeek kotası.** Boş/rate-limit varken batch tetikleme; offline: `selftrain-smoke` / `train-cpu` dry_run.
+6. **Tek amaç/tur.** Aynı turda hem büyük keşif hem büyük feature şişirmesi yok.
+7. **HANDOFF kısa.** Her oturum sonu 3–8 satır; roman yazma.
+
 ## KURALLAR (bozma)
 - **Hakem dosyaları** (`CONFIG.judge_files`: guard.py, selfheal.py, agent/handoff.py,
   self_test.py, test_runner.py, evolution_gate.py, self_tools.py) ajan tarafından

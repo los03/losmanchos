@@ -46,6 +46,8 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Oturum disiplini:** CLAUDE.md → «AJAN OTURUM DİSİPLİNİ» (tek ağaç, hedefli test, poll yok).
+
 **Canlı (2026-11-25 ~20:40 UTC) — genel bağlam paketi:**
 - `agent/context_pack.py`: skill + codegraph + strategy + obsstore (superpowers/claude-mem esinli)
 - MethodRunner + legacy TASK + evrim; yalnız EVOLUTION değil
