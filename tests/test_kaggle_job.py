@@ -1,0 +1,65 @@
+"""agent/kaggle_job.py: kimlik, metadata, bekleme döngüsü, maskeleme (kaggle CLI taklit)."""
+import json
+import subprocess
+import pytest
+import agent.kaggle_job as K
+
+
+class FakeRun:
+    def __init__(self, statuses, fail_output=False):
+        self.calls, self.statuses, self.fail_output, self.meta = [], list(statuses), fail_output, None
+
+    def __call__(self, cmd, **kw):
+        self.calls.append(cmd)
+        sub = cmd[1:3]
+        if sub == ["kernels", "push"]:
+            self.meta = json.loads(open(cmd[-1] + "/kernel-metadata.json").read())
+            return subprocess.CompletedProcess(cmd, 0, "pushed", "")
+        if sub == ["kernels", "status"]:
+            return subprocess.CompletedProcess(cmd, 0, f'u/x has status "KernelWorkerStatus.{self.statuses.pop(0)}"', "")
+        if sub == ["kernels", "output"]:
+            if self.fail_output:
+                return subprocess.CompletedProcess(cmd, 1, "", "SECRETKEY boom")
+            open(cmd[-1] + "/out.txt", "w").write("hi")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+        return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+
+@pytest.fixture(autouse=True)
+def creds(monkeypatch, tmp_path):
+    monkeypatch.setenv("KAGGLE_USERNAME", "u")
+    monkeypatch.setenv("KAGGLE_KEY", "SECRETKEY")
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+
+def test_no_creds(monkeypatch):
+    monkeypatch.delenv("KAGGLE_KEY")
+    with pytest.raises(K.KaggleError):
+        K.ping()
+
+
+def test_run_success(monkeypatch, tmp_path):
+    f = FakeRun(["RUNNING", "COMPLETE"])
+    monkeypatch.setattr(K.subprocess, "run", f)
+    r = K.run_script("print(1)", slug="My Job_1", gpu=True, out_dir=tmp_path / "o", _sleep=lambda s: None)
+    assert r["status"] == "COMPLETE" and r["ref"] == "u/my-job-1" and "out.txt" in r["files"]
+    assert f.meta["enable_gpu"] is True and f.meta["is_private"] is True and f.meta["id"] == "u/my-job-1"
+
+
+def test_run_error_status(monkeypatch, tmp_path):
+    monkeypatch.setattr(K.subprocess, "run", FakeRun(["ERROR"]))
+    with pytest.raises(K.KaggleError):
+        K.run_script("x", out_dir=tmp_path / "o", _sleep=lambda s: None)
+
+
+def test_timeout(monkeypatch, tmp_path):
+    monkeypatch.setattr(K.subprocess, "run", FakeRun(["RUNNING"] * 50))
+    with pytest.raises(K.KaggleError):
+        K.run_script("x", timeout=0, out_dir=tmp_path / "o", _sleep=lambda s: None)
+
+
+def test_key_is_masked(monkeypatch, tmp_path):
+    monkeypatch.setattr(K.subprocess, "run", FakeRun(["COMPLETE"], fail_output=True))
+    with pytest.raises(K.KaggleError) as e:
+        K.run_script("x", out_dir=tmp_path / "o", _sleep=lambda s: None)
+    assert "SECRETKEY" not in str(e.value)
