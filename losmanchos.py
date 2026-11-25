@@ -348,12 +348,19 @@ def main():
         render.error(
             f"{e} DeepSeek token'ı şu dosyaya koy: {CONFIG.token_file} "
             "(ya da /sdcard/Download/deepseek_token.txt). "
-            "Başka sağlayıcı için: LOS_PROVIDER=openai|claude."
+            "Başka sağlayıcı için: LOS_PROVIDER=openai|claude|local."
         )
         sys.exit(1)
-    if not client.session_id:
+    except Exception as e:
+        # LocalModelError vb. — DeepSeek'e sessizce düşme
+        if type(e).__name__ in ("LocalModelError", "OpenAICompatError", "ClaudeCodeError"):
+            render.error(f"{e}")
+            sys.exit(1)
+        raise
+    if not getattr(client, "session_id", None):
         try:
-            client.create_session()
+            if hasattr(client, "create_session"):
+                client.create_session()
         except DeepSeekError as e:
             render.error(f"Oturum açılamadı: {e}")
             sys.exit(1)

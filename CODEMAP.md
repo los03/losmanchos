@@ -6,7 +6,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## (kök)
 - config.py (156) ←54
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
-- losmanchos.py (497) ←0
+- losmanchos.py (504) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
 - setup.py (4) ←0
 
@@ -20,7 +20,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - async_exec.py (58) ←0 Async executor — paralel komut
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
-- client.py (437) ←13
+- client.py (438) ←13
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (306) ←0 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (28) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
@@ -49,8 +49,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - kaggle_job.py (180) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
-- local_client.py (92) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1350) ←1
+- local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
+- loop.py (1353) ←1
 - loop_bugbounty.py (578) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (807) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
@@ -130,4 +130,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 120 kaynak, 148 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 120 kaynak, 149 test.

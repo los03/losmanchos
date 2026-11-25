@@ -46,6 +46,11 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~20:25 UTC):**
+- LocalClient: `session_id` + `create_session` (losmanchos çökmesi giderildi)
+- losmanchos: LocalModelError/uyumlu hatalar yakalanır; DeepSeek’e sessiz düşmez
+- loop: bugbounty kısa devrede `_distill_end` (etiket sızıntısı kapatıldı)
+
 **Canlı (2026-11-25 ~20:20 UTC) — GPU hariç yetki:**
 - [x] `judge_files` += route_gate, router, tools/distill (evrim dokunamaz)
 - [x] method.py: orientation_only (ls/pwd kanıt değil) — fixes-on-main’den güvenli taşıma

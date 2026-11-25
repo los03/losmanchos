@@ -401,9 +401,10 @@ class DeepSeekClient:
 def make_client(provider: str = None):
     """CONFIG.provider'a göre LLM istemcisi döndür (DeepSeek veya Claude Code).
 
-    provider: "deepseek" | "claude" | "auto" (None -> CONFIG.provider).
+    provider: "deepseek" | "claude" | "openai" | "local" | "auto" (None -> CONFIG.provider).
       auto: `claude` CLI kuruluysa Claude Code, değilse DeepSeek.
-    DeepSeek her zaman yedek: Claude istenir ama kurulu değilse DeepSeek'e düşer.
+      local: LocalClient; ayakta değilse LocalModelError (DeepSeek yedek YOK).
+    Claude/openai hata verirse DeepSeek yedek; local yedeklemez.
     """
     import shutil
     prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()

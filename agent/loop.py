@@ -564,7 +564,10 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
         # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
         if any(x in user_message.lower() for x in ["açık bul", "acik bul", "zafiyet testi", "sql injection testi", "xss testi", "güvenlik testi", "guvenlik testi", "bug bounty", "pentest"]):
-            return self._run_bugbounty_shortcut(user_message)
+            # begin_task acildi; kisa devre cikisinda etiketi kapat
+            out = self._run_bugbounty_shortcut(user_message)
+            self._distill_end(failed=False)
+            return out
 
         # EVRIM MODU: intent.py zaten EVOLUTION/TASK ayrimini yapti.
         # Burada ikinci kez sormak GEREKSIZ ve ZARARLI (intent TASK dese bile evrim acilir).

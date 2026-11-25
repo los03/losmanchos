@@ -34,6 +34,7 @@ class LocalClient:
         self.max_tokens = int(max_tokens or os.environ.get("LOS_LOCAL_MAX_TOKENS", "1024"))
         self.transport = transport           # test icin httpx.MockTransport
         self._meter_call = None
+        self.session_id = "local"            # DeepSeekClient uyumu (losmanchos oturum)
 
     def _body(self, prompt: str, system_prompt: str, task_type: str) -> dict:
         msgs = []
@@ -81,6 +82,11 @@ class LocalClient:
                                 yield piece
         except httpx.HTTPError as e:
             raise LocalModelError(f"yerel model: {type(e).__name__}: {e}") from e
+
+    def create_session(self) -> str:
+        """DeepSeekClient uyumu — yerel modelde oturum yok, sabit kimlik."""
+        self.session_id = self.session_id or "local"
+        return self.session_id
 
     def healthy(self) -> bool:
         """Sunucu ayakta mi? (router acilista bakar; kapaliysa her sey DeepSeek'e gider)"""
