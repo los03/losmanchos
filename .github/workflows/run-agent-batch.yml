@@ -48,11 +48,15 @@ jobs:
           set +e
           : > /tmp/out.txt
           n=0
+          START=$(date +%s)
           tail -n +"$((OFFSET + 1))" scripts/batch_tasks.txt | head -n "$COUNT" | while IFS= read -r task; do
             [ -z "$task" ] && continue
             n=$((n + 1)); echo "=== [$n] $task" >> /tmp/out.txt
             printf '%s\n/exit\n' "$task" | timeout 600 python -u losmanchos.py >> /tmp/out.txt 2>&1
             echo "exit=$?" >> /tmp/out.txt
+            # Kota devre kesici: bu koşuda ardışık 8+ başarısız çağrı = kota bitti; kalan görevler boşa Actions dakikası yakmasın
+            s=$(python -m tools.distill streak --since "$START" 2>/dev/null || echo 0)
+            if [ "${s:-0}" -ge 8 ]; then echo "=== KOTA BITTI (ardisik $s basarisiz cagri): kalan gorevler atlandi" >> /tmp/out.txt; break; fi
           done
           python -c 'import os,pathlib; t=os.environ.get("DEEPSEEK_TOKEN",""); p=pathlib.Path("/tmp/out.txt"); s=p.read_text(errors="replace"); p.write_text(s.replace(t,"***") if t else s)'
           rm -f state/token

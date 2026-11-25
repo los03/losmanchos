@@ -27,3 +27,8 @@ def test_train_cpu_never_releases_dry_run_or_below_threshold():
     assert "--min-rows 1" in txt and "dry_run" in txt   # --min-rows 1 yalnız dry_run yolunda
     rel = txt.split("Release (yalniz")[1].split("Ozet")[0]
     assert "min-rows" not in rel
+
+
+def test_batch_kota_devre_kesici_var():
+    wf = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "run-agent-batch.yml").read_text(encoding="utf-8")
+    assert "tools.distill streak --since" in wf and "KOTA BITTI" in wf

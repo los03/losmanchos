@@ -17,6 +17,8 @@ case "${1:-}" in
     done
     python3 "$HERE/persist_learning.py" restore 2>&1 | tail -2 ;;
   save)
+    # önce öğrenme durumunu (skill/gözlem) kaydet + traces'i sıkıştır, SONRA düz dosyaları lineage'a kopyala
+    python3 "$HERE/persist_learning.py" save 2>&1 | tail -3
     for p in $PAIRS; do
       s="state/${p%%:*}"; d="${p##*:}"
       [ -f "$s" ] || continue
@@ -25,7 +27,6 @@ case "${1:-}" in
         echo "ATLANDI (gizli anahtar kalibi): $s"; continue
       fi
       mkdir -p "$(dirname "$d")"; cp "$s" "$d"; echo "kaydedildi: $d"
-    done
-    python3 "$HERE/persist_learning.py" save 2>&1 | tail -2 ;;
+    done ;;
   *) echo "kullanim: $0 restore|save"; exit 2 ;;
 esac

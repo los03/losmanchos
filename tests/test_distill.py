@@ -1,5 +1,6 @@
 """tools.distill: LLM cagrisi + gorev etiketi kaydi, gizli anahtar maskeleme, disari aktarim."""
 import json
+import time
 
 import pytest
 
@@ -228,3 +229,46 @@ def test_progress_cubugu(tmp_path):
     p.write_text("")
     out = distill.progress(str(p), target=200)
     assert "0/200" in out and "%0" in out and "░" in out and "daha lazim" in out
+
+
+def test_basarisiz_cagri_sikistirilir_ve_nedeni_yazilir(ds):
+    ds.record_call("chat", "S" * 3000, "P" * 3000, "", 1.0, False, err="QuotaExceeded: kota")
+    ds.record_call("chat", "sys", "soru " * 10, "yeterince uzun gecerli bir cevap metni", 1.0, True)
+    r = _rows(ds)
+    assert r[0]["compact"] and r[0]["system"] == "" and len(r[0]["prompt"]) == D.FAIL_KEEP_CHARS
+    assert r[0]["err"].startswith("QuotaExceeded") and r[0]["response"] == ""
+    assert "compact" not in r[1] and r[1]["system"] == "sys"          # başarılı çağrı olduğu gibi
+
+
+def test_client_hata_nedenini_kaydeder(ds):
+    def raw(*a, **k):
+        raise RuntimeError("Sunucu meşgul")
+        yield
+    with pytest.raises(RuntimeError):
+        list(_client(raw).complete("merhaba"))
+    assert _rows(ds)[-1]["err"].startswith("RuntimeError: Sunucu")
+
+
+def test_compact_file_idempotent_ve_egitim_etkilenmez(ds, tmp_path):
+    ds.begin_task()
+    ds._append({"kind": "call", "id": "legacy1", "task_id": ds.task_id, "ts": int(time.time()), "task": "chat",
+                "purpose": "chat", "model": "", "system": "S" * 800, "prompt": "p" * 500, "response": "",
+                "secs": 1.0, "ok": False})          # eski (sıkıştırılmamış) başarısız satır
+    ds.record_call("chat", "s", "bir soru burada", "gecerli ve yeterince uzun bir cevap", 1.0, True)
+    ds.mark_good(); ds.end_task()
+    onceki = D.export_sft(tmp_path / "a.jsonl")
+    b, a = D.compact_file(ds.file)
+    assert a < b
+    assert D.compact_file(ds.file)[0] == a                      # tekrar çalıştırmak zararsız
+    assert D.export_sft(tmp_path / "b.jsonl") == onceki == 1
+    assert D.stats()["failed"] == 1 and D.stats()["fail_rate"] == 0.5
+
+
+def test_streak_yalniz_kosu_icindeki_ardisik_hatalar(ds):
+    ds.record_call("chat", "", "p", "iyi cevap yeterince uzun mu", 1.0, True)
+    for _ in range(3):
+        ds.record_call("chat", "", "p", "", 1.0, False)
+    assert D.streak() == 3
+    assert D.streak(since=time.time() + 100) == 0               # önceki koşunun hataları sayılmaz
+    ds.record_call("chat", "", "p", "tekrar iyi cevap burada", 1.0, True)
+    assert D.streak() == 0

@@ -75,3 +75,17 @@ def test_ogrenme_skill_ve_gozlem_birikir(tmp_path):
     sh(tmp_path, "restore")
     con = sqlite3.connect(str(tmp_path / "state/observations.db"))
     assert con.execute("SELECT COUNT(*) FROM obs").fetchone()[0] == 1
+
+
+def test_traces_lineage_a_sikistirilmis_gider(tmp_path):
+    import json
+    (tmp_path / "state").mkdir()
+    bos = {"kind": "call", "id": "a", "task_id": "t", "ts": 1, "task": "chat", "purpose": "chat", "model": "",
+           "system": "S" * 5000, "prompt": "P" * 5000, "response": "", "secs": 1.0, "ok": False}
+    iyi = dict(bos, id="b", system="s", prompt="soru", response="gecerli ve yeterince uzun bir cevap", ok=True)
+    (tmp_path / "state/traces.jsonl").write_text(json.dumps(bos) + "\n" + json.dumps(iyi) + "\n")
+    sh(tmp_path, "save")
+    rows = [json.loads(l) for l in (tmp_path / "lineage/traces.jsonl").read_text().splitlines()]
+    assert rows[0]["compact"] and rows[0]["system"] == "" and len(rows[0]["prompt"]) == 200
+    assert rows[1]["response"].startswith("gecerli") and rows[1]["system"] == "s"
+    assert (tmp_path / "lineage/traces.jsonl").stat().st_size < 2000

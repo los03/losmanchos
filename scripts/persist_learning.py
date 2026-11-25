@@ -104,6 +104,11 @@ def main(argv=None) -> int:
         print("kullanim: persist_learning.py save|restore")
         return 2
     if a[0] == "save":
+        tr = root / "state" / "traces.jsonl"
+        if tr.exists():
+            from tools.distill import compact_file
+            b, af = compact_file(tr)
+            print(f"traces sikistirildi: {b} -> {af} bayt")
         print(f"ogrenme kaydedildi: {_skills_save(root)} skill, {_obs_save(root)} gozlem")
     else:
         print(f"ogrenme geri yuklendi: {_skills_restore(root)} skill, {_obs_restore(root)} gozlem")

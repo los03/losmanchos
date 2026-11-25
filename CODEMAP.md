@@ -21,7 +21,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (171) ←2 Canlı yetenek envanteri + öz-denetim
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
-- client.py (438) ←13
+- client.py (441) ←13
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (395) ←3 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (28) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
@@ -96,7 +96,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## scripts
 - cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il
 - kaggle_train_kernel.py (86) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
-- persist_learning.py (115) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
+- persist_learning.py (120) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
 - train_lora.py (109) ←0 LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik mo
 
 ## tools
@@ -105,7 +105,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
-- distill.py🔒⚡ (313) ←4 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- distill.py🔒⚡ (363) ←5 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
 - ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
 - fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
 - file_map_tool.py⚡ (13) ←0 Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir

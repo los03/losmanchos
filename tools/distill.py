@@ -22,6 +22,7 @@ CLI:  python -m tools.distill stats
       python -m tools.distill export out.jsonl [--include-unknown] [--min-chars N]
 """
 import json
+from pathlib import Path
 import os
 import re
 import sys
@@ -82,7 +83,7 @@ class DistillStore:
 
     # -- cagri duzeyi --
     def record_call(self, task: str, system: str, prompt: str, response: str,
-                    secs: float, ok: bool) -> Optional[str]:
+                    secs: float, ok: bool, err: str = "") -> Optional[str]:
         if not self.enabled:
             return None
         try:
@@ -95,13 +96,19 @@ class DistillStore:
         self.pending.append(cid)
         if (response or "").strip():
             self.task_had_content = True
-        self._append({
+        usable = bool((response or "").strip())   # boş cevap = eğitimde yeri yok (yarım ama dolu cevap olduğu gibi kalır)
+        row = {
             "kind": "call", "id": cid, "task_id": self.task_id, "ts": int(time.time()),
             "task": task, "purpose": current_purpose(task), "model": model,
             "system": redact(system or ""),
             "prompt": redact(prompt or ""), "response": redact(response or ""),
             "secs": round(secs, 2), "ok": bool(ok),
-        })
+        }
+        if not usable:
+            # Boş çağrı eğitime GİRMEZ: tam system+prompt yazma (kota günlerinde dosyanın %90'ı bunlardı).
+            row.update(system="", prompt=row["prompt"][:FAIL_KEEP_CHARS], response="", compact=True,
+                       err=(err or ("bos_yanit" if ok else "bilinmeyen"))[:200])
+        self._append(row)
         return cid
 
     # -- cagri duzeyi etiket --
@@ -228,6 +235,7 @@ def stats(path=None) -> dict:
     by_label = {"good": 0, "bad": 0, "unknown": 0}
     by_task = {}
     chars = 0
+    failed = sum(1 for c in calls if not c.get("ok") or not (c.get("response") or "").strip())
     for c in calls:
         l = label_of(c, lab)
         by_label[l] = by_label.get(l, 0) + 1
@@ -235,9 +243,11 @@ def stats(path=None) -> dict:
         by_task[k] = by_task.get(k, 0) + 1
         chars += len(c.get("prompt", "")) + len(c.get("response", ""))
     return {"calls": len(calls), "by_label": by_label, "by_task": by_task,
-            "est_tokens": chars // 3}
+            "est_tokens": chars // 3, "failed": failed,
+            "fail_rate": round(failed / len(calls), 3) if calls else 0.0}
 
 
+FAIL_KEEP_CHARS = 200   # başarısız çağrının prompt'undan saklanan kısım (tanı için)
 MAX_PER_PROMPT = 2   # ayni (system+prompt) icin en fazla bu kadar FARKLI cevap egitime girer
 
 
@@ -296,13 +306,53 @@ def progress(path=None, target: int = 200, width: int = 30) -> str:
     durum = "HAZIR - egitim baslatilabilir" if usable >= target else f"{target - usable} satir daha lazim"
     return (f"[{bar}] {usable}/{target} (%{int(frac * 100)})  {durum}\n"
             f"  toplam cagri {st['calls']} | good {st['by_label']['good']} | bad {st['by_label']['bad']} "
-            f"| etiketsiz {st['by_label']['unknown']}")
+            f"| etiketsiz {st['by_label']['unknown']}\n"
+            f"  basarisiz/bos cagri {st['failed']} (%{int(st['fail_rate'] * 100)})"
+            + ("  <- kota/hata: egitime girmez" if st["fail_rate"] >= 0.5 else ""))
+
+
+def compact_file(path=None) -> tuple:
+    """Başarısız/boş çağrı satırlarını yerinde sıkıştırır (system'i at, prompt'u kısalt, response boş).
+    Eğitime girenler (ok + içerik) ve etiket satırları DOKUNULMAZ. Yeniden çalıştırmak zararsız.
+    Dönüş: (önceki_bayt, sonraki_bayt)."""
+    p = Path(path) if path else get_store().file
+    if not p.exists():
+        return 0, 0
+    before = p.stat().st_size
+    out = []
+    for r in _read(p):
+        if r.get("kind") == "call" and not r.get("compact") and not (r.get("response") or "").strip():
+            r.update(system="", prompt=(r.get("prompt") or "")[:FAIL_KEEP_CHARS], response="", compact=True,
+                     err=r.get("err") or ("bos_yanit" if r.get("ok") else "bilinmeyen"))
+        out.append(json.dumps(r, ensure_ascii=False))
+    tmp = p.with_name(p.name + ".tmp")
+    tmp.write_text("\n".join(out) + ("\n" if out else ""), encoding="utf-8")
+    os.replace(tmp, p)
+    return before, p.stat().st_size
+
+
+def streak(path=None, since: float = 0) -> int:
+    """Dosyanın SONUNDAKİ ardışık başarısız/boş çağrı sayısı (yalnız ts >= since olanlar).
+    Batch koşusu bunu kota bitti sinyali olarak kullanır; since = koşu başlangıcı."""
+    n = 0
+    for r in reversed(list(_read(path))):
+        if r.get("kind") != "call" or float(r.get("ts", 0)) < since:
+            continue
+        if r.get("ok") and (r.get("response") or "").strip():
+            break
+        n += 1
+    return n
 
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["progress"]:
         print(progress())
+    elif a[:1] == ["compact"]:
+        b, af = compact_file()
+        print(f"sikistirildi: {b} -> {af} bayt")
+    elif a[:1] == ["streak"]:
+        print(streak(since=float(a[a.index("--since") + 1]) if "--since" in a else 0))
     elif a[:1] == ["stats"]:
         print(json.dumps(stats(), ensure_ascii=False, indent=2))
     elif a[:1] == ["export"] and len(a) >= 2:

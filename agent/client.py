@@ -238,17 +238,20 @@ class DeepSeekClient:
                  task_type: str = "chat") -> Iterator[str]:
         """Sarmalayici: damitma verisi (tools.distill) kaydeder; hata ajani ASLA bozmaz."""
         eff_system = with_command_rule(system_prompt, task_type)
-        parts, ok, t0 = [], False, time.time()
+        parts, ok, t0, err = [], False, time.time(), ""
         try:
             for chunk in self._complete_raw(prompt, eff_system, parent_id, task_type):
                 parts.append(chunk)
                 yield chunk
             ok = True
+        except BaseException as e:      # hata nedenini kaydet (kota mı, ağ mı?) sonra aynen fırlat
+            err = f"{type(e).__name__}: {str(e)[:150]}"
+            raise
         finally:
             try:
                 from tools.distill import get_store
                 get_store().record_call(task_type, eff_system, prompt, "".join(parts),
-                                        time.time() - t0, ok)
+                                        time.time() - t0, ok, err=err)
             except Exception:
                 pass
 
