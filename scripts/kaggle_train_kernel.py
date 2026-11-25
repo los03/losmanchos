@@ -1,0 +1,68 @@
+# -*- coding: utf-8 -*-
+"""KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kernel olarak push eder.
+
+Girdi : /kaggle/input/<dataset>/sft.jsonl   (tools.distill export_sft çıktısı)
+        /kaggle/input/<dataset>/train_lora.py (repodaki aynı eğitim scripti)
+Çıktı : /kaggle/working/los.gguf  + DONE.json   (kernel output olarak indirilir)
+
+DENENMEDİ: gerçek Kaggle GPU'sunda henüz koşulmadı. TRL/PEFT/llama.cpp sürümleri hızlı değişir;
+hata olursa selftrain log'una kernel çıktısı düşer, sorun neredeyse her zaman buradaki pip/convert adımıdır.
+"""
+import glob
+import json
+import os
+import subprocess
+import sys
+import time
+
+BASE = os.environ.get("LOS_BASE_MODEL", "Qwen/Qwen2.5-1.5B-Instruct")
+OUT = "/kaggle/working"
+
+
+def sh(cmd, check=True):
+    print("+", cmd, flush=True)
+    r = subprocess.run(cmd, shell=True)
+    if check and r.returncode != 0:
+        raise SystemExit(f"komut basarisiz ({r.returncode}): {cmd}")
+    return r.returncode
+
+
+def find(name):
+    hits = glob.glob(f"/kaggle/input/**/{name}", recursive=True)
+    if not hits:
+        raise SystemExit(f"girdi yok: {name}")
+    return hits[0]
+
+
+def main():
+    t0 = time.time()
+    data, trainer = find("sft.jsonl"), find("train_lora.py")
+    sh('pip install -q "transformers>=4.45" "trl>=0.12" "peft>=0.13" datasets accelerate gguf sentencepiece')
+    sh(f"python {trainer} --data {data} --out {OUT}/m --base {BASE}")
+    sh("git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp")
+    sh("pip install -q -r /tmp/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt", check=False)
+    f16 = f"{OUT}/los-f16.gguf"
+    sh(f"python /tmp/llama.cpp/convert_hf_to_gguf.py {OUT}/m/merged --outfile {f16} --outtype f16")
+    final, quant = f"{OUT}/los.gguf", "f16"
+    # Q4_K_M (telefon için ~4x küçük): llama-quantize derlenebilirse; olmazsa q8_0'a düş
+    if sh("cd /tmp/llama.cpp && cmake -B build -DGGML_CUDA=OFF -DLLAMA_CURL=OFF >/dev/null "
+          "&& cmake --build build --target llama-quantize -j4 >/dev/null", check=False) == 0:
+        if sh(f"/tmp/llama.cpp/build/bin/llama-quantize {f16} {final} Q4_K_M", check=False) == 0:
+            quant = "Q4_K_M"
+    if quant == "f16":
+        if sh(f"python /tmp/llama.cpp/convert_hf_to_gguf.py {OUT}/m/merged --outfile {final} --outtype q8_0",
+              check=False) == 0:
+            quant = "q8_0"
+        else:
+            os.replace(f16, final)
+    for p in (f16,):
+        if os.path.exists(p):
+            os.remove(p)
+    sh(f"rm -rf {OUT}/m")  # çıktıda sadece gguf + DONE kalsın
+    json.dump({"base": BASE, "quant": quant, "seconds": round(time.time() - t0),
+               "bytes": os.path.getsize(final)}, open(f"{OUT}/DONE.json", "w"))
+    print("BITTI", quant)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
