@@ -21,3 +21,8 @@ def test_inbox_apk_not_gitignored():
     assert r.returncode == 1  # 1 = ignore EDİLMİYOR
     r2 = subprocess.run(["git", "check-ignore", "other/x.apk"], cwd=R, capture_output=True)
     assert r2.returncode == 0  # diğer yerlerde apk hâlâ ignore
+
+
+def test_kaggle_report_log_not_gitignored():
+    r = subprocess.run(["git", "check-ignore", "reports/kaggle-apk-last.log"], cwd=R, capture_output=True)
+    assert r.returncode == 1  # CI bu logu commit'leyebilmeli (*.log ignore'una rağmen)

@@ -49,3 +49,4 @@ htmlcov/
 
 # calisma ani artigi (selfheal yazar)
 last_try.py
+!reports/kaggle-apk-last.log
