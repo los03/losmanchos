@@ -14,6 +14,23 @@ from agent.loop_prompts import _final_clean
 log = logging.getLogger("los.loop")
 
 
+_WEB_TRIGGERS = ("ekle", "gelistir", "iyilestir", "ozellik", "feature")
+
+
+def wants_web_search(user_message) -> bool:
+    """Evrim isteği yeterince uzun ve geliştirme/özellik içeriyorsa web araması yap."""
+    m = user_message or ""
+    return len(m) > 15 and any(w in m.lower() for w in _WEB_TRIGGERS)
+
+
+def compute_evo_max(msg_len: int, base: int, max_steps: int, cap: int = 0) -> int:
+    """Evrim tur sayısı: görev uzunluğuna göre dinamik, nesil tavanı (cap) varsa onu aşmaz."""
+    n = max(base, min(max_steps, base + msg_len // 10))
+    if cap:
+        n = min(n, int(cap))
+    return n
+
+
 class EvolutionMixin:
     def _git_head(self) -> str:
         import subprocess
@@ -388,20 +405,12 @@ class EvolutionMixin:
         return (f"🧬 Evrim bitti: {len(rows)} nesil denendi, fitness {start['score']} → "
                 f"{final['score']} ({'+' if gained >= 0 else ''}{gained}). {_ee.summary()}")
 
-    def _run_evolution(self, user_message: str) -> str:
-        """Kendi kodunu analiz et / duzenle."""
+    def _evo_gather(self, user_message: str):
+        """Evrim bağlamı: self-model, kod belleği, git raporu, kod grafı, web, uzmanlık.
+        Döner: (context, mem_ctx, git_ctx, graph_ctx, web_ctx, exp_ctx)."""
         from agent.self_model import get_self_model
-        from agent.self_tools import self_read_file
         from agent.code_memory import get_code_memory
         from agent.git_analyzer import full_report
-
-        self.on_info("🧬 Kendi kod tabanimi tariyorum...")
-        try:
-            files = get_self_model().scan()
-            self.on_info(f"   {len(files)} Python dosyasi bulundu")
-        except Exception as e:
-            return f"❌ Kod taramasi basarisiz: {e}"
-
         context = get_self_model().prompt_context(budget_chars=3000)
         mem = get_code_memory()
         mem_ctx = mem.summary(5)
@@ -425,7 +434,7 @@ class EvolutionMixin:
 
         # Internet aramasi (sadece ilk turda, kullanici istegi varsa)
         _web_ctx = ""
-        if len(user_message) > 15 and any(w in user_message.lower() for w in ["ekle", "gelistir", "iyilestir", "ozellik", "feature"]):
+        if wants_web_search(user_message):
             try:
                 from agent.web_search import full_search
                 self.on_info("   🌐 Internet aranıyor...")
@@ -454,6 +463,23 @@ class EvolutionMixin:
                 pass
         except Exception as _ee:
             self.on_info(f"   ⚠ Uzmanlik alinamadi: {_ee}")
+        return context, mem_ctx, _git_ctx, _graph_ctx, _web_ctx, _exp_ctx
+
+    def _run_evolution(self, user_message: str) -> str:
+        """Kendi kodunu analiz et / duzenle."""
+        from agent.self_model import get_self_model
+        from agent.self_tools import self_read_file
+        from agent.code_memory import get_code_memory
+        from agent.git_analyzer import full_report
+
+        self.on_info("🧬 Kendi kod tabanimi tariyorum...")
+        try:
+            files = get_self_model().scan()
+            self.on_info(f"   {len(files)} Python dosyasi bulundu")
+        except Exception as e:
+            return f"❌ Kod taramasi basarisiz: {e}"
+
+        context, mem_ctx, _git_ctx, _graph_ctx, _web_ctx, _exp_ctx = self._evo_gather(user_message)
 
         # Birikimli gecmis — her turda LLM'e gidecek
         history = []
@@ -518,14 +544,8 @@ class EvolutionMixin:
 
         # Evrim adim sayisi: gorev uzunluguna gore dinamik (6-20)
         # Ise gore dinamik: kisa is 10 tur, uzun is 60 tur
-        _evo_max = max(
-            CONFIG.evolution_base_steps,
-            min(CONFIG.max_steps, CONFIG.evolution_base_steps + len(user_message) // 10)
-        )
-        # Nesil döngüsü sıkı bir adım tavanı dayatabilir (hız); prompt uzunluğu şişirmesin
-        _cap = getattr(self, "_evo_step_cap", 0)
-        if _cap:
-            _evo_max = min(_evo_max, int(_cap))
+        _evo_max = compute_evo_max(len(user_message), CONFIG.evolution_base_steps,
+                                   CONFIG.max_steps, getattr(self, "_evo_step_cap", 0))
         _evo_stall = 0
         _evo_last = None
         for step in range(1, _evo_max + 1):
