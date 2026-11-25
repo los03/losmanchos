@@ -9,6 +9,11 @@ from config import CONFIG
 TOOLS_DIR = CONFIG.base_dir / "tools"
 TOOLS_INDEX = CONFIG.state_dir / "tools_index.json"
 
+# Araç DEĞİL, sadece içeriden import edilen yardımcı modüller (agent/*, selfheal).
+# LLM araç listesine girmez: her istekte boşuna prompt şişirir ve modele
+# çağrılamaz/anlamsız araçlar gösterir. Modüller doğrudan import edilmeye devam eder.
+NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py"})
+
 
 class ToolRegistry:
     def __init__(self):
@@ -22,6 +27,9 @@ class ToolRegistry:
                 self.tools = json.loads(TOOLS_INDEX.read_text())
             except Exception:
                 self.tools = {}
+            # eski indekste kalmış yardımcı-modül kayıtlarını at
+            self.tools = {k: v for k, v in self.tools.items()
+                          if v.get("file") not in NON_TOOL_MODULES}
 
     def _save_index(self):
         try:
@@ -33,7 +41,7 @@ class ToolRegistry:
         if not TOOLS_DIR.exists():
             return
         for py in TOOLS_DIR.glob("*.py"):
-            if py.name.startswith("_"):
+            if py.name.startswith("_") or py.name in NON_TOOL_MODULES:
                 continue
             self._load_file(py)
 
