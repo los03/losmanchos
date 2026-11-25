@@ -11,6 +11,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **Notlar:**
 - [04:55] Kaggle selftrain hattı main'e taşındı (agent/selftrain.py, scripts/kaggle_train_kernel.py, route_gate.readiness); gerçek Kaggle hesabı+GPU ile DENENMEDİ, sahte CLI ile test edildi
 - [04:55] AÇIK: fixes-on-main dalındaki method.py iyileştirmeleri (yönelim-komutu/veri-okuma sinyali ayrımı, doğrulayıcı dürüstlüğü) main'e elle taşınmalı — dal çok eski, kör merge 'veri uydurma yasağı' kuralını SİLER
+- [04:55] AÇIK: train-pipeline/stream-and-e2e/trace-collect/guard-monotonic main'den 170+ commit geride, muhtemelen ölü/süpürülmüş hatlar — silinsin mi karar gerek
 **Son değişiklikler:**
 (henüz yok)
 <!-- OPEN:END -->
