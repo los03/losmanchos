@@ -25,7 +25,8 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Path traversal: `method._exec_file` work_dir kilidi + `tests/test_method_filepolicy.py`
 - Offline `.bak` beklentisi senkron (bak kapalı, git rollback)
 - Canlı DeepSeek: oturum + complete doğrulandı; x86 PoW = deepseek-pow
-- pytest ~831, offline 15/15, smoke ok
+- Canlı git akışı: `scripts/gitlive.sh "mesaj" [dosya...]` (add→commit→pull --rebase→push, force yok, token yalnız GH_TOKEN env) + `tests/test_gitlive.py` (4 eşzamanlı ajan)
+- pytest ~833, offline 15/15, smoke ok
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
 1. `claude/continue` → PR / kullanıcı onayıyla main'e merge
