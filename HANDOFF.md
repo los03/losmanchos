@@ -5,21 +5,21 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 ## Açık oturum
 <!-- OPEN:BEGIN -->
-**Görev:** Tek dalda devam — yarım kalan işleri bitir, kodu geliştir (path-fix + canlı LLM altyapısı hazır)
-**Dal (TEK çalışma dalı):** `claude/continue`  ← bundan sonra yeni `claude/*` açma; bu dalı ilerlet
-**Başladı / güncel:** 2026-11-25 · kaggle_apk pip/dataset tanı logu (3b)
+**Görev:** Tek main — claude/continue ile main birleştirildi; kod grafı (agent/codegraph.py, CODEMAP.md) eklendi
+**Dal:** `main` (TEK dal). Yeni uzun ömürlü dal açma; kısa ömürlü PR dalı serbest
+**Başladı / güncel:** 2026-11-25 · main birleştirme + kod grafı
 **Durum:** YARIM — altyapı ve testler yeşil; ürün/yarım işler aşağıda
 **Sonraki ajan girişi (zorunlu sıra):**
 1. Clone (token'ı KULLANICI sohbette verir; ASLA commit etme):
    `git clone https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git && cd losmanchos`
    `git remote set-url origin https://github.com/los03/losmanchos.git`
-   `git checkout claude/continue`
+   `git checkout main`
 2. `pip install -r requirements.txt` (x86'da deepseek-pow şart)
 3. DeepSeek token → yalnızca `state/token` (gitignore), chmod 600; çıktıya/loga/commit'e YAZMA
 4. `python -m pytest -q` ve `python test_offline.py` — kırık bırakma
 5. Canlı dene: `DeepSeekClient().complete("...")` çalışmalı; sahte yanıtla "test ettim" deme
-6. Push: `git push https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git claude/continue` sonra remote'u token'sız bırak
-7. main'e doğrudan push YOK; force-push / filter-repo YOK (kullanıcı onayı olmadan)
+6. Push: `git push https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git main` (force YOK) sonra remote'u token'sız bırak
+7. force-push / filter-repo / dal silme YOK (kullanıcı onayı olmadan)
 
 **Yapıldı (özet):**
 - Path traversal: `method._exec_file` work_dir kilidi + `tests/test_method_filepolicy.py`
@@ -37,17 +37,24 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - pytest 855, offline 15/15; canlı complete bu oturumda DOĞRULANMADI (sandbox DNS deepseek'e kapalı)
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
-1. `claude/continue` → PR / kullanıcı onayıyla main'e merge
+1. ~~claude/continue → main~~ YAPILDI (birleştirildi). Eski claude/* dalları silinsin mi? KULLANICI KARARI
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
 3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
 3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Betik artık pip çıktısını (`[diag] pip ...`) ve dataset dizin listesini (`[diag] /kaggle/input`) yazdırıyor + regresyon testi; sıradaki adım: `[kaggle]` commit'iyle kernel'i çalıştırıp CI yorumundaki bu satırlardan hatayı oku. GPU için Kaggle'da telefon doğrulaması gerekir.
 4. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
 5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
 6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
+7. **Kod grafı:** işe başlamadan `python -m agent.codegraph find <kelime>` / `show <dosya>` / `impact <dosya>`; tüm dosyaları okuma. Commit öncesi `python -m agent.codegraph build` (CODEMAP.md yenilenir).
+8. KULLANICI KARARI: route_gate.py / distill.py / router.py CONFIG.judge_files'a eklensin mi? (eklenirse evrilen ajan değiştiremez)
+9. fixes-on-main'deki method.py iyileştirmeleri elle taşınmalı (kör merge 'veri uydurma yasağı'nı siler)
+10. train-pipeline/stream-and-e2e/trace-collect/guard-monotonic dalları ölü olabilir — silinsin mi? KULLANICI KARARI
+11. Kaggle selftrain hattı (agent/selftrain.py) gerçek hesap+GPU ile DENENMEDİ, yalnız sahte CLI ile test edildi
 
 **Notlar (tarihsel, kapatılmamış maddeler özeti):**
 
 <!-- önceki uzun notlar Geçmiş'te ve git log'da; yukarıdaki AÇIK listesi kaynak doğruluk -->
+<!-- OPEN:END -->
 
 ## Geçmiş
 <!-- HISTORY -->
+- 2026-11-25 04:54 · Orkestra şefi mimarisi: çökme koruması + oturumlar arası devir + şişme temizliği → 5 dal main'e birlestirildi (improve-2026-11-25, own-llm-port, more-tests, agent-work) + Kaggle selftrain hattı local-model-merge'den seçici taşındı (933 test, ruff temiz); fixes-on-main/train-pipeline/stream-and-e2e/trace-collect/guard-monotonic henüz birleşmedi (çok eski çatal, elle entegrasyon gerek)

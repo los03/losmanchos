@@ -50,7 +50,7 @@ def _():
     assert any("403: User-Agent" in c for c in calls), "403 ipucu LLM'e gitmedi"
     body = open(os.path.join(tmp, "t3d.html")).read()
     assert "zoomF * camDist / vz" in body, "inceleme yaması uygulanmadı"
-    # .bak üretimi bilinçli kapatıldı (HANDOFF: geri alma git ile) -> yedek OLMAMALI
+    # .bak üretimi bilinçli KAPALI (geri alma git ile); yedek dosyası bırakılmamalı
     assert not os.path.exists(os.path.join(tmp, "t3d.html.bak")), ".bak üretilmemeli"
     shutil.rmtree(tmp, ignore_errors=True)
 

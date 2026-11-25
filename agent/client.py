@@ -12,6 +12,25 @@ from config import CONFIG
 log = logging.getLogger("los.client")
 
 
+CMD_RULE = (
+    "SEN KOMUT URETICISISIN. Cevabin SADECE ```bash ... ``` blogu olsun.\n"
+    "YASAK: 'Öneri:', 'TASK', 'Ancak', 'Sorun', 'Düşünce', 'Yapılacak:', "
+    "'Şu komutu çalıştır', aciklama cumlesi, soru sorma, plan anlatma.\n"
+    "SADECE komut(lar). Istek bitince veya yapilacak sey yoksa sadece DONE yaz.\n"
+    "Termux ayari = ~/.termux/colors.properties veya ~/.termux/termux.properties + termux-reload-settings.\n"
+    "ANSI escape (\\033[...) ve 'clear' ile kandirma YASAK.\n"
+)
+
+
+def with_command_rule(system_prompt: str, task_type: str) -> str:
+    """command gorevinde LLM'i 'sadece bash blogu' uretmeye zorlayan kurali ekler (idempotent).
+    Hem DeepSeek hem yerel model hem de damitma kaydi AYNI efektif prompt'u gorur:
+    egitimde gorulen prompt = cikarimda verilen prompt."""
+    if task_type != "command" or CMD_RULE in (system_prompt or ""):
+        return system_prompt
+    return (system_prompt + "\n\n" + CMD_RULE) if system_prompt else CMD_RULE
+
+
 class DeepSeekError(Exception):
     pass
 
@@ -217,18 +236,27 @@ class DeepSeekClient:
     def complete(self, prompt: str, system_prompt: str = "",
                  parent_id: Optional[int] = None,
                  task_type: str = "chat") -> Iterator[str]:
+        """Sarmalayici: damitma verisi (tools.distill) kaydeder; hata ajani ASLA bozmaz."""
+        eff_system = with_command_rule(system_prompt, task_type)
+        parts, ok, t0 = [], False, time.time()
+        try:
+            for chunk in self._complete_raw(prompt, eff_system, parent_id, task_type):
+                parts.append(chunk)
+                yield chunk
+            ok = True
+        finally:
+            try:
+                from tools.distill import get_store
+                get_store().record_call(task_type, eff_system, prompt, "".join(parts),
+                                        time.time() - t0, ok)
+            except Exception:
+                pass
+
+    def _complete_raw(self, prompt: str, system_prompt: str = "",
+                      parent_id: Optional[int] = None,
+                      task_type: str = "chat") -> Iterator[str]:
         import traceback
-        # --- command modu: LLM'i "sadece bash blogu" uretmeye zorla ---
-        if task_type == "command":
-            cmd_rule = (
-                "SEN KOMUT URETICISISIN. Cevabin SADECE ```bash ... ``` blogu olsun.\n"
-                "YASAK: 'Öneri:', 'TASK', 'Ancak', 'Sorun', 'Düşünce', 'Yapılacak:', "
-                "'Şu komutu çalıştır', aciklama cumlesi, soru sorma, plan anlatma.\n"
-                "SADECE komut(lar). Istek bitince veya yapilacak sey yoksa sadece DONE yaz.\n"
-                "Termux ayari = ~/.termux/colors.properties veya ~/.termux/termux.properties + termux-reload-settings.\n"
-                "ANSI escape (\\033[...) ve 'clear' ile kandirma YASAK.\n"
-            )
-            system_prompt = (system_prompt + "\n\n" + cmd_rule) if system_prompt else cmd_rule
+        system_prompt = with_command_rule(system_prompt, task_type)
 
         if not self.session_id:
             self.create_session()

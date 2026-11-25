@@ -1,0 +1,22 @@
+{
+  "version": "0.1.2",
+  "generation": 2,
+  "history": [
+    {
+      "generation": 1,
+      "version": "0.1.1",
+      "ts": 1795555432.4100618,
+      "fitness": 8457,
+      "tests_passed": 823,
+      "note": "yalın mutasyon"
+    },
+    {
+      "generation": 2,
+      "version": "0.1.2",
+      "ts": 1795555501.24045,
+      "fitness": 8467,
+      "tests_passed": 824,
+      "note": "yalın mutasyon"
+    }
+  ]
+}

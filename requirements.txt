@@ -4,3 +4,6 @@ requests>=2.31.0
 pytest>=7.0           # ajanın öz-testi + evrim kapısı (measure_fitness) pytest'e dayanır
 deepseek-pow>=0.0.1   # x86/CI: pow_native yoksa WASM PoW (chat.deepseek.com)
 PyYAML>=6.0
+
+# opsiyonel: otomatik egitim hatti (agent/selftrain.py)
+# kaggle
