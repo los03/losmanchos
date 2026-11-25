@@ -1,6 +1,6 @@
 name: Run agent batch
-# Run agent'ın toplu hali: scripts/batch_tasks.txt'den görevleri TEK job'da sırayla koşar (concurrency kuyruğu
-# yalnız 1 bekleyen koşu tuttuğu için tekil dispatch'ler birbirini düşürür). Amaç: 'good' eğitim verisi biriktirmek.
+# Run agent'ın toplu hali: scripts/batch_tasks.txt'den görevleri TEK job'da sırayla koşar.
+# Amaç: 'good' eğitim verisi biriktirmek. Kod her zaman main'den; veri agent-work/lineage'ta.
 on:
   workflow_dispatch:
     inputs:
@@ -18,16 +18,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - name: agent-work dalini hazirla
+      - name: agent-work lineage al (kod main kalsin)
         run: |
           git config user.name github-actions
           git config user.email actions@users.noreply.github.com
-          git fetch origin main agent-work 2>/dev/null || git fetch origin main
+          git fetch origin agent-work 2>/dev/null || true
           if git rev-parse -q --verify origin/agent-work >/dev/null; then
-            git checkout -q -B agent-work origin/agent-work
-            git merge --no-edit origin/main || { git merge --abort; echo "UYARI: main birlesmedi"; }
-          else
-            git checkout -q -B agent-work origin/main
+            git checkout -q origin/agent-work -- lineage/ 2>/dev/null || true
           fi
           if [ -f lineage/evolution.json ]; then mkdir -p state && cp lineage/evolution.json state/evolution.json; fi
       - uses: actions/setup-python@v5
@@ -54,13 +51,20 @@ jobs:
             printf '%s\n/exit\n' "$task" | timeout 600 python -u losmanchos.py >> /tmp/out.txt 2>&1
             echo "exit=$?" >> /tmp/out.txt
           done
-          sed -i "s/$DEEPSEEK_TOKEN/***/g" /tmp/out.txt
+          python -c 'import os,pathlib; t=os.environ.get("DEEPSEEK_TOKEN",""); p=pathlib.Path("/tmp/out.txt"); s=p.read_text(errors="replace"); p.write_text(s.replace(t,"***") if t else s)'
           rm -f state/token
           python -m tools.distill progress | tee /tmp/progress.txt
-      - name: Kalici yap (agent-work, testler gecerse)
+      - name: Kalici yap (yalniz lineage -> agent-work)
         if: always()
         run: |
           set +e
+          DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
+          git fetch origin agent-work 2>/dev/null || true
+          if git rev-parse -q --verify origin/agent-work >/dev/null; then
+            git checkout -q -B agent-work origin/agent-work
+          else
+            git checkout -q -B agent-work origin/main
+          fi
           DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
           git add lineage/
           git diff --cached --quiet && { echo "degisiklik yok"; exit 0; }
@@ -68,7 +72,7 @@ jobs:
           if python -m pytest -q -p no:cacheprovider > /tmp/pytest.txt 2>&1; then
             git push origin HEAD:agent-work && echo "agent-work guncellendi"
           else
-            tail -5 /tmp/pytest.txt; echo "TESTLER GECMEDI -> push edilmedi"
+            tail -20 /tmp/pytest.txt; echo "TESTLER GECMEDI -> push edilmedi"; exit 1
           fi
       - name: Ozet (commit yorumu)
         if: always()

@@ -45,6 +45,13 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
+
+**Bu oturumda (2026-11-25 gece):**
+- [x] Damıtma etiketi eksikti: `loop.py` begin/mark_good/end_task bağlandı (227 çağrı 0 good sorununu çözer)
+- [x] `run-agent-batch`: agent-work'e yalnız lineage push; workflow dosyası çakışması giderildi; token maskeleme düzeltildi
+- [x] `train_lora.py` CPU merge dtype (float32)
+- [x] Batch tetiklendi (run yeni). Veri birikince train-cpu dry_run denenebilir
+
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
 1. ~~claude/continue → main~~ YAPILDI (birleştirildi). Eski claude/* dalları silinsin mi? KULLANICI KARARI
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa

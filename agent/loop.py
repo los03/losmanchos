@@ -62,6 +62,30 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         self.compactor = Compactor()
         self._current_project = None
 
+    def _distill_begin(self):
+        """Damitma: gorev basladi. Hata ajani bozmaz."""
+        try:
+            from tools.distill import get_store
+            get_store().begin_task()
+        except Exception:
+            pass
+
+    def _distill_good(self):
+        """Damitma: gorev basarili. Hata ajani bozmaz."""
+        try:
+            from tools.distill import get_store
+            get_store().mark_good()
+        except Exception:
+            pass
+
+    def _distill_end(self, failed: bool = False):
+        """Damitma: gorev bitti (good/bad/unknown etiketi yazilir). Hata ajani bozmaz."""
+        try:
+            from tools.distill import get_store
+            get_store().end_task(failed=failed)
+        except Exception:
+            pass
+
     def _system_prompt(self) -> str:
         result = SYSTEM_BASE
         result = result.replace('{name}', CONFIG.personality_name)
@@ -516,15 +540,20 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         except Exception:
             pass
         self.on_info("⚡ Tek-atış: 1 LLM çağrısıyla tamamlandı")
+        self._distill_good()
+        self._distill_end(failed=False)
         return "⚡ Tek-atış (1 LLM çağrısı) ile tamamlandı:\n\n" + "\n\n".join(outs)[:2000]
 
     def _run_task(self, user_message: str, report) -> str:
         """Normal TASK akışı (araç döngüsü). _dispatch_intent None dönünce çalışır."""
         intent = getattr(self, "_last_intent", "TASK")
+        self._distill_begin()
 
         # ÖĞRENME-KATMANI-ÖNCE: bilinen bir işse LLM'e hiç gitme
         _learned = self._try_learned_layer(user_message)
         if _learned is not None:
+            self._distill_good()
+            self._distill_end(failed=False)
             return _learned
         # Öğrenilen katman çözemedi -> LLM yoluna gidiyoruz: metrik için say
         try:
@@ -552,7 +581,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             full_prompt = self._identity_prefix() + full_prompt
             raw = self._ask(full_prompt, task_type="chat")
             if not raw or not raw.strip():
+                self._distill_end(failed=False)
                 return "🤔 Boş yanıt aldım."
+            self._distill_end(failed=False)
             return _final_clean(raw, user_message)
 
         # --- GÖREV ---
@@ -582,6 +613,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 if _bad:
                     self.on_info("⚠ Genel motor yetersiz, eski akisa donuluyor...")
                 else:
+                    self._distill_good()
+                    self._distill_end(failed=False)
                     return _res
             except Exception as _e:
                 import traceback; traceback.print_exc()
@@ -866,6 +899,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 except Exception:
                     pass
 
+                self._distill_good()
+                self._distill_end(failed=False)
                 return sonuc
 
             if parsed.kind == Kind.CHAT:
@@ -950,10 +985,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 self.timeline.add("done", user_message[:80])
                 self.bus.emit("task_done", message=user_message, report=report)
                 success = True
+                self._distill_good()
                 report.finish()
                 cleaned = _final_clean(parsed.content)[:500]
                 report.result = cleaned
                 self.on_info(f"\n{cleaned}\n")
+                self._distill_end(failed=False)
                 return report.render()
 
             if parsed.kind == Kind.MEMORY:
@@ -1129,6 +1166,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.session.clear()
         report.finish()
         report.result = f"Tamamlanamadı ({state.current_step} adım)"
+        self._distill_end(failed=not success)
         return "⚠ " + report.render()
 
     def _initial_prompt(self, state: TaskState, project: dict = None) -> str:

@@ -94,8 +94,9 @@ def main(argv=None):
     trainer.train()
     trainer.save_model(f"{a.out}/adapter")
 
-    m = AutoPeftModelForCausalLM.from_pretrained(f"{a.out}/adapter",
-                                                 torch_dtype=torch.bfloat16 if bf16 else torch.float16)
+    # CPU'da float16 merge bazen sorun cikarir; CUDA yoksa float32 kullan.
+    _dtype = torch.bfloat16 if bf16 else (torch.float16 if torch.cuda.is_available() else torch.float32)
+    m = AutoPeftModelForCausalLM.from_pretrained(f"{a.out}/adapter", torch_dtype=_dtype)
     m = m.merge_and_unload()
     m.save_pretrained(f"{a.out}/merged")
     tok.save_pretrained(f"{a.out}/merged")
