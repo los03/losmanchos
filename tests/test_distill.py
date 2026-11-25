@@ -210,3 +210,11 @@ def test_redact_anahtar_deger_parolalari_maskelenir():
         assert "zzzz1111yyyy" not in out, out
     # normal metin bozulmamali
     assert redact("sifre degistirme adimlari anlatilir") == "sifre degistirme adimlari anlatilir"
+
+
+def test_progress_cubugu(tmp_path):
+    from tools import distill
+    p = tmp_path / "t.jsonl"
+    p.write_text("")
+    out = distill.progress(str(p), target=200)
+    assert "0/200" in out and "%0" in out and "░" in out and "daha lazim" in out

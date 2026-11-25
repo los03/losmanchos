@@ -271,12 +271,30 @@ def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: in
     return n
 
 
+def progress(path=None, target: int = 200, width: int = 30) -> str:
+    """Egitime hazirlik cubugu. Olculen: tekrarlar ayiklandiktan sonra egitime GERCEKTEN girecek
+    satir sayisi (export_sft), ham 'good' sayisi degil. target = agent.selftrain.MIN_TRAIN."""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        usable = export_sft(os.path.join(d, "p.jsonl"), path)
+    st = stats(path)
+    frac = min(1.0, usable / target) if target else 1.0
+    fill = int(round(frac * width))
+    bar = "█" * fill + "░" * (width - fill)
+    durum = "HAZIR - egitim baslatilabilir" if usable >= target else f"{target - usable} satir daha lazim"
+    return (f"[{bar}] {usable}/{target} (%{int(frac * 100)})  {durum}\n"
+            f"  toplam cagri {st['calls']} | good {st['by_label']['good']} | bad {st['by_label']['bad']} "
+            f"| etiketsiz {st['by_label']['unknown']}")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["stats"]:
+    if a[:1] == ["progress"]:
+        print(progress())
+    elif a[:1] == ["stats"]:
         print(json.dumps(stats(), ensure_ascii=False, indent=2))
     elif a[:1] == ["export"] and len(a) >= 2:
         mc = int(a[a.index("--min-chars") + 1]) if "--min-chars" in a else 20
         print(export_sft(a[1], include_unknown="--include-unknown" in a, min_chars=mc), "satir")
     else:
-        print("kullanim: python -m tools.distill stats | export out.jsonl [--include-unknown] [--min-chars N]")
+        print("kullanim: python -m tools.distill progress | stats | export out.jsonl [--include-unknown] [--min-chars N]")
