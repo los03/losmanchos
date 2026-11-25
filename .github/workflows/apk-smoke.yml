@@ -1,0 +1,55 @@
+name: apk-smoke
+# Kendi APK'nı Android emülatöründe açıp duman testi yapar (kur, aç, çökme/ANR, monkey). Elle tetiklenir.
+on:
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: "APK yolu"
+        default: "inbox/app.apk"
+      api:
+        description: "Android API seviyesi"
+        default: "30"
+permissions:
+  contents: write
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: KVM (emülatör hızlandırma)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Paket adı (androguard)
+        id: pkg
+        run: |
+          pip install -q androguard
+          PKG=$(python -c "from androguard.core.apk import APK;import sys;print(APK(sys.argv[1]).get_package())" "${{ inputs.apk }}")
+          echo "pkg=$PKG" >> "$GITHUB_OUTPUT"; echo "paket: $PKG"
+      - name: Emülatörde duman testi
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/apk_smoke.sh "${{ inputs.apk }}" "${{ steps.pkg.outputs.pkg }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: apk-smoke
+          path: |
+            /tmp/apk_smoke.md
+            /tmp/*.png
+            /tmp/monkey.log
+            /tmp/crash.log
+          if-no-files-found: ignore
+      - name: Özet (commit yorumu)
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          { echo "### apk-smoke: ${{ job.status }} (${{ inputs.apk }})"; echo '```'; cat /tmp/apk_smoke.md 2>/dev/null || echo "(özet yok: emülatör/kurulum öncesi düştü)"; echo '```'; } > /tmp/body.md
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null || true
