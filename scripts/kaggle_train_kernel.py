@@ -45,6 +45,11 @@ def main():
     if not os.path.isdir(LLAMA_DIR):
         sh(f"git clone -q --depth 1 https://github.com/ggml-org/llama.cpp {LLAMA_DIR}")
     sh(f"pip install -q -r {LLAMA_DIR}/requirements/requirements-convert_hf_to_gguf.txt", check=False)
+    # Sürüm kayması: eğitimdeki (yeni) transformers tokenizer_config'e extra_special_tokens'ı LİSTE yazar,
+    # llama.cpp gereksinimlerinin çektiği transformers DICT bekler -> dönüşüm AttributeError ile patlar
+    # (Actions smoke testinde yakalandı). Tokenizer'ı temel modelden, şimdiki sürümle yeniden kaydet.
+    sh(f"python -c \"from transformers import AutoTokenizer as T; "
+       f"T.from_pretrained('{BASE}').save_pretrained('{OUT}/m/merged')\"")
     f16 = f"{OUT}/los-f16.gguf"
     sh(f"python {LLAMA_DIR}/convert_hf_to_gguf.py {OUT}/m/merged --outfile {f16} --outtype f16")
     final, quant = f"{OUT}/los.gguf", "f16"
