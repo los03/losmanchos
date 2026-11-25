@@ -1,0 +1,75 @@
+name: selftrain-smoke
+# Kaggle GPU kotası harcamadan, eğitim hattını (LoRA -> merge -> GGUF -> Q4 -> çıkarım) küçük modelle
+# CPU'da uçtan uca dener. Amaç: kütüphane/llama.cpp sürüm kırılmalarını Kaggle'a gitmeden yakalamak.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Küçük temel model"
+        default: "Qwen/Qwen2.5-0.5B-Instruct"
+  push:
+    branches: [claude/selftrain-smoke]
+    paths:
+      - scripts/kaggle_train_kernel.py
+      - scripts/train_lora.py
+      - .github/workflows/selftrain-smoke.yml
+permissions:
+  contents: write
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LOS_BASE_MODEL: ${{ inputs.base || 'Qwen/Qwen2.5-0.5B-Instruct' }}
+      LOS_INPUT: /tmp/in
+      LOS_OUT: /tmp/out
+      LOS_LLAMA_DIR: /tmp/llama.cpp
+      LOS_TRAIN_ARGS: --epochs 1 --batch 1 --accum 1 --max-len 256 --min-rows 1 --rank 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: torch (CPU)
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Sahte SFT verisi (tools.distill export_sft ile aynı biçim)
+        run: |
+          mkdir -p /tmp/in /tmp/out
+          cp scripts/train_lora.py /tmp/in/train_lora.py
+          python - <<'PY'
+          import json
+          rows = []
+          for i in range(24):
+              rows.append({"messages": [
+                  {"role": "system", "content": "Sen yardımcı bir ajansın."},
+                  {"role": "user", "content": f"{i} sayısının iki katı kaç?"},
+                  {"role": "assistant", "content": f"{i} sayısının iki katı {2*i}."},
+              ]})
+          open("/tmp/in/sft.jsonl", "w", encoding="utf-8").write("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n")
+          PY
+          python scripts/train_lora.py --data /tmp/in/sft.jsonl --check-only
+      - name: Kernel betiği (gerçek yol)
+        run: python scripts/kaggle_train_kernel.py 2>&1 | tee /tmp/kernel.log; exit ${PIPESTATUS[0]}
+      - name: Sürümler (sabitlemek için)
+        if: always()
+        run: |
+          pip freeze | grep -iE "^(torch|transformers|trl|peft|datasets|accelerate|gguf|sentencepiece)==" || true
+          git -C /tmp/llama.cpp rev-parse HEAD || true
+      - name: GGUF ile gerçek çıkarım (llama-cli)
+        shell: bash   # -eo pipefail: llama-cli hata verirse adım da kırılır
+        run: |
+          cat /tmp/out/DONE.json; ls -la /tmp/out
+          cd /tmp/llama.cpp && cmake --build build --target llama-cli -j4 >/dev/null
+          ./build/bin/llama-cli --help 2>&1 | grep -iE "single-turn|conversation" | head -4 | tee /tmp/cli.log
+          # -st: tek tur, sohbet moduna girmez (eski -no-cnv yeni sürümde yok)
+          ./build/bin/llama-cli -m /tmp/out/los.gguf -p "Merhaba" -n 8 -st --no-warmup < /dev/null 2>&1 | tee -a /tmp/cli.log | tail -15
+      - name: Özet (commit yorumu)
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          { echo "### selftrain-smoke: ${{ job.status }}"; echo '```'; \
+            pip freeze 2>/dev/null | grep -iE "^(torch|transformers|trl|peft|datasets|accelerate|gguf|sentencepiece)==" ; \
+            echo "llama.cpp: $(git -C /tmp/llama.cpp rev-parse --short HEAD 2>/dev/null)"; \
+            echo '--- kernel (son 45 satir)'; tail -45 /tmp/kernel.log 2>/dev/null | cut -c1-200; \
+            echo '--- cli'; tail -12 /tmp/cli.log 2>/dev/null | cut -c1-200; echo '```'; } > /tmp/body.md
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null || true
