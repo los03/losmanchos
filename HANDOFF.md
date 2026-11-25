@@ -46,6 +46,12 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~19:45 UTC):**
+- DeepSeek **çalışıyor** (kota mesajı geçiciymiş; probe + batch OK)
+- Kök neden: 49/57 "good" görevde TÜM cevaplar boş → usable 36’da sıkışmıştı
+- `mark_good` artık içerikli LLM cevabı yoksa good yazmıyor
+- Batch + train-cpu kuyrukta; veri toplamaya devam
+
 **Canlı (2026-11-25 ~19:25 UTC):**
 - 2. batch success ama DeepSeek kota: usable **hâlâ 36/200** (good çağrı 211, çoğu kısa/boş)
 - agent-work `d04cc2f` lineage push OK

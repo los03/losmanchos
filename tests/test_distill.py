@@ -70,14 +70,24 @@ def test_disabled_writes_nothing(ds):
 
 
 def test_task_labels(ds):
-    ds.begin_task(); ds.mark_good()
+    ds.begin_task()
+    ds.record_call("chat", "", "prompt", "cevap yeterince uzun", 0.1, True)
+    ds.mark_good()
     assert ds.end_task() == "good"
     ds.begin_task()
     assert ds.end_task() == "unknown"
+    # icerik yoksa mark_good yok sayilir; failed=True yine bad
     ds.begin_task(); ds.mark_good()
     assert ds.end_task(failed=True) == "bad"
-    assert [r["label"] for r in _rows(ds)] == ["good", "unknown", "bad"]
+    assert [r["label"] for r in _rows(ds) if r.get("kind")=="label"] == ["good", "unknown", "bad"]
     assert ds.task_id is None and ds.task_good is False
+
+
+def test_mark_good_requires_content(ds):
+    ds.begin_task()
+    ds.record_call("chat", "", "p", "", 0.1, True)  # bos cevap
+    ds.mark_good()
+    assert ds.end_task() == "unknown"
 
 
 def test_rotation(ds):

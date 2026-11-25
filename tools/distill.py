@@ -65,6 +65,7 @@ class DistillStore:
             self.max_bytes = 64 * 1024 * 1024
         self.task_id: Optional[str] = None
         self.task_good = False
+        self.task_had_content = False
         self.last_call_id: Optional[str] = None
         self.pending: list = []   # son settle()'dan beri kaydedilen cagri id'leri
 
@@ -92,6 +93,8 @@ class DistillStore:
         cid = uuid.uuid4().hex[:12]
         self.last_call_id = cid
         self.pending.append(cid)
+        if (response or "").strip():
+            self.task_had_content = True
         self._append({
             "kind": "call", "id": cid, "task_id": self.task_id, "ts": int(time.time()),
             "task": task, "purpose": current_purpose(task), "model": model,
@@ -121,17 +124,21 @@ class DistillStore:
     def begin_task(self) -> Optional[str]:
         self.task_id = uuid.uuid4().hex[:12] if self.enabled else None
         self.task_good = False
+        self.task_had_content = False
         self.last_call_id = None
         self.pending = []
         return self.task_id
 
     def mark_good(self) -> None:
-        """Gorev dogrulanmis sekilde basarili bitti (loop._record_success cagirir)."""
-        self.task_good = True
+        """Gorev dogrulanmis sekilde basarili bitti.
+        Bos LLM cevabi yoksa good yazma (kota/hata ile bos cagrilari egitime sokma)."""
+        if self.task_had_content:
+            self.task_good = True
 
     def end_task(self, failed: bool = False) -> Optional[str]:
         tid, good = self.task_id, self.task_good
         self.task_id, self.task_good = None, False
+        self.task_had_content = False
         self.last_call_id, self.pending = None, []
         if not self.enabled or not tid:
             return None
