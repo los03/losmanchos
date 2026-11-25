@@ -435,11 +435,6 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             except Exception:
                 pass
             return None
-        try:   # istatistik: LLM'siz çözülen görev sayısı
-            from agent import evolution_engine as _ee
-            _ee  # (ileride sayaç eklenebilir)
-        except Exception:
-            pass
         try:
             from agent import learned_router as _lr; _lr.record(llm_free=True); _lr.record_outcome(sol["past_task"], ok=True)
         except Exception:

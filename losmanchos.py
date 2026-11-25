@@ -342,7 +342,15 @@ def main():
 
     setup_logging()
 
-    client = make_client()
+    try:
+        client = make_client()
+    except DeepSeekError as e:
+        render.error(
+            f"{e} DeepSeek token'ı şu dosyaya koy: {CONFIG.token_file} "
+            "(ya da /sdcard/Download/deepseek_token.txt). "
+            "Başka sağlayıcı için: LOS_PROVIDER=openai|claude."
+        )
+        sys.exit(1)
     if not client.session_id:
         try:
             client.create_session()
