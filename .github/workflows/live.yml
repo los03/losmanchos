@@ -1,5 +1,8 @@
 name: live
 on:
+  push:
+    branches: [claude/continue]
+    paths: ['.github/live-trigger']
   workflow_dispatch:
 jobs:
   live:
