@@ -288,13 +288,52 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         analysis = None
         project = None
 
-        # --- NIYET: özel niyetleri işle (None dönerse TASK'e düş) ---
-        _disp = self._dispatch_intent(user_message)
-        if _disp is not None:
-            return _disp
+        # Damitma etiketi: gorev basta acilir, dogrulanmis basari _distill_good ile isaretlenir,
+        # istisna -> bad, sinyal yoksa unknown (egitime girmez).
+        self._distill_begin()
+        _failed = False
+        try:
+            # --- NIYET: özel niyetleri işle (None dönerse TASK'e düş) ---
+            _disp = self._dispatch_intent(user_message)
+            if _disp is not None:
+                return _disp
 
-        # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
-        return self._run_task(user_message, report)
+            # --- ESKI KISA DEVRE (yedek, intent BUG_BOUNTY demediyse) ---
+            return self._run_task(user_message, report)
+        except Exception:
+            _failed = True
+            raise
+        finally:
+            self._distill_end(_failed)
+
+    # -- damitma etiketleri (hata ajani ASLA bozmaz) --
+    def _distill_begin(self) -> None:
+        try:
+            from tools.distill import get_store
+            get_store().begin_task()
+        except Exception:
+            pass
+
+    def _distill_good(self) -> None:
+        try:
+            from tools.distill import get_store
+            get_store().mark_good()
+        except Exception:
+            pass
+
+    def _distill_bad_last(self) -> None:
+        try:
+            from tools.distill import get_store
+            get_store().mark_last("bad")
+        except Exception:
+            pass
+
+    def _distill_end(self, failed: bool = False) -> None:
+        try:
+            from tools.distill import get_store
+            get_store().end_task(failed=failed)
+        except Exception:
+            pass
 
     def _dispatch_intent(self, user_message: str):
         """Özel niyetleri (UI/RUN_COMMAND/BUG_BOUNTY/EVOLUTION/CHAT...) işle.
@@ -507,6 +546,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             if r.skipped and ("block" in (r.skipped or "") or "yasak" in (r.skipped or "").lower()):
                 return None   # güvenlik engeli -> motora bırak
             if not r.ok:
+                self._distill_bad_last()   # komutu uretmis cagri hatali -> egitime girmez
                 return None   # tek-atışta olmadı -> tam motora düş (güvenli fallback)
             ran.append(cmd)
         # Öğren: bir dahaki sefere LLM'siz (learned_router replay'i yakalasın)
@@ -515,6 +555,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             get_strategy().record(user_message, ["tek-atış"], ran, success=True)
         except Exception:
             pass
+        self._distill_good()   # tum komutlar cikis kodu 0 ile bitti
         self.on_info("⚡ Tek-atış: 1 LLM çağrısıyla tamamlandı")
         return "⚡ Tek-atış (1 LLM çağrısı) ile tamamlandı:\n\n" + "\n\n".join(outs)[:2000]
 
@@ -582,6 +623,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 if _bad:
                     self.on_info("⚠ Genel motor yetersiz, eski akisa donuluyor...")
                 else:
+                    self._distill_good()
                     return _res
             except Exception as _e:
                 import traceback; traceback.print_exc()

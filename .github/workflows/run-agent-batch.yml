@@ -61,19 +61,24 @@ jobs:
         if: always()
         run: |
           set +e
-          DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
-          git add lineage/
-          git diff --cached --quiet && { echo "degisiklik yok"; exit 0; }
-          git commit -qm "veri: batch run ${{ github.run_id }} (otomatik)"
-          if python -m pytest -q -p no:cacheprovider > /tmp/pytest.txt 2>&1; then
-            git push origin HEAD:agent-work && echo "agent-work guncellendi"
-          else
-            tail -5 /tmp/pytest.txt; echo "TESTLER GECMEDI -> push edilmedi"
-          fi
+          {
+            DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
+            git add lineage/
+            if git diff --cached --quiet; then echo "degisiklik yok"; else
+              git commit -qm "veri: batch run ${{ github.run_id }} (otomatik)"
+              if python -m pytest -q -p no:cacheprovider > /tmp/pytest.txt 2>&1; then
+                git fetch -q origin agent-work 2>/dev/null && git rebase -q origin/agent-work 2>&1 | tail -3
+                git push origin HEAD:agent-work && echo "agent-work guncellendi" || echo "PUSH BASARISIZ"
+              else
+                tail -5 /tmp/pytest.txt; echo "TESTLER GECMEDI -> push edilmedi"
+              fi
+            fi
+          } 2>&1 | tee /tmp/persist.txt
+          exit 0
       - name: Ozet (commit yorumu)
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          { echo "### run-agent-batch: ${{ job.status }}"; echo '```'; cat /tmp/progress.txt 2>/dev/null; \
+          { echo "### run-agent-batch: ${{ job.status }}"; echo '```'; cat /tmp/progress.txt 2>/dev/null; echo '--- kalici yap'; tail -8 /tmp/persist.txt 2>/dev/null; \
             echo '--- log sonu'; tail -25 /tmp/out.txt 2>/dev/null | cut -c1-200; echo '```'; } > /tmp/body.md
           gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null || true
