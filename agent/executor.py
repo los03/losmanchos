@@ -458,33 +458,46 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     # Eğer hata "ModuleNotFoundError" içeriyorsa, kütüphaneyi kur ve komutu tekrar dene
     if "ModuleNotFoundError" in out or "No module named" in out:
         import re as _re
-        m = _re.search(r"No module named '([^']+)'", out)
+        m = _re.search(r"No module named '?([\w.\-]+)'?", out)
         if m:
+            from agent import pipguard as _pg
             missing_mod = m.group(1)
-            print(f"  📦 Eksik kütüphane tespit edildi: {missing_mod}. Kuruluyor...")
-            install_cmd = f"pip install {missing_mod}"
-            install_out, install_code = _run_shell(install_cmd, cwd, timeout=120)
-            if install_code == 0:
-                print(f"  ✅ {missing_mod} kuruldu. Komut tekrar deneniyor...")
-                # Komutu tekrar çalıştır
-                retry_out, retry_code = _run_shell(command, cwd, timeout)
-                out = retry_out
-                code = retry_code
-                result = ExecResult(command, out.rstrip(), code, timed_out)
-                result.backups = backups
-                # Öğren: bu hata -> bu çözüm (bir dahaki sefere _known_fix hatırlatır)
-                if retry_code == 0:
-                    try:
-                        if _MEM_CACHE["mem"] is None:
-                            from agent import memory as _m
-                            _MEM_CACHE["mem"] = _m.Memory()
-                        _MEM_CACHE["mem"].add_error(
-                            f"No module named '{missing_mod}'",
-                            solution=install_cmd, command=command)
-                    except Exception:
-                        pass
+            _act, _det = _pg.decide(missing_mod, cwd)
+            if _act == "skip":
+                print(f"  ⏭ {missing_mod}: kurulmadı ({_det})")
+            elif _act == "local":
+                # Yerel modül: PyPI'dan kurma; repo kökü PYTHONPATH'te olacak şekilde yeniden dene
+                print(f"  📂 {missing_mod} yerel modül; repo kökü PYTHONPATH'e eklenip tekrar deneniyor...")
+                retry_out, retry_code = _run_shell(_pg.with_repo_path(command), cwd, timeout)
+                if retry_code == 0 or "No module named" not in retry_out:
+                    out, code = retry_out, retry_code
+                    result = ExecResult(command, out.rstrip(), code, timed_out)
+                    result.backups = backups
             else:
-                print(f"  ❌ {missing_mod} kurulamadı: {install_out[:200]}")
+                missing_mod = _det
+                print(f"  📦 Eksik kütüphane tespit edildi: {missing_mod}. Kuruluyor...")
+                install_cmd = _pg.install_cmd(missing_mod)
+                install_out, install_code = _run_shell(install_cmd, cwd, timeout=120)
+                if install_code == 0:
+                    print(f"  ✅ {missing_mod} kuruldu. Komut tekrar deneniyor...")
+                    retry_out, retry_code = _run_shell(command, cwd, timeout)
+                    out = retry_out
+                    code = retry_code
+                    result = ExecResult(command, out.rstrip(), code, timed_out)
+                    result.backups = backups
+                    # Öğren: bu hata -> bu çözüm (bir dahaki sefere _known_fix hatırlatır)
+                    if retry_code == 0:
+                        try:
+                            if _MEM_CACHE["mem"] is None:
+                                from agent import memory as _m
+                                _MEM_CACHE["mem"] = _m.Memory()
+                            _MEM_CACHE["mem"].add_error(
+                                f"No module named '{missing_mod}'",
+                                solution=install_cmd, command=command)
+                        except Exception:
+                            pass
+                else:
+                    print(f"  ❌ {missing_mod} kurulamadı: {install_out[:200]}")
 
     return result
 
