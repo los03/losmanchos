@@ -117,21 +117,85 @@ def read_multiline() -> str:
     return "\n".join(lines)
 
 
+def _cmd_exit(client, loop):
+    """/exit: oturum günlüğünü yaz, çık."""
+    try:
+        from agent import diary as _diary
+        _s = _diary.write_session_summary(client, loop._get_history())
+        if _s:
+            render.info("📔 Oturum günlüğe yazıldı.")
+    except Exception:
+        pass
+    render.info("Görüşürüz!")
+    sys.exit(0)
+
+
+def _cmd_edin(arg, client, split):
+    """/edin <repo>: özellik edinme (feature_transplant)."""
+    if not arg.strip():
+        split.error("Kullanım: /edin <git-repo-url veya yerel-yol> (sadece izinli lisans)")
+        return True
+    try:
+        import tempfile, subprocess, shutil
+        from pathlib import Path as _P
+        from config import CONFIG as _C
+        from agent.feature_transplant import transplant_from_repo
+        src = arg.strip()
+        _llm = lambda pr: "".join(client.complete(pr, task_type="chat"))
+        if src.startswith(("http://", "https://", "git@")):
+            _tmp = tempfile.mkdtemp(prefix="los_edin_")
+            split.status(f"klonlanıyor: {src}")
+            r = subprocess.run(["git", "clone", "--depth", "1", src, _tmp],
+                               capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                split.error(f"klonlanamadı: {r.stderr[-150:]}"); shutil.rmtree(_tmp, ignore_errors=True); return True
+            _repo_dir = _tmp
+        else:
+            _repo_dir = src; _tmp = None
+        res = transplant_from_repo(_repo_dir, _llm, _C.base_dir, repo_url=src, log=split.status)
+        if res.get("ok"):
+            split.success(f"🧬 Özellik edinildi: {res['module']} ({res.get('name')}). use_ext ile çağırabilirsin.")
+            try:  # yatay gen = evrim nesli: fitness ölç, soyağacına ekle
+                from agent import evolution_engine as _ee
+                _fit = _ee.measure_fitness(_C.base_dir)
+                if _fit.get("tests_failed", 0) == 0:
+                    _e = _ee.accept_generation(_fit, note=f"edin: {res['module']}")
+                    split.success(f"🧬 NESİL {_e['generation']} → v{_e['version']} (yatay gen, fitness {_e['fitness']})")
+            except Exception:
+                pass
+        else:
+            split.warn(f"Edinilemedi: {res.get('reason','?')} ({res.get('tried',0)} aday denendi)")
+        if _tmp: shutil.rmtree(_tmp, ignore_errors=True)
+    except Exception as e:
+        split.error(f"Edin hatası: {e}")
+
+
+def _cmd_upgrade(loop, split):
+    """/upgrade: preflight + otomatik yükseltme."""
+    try:
+        from agent.preflight import run_preflight, format_preflight
+        from agent.selfupgrade import auto_upgrade, format_auto_result
+        split.status("🔍 Preflight calisiyor...")
+        pres = run_preflight()
+        split.status(f"   {len(pres.issues)} sorun bulundu")
+        if pres.issues:
+            print(format_preflight(pres)[:1500])
+            split.status("🤖 Otomatik yukseltme basliyor...")
+            res = auto_upgrade(loop, max_suggestions=3, auto_medium=True)
+            print(format_auto_result(res)[:2000])
+        else:
+            split.success(format_preflight(pres))
+    except Exception as e:
+        split.error(f"/upgrade hata: {e}")
+
+
 def handle_command(cmd: str, client, loop, agent_state, split):
     parts = cmd.strip().split(None, 1)
     name = parts[0]
     arg = parts[1] if len(parts) > 1 else ""
 
     if name in ("/exit", "/quit", "/q"):
-        try:
-            from agent import diary as _diary
-            _s = _diary.write_session_summary(client, loop._get_history())
-            if _s:
-                render.info("📔 Oturum günlüğe yazıldı.")
-        except Exception:
-            pass
-        render.info("Görüşürüz!")
-        sys.exit(0)
+        _cmd_exit(client, loop)
     if name in ("/new", "/reset"):
         if client.session_file.exists():
             client.session_file.unlink()
@@ -206,42 +270,7 @@ def handle_command(cmd: str, client, loop, agent_state, split):
             split.error(f"Evrim hatası: {e}")
         return True
     if name in ("/edin", "/transplant"):
-        if not arg.strip():
-            split.error("Kullanım: /edin <git-repo-url veya yerel-yol> (sadece izinli lisans)")
-            return True
-        try:
-            import tempfile, subprocess, shutil
-            from pathlib import Path as _P
-            from config import CONFIG as _C
-            from agent.feature_transplant import transplant_from_repo
-            src = arg.strip()
-            _llm = lambda pr: "".join(client.complete(pr, task_type="chat"))
-            if src.startswith(("http://", "https://", "git@")):
-                _tmp = tempfile.mkdtemp(prefix="los_edin_")
-                split.status(f"klonlanıyor: {src}")
-                r = subprocess.run(["git", "clone", "--depth", "1", src, _tmp],
-                                   capture_output=True, text=True, timeout=180)
-                if r.returncode != 0:
-                    split.error(f"klonlanamadı: {r.stderr[-150:]}"); shutil.rmtree(_tmp, ignore_errors=True); return True
-                _repo_dir = _tmp
-            else:
-                _repo_dir = src; _tmp = None
-            res = transplant_from_repo(_repo_dir, _llm, _C.base_dir, repo_url=src, log=split.status)
-            if res.get("ok"):
-                split.success(f"🧬 Özellik edinildi: {res['module']} ({res.get('name')}). use_ext ile çağırabilirsin.")
-                try:  # yatay gen = evrim nesli: fitness ölç, soyağacına ekle
-                    from agent import evolution_engine as _ee
-                    _fit = _ee.measure_fitness(_C.base_dir)
-                    if _fit.get("tests_failed", 0) == 0:
-                        _e = _ee.accept_generation(_fit, note=f"edin: {res['module']}")
-                        split.success(f"🧬 NESİL {_e['generation']} → v{_e['version']} (yatay gen, fitness {_e['fitness']})")
-                except Exception:
-                    pass
-            else:
-                split.warn(f"Edinilemedi: {res.get('reason','?')} ({res.get('tried',0)} aday denendi)")
-            if _tmp: shutil.rmtree(_tmp, ignore_errors=True)
-        except Exception as e:
-            split.error(f"Edin hatası: {e}")
+        _cmd_edin(arg, client, split)
         return True
     if name in ("/geridon", "/revert"):
         try:
@@ -270,7 +299,7 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         except Exception as e:
             split.error(f"Yetenek denetimi hatası: {e}")
         return True
-    if name in ("/durum", "/status"):
+    if name == "/durum":
         try:
             from agent.status import build_status
             print(build_status(), flush=True)
@@ -288,21 +317,7 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         split.status(f"Losmanchos v{__version__}")
         return True
     if name == "/upgrade":
-        try:
-            from agent.preflight import run_preflight, format_preflight
-            from agent.selfupgrade import auto_upgrade, format_auto_result
-            split.status("🔍 Preflight calisiyor...")
-            pres = run_preflight()
-            split.status(f"   {len(pres.issues)} sorun bulundu")
-            if pres.issues:
-                print(format_preflight(pres)[:1500])
-                split.status("🤖 Otomatik yukseltme basliyor...")
-                res = auto_upgrade(loop, max_suggestions=3, auto_medium=True)
-                print(format_auto_result(res)[:2000])
-            else:
-                split.success(format_preflight(pres))
-        except Exception as e:
-            split.error(f"/upgrade hata: {e}")
+        _cmd_upgrade(loop, split)
         return True
     if name == "/preflight":
         try:

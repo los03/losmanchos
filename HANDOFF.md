@@ -49,6 +49,8 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**2026-11-26 (kod ajanı, sandbox):** `claude/continue` uzakta YOKTU (main'den açıldı; HANDOFF 'tek dal main' diyordu, kullanıcı promptu claude/continue dedi — hangisi kalacak KULLANICI KARARI). pytest yeşil, offline 15/15. Canlı DeepSeek sandbox'ta DOĞRULANMADI (DNS kapalı). `/status` ikinci takma adı ölü koddu (ilk dal status_bar yakalıyor) → `/durum` tek isim.
+
 **Oturum disiplini:** CLAUDE.md → «AJAN OTURUM DİSİPLİNİ» (tek ağaç, hedefli test, poll yok).
 
 **Canlı (2026-11-25 ~20:40 UTC) — genel bağlam paketi:**
@@ -115,7 +117,7 @@ Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeş
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
 3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
 3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Betik artık pip çıktısını (`[diag] pip ...`) ve dataset dizin listesini (`[diag] /kaggle/input`) yazdırıyor + regresyon testi; sıradaki adım: `[kaggle]` commit'iyle kernel'i çalıştırıp CI yorumundaki bu satırlardan hatayı oku. GPU için Kaggle'da telefon doğrulaması gerekir.
-4. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
+4. Büyük metotlar: `losmanchos.handle_command` kısmen bölündü (/exit,/edin,/upgrade → `_cmd_*`, tests/test_handle_command.py kilit testi; 197→140 satır). Kalan en büyükler: `loop._legacy_task_loop` (545), `loop_evolution._run_evolution` (432), `loop_bugbounty._run_bugbounty_shortcut` (256) — önce karakterizasyon testi, sonra böl
 5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
 6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
 7. **Kod grafı:** işe başlamadan `python -m agent.codegraph find <kelime>` / `show <dosya>` / `impact <dosya>`; tüm dosyaları okuma. Commit öncesi `python -m agent.codegraph build` (CODEMAP.md yenilenir).
