@@ -1,7 +1,7 @@
 name: live
 on:
   push:
-    branches: [claude/continue]
+    branches: [main]
     paths: ['.github/live-trigger']
   workflow_dispatch:
 permissions:
@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { ref: claude/continue, fetch-depth: 0 }
+        with: { ref: main, fetch-depth: 0 }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install -r requirements.txt pytest
@@ -65,7 +65,7 @@ jobs:
         run: |
           git config user.name "losmanchos-ci"; git config user.email "ci@users.noreply.github.com"
           git add reports/kaggle-apk-last.log
-          git diff --cached --quiet || { git commit -qm "ci(live): kaggle apk tam log"; git pull -q --rebase origin claude/continue && git push -q origin claude/continue; }
+          git diff --cached --quiet || { git commit -qm "ci(live): kaggle apk tam log"; git pull -q --rebase origin main && git push -q origin main; }
       - name: Sonucu commit yorumuna yaz
         if: always()
         env: { GH_TOKEN: '${{ github.token }}', DS: '${{ secrets.DEEPSEEK_TOKEN }}', KK: '${{ secrets.KAGGLE_KEY }}' }

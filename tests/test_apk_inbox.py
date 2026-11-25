@@ -7,7 +7,7 @@ def test_workflow_yaml_and_trigger():
     w = yaml.safe_load((R / ".github/workflows/apk.yml").read_text(encoding="utf-8"))
     trig = w.get("on") or w.get(True)
     assert trig["push"]["paths"] == ["inbox/**"]
-    assert trig["push"]["branches"] == ["claude/continue"]
+    assert trig["push"]["branches"] == ["main"]
 
 
 def test_gonder_rejects_non_apk_and_missing(tmp_path):

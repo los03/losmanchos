@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# gitlive.sh "mesaj" [dosya...]  -> add, commit, pull --rebase, push (yalnız claude/continue). Force YOK.
+# gitlive.sh "mesaj" [dosya...]  -> add, commit, pull --rebase, push (varsayılan main, GITLIVE_BRANCH ile değişir). Force YOK.
 # Token yalnız GH_TOKEN ortam değişkeninden gelir (remote URL'ye/loga yazılmaz).
 set -u
-BR=claude/continue
+BR="${GITLIVE_BRANCH:-main}"
 cd "$(git rev-parse --show-toplevel)" || exit 1
 [ "$(git rev-parse --abbrev-ref HEAD)" = "$BR" ] || { echo "dal $BR değil"; exit 1; }
 MSG="${1:?mesaj gerekli}"; shift

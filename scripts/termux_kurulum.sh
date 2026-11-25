@@ -20,4 +20,4 @@ git config --global user.email "${GIT_EMAIL:-$USER_IN@users.noreply.github.com}"
 git remote set-url origin "https://github.com/los03/losmanchos.git"
 
 echo "Doğrulanıyor..."
-git fetch -q origin claude/continue && echo "OK — token çalışıyor, bundan sonra düz 'git pull' / 'git push' yeter."
+git fetch -q origin main && echo "OK — token çalışıyor, bundan sonra düz 'git pull' / 'git push' yeter."

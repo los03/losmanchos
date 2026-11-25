@@ -15,14 +15,14 @@ def _setup(tmp):
     sh(f"git clone -q {remote} {seed}", tmp)
     for c in ("user.email s@x", "user.name seed"):
         sh(f"git config {c}", seed)
-    sh("git checkout -q -b claude/continue && echo a > shared.txt && git add . && git commit -qm init"
-       " && git push -q origin claude/continue", seed)
+    sh("git checkout -q -b main && echo a > shared.txt && git add . && git commit -qm init"
+       " && git push -q origin main", seed)
     return remote
 
 
 def _clone(tmp, remote, n):
     d = tmp / n
-    sh(f"git clone -q -b claude/continue {remote} {d}", tmp)
+    sh(f"git clone -q -b main {remote} {d}", tmp)
     sh(f"git config user.email {n}@x && git config user.name {n}", d)
     (d / "scripts").mkdir(exist_ok=True)
     shutil.copy(SCRIPT, d / "scripts" / "gitlive.sh")
@@ -41,7 +41,7 @@ def test_concurrent_agents_all_land(tmp_path):
             cwd=d, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE))
     codes = [p.wait() for p in procs]
     assert codes == [0, 0, 0, 0]
-    log = sh("git log --format=%s claude/continue", remote).stdout.split("\n")
+    log = sh("git log --format=%s main", remote).stdout.split("\n")
     assert all(f"agent {n}" in log for n in "ABCD")
 
 
