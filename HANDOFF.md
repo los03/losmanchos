@@ -115,5 +115,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Yapıldı [11-25, Claude]: `test_offline.py` eski `.bak` beklentisi güncellendi (`.bak` üretimi bilinçli kapalı) → 15/15.
 - AÇIK [11-25 bulgular, DÜZELTİLMEDİ]: (1) `agent/loop.py` ~156 `if task_type == "chat" and False:` ölü dal (~13 satır, `buffer` ile ilgili); (2) ~167 yerde `except ...: pass` (yutulan istisna) — tek tek sınıflanmadı; (3) `loop_bugbounty._iterative_improve` `max_iter` parametresi kullanılmıyor (`hard_cap=10` sabit); (4) kullanılmayan importlar (vulture): loop.py, loop_bugbounty.py, tools/show_image.py, ui/render.py; (5) `smoke_test` adlı dosya repoda YOK (HANDOFF/CLAUDE.md `agent/self_test.py`'yi kastediyor olabilir — hakem dosyası, çalıştırılmadı); (6) `executor.py`/`method.py` `shell=True` kullanıyor (safety kapısı arkasında, bilinçli tasarım). Canlı DeepSeek/LLM çağrısı bu oturumda YAPILMADI.
 
+
+- Yapıldı [2026-11-25, Grok kod ajanı, canlı DeepSeek]: Token `state/token` (gitignore) ile yüklendi; oturum oluşturuldu; `complete()` gerçek yanıt verdi (`Merhaba`, `4`). x86'da `pow_native` çalışmadığı için `deepseek-pow` (wasmtime) kuruldu ve `requirements.txt`'e eklendi. pytest 831, offline 15/15, smoke ok. Path-traversal fix zaten `claude/test-2026-11-25` üzerindeydi.
 ## Geçmiş
 <!-- HISTORY -->
