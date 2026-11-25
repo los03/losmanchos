@@ -49,3 +49,88 @@ def test_make_client_claude_yoksa_deepseek(monkeypatch):
     import agent.client as C
     monkeypatch.setattr(C, "DeepSeekClient", lambda: "DS")
     assert make_client("auto") == "DS"
+
+
+def test_complete_ag_kopunca_wait_online_sonra_yeniden(monkeypatch):
+    """ConnectError + offline → wait_online → online olunca yeniden dener, metin üretir."""
+    import agent.client as C
+    import httpx
+    import tools.net as net
+    from config import CONFIG
+
+    c = DeepSeekClient.__new__(DeepSeekClient)
+    c.session_id = "sess"
+    c.headers = {"Authorization": "Bearer x"}
+    c.get_last_message_id = lambda: None
+    c.create_session = lambda: None
+    c._pow_challenge = lambda: {"challenge": "x"}
+    c._solve_pow = lambda ch: "pow"
+    monkeypatch.setattr(CONFIG, "max_retries", 3, raising=False)
+    monkeypatch.setattr(CONFIG, "api_base", "https://example.invalid", raising=False)
+    monkeypatch.setattr(CONFIG, "search", False, raising=False)
+
+    calls = {"n": 0, "wait": 0}
+
+    class _Resp:
+        def raise_for_status(self): pass
+        def iter_lines(self):
+            yield 'data: {"v": "MERHABA"}'
+
+    class _CM:
+        def __enter__(self): return _Resp()
+        def __exit__(self, *a): return False
+
+    def fake_stream(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise httpx.ConnectError("Connection reset by peer")
+        return _CM()
+
+    monkeypatch.setattr(C.httpx, "stream", fake_stream)
+    monkeypatch.setattr(C.httpx, "get", lambda *a, **k: type("R", (), {"status_code": 200})())
+    monkeypatch.setattr(net, "is_online", lambda timeout=3: calls["n"] > 1)
+
+    def _wait(max_wait=120, on_status=None):
+        calls["wait"] += 1
+        return True
+
+    monkeypatch.setattr(net, "wait_online", _wait)
+    monkeypatch.setattr(net, "looks_like_net_error", lambda t: True)
+
+    out = "".join(c.complete("selam"))
+    assert out == "MERHABA"
+    assert calls["wait"] >= 1
+    assert calls["n"] >= 2
+
+
+def test_complete_ag_gelmezse_deepseek_error(monkeypatch):
+    """wait_online False dönerse ve denemeler biterse DeepSeekError."""
+    import agent.client as C
+    import httpx
+    import tools.net as net
+    from config import CONFIG
+
+    c = DeepSeekClient.__new__(DeepSeekClient)
+    c.session_id = "sess"
+    c.headers = {"Authorization": "Bearer x"}
+    c.get_last_message_id = lambda: None
+    c.create_session = lambda: None
+    c._pow_challenge = lambda: {}
+    c._solve_pow = lambda ch: "pow"
+    monkeypatch.setattr(CONFIG, "max_retries", 2, raising=False)
+    monkeypatch.setattr(CONFIG, "api_base", "https://example.invalid", raising=False)
+    monkeypatch.setattr(CONFIG, "search", False, raising=False)
+    monkeypatch.setattr(C.httpx, "get", lambda *a, **k: type("R", (), {"status_code": 200})())
+    monkeypatch.setattr(
+        C.httpx, "stream",
+        lambda *a, **k: (_ for _ in ()).throw(
+            httpx.ConnectError("[Errno 104] Connection reset by peer")))
+    monkeypatch.setattr(net, "is_online", lambda timeout=3: False)
+    monkeypatch.setattr(net, "wait_online", lambda max_wait=120, on_status=None: False)
+    monkeypatch.setattr(net, "looks_like_net_error", lambda t: True)
+
+    try:
+        list(c.complete("x"))
+        assert False, "DeepSeekError bekleniyordu"
+    except DeepSeekError:
+        pass

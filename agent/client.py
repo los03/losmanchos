@@ -342,6 +342,31 @@ class DeepSeekClient:
                 if attempt < CONFIG.max_retries:
                     time.sleep(2 ** (attempt - 1))
 
+            except (httpx.ConnectError, httpx.NetworkError, OSError) as e:
+                # Kenar durum: bağlantı koptu / DNS / reset — boş LLM denemesi yapma;
+                # online olana kadar bekle, sonra aynı deneme bütçesiyle yeniden dene.
+                last_err = e
+                log.warning(f"Ağ hatası {attempt}/{CONFIG.max_retries}: {e}")
+                try:
+                    from tools import net as _net
+                    if _net.looks_like_net_error(e) or not _net.is_online():
+                        if not _net.is_online():
+                            log.warning("internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
+                            if not _net.wait_online(max_wait=120):
+                                # gelmedi: deneme tükensin, üst döngü devam/çık
+                                if attempt >= CONFIG.max_retries:
+                                    break
+                                continue
+                        # geldi veya zaten online: kısa nefes, yeniden dene
+                        if attempt < CONFIG.max_retries:
+                            time.sleep(1)
+                            continue
+                except Exception:
+                    if attempt < CONFIG.max_retries:
+                        time.sleep(2 ** (attempt - 1))
+                        continue
+                break
+
         raise DeepSeekError(f"Completion başarısız: {last_err}")
 
 

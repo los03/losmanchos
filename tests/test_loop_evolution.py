@@ -290,3 +290,75 @@ def test_evrim_iyilesme_dali_crashlemez(loop, monkeypatch):
     monkeypatch.setattr(loop, "_evolve_add_test", lambda rel: (True, "test eklendi"))
     out = loop.evolve_generations(n=1, time_budget_sec=30)  # AttributeError VERMEMELİ
     assert "100" in out and "110" in out        # fitness 100 → 110 raporlandı
+
+
+# ─── yatay gen (feature_transplant) evrim bağlantısı ───
+
+def test_hgt_kuyruk_yoksa_noop(loop):
+    r = loop._horizontal_gene_once()
+    assert r["ok"] is False and "kuyruk" in r["reason"]
+
+
+def test_hgt_yerel_repo_basarili(loop, tmp_path, monkeypatch):
+    import config
+    from agent import evolution_engine as EE
+
+    repo = tmp_path / "src_repo"
+    repo.mkdir()
+    (repo / "LICENSE").write_text("MIT License\n\nPermission is hereby granted, free of charge...\n")
+    (repo / "util.py").write_text(
+        'def ters_cevir(s):\n    """metni ters çevir."""\n    return s[::-1]\n')
+    base = config.CONFIG.base_dir
+    (base / "agent").mkdir(exist_ok=True)
+    (base / "tests").mkdir(exist_ok=True)
+    q = config.CONFIG.state_dir / "hgt_queue.txt"
+    q.write_text(str(repo) + "\n", encoding="utf-8")
+
+    def fake_llm(prompt):
+        return ("```python\nimport mod\n\n"
+                "def test_ters_normal():\n    assert mod.ters_cevir('ab') == 'ba'\n\n"
+                "def test_ters_bos():\n    assert mod.ters_cevir('') == ''\n```")
+
+    loop.client = FakeClient()
+    # complete çağrılmayacak — transplant llm enjekte; yine de client.complete yedek
+    monkeypatch.setattr(loop, "client", type("C", (), {
+        "complete": lambda self, p, **k: iter([fake_llm(p)]),
+    })())
+    # transplant_from_repo kendi llm'ini kullanır; _llm self.client.complete
+    # Fake yield tek parça yeterli
+    monkeypatch.setattr(EE, "measure_fitness", lambda base=None: {
+        "score": 50, "tests_passed": 5, "tests_failed": 0, "pytest_ok": True})
+    monkeypatch.setattr(EE, "accept_generation", lambda f, note="": {
+        "generation": 2, "version": "0.2.0", "fitness": 50})
+
+    r = loop._horizontal_gene_once()
+    assert r.get("ok") is True, r
+    assert list((base / "agent").glob("ext_*.py"))
+    # kuyruk tüketildi
+    assert q.read_text(encoding="utf-8").strip() == ""
+
+
+def test_hgt_stall_sirasinda_cagrilir(loop, monkeypatch):
+    """stall>=1 iken evolve_generations _horizontal_gene_once çağırır."""
+    from agent import evolution_engine as EE
+    calls = {"hgt": 0}
+    monkeypatch.setattr(loop, "_horizontal_gene_once", lambda: (calls.__setitem__("hgt", calls["hgt"] + 1) or {"ok": False, "reason": "yok"}))
+    vals = [
+        {"score": 10, "tests_passed": 1, "tests_failed": 0, "pytest_ok": True},  # start
+        {"score": 10, "tests_passed": 1, "tests_failed": 0, "pytest_ok": True},  # base gen1
+        {"score": 10, "tests_passed": 1, "tests_failed": 0, "pytest_ok": True},  # after gen1 (no improve)
+        {"score": 10, "tests_passed": 1, "tests_failed": 0, "pytest_ok": True},  # base gen2
+        {"score": 10, "tests_passed": 1, "tests_failed": 0, "pytest_ok": True},  # after gen2
+        {"score": 10, "tests_passed": 1, "tests_failed": 0, "pytest_ok": True},  # final
+    ]
+    st = {"i": 0}
+    def fake_mf(base=None):
+        v = vals[min(st["i"], len(vals) - 1)]; st["i"] += 1; return v
+    monkeypatch.setattr(EE, "measure_fitness", fake_mf)
+    monkeypatch.setattr(EE, "summary", lambda: "")
+    monkeypatch.setattr(loop, "_lean_candidates", lambda: ["agent/x.py"])
+    monkeypatch.setattr(loop, "_evolve_add_test", lambda rel: (False, "yok"))
+    monkeypatch.setattr(loop, "_evolve_once_lean", lambda rel: (False, "yok"))
+    monkeypatch.setattr(loop, "_git_head", lambda: "")
+    loop.evolve_generations(n=2, stall_stop=2, time_budget_sec=60)
+    assert calls["hgt"] >= 1

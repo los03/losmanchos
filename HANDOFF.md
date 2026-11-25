@@ -7,7 +7,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 <!-- OPEN:BEGIN -->
 **Görev:** Tek dalda devam — yarım kalan işleri bitir, kodu geliştir (path-fix + canlı LLM altyapısı hazır)
 **Dal (TEK çalışma dalı):** `claude/continue`  ← bundan sonra yeni `claude/*` açma; bu dalı ilerlet
-**Başladı / güncel:** 2026-11-25 · main + path-traversal fix + deepseek-pow birleştirildi
+**Başladı / güncel:** 2026-11-25 · HGT evrim + client net-wait kenar durum
 **Durum:** YARIM — altyapı ve testler yeşil; ürün/yarım işler aşağıda
 **Sonraki ajan girişi (zorunlu sıra):**
 1. Clone (token'ı KULLANICI sohbette verir; ASLA commit etme):
@@ -26,17 +26,17 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Offline `.bak` beklentisi senkron (bak kapalı, git rollback)
 - Canlı DeepSeek: oturum + complete doğrulandı; x86 PoW = deepseek-pow
 - Canlı git akışı: `scripts/gitlive.sh "mesaj" [dosya...]` (add→commit→pull --rebase→push, force yok, token yalnız GH_TOKEN env) + `tests/test_gitlive.py` (4 eşzamanlı ajan)
-- pytest ~833, offline 15/15, smoke ok
+- **feature_transplant → evrim:** `EvolutionMixin._horizontal_gene_once` + `state/hgt_queue.txt` (yerel yol veya owner/name); stall≥1 iken `evolve_generations` bir kez HGT dener; başarıda `accept_generation` (CLI /edin ile aynı soyağacı). Testler: `test_hgt_*`
+- **client net-wait kenar:** `DeepSeekClient.complete` artık ConnectError/NetworkError/OSError'da `tools.net.wait_online` (boş LLM yok). Testler: `test_complete_ag_*`
+- pytest 838, offline 15/15, canlı complete ok
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
 1. `claude/continue` → PR / kullanıcı onayıyla main'e merge
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
 3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
-4. `feature_transplant` evrim döngüsüne bağlanmadı
-5. İnternet kopunca boş LLM çağrısı (net wait) — kısmen yapıldı, kenar durumlar
-6. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
-7. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
-8. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
+4. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
+5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
+6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
 
 **Notlar (tarihsel, kapatılmamış maddeler özeti):**
 

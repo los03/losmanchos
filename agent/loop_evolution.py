@@ -183,6 +183,94 @@ class EvolutionMixin:
                              capture_output=True, text=True).stdout.strip()
         return f"↩ Bilinen-iyi sürüme dönüldü (los-good): {cur}"
 
+    def _hgt_queue_path(self):
+        """Yatay gen kuyruğu: state/hgt_queue.txt — satır başına yerel depo yolu veya owner/name."""
+        return CONFIG.state_dir / "hgt_queue.txt"
+
+    def _horizontal_gene_once(self) -> dict:
+        """Evrim döngüsüne yatay gen (feature_transplant) bağla.
+
+        Kuyruk boşsa no-op. Yerel dizin varsa doğrudan transplant_from_repo;
+        'owner/name' ise klonlayıp dener. Başarıda soyağacına nesil yazar (CLI /edin ile aynı).
+        Asla istisna fırlatmaz; {ok, reason?, module?} döner.
+        """
+        import shutil
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from agent.feature_transplant import transplant_from_repo
+        from agent import evolution_engine as _ee
+
+        qpath = self._hgt_queue_path()
+        if not qpath.exists():
+            return {"ok": False, "reason": "kuyruk yok"}
+        try:
+            lines = [ln.strip() for ln in qpath.read_text(encoding="utf-8").splitlines()
+                     if ln.strip() and not ln.strip().startswith("#")]
+        except Exception as e:
+            return {"ok": False, "reason": f"kuyruk okunamadı: {e}"}
+        if not lines:
+            return {"ok": False, "reason": "kuyruk boş"}
+
+        src = lines[0]
+        rest = lines[1:]
+        # kuyruktan tüket (başarısız da olsa başı al — takılı kalmasın)
+        try:
+            qpath.write_text("\n".join(rest) + ("\n" if rest else ""), encoding="utf-8")
+        except Exception:
+            pass
+
+        tmp = None
+        repo_dir = Path(src)
+        repo_url = src
+        if not repo_dir.is_dir():
+            # owner/name formu — shallow clone
+            if "/" not in src or src.startswith("/") or ".." in src:
+                return {"ok": False, "reason": f"geçersiz kaynak: {src[:80]}"}
+            try:
+                tmp = Path(tempfile.mkdtemp(prefix="los_hgt_"))
+                r = subprocess.run(
+                    ["git", "clone", "--depth=1", f"https://github.com/{src}.git", str(tmp)],
+                    capture_output=True, text=True, timeout=120,
+                )
+                if r.returncode != 0:
+                    shutil.rmtree(tmp, ignore_errors=True)
+                    return {"ok": False, "reason": f"klon başarısız: {(r.stderr or '')[:120]}"}
+                repo_dir = tmp
+                repo_url = f"https://github.com/{src}"
+            except Exception as e:
+                if tmp:
+                    shutil.rmtree(tmp, ignore_errors=True)
+                return {"ok": False, "reason": f"klon hata: {e}"}
+
+        def _llm(prompt: str) -> str:
+            try:
+                return "".join(self.client.complete(prompt, task_type="chat"))
+            except Exception as e:
+                return f"# LLM hata: {e}"
+
+        try:
+            res = transplant_from_repo(repo_dir, _llm, CONFIG.base_dir, repo_url=repo_url,
+                                       log=lambda s: self.on_info(f"  HGT: {s}"))
+        except Exception as e:
+            res = {"ok": False, "reason": str(e)}
+        finally:
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
+
+        if res.get("ok"):
+            self.on_success(f"  🧬 yatay gen: {res.get('module')} ({res.get('name')})")
+            try:
+                fit = _ee.measure_fitness(CONFIG.base_dir)
+                if fit.get("tests_failed", 0) == 0:
+                    _e = _ee.accept_generation(fit, note=f"hgt: {res.get('module')}")
+                    self.on_success(f"  🧬 NESİL {_e['generation']} → v{_e['version']} (yatay gen)")
+            except Exception:
+                pass
+        else:
+            self.on_info(f"  · HGT atlandı: {res.get('reason', '?')[:100]}")
+        return res
+
     def evolve_generations(self, n: int = 3, max_n: int = 10, stall_stop: int = 2,
                            time_budget_sec: int = 600, steps_per_gen: int = 5, lean: bool = True) -> str:
         """OTONOM NESİL DÖNGÜSÜ (organizma evrimi) — zaman-bütçeli, kesintiye dayanıklı:
@@ -279,6 +367,16 @@ class EvolutionMixin:
                         self._git_reset_hard(head)   # kaynak tweak'i geri al
                     self.on_info("  ↩ nötr mutasyon geri alındı (ağaç temiz)")
                 stall += 1
+            if stall >= 1 and stall < stall_stop:
+                # Durgunluk başladığında bir kez yatay gen dene (kuyruk varsa)
+                try:
+                    hgt = self._horizontal_gene_once()
+                    if hgt.get("ok"):
+                        stall = 0  # başarılı HGT = yeni gen, stall sıfırla
+                        after = _ee.measure_fitness(CONFIG.base_dir)
+                        rows.append((gen, base["score"], after["score"], True))
+                except Exception as _hgt_e:
+                    self.on_info(f"  · HGT hata: {_hgt_e}")
             if stall >= stall_stop:
                 self.on_info(f"  🛑 {stall_stop} nesil iyileşme yok — yakınsadı, duruyorum")
                 break
