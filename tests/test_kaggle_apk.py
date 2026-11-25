@@ -23,7 +23,7 @@ def test_analyze_apk_delegates_with_dataset(monkeypatch, tmp_path):
         return {"stdout": f"{KA.START}\n{json.dumps({'paket': 'a.b'})}\n{KA.END}"}
 
     monkeypatch.setattr(KJ, "run_script", fake_run)
-    assert KA.analyze_apk(apk)["paket"] == "a.b"
+    assert KA.analyze_apk(apk, wheels=False)["paket"] == "a.b"
     assert "androguard" in seen["code"] and seen["slug"] == "losmanchos-apk"
 
 
@@ -37,3 +37,9 @@ def test_analyze_local_real_apk():
     pytest.importorskip("androguard")
     rep = KA.analyze_local(os.environ["LOS_TEST_APK"])
     assert rep["paket"] and isinstance(rep["izinler"], list) and "exported_bilesenler" in rep
+
+
+def test_wheelhouse_cached_skips_download(tmp_path, monkeypatch):
+    (tmp_path / "androguard-9.whl").write_bytes(b"x")
+    monkeypatch.setattr(KA.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("indirme olmamalı")))
+    assert [p.name for p in KA.build_wheelhouse(tmp_path)] == ["androguard-9.whl"]

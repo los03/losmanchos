@@ -17,15 +17,20 @@ START, END = "=====REPORT=====", "=====END====="
 
 SCRIPT = r'''
 import glob, json, os, re, subprocess, sys
-try:
-    import androguard  # noqa
-except ImportError:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "androguard"], check=False)
-from androguard.core.apk import APK
 
 p = os.environ.get("APK_PATH") or (glob.glob("/kaggle/input/**/*.apk", recursive=True) or [None])[0]
 if not p:
     print("APK bulunamadi"); sys.exit(1)
+try:
+    import androguard  # noqa
+except ImportError:
+    pipi = [sys.executable, "-m", "pip", "install", "-q"]
+    subprocess.run(pipi + ["--no-index", "--find-links", os.path.dirname(p), "androguard"], check=False)  # kernel internetsiz olabilir
+    try:
+        import androguard  # noqa
+    except ImportError:
+        subprocess.run(pipi + ["androguard"], check=False)
+from androguard.core.apk import APK
 a = APK(p)
 
 def g(f, *args):
@@ -96,15 +101,30 @@ def analyze_local(path, timeout: int = 600) -> dict:
     return parse_report(r.stdout + r.stderr[-300:] if START not in r.stdout else r.stdout)
 
 
-def analyze_apk(path, timeout: int = 1200, slug: str = "losmanchos-apk") -> dict:
-    """APK'yı Kaggle'a yükler, analiz ettirir, rapor sözlüğünü döndürür."""
+def build_wheelhouse(dest) -> list:
+    """androguard + bağımlılıkları Kaggle'ın Python 3.13/linux-x86_64 ortamı için indirir (kernel internetsiz olabilir)."""
+    dest = Path(dest)
+    dest.mkdir(parents=True, exist_ok=True)
+    if not list(dest.glob("androguard*.whl")):
+        r = subprocess.run([sys.executable, "-m", "pip", "download", "-q", "androguard", "-d", str(dest),
+                            "--python-version", "3.13", "--platform", "manylinux2014_x86_64",
+                            "--platform", "manylinux_2_28_x86_64", "--platform", "any", "--only-binary=:all:"],
+                           capture_output=True, text=True, timeout=900)
+        if r.returncode != 0:
+            raise RuntimeError("wheel indirilemedi: " + (r.stderr or r.stdout)[-300:])
+    return sorted(dest.glob("*.whl"))
+
+
+def analyze_apk(path, timeout: int = 1200, slug: str = "losmanchos-apk", wheels: bool = True) -> dict:
+    """APK'yı (+ çevrimdışı androguard wheel'leri) Kaggle'a yükler, analiz ettirir, rapor sözlüğünü döndürür."""
     from agent.kaggle_job import run_script
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(str(path))
+    extra = build_wheelhouse(Path("state") / "wheels") if wheels else []
     with tempfile.TemporaryDirectory() as td:
         shutil.copy(path, Path(td) / "app.apk")  # ad sadeleştirme (unicode/boşluk sorunu yok)
-        r = run_script(SCRIPT, slug=slug, internet=True, timeout=timeout, files=[Path(td) / "app.apk"])
+        r = run_script(SCRIPT, slug=slug, internet=True, timeout=timeout, files=[Path(td) / "app.apk", *extra])
     return parse_report(r["stdout"])
 
 
