@@ -91,7 +91,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
 
 ## scripts
-- kaggle_train_kernel.py (69) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
+- kaggle_train_kernel.py (86) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
 - train_lora.py (108) ←0 LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik mo
 
 ## tools
@@ -100,7 +100,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
-- distill.py⚡ (283) ←3 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- distill.py⚡ (301) ←3 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
 - ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
 - fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
 - file_map_tool.py⚡ (13) ←0 Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir

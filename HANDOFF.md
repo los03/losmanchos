@@ -28,6 +28,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Altyapı: canlı git akışı `scripts/gitlive.sh`, Kaggle (`kaggle_job`, selftrain), APK inbox CI, Termux tek seferlik kurulum
 - Temizlik: ölü dosyalar silindi (app.py, ses.html, backup.sh, tools/test_deneme.py, tools/memory.py, scripts/oneoff)
 - Sinir ağı hattı DOĞRULANDI (Actions `selftrain-smoke`, CPU/0.5B): LoRA->merge->GGUF->Q4->llama-cli çıkarım yeşil. Bulunan/düzeltilen: tokenizer `extra_special_tokens` liste/dict sürüm kayması; llama.cpp commit'i ve trl/peft/datasets/accelerate/gguf sürümleri sabit. Her pazartesi otomatik koşar. HÂLÂ gerçek Kaggle GPU + gerçek veriyle (>=200 'good' örnek) DENENMEDİ.
+- Eğitim hazırlığı: `python -m tools.distill progress` -> eğitime girecek (tekrarsız) satır / 200 çubuğu. Repodaki trace'te 4 çağrı, 0 good; gerçek veri kullanıcının cihazında.
 - Cihaz testi: `apk-smoke` workflow'u (elle tetik; emülatörde kur/aç/çökme/monkey).
 - Not: Actions job logu sandbox'tan indirilemez (blob domain kapalı) -> workflow'lar özeti commit yorumuna yazar.
 - Durum: pytest 980, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
