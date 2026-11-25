@@ -22,11 +22,12 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - client.py (438) ←13
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
-- codegraph.py (395) ←1 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
+- codegraph.py (395) ←2 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (28) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
 - compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
 - context.py (74) ←2
+- context_pack.py (78) ←2 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
@@ -50,14 +51,14 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1353) ←1
+- loop.py (1373) ←1
 - loop_bugbounty.py (578) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (823) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
-- method.py (1432) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- obsstore.py (126) ←3 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
+- method.py (1445) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- obsstore.py (126) ←4 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (259) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
@@ -81,9 +82,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - selftrain.py (481) ←1 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
-- skillbook.py (123) ←5 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- skillbook.py (123) ←6 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (117) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
-- strategy_memory.py (93) ←4 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
+- strategy_memory.py (93) ←5 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
 - templates.py (94) ←1
 - timeline.py (62) ←1
@@ -130,4 +131,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 120 kaynak, 150 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 121 kaynak, 151 test.

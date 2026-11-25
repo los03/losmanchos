@@ -182,6 +182,15 @@ class MethodRunner:
             self._strategy_hint = get_strategy().format_for_prompt(self.learn_key) or ""
         except Exception:
             pass
+        # Genel bağlam: skill + codegraph + obs (yalnız evrim değil)
+        self._ctx_pack = ""
+        try:
+            from agent.context_pack import for_task
+            self._ctx_pack = for_task(self.learn_key or self.task, budget_chars=1600)
+            if self._ctx_pack:
+                self.on_info(f"   📦 Bağlam paketi: {len(self._ctx_pack)} karakter")
+        except Exception:
+            pass
 
     # ─── Planlama ────────────────────────────────────────────────
     def _target_line(self) -> str:
@@ -335,6 +344,8 @@ class MethodRunner:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
         if self._strategy_hint:
             _mem_block += self._strategy_hint      # benzer görevde işe yarayan strateji
+        if getattr(self, "_ctx_pack", ""):
+            _mem_block += "\n" + self._ctx_pack + "\n"
         first_step = self.steps[0] if self.steps else {}
         prompt = (
             f"GOREV: {self.task}\n"
@@ -411,6 +422,8 @@ class MethodRunner:
         _mem_block = ""
         if self.memory_summary:
             _mem_block = f"\n## ONCEKI BILDIKLERIN (memory)\n{self.memory_summary[:1500]}\n"
+        if getattr(self, "_ctx_pack", ""):
+            _mem_block += "\n" + self._ctx_pack + "\n"
         prompt = (
             f"GOREV: {self.task}\n"
             f"{target_block}"

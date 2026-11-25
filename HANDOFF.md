@@ -46,6 +46,11 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~20:40 UTC) — genel bağlam paketi:**
+- `agent/context_pack.py`: skill + codegraph + strategy + obsstore (superpowers/claude-mem esinli)
+- MethodRunner + legacy TASK + evrim; yalnız EVOLUTION değil
+- Görev başı/sonu obsstore kaydı (task observer)
+
 **Canlı (2026-11-25 ~20:30 UTC) — codegraph ajanın içinde:**
 - `codegraph.prompt_context` / `impact_text` API
 - EVOLUTION promptuna kod grafı gömülür; self_edit sonrası etki satırı

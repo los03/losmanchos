@@ -69,6 +69,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             get_store().begin_task()
         except Exception:
             pass
+        try:
+            from agent.context_pack import observe
+            msg = getattr(self, "_original_message", "") or getattr(self, "_last_user_message", "") or ""
+            observe("task_begin", (msg or "task")[:200])
+        except Exception:
+            pass
 
     def _distill_good(self):
         """Damitma: gorev basarili. Hata ajani bozmaz."""
@@ -83,6 +89,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         try:
             from tools.distill import get_store
             get_store().end_task(failed=failed)
+        except Exception:
+            pass
+        try:
+            from agent.context_pack import observe
+            msg = getattr(self, "_original_message", "") or ""
+            observe("task_end", ("FAIL " if failed else "OK ") + (msg or "task")[:180])
         except Exception:
             pass
 
@@ -127,7 +139,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             "Kendini gelistir (evrim): kendi kodunu okuyup duzelt, gerekeni ekle — sistemi BOZMADAN. "
             "Takilirsan/coktugunde bekci toparlar; internet koparsa beklersin.\n"
             "[SINIR] Sadece geri donusu olmayan komut (rm -rf /sdcard gibi) engelli; gerisini SERBESTCE yap. "
-            "Gecici dosya icin /tmp DEGIL calisma dizinini kullan.\n\n"
+            "Gecici dosya icin /tmp DEGIL calisma dizinini kullan. "
+            "Kod/gorevde once skill+kod grafi+gecmis gozlem baglamini kullan; tum dosyalari kor okuma.\n\n"
         )
 
     def _get_history(self) -> str:
@@ -1181,6 +1194,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         try:
             project_info += f"\n## CALISMA DIZINI (cwd): {CONFIG.work_dir}\n"
             project_info += f"## Ajanin kendi kodu: {CONFIG.base_dir}\n"
+            try:
+                from agent.context_pack import for_task
+                _pack = for_task(user_message, budget_chars=1200)
+                if _pack:
+                    project_info += "\n" + _pack + "\n"
+            except Exception:
+                pass
             # Onceki asistan mesaji (secenek baglami icin)
             last_asst = self.context.data.get("last_assistant_msg", "")
             if last_asst:
