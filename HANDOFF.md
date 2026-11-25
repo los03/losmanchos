@@ -46,6 +46,11 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~20:30 UTC) — codegraph ajanın içinde:**
+- `codegraph.prompt_context` / `impact_text` API
+- EVOLUTION promptuna kod grafı gömülür; self_edit sonrası etki satırı
+- Kazanç: daha az kör dosya okuma, doğru komşu/test seçimi
+
 **Canlı (2026-11-25 ~20:25 UTC):**
 - LocalClient: `session_id` + `create_session` (losmanchos çökmesi giderildi)
 - losmanchos: LocalModelError/uyumlu hatalar yakalanır; DeepSeek’e sessiz düşmez

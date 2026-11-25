@@ -414,6 +414,15 @@ class EvolutionMixin:
             _git_ctx = f"(git raporu alinamadi: {_ge})"
             self.on_info(f"   ⚠ Git raporu alinamadi: {_ge}")
 
+        # Kod grafı: ajan ilgili düğüm+komşuları görsün (tüm dosyaları okumasın)
+        try:
+            from agent import codegraph as _cg
+            _graph_ctx = _cg.prompt_context(user_message, budget_chars=1600)
+            self.on_info(f"   🕸 Kod grafı: {len(_graph_ctx)} karakter")
+        except Exception as _cge:
+            _graph_ctx = ""
+            self.on_info(f"   ⚠ Kod grafı: {_cge}")
+
         # Internet aramasi (sadece ilk turda, kullanici istegi varsa)
         _web_ctx = ""
         if len(user_message) > 15 and any(w in user_message.lower() for w in ["ekle", "gelistir", "iyilestir", "ozellik", "feature"]):
@@ -459,9 +468,11 @@ class EvolutionMixin:
             f"## SENIN KOD TABANIN\n{context}\n\n"
             f"## GECMIS DEGISIKLIKLERIN\n{mem_ctx}\n\n"
             f"{_git_ctx}\n\n"
+            f"{_graph_ctx}\n\n"
             f"{_web_blk}"
             f"{_exp_blk}"
             f"## ARAÇLAR\n"
+            f"- Once KOD GRAFI bolumundeki dugum/komsulari hedef al; rastgele dosya okuma.\n"
             f"- Dosya okumak icin: <self_read>agent/foo.py</self_read>\n"
             f"- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):\n"
             f"  <read_range>{{\"path\": \"agent/x.py\", \"start\": 140, \"end\": 180}}</read_range>\n"
@@ -675,6 +686,11 @@ class EvolutionMixin:
                                                 break
                                     if _all_ok:
                                         self.on_info(f'  OK: self_edit -> patch: {_p} ({len(changes)} blok)')
+                                        try:
+                                            from agent import codegraph as _cg
+                                            self.on_info('  ' + _cg.impact_text(_p).replace(chr(10), ' | ')[:220])
+                                        except Exception:
+                                            pass
                                         _ok = True
                 except Exception as _e:
                     self.on_info(f'  self_edit hata: {_e}')

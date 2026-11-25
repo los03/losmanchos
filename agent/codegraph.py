@@ -14,6 +14,11 @@ Komutlar:
   python -m agent.codegraph impact <dosya>   # değişirse etkilenenler + koşulacak testler
   python -m agent.codegraph orphans          # kimsenin kullanmadığı (ölü) dosyalar
   python -m agent.codegraph check            # grafın CODEMAP.md ile uyumu (çıkış kodu)
+
+Programatik (ajan içi):
+  from agent import codegraph as cg
+  cg.prompt_context(query)   # evrim/görev promptuna kısa harita
+  cg.impact_text(path)       # değişim etki özeti
 """
 from __future__ import annotations
 
@@ -251,6 +256,90 @@ def _fmt_node(rel: str, n: dict) -> str:
     lines.append("  → bağımlı: " + (", ".join(n["imports"]) or "-"))
     lines.append("  ← kullanan: " + (", ".join(n["imported_by"]) or "-"))
     return "\n".join(lines)
+
+
+def load_nodes(root: Path = ROOT) -> Dict[str, dict]:
+    """Güncel graf düğümleri (artımlı önbellek)."""
+    return update(root)["nodes"]
+
+
+def find_nodes(nodes: Dict[str, dict], query: str, limit: int = 12) -> List[str]:
+    """Özet/sembol/yolda alt dize araması; en alakalı yollar."""
+    q = (query or "").lower().strip()
+    if not q:
+        return []
+    hits = []
+    for rel, n in nodes.items():
+        hay = " ".join([rel, n.get("summary") or ""] + [s["name"] for s in n.get("symbols") or []]).lower()
+        if q in hay or any(part in hay for part in q.split() if len(part) > 2):
+            hits.append(rel)
+            if len(hits) >= limit:
+                break
+    return hits
+
+
+def impact_text(target: str, root: Path = ROOT, nodes: Optional[Dict[str, dict]] = None) -> str:
+    """Tek dosya için insan/LLM okunaklı etki özeti."""
+    nodes = nodes or load_nodes(root)
+    key = target.replace("\\", "/").lstrip("./")
+    if key not in nodes:
+        hits = [r for r in nodes if key in r]
+        if len(hits) == 1:
+            key = hits[0]
+        else:
+            return f"(graf: düğüm yok {target})"
+    r = impact(nodes, key)
+    n = nodes[key]
+    lines = [
+        f"GRAF ETKİ: {key} ({n.get('lines', '?')} satır, kind={n.get('kind')})",
+        f"  ← doğrudan kullanan: {', '.join(n.get('imported_by') or []) or '-'}",
+        f"  → import: {', '.join(n.get('imports') or []) or '-'}",
+        f"  etkilenen kaynak: {', '.join(r['affected_src'][:12]) or '-'}",
+        f"  koşulacak test: {', '.join(r['tests'][:12]) or '-'}",
+    ]
+    if n.get("judge"):
+        lines.append("  🔒 HAKEM DOSYASI — ajan değiştiremez")
+    return "\n".join(lines)
+
+
+def prompt_context(query: str = "", budget_chars: int = 1800, root: Path = ROOT) -> str:
+    """Evrim/görev promptuna gömülecek kısa kod grafı özeti.
+
+    Ajan bunu okuyunca rastgele dosya gezmek yerine önce ilgili düğüm + komşulara gider.
+    """
+    try:
+        nodes = load_nodes(root)
+    except Exception as e:
+        return f"(kod grafı yok: {e})"
+    lines = ["## KOD GRAFI (codegraph — önce bunu kullan, tüm dosyaları okuma)"]
+    q = (query or "").strip()
+    targets = find_nodes(nodes, q, limit=8) if q else []
+    if not targets:
+        # sorgu yoksa: en çok kullanılan src düğümler
+        scored = sorted(
+            ((len(n.get("imported_by") or []), rel) for rel, n in nodes.items() if n.get("kind") == "src"),
+            reverse=True,
+        )
+        targets = [rel for _, rel in scored[:6]]
+    for rel in targets:
+        n = nodes.get(rel) or {}
+        users = len([u for u in (n.get("imported_by") or []) if (nodes.get(u) or {}).get("kind") != "test"])
+        tag = "🔒" if n.get("judge") else ""
+        summ = (n.get("summary") or "")[:60]
+        lines.append(f"- {rel}{tag} ←{users} {summ}".rstrip())
+        # komşular (1 hop)
+        neigh = list(dict.fromkeys((n.get("imports") or [])[:4] + (n.get("imported_by") or [])[:4]))
+        if neigh:
+            lines.append(f"  komşu: {', '.join(neigh[:8])}")
+    # öksüz uyarısı (kısa)
+    o = orphans(nodes)[:5]
+    if o:
+        lines.append("öksüz aday: " + ", ".join(o))
+    text = "\n".join(lines)
+    if len(text) > budget_chars:
+        text = text[: budget_chars - 20] + "\n…(kısaltıldı)"
+    return text
+
 
 
 def main(argv: Optional[List[str]] = None) -> int:
