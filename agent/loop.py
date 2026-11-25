@@ -1239,7 +1239,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             project_info += f"## Ajanin kendi kodu: {CONFIG.base_dir}\n"
             try:
                 from agent.context_pack import for_task
-                _pack = for_task(user_message, budget_chars=1200)
+                _pack = for_task(state.request, budget_chars=1200)
                 if _pack:
                     project_info += "\n" + _pack + "\n"
             except Exception:

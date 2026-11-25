@@ -646,15 +646,6 @@ class EvolutionMixin:
                     continue
 
             if parsed.kind == Kind.SELF_EDIT:
-                # ═══ recent_tools: self_edit kaydet (sadece state varsa) ═══
-                try:
-                    if not hasattr(state, "_recent_tools"):
-                        state._recent_tools = []
-                    state._recent_tools.append("self_edit")
-                    if len(state._recent_tools) > 20:
-                        state._recent_tools = state._recent_tools[-20:]
-                except NameError:
-                    pass  # evrim modunda state yok, sorun degil
                 # self_edit: old/new (diff) veya content (tam) modu
                 import json, difflib
                 _ok = False
