@@ -46,6 +46,12 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~20:10 UTC) — DeepSeek atlandı:**
+- DeepSeek batch iptal; kota/boş cevap yolu bir kenara
+- `LOS_PROVIDER=local` → LocalClient, DeepSeek fallback YOK
+- train-cpu dry_run: `--include-unknown` ile biraz daha satır; release hâlâ good≥200
+- Offline eğitim: mevcut ~36–52 satırla dry_run GGUF hattı
+
 **Canlı (2026-11-25 ~19:45 UTC):**
 - DeepSeek **çalışıyor** (kota mesajı geçiciymiş; probe + batch OK)
 - Kök neden: 49/57 "good" görevde TÜM cevaplar boş → usable 36’da sıkışmıştı

@@ -36,7 +36,12 @@ jobs:
           mkdir -p state /tmp/in /tmp/out
           bash scripts/persist_data.sh restore
           python -m tools.distill progress
-          n=$(python -m tools.distill export /tmp/in/sft.jsonl | awk '{print $1}')
+          # dry_run: unknown uzun cevapları da al (kota kaçan görev artıkları); release yolunda yalnız good
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            n=$(python -m tools.distill export /tmp/in/sft.jsonl --include-unknown | awk '{print $1}')
+          else
+            n=$(python -m tools.distill export /tmp/in/sft.jsonl | awk '{print $1}')
+          fi
           cp scripts/train_lora.py /tmp/in/train_lora.py
           echo "rows=$n" >> "$GITHUB_OUTPUT"
           if [ "$n" -lt 1 ] || { [ "$n" -lt 200 ] && [ "${{ inputs.dry_run }}" != "true" ]; }; then

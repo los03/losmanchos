@@ -409,7 +409,17 @@ def make_client(provider: str = None):
     prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
     if prov == "auto":
         prov = "claude" if shutil.which("claude") else "deepseek"
-    if prov in ("openai", "openai-compat", "local"):
+    if prov == "local":
+        # DeepSeek yok: llama-server / Ollama (LocalClient). Fallback yok — bilinçli offline.
+        from agent.local_client import LocalClient, LocalModelError
+        lc = LocalClient()
+        if not lc.healthy():
+            raise LocalModelError(
+                "LOS_PROVIDER=local ama yerel model ayakta değil "
+                "(LOS_LOCAL_URL, scripts/local_model.sh start)."
+            )
+        return lc
+    if prov in ("openai", "openai-compat"):
         from agent.openai_client import OpenAIClient, OpenAICompatError
         try:
             return OpenAIClient()
