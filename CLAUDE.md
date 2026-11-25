@@ -10,7 +10,9 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 3. Tek dal: `main`. Force-push / dal silme YOK (kullanıcı onayı olmadan).
 4. **Dosyaları tek tek okuma — önce grafı sorgula:** `python -m agent.codegraph find <kelime>`,
    `show <dosya>`, `impact <dosya>`; tüm harita `CODEMAP.md`. Sıfırdan anlatım: `docs/NASIL_CALISIR.md`.
-   Commit öncesi `python -m agent.codegraph build`.
+   Commit öncesi `python -m agent.codegraph build`. Ölü kod avı: `orphans`.
+5. **Token tasarrufu:** `state/`, `CODEMAP.md`, `*.json` önbelleklerine `grep -r`/`cat` ATMA (devasa çıktı);
+   dosya yerine graf sorgusu, dosya içinde `file_map`/`read_range` kullan.
 
 ## KURALLAR (bozma)
 - **Hakem dosyaları** (`CONFIG.judge_files`: guard.py, selfheal.py, agent/handoff.py,

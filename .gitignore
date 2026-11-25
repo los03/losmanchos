@@ -46,3 +46,6 @@ htmlcov/
 # inbox/: Termux->git APK devri (CI analiz eder)
 !inbox/
 !inbox/*.apk
+
+# calisma ani artigi (selfheal yazar)
+last_try.py

@@ -1,406 +1,131 @@
-# CODEMAP — otomatik üretilir, ELLE DÜZENLEME
+# CODEMAP (otomatik, elle düzenleme)
 
-`python -m agent.codegraph build` ile yenilenir. Her satır bir düğüm: `dosya (satır) — özet` ve `→ bağımlı olduğu` / `← kullananlar`.
-Hakem dosyaları 🔒 ile işaretli: ajan değiştiremez.
+Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. 🔒 = hakem dosyası (ajan değiştiremez).
+Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- **app.py** (37) — (özet yok)
-- **config.py** (153) — (özet yok)
-  - ← agent/acceptance.py, agent/analyzer.py, agent/apk_navigator.py, agent/apk_tools_v2.py, agent/async_exec.py, agent/claude_client.py, agent/client.py, agent/code_memory.py, agent/context.py, agent/diary.py, agent/evolution_engine.py, agent/executor.py …
-  - test: test_offline.py, tests/test_acceptance.py, tests/test_apk_navigator.py, tests/test_apk_tools.py, tests/test_apk_tools_v2.py, tests/test_async_exec.py …
-- **guard.py** 🔒 (374) — LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı ayakta tutar.
-  - → selfheal.py
-- **last_try.py** (1) — (özet yok)
-- **losmanchos.py** (497) — (özet yok)
-  - → agent/__init__.py, agent/about.py, agent/client.py, agent/commands_help.py, agent/diary.py, agent/evolution_engine.py, agent/ext_loader.py, agent/feature_transplant.py, agent/heartbeat.py, agent/loop.py, agent/memory.py, agent/preflight.py …
-  - test: tests/test_main_token.py, tests/test_self_update.py
-- **selfheal.py** 🔒 (277) — Genel kendi-kendini-onaran görev motoru.
-  - → agent/client.py, config.py, tools/net.py
-  - ← agent/method.py, guard.py
-  - test: test_offline.py, tests/test_method_engine.py, tests/test_selfheal.py, tests/test_selfheal_block.py
-- **setup.py** (4) — (özet yok)
+- config.py (153) ←54
+- guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
+- losmanchos.py (497) ←0
+- selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
+- setup.py (4) ←0
 
 ## agent
-- **agent/__init__.py** (1) — (özet yok)
-  - ← agent/async_exec.py, agent/executor.py, agent/local_client.py, agent/loop.py, agent/loop_bugbounty.py, agent/loop_evolution.py, agent/loop_ui.py, agent/method.py, agent/quickcheck.py, agent/route_gate.py, agent/selftrain.py, agent/status.py …
-  - test: tests/test_acceptance.py, tests/test_apk_tools_v2.py, tests/test_ask_user.py, tests/test_async_exec.py, tests/test_bugbounty.py, tests/test_codegraph.py …
-- **agent/about.py** (27) — Projeyi sade dille anlatan /hakkinda metni (kullanıcı kafası karışınca).
-  - ← losmanchos.py
-  - test: tests/test_about.py, tests/test_about_evo.py
-- **agent/acceptance.py** (160) — Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrula".
-  - → agent/evolution_engine.py, config.py
-  - ← agent/loop_evolution.py
-  - test: tests/test_acceptance.py, tests/test_acceptance_evo.py
-- **agent/analyzer.py** (184) — LLM tabanlı analiz — sabit kategori yok, her seferinde yorum.
-  - → agent/bugbounty.py, agent/client.py, agent/intent.py, config.py
-  - ← agent/loop.py, agent/quickcheck.py
-  - test: tests/test_analyzer.py, tests/test_analyzer_evo.py
-- **agent/apk_navigator.py** (285) — APK navigator — büyük decompile dizininde hedefli gezinme.
-  - → config.py
-  - test: tests/test_apk_navigator.py
-- **agent/apk_tools_v2.py** (256) — APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet.
-  - → config.py
-  - ← agent/self_tools.py
-  - test: tests/test_apk_tools_v2.py
-- **agent/ask_user.py** (177) — Kullaniciya seçenekli soru sor — gorev sonunda takilinca.
-  - ← agent/method.py
-  - test: tests/test_ask_user.py
-- **agent/async_exec.py** (58) — Async executor — paralel komut.
-  - → agent/__init__.py, agent/executor.py, agent/safety.py, config.py
-  - test: tests/test_async_exec.py
-- **agent/bugbounty.py** (534) — Bug bounty odaklı analiz — web, api, android, recon.
-  - → agent/crtcache.py
-  - ← agent/analyzer.py, agent/domains/bugbounty/__init__.py, agent/loop_bugbounty.py
-  - test: tests/test_bugbounty.py, tests/test_loop_bugbounty.py, tests/test_parallel_recon.py
-- **agent/claude_client.py** (159) — Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif.
-  - → agent/client.py, config.py
-  - ← agent/client.py
-  - test: tests/test_claude_client.py
-- **agent/client.py** (427) — (özet yok)
-  - → agent/claude_client.py, agent/openai_client.py, config.py, tools/__init__.py, tools/distill.py, tools/net.py
-  - ← agent/analyzer.py, agent/claude_client.py, agent/consistency.py, agent/evolution_intent.py, agent/intent.py, agent/local_client.py, agent/loop.py, agent/openai_client.py, agent/planner.py, agent/reflector.py, agent/tasktree.py, losmanchos.py …
-  - test: test_offline.py, tests/test_claude_client.py, tests/test_client.py, tests/test_distill.py, tests/test_evolution_intent.py, tests/test_local_router.py …
-- **agent/code_memory.py** (103) — Kod evrim hafızası — başarılı patch'ler, desenler.
-  - → config.py
-  - ← agent/loop_evolution.py, agent/self_tools.py
-  - test: tests/test_code_memory.py
-- **agent/codegraph.py** (284) — Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR.
-  - test: tests/test_codegraph.py
-- **agent/commands_help.py** (28) — Komut referansı (/komutlar): tüm slash komutları tek bakışta.
-  - ← losmanchos.py
-  - test: tests/test_commands_help.py
-- **agent/compaction.py** (85) — Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır.
-  - ← agent/diary.py, agent/loop.py
-  - test: tests/test_compaction.py
-- **agent/consistency.py** (63) — Self-consistency — 3 yaklaşım, en tutarlısı.
-  - → agent/client.py
-  - test: tests/test_consistency.py
-- **agent/context.py** (74) — (özet yok)
-  - → config.py
-  - ← agent/intent.py, agent/loop.py
-  - test: tests/test_context.py
-- **agent/crtcache.py** (28) — crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir.
-  - ← agent/bugbounty.py, agent/scanner.py
-  - test: tests/test_bugbounty.py, tests/test_crtcache.py
-- **agent/diary.py** (89) — Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza.
-  - → agent/compaction.py, config.py
-  - ← agent/loop_evolution.py, agent/status.py, losmanchos.py
-  - test: tests/test_diary.py
-- **agent/domains/__init__.py** (76) — Domain registry — otomatik keşif.
-- **agent/domains/bugbounty/__init__.py** (99) — Bug bounty domain eklentisi.
-  - → agent/bugbounty.py, agent/scanner.py
-- **agent/errfix.py** (126) — Komut hatasi siniflandirma + kendini onaran calistirma.
-  - → ui/code_display.py
-  - ← agent/loop_bugbounty.py
-  - test: tests/test_errfix.py
-- **agent/events.py** (33) — Event bus — plugin'ler her şeyi dinleyebilir.
-  - ← agent/loop.py
-  - test: tests/test_eventbus_extra.py, tests/test_events.py
-- **agent/evolution_engine.py** (220) — Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller).
-  - → config.py
-  - ← agent/acceptance.py, agent/feature_transplant.py, agent/loop_evolution.py, agent/status.py, losmanchos.py
-  - test: tests/test_evo_history.py, tests/test_evolution_engine.py, tests/test_evolve_loop.py, tests/test_loop_evolution.py
-- **agent/evolution_gate.py** 🔒 (33) — Kullanıcı onay kapısı. Terminal + bildirim.
-  - ← agent/self_editor.py
-  - test: tests/test_evolution_gate.py, tests/test_self_editor.py
-- **agent/evolution_intent.py** (79) — Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz.
-  - → agent/client.py
-  - test: tests/test_evolution_intent.py
-- **agent/executor.py** (531) — (özet yok)
-  - → agent/__init__.py, agent/memory.py, agent/safety.py, config.py, tools/__init__.py, tools/backup.py, tools/net.py, tools/sanitize.py
-  - ← agent/async_exec.py, agent/loop.py, agent/loop_bugbounty.py, agent/loop_ui.py, agent/method.py, agent/quickcheck.py
-  - test: tests/test_executor.py, tests/test_risk.py, tests/test_static.py, tools/test_deneme.py
-- **agent/expert.py** (190) — LLM'den alan uzmanligi al — ezber yok, liste yok.
-  - ← agent/loop_bugbounty.py, agent/loop_evolution.py, agent/method.py
-  - test: tests/test_expert.py
-- **agent/ext_loader.py** (82) — Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağrı.
-  - → config.py
-  - ← agent/loop.py, agent/status.py, losmanchos.py, tools/ext_tools.py
-  - test: tests/test_ext_loader.py
-- **agent/feature_transplant.py** (263) — Yatay gen aktarımı: GitHub deposundan TEK, kendi kendine yeten fonksiyon çıkar,
-  - → agent/evolution_engine.py, agent/test_runner.py
-  - ← agent/loop_evolution.py, losmanchos.py, tools/fetch_repo.py
-  - test: tests/test_feature_transplant.py, tests/test_transplant_repo.py
-- **agent/file_map.py** (95) — Buyuk dosyalar icin otomatik harita: fonksiyonlar, siniflar, araliklar.
-  - → config.py
-  - ← agent/self_tools.py, tools/file_map_tool.py
-  - test: tests/test_file_map.py, tests/test_replay_filemap.py
-- **agent/git_analyzer.py** (109) — Git gecmisi ve kod tabani analizi — ajanin kendini gelistirmesi icin.
-  - ← agent/loop_evolution.py
-  - test: tests/test_git_analyzer.py
-- **agent/handoff.py** 🔒 (175) — Oturumlar arası devir notu: HANDOFF.md git'e yazılır.
-  - ← agent/status.py
-  - test: agent/test_runner.py, tests/test_handoff.py
-- **agent/heartbeat.py** (81) — Kalp atışı: guard.py takılmayı (hang/sonsuz döngü) bununla anlar.
-  - ← agent/local_client.py, agent/loop.py, losmanchos.py, ui/code_display.py
-  - test: tests/test_heartbeat.py
-- **agent/intent.py** (617) — LLM tabanli niyet siniflandirici. Kalip yok, ezber yok.
-  - → agent/client.py, agent/context.py, config.py
-  - ← agent/analyzer.py, agent/loop.py
-  - test: tests/test_intent.py, tests/test_intent_runcmd.py, tests/test_loop_integration.py
-- **agent/kaggle_apk.py** (153) — Ağır APK statik analizini Kaggle'a devret (androguard; telefonda ADB/root gerekmez).
-  - → agent/kaggle_job.py
-  - ← tools/kaggle_tools.py
-  - test: tests/test_kaggle_apk.py
-- **agent/kaggle_job.py** (180) — Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine devret.
-  - ← agent/kaggle_apk.py, tools/kaggle_tools.py
-  - test: tests/test_kaggle_apk.py, tests/test_kaggle_job.py
-- **agent/lang.py** (41) — (özet yok)
-  - test: tests/test_lang.py
-- **agent/learned_router.py** (142) — Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan.
-  - → agent/strategy_memory.py, config.py
-  - ← agent/loop.py, agent/status.py
-  - test: tests/test_generalize.py, tests/test_learned_router.py, tests/test_llm_stats.py, tests/test_loop_integration.py, tests/test_method.py
-- **agent/local_client.py** (92) — Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `llama-server`, Ollama, vLLM).
-  - → agent/__init__.py, agent/client.py, agent/heartbeat.py, tools/meter.py
-  - ← agent/route_gate.py, agent/router.py, agent/selftrain.py
-  - test: tests/test_local_router.py
-- **agent/loop.py** (1310) — (özet yok)
-  - → agent/__init__.py, agent/analyzer.py, agent/client.py, agent/compaction.py, agent/context.py, agent/events.py, agent/executor.py, agent/ext_loader.py, agent/heartbeat.py, agent/intent.py, agent/learned_router.py, agent/loop_bugbounty.py …
-  - ← losmanchos.py
-  - test: tests/test_bb_target.py, tests/test_evolve_loop.py, tests/test_lean_evolve.py, tests/test_loop.py, tests/test_loop_bugbounty.py, tests/test_loop_evolution.py …
-- **agent/loop_bugbounty.py** (578) — AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sarmalayicisi.
-  - → agent/__init__.py, agent/bugbounty.py, agent/errfix.py, agent/executor.py, agent/expert.py, agent/method.py, agent/obsstore.py, agent/scanner.py, agent/skillbook.py, config.py, ui/__init__.py, ui/code_display.py …
-  - ← agent/loop.py
-- **agent/loop_evolution.py** (807) — AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu.
-  - → agent/__init__.py, agent/acceptance.py, agent/code_memory.py, agent/diary.py, agent/evolution_engine.py, agent/expert.py, agent/feature_transplant.py, agent/git_analyzer.py, agent/loop_prompts.py, agent/parser.py, agent/self_model.py, agent/self_tools.py …
-  - ← agent/loop.py
-- **agent/loop_prompts.py** (283) — AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi).
-  - ← agent/loop.py, agent/loop_evolution.py, agent/loop_ui.py
-- **agent/loop_ui.py** (118) — AgentLoop parcasi: Arayuz komutlari ve yardimcilar.
-  - → agent/__init__.py, agent/executor.py, agent/loop_prompts.py, agent/parser.py, agent/preflight.py, agent/selfupgrade.py, ui/__init__.py, ui/render.py
-  - ← agent/loop.py
-- **agent/memory.py** (245) — (özet yok)
-  - → config.py
-  - ← agent/executor.py, agent/loop.py, agent/status.py, losmanchos.py
-  - test: tests/test_executor.py, tests/test_memory.py, tests/test_memory_prune.py, tools/test_deneme.py
-- **agent/method.py** (1368) — MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor.
-  - → agent/__init__.py, agent/ask_user.py, agent/executor.py, agent/expert.py, agent/safety.py, agent/skillbook.py, agent/strategy_memory.py, config.py, selfheal.py, tools/__init__.py, tools/net.py, tools/sanitize.py …
-  - ← agent/loop.py, agent/loop_bugbounty.py
-  - test: test_offline.py, tests/test_ask_user.py, tests/test_method.py, tests/test_method_engine.py, tests/test_method_filepolicy.py, tests/test_method_no_fabrication.py …
-- **agent/obsstore.py** (126) — Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5.
-  - → config.py
-  - ← agent/loop_bugbounty.py, agent/status.py, tools/memory_tools.py
-  - test: tests/test_obsstore.py
-- **agent/openai_client.py** (119) — OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için.
-  - → agent/client.py, config.py
-  - ← agent/client.py
-  - test: tests/test_openai_client.py
-- **agent/parser.py** (259) — (özet yok)
-  - ← agent/loop.py, agent/loop_evolution.py, agent/loop_ui.py
-  - test: tests/test_parser.py, tools/test_deneme.py
-- **agent/planner.py** (119) — (özet yok)
-  - → agent/client.py
-  - ← agent/loop.py
-  - test: tests/test_loop_integration.py, tests/test_planner.py
-- **agent/plugins.py** (52) — (özet yok)
-  - → config.py
-  - test: tests/test_plugins.py, tests/test_plugins_timeline.py
-- **agent/preflight.py** (192) — Losmanchos pre-flight self-check.
-  - ← agent/loop.py, agent/loop_ui.py, agent/selfupgrade.py, losmanchos.py
-  - test: tests/test_loop_split.py, tests/test_preflight.py, tests/test_selfupgrade.py
-- **agent/prompt_engineer.py** (77) — Prompt mühendisi katmanı: kullanıcının HAM isteğini LLM'e uygun forma sokar.
-  - ← agent/loop.py
-  - test: tests/test_prompt_engineer.py
-- **agent/purpose.py** (25) — Cagri AMACI: task_type cok kaba ('chat' = niyet siniflandirma + sohbet + ozet...).
-  - ← agent/router.py, tools/distill.py
-  - test: tests/test_distill.py, tests/test_local_router.py
-- **agent/quickcheck.py** (55) — Hedefli kontrol — LLM analizine göre hızlı ön kontrol.
-  - → agent/__init__.py, agent/analyzer.py, agent/executor.py
-  - ← agent/loop.py
-  - test: tests/test_quickcheck.py
-- **agent/reflector.py** (88) — (özet yok)
-  - → agent/client.py
-  - ← agent/loop.py
-  - test: tests/test_reflector.py
-- **agent/replay.py** (62) — (özet yok)
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_replay.py, tests/test_replay_filemap.py
-- **agent/report.py** (82) — Görev raporu — analiz + komutlar + sonuç.
-  - ← agent/loop.py
-  - test: tests/test_report.py, tests/test_taskreport_extra.py
-- **agent/route_gate.py** (186) — Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetistiyse rotayi ona cevir, dusunce geri al.
-  - → agent/__init__.py, agent/local_client.py, agent/router.py, tools/__init__.py, tools/distill.py
-  - ← agent/selftrain.py
-  - test: tests/test_route_gate.py, tests/test_selftrain.py
-- **agent/router.py** (130) — (özet yok)
-  - → agent/local_client.py, agent/purpose.py, config.py
-  - ← agent/route_gate.py, tools/distill.py
-  - test: tests/test_local_router.py, tests/test_route_gate.py, tests/test_router.py
-- **agent/safety.py** (116) — (özet yok)
-  - → config.py
-  - ← agent/async_exec.py, agent/executor.py, agent/loop.py, agent/method.py
-  - test: tests/test_safety.py, tests/test_safety_approval.py
-- **agent/scanner.py** (959) — Losmanchos - Genel guvenlik tarayici.
-  - → agent/crtcache.py
-  - ← agent/domains/bugbounty/__init__.py, agent/loop_bugbounty.py
-  - test: tests/test_scanner.py
-- **agent/self_editor.py** (210) — Kendi kodunu güvenli şekilde düzenle.
-  - → agent/evolution_gate.py, agent/self_tools.py, config.py
-  - ← agent/self_tools.py, agent/selfupgrade.py
-  - test: tests/test_self_editor.py, tests/test_selfupgrade.py, tools/test_deneme.py
-- **agent/self_model.py** (139) — Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir.
-  - → config.py
-  - ← agent/loop_evolution.py, agent/self_tools.py
-  - test: tests/test_self_model.py, tools/test_deneme.py
-- **agent/self_test.py** 🔒 (104) — Kod değişikliği sonrası otomatik test.
-  - → config.py
-  - ← agent/self_tools.py
-  - test: tests/test_self_test.py
-- **agent/self_tools.py** 🔒 (288) — LLM'in kendi kodunu düzenlemek için kullandığı araçlar.
-  - → agent/apk_tools_v2.py, agent/code_memory.py, agent/file_map.py, agent/self_editor.py, agent/self_model.py, agent/self_test.py, config.py, ui/code_display.py
-  - ← agent/loop_evolution.py, agent/self_editor.py, tools/code_tools.py
-  - test: tests/test_risk.py, tests/test_self_editor.py, tests/test_self_tools.py
-- **agent/selftrain.py** (481) — Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu, 4. adım otomasyonu).
-  - → agent/__init__.py, agent/local_client.py, agent/route_gate.py, config.py, tools/__init__.py, tools/distill.py
-  - test: tests/test_selftrain.py
-- **agent/selfupgrade.py** (191) — Losmanchos self-upgrade.
-  - → agent/preflight.py, agent/self_editor.py, config.py
-  - ← agent/loop.py, agent/loop_ui.py, losmanchos.py
-  - test: tests/test_selfupgrade.py
-- **agent/session.py** (106) — (özet yok)
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_session.py
-- **agent/skillbook.py** (123) — Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya olarak.
-  - → config.py
-  - ← agent/loop.py, agent/loop_bugbounty.py, agent/method.py, agent/status.py, tools/skill_tools.py
-  - test: tests/test_method.py, tests/test_skillbook.py
-- **agent/status.py** (117) — Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta.
-  - → agent/__init__.py, agent/diary.py, agent/evolution_engine.py, agent/ext_loader.py, agent/handoff.py, agent/learned_router.py, agent/memory.py, agent/obsstore.py, agent/skillbook.py, agent/strategy_memory.py, config.py
-  - ← losmanchos.py
-  - test: tests/test_status.py
-- **agent/strategy_memory.py** (93) — Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kullan.
-  - → config.py
-  - ← agent/learned_router.py, agent/loop.py, agent/method.py, agent/status.py
-  - test: tests/test_generalize.py, tests/test_learned_router.py, tests/test_loop_integration.py, tests/test_method.py, tests/test_method_engine.py, tests/test_strategy_memory.py
-- **agent/tasktree.py** (75) — Görev ağacı — büyük görevi alt görevlere böl.
-  - → agent/client.py
-  - test: tests/test_tasktree.py
-- **agent/templates.py** (94) — (özet yok)
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_templates.py
-- **agent/timeline.py** (62) — (özet yok)
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_plugins_timeline.py, tests/test_timeline.py
-- **agent/timing.py** (152) — LLM tabanli timeout stratejisi.
-  - test: tests/test_timing.py
-- **agent/tools.py** (78) — (özet yok)
-  - → tools/registry.py
-  - ← agent/loop.py, agent/loop_evolution.py
-  - test: tests/test_tools.py
-- **agent/web_search.py** (99) — Internet aramasi — GitHub, Wikipedia, DuckDuckGo.
-  - ← agent/loop_evolution.py
-  - test: tests/test_web_search.py
+- about.py (27) ←1 Projeyi sade dille anlatan /hakkinda metni (kullanıcı kafası karışınca
+- acceptance.py (160) ←1 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
+- analyzer.py (184) ←2 LLM tabanlı analiz — sabit kategori yok, her seferinde yorum
+- apk_navigator.py (285) ←0 APK navigator — büyük decompile dizininde hedefli gezinme
+- apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
+- ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
+- async_exec.py (58) ←0 Async executor — paralel komut
+- bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
+- claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
+- client.py (427) ←13
+- code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
+- codegraph.py (306) ←0 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
+- commands_help.py (28) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
+- compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
+- consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
+- context.py (74) ←2
+- crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
+- diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
+- domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
+- domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
+- errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
+- events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
+- evolution_engine.py (220) ←5 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
+- evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
+- evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
+- executor.py (531) ←6
+- expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
+- ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
+- feature_transplant.py (263) ←3 Yatay gen aktarımı: GitHub deposundan TEK, kendi kendine yeten fonksiy
+- file_map.py (95) ←2 Buyuk dosyalar icin otomatik harita: fonksiyonlar, siniflar, araliklar
+- git_analyzer.py (109) ←1 Git gecmisi ve kod tabani analizi — ajanin kendini gelistirmesi icin
+- handoff.py🔒 (175) ←1 Oturumlar arası devir notu: HANDOFF.md git'e yazılır
+- heartbeat.py (81) ←4 Kalp atışı: guard.py takılmayı (hang/sonsuz döngü) bununla anlar
+- intent.py (617) ←2 LLM tabanli niyet siniflandirici. Kalip yok, ezber yok
+- kaggle_apk.py (153) ←1 Ağır APK statik analizini Kaggle'a devret (androguard; telefonda ADB/r
+- kaggle_job.py (180) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
+- lang.py (41) ←0
+- learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
+- local_client.py (92) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
+- loop.py (1310) ←1
+- loop_bugbounty.py (578) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
+- loop_evolution.py (807) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
+- loop_prompts.py (283) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
+- loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
+- memory.py (245) ←4
+- method.py (1368) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- obsstore.py (126) ←3 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
+- openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
+- parser.py (259) ←3
+- planner.py (119) ←1
+- plugins.py (52) ←0
+- preflight.py (192) ←4 Losmanchos pre-flight self-check
+- prompt_engineer.py (77) ←1 Prompt mühendisi katmanı: kullanıcının HAM isteğini LLM'e uygun forma
+- purpose.py (25) ←2 Cagri AMACI: task_type cok kaba ('chat' = niyet siniflandirma + sohbet
+- quickcheck.py (55) ←1 Hedefli kontrol — LLM analizine göre hızlı ön kontrol
+- reflector.py (88) ←1
+- replay.py (62) ←1
+- report.py (82) ←1 Görev raporu — analiz + komutlar + sonuç
+- route_gate.py (186) ←1 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
+- router.py (130) ←2
+- safety.py (116) ←4
+- scanner.py (959) ←2 Losmanchos - Genel guvenlik tarayici
+- self_editor.py (210) ←2 Kendi kodunu güvenli şekilde düzenle
+- self_model.py (139) ←2 Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir
+- self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
+- self_tools.py🔒 (288) ←3 LLM'in kendi kodunu düzenlemek için kullandığı araçlar
+- selftrain.py (481) ←0 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
+- selfupgrade.py (191) ←3 Losmanchos self-upgrade
+- session.py (106) ←1
+- skillbook.py (123) ←5 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- status.py (117) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
+- strategy_memory.py (93) ←4 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
+- tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
+- templates.py (94) ←1
+- timeline.py (62) ←1
+- timing.py (152) ←0 LLM tabanli timeout stratejisi
+- tools.py (78) ←2
+- web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
 
 ## scripts
-- **scripts/kaggle_train_kernel.py** (69) — KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kernel olarak push eder.
-- **scripts/oneoff/apply_patch.py** (112) — AST tabanli patch: fonksiyon adi ver, tamamini degistir.
-- **scripts/oneoff/fix_dryrun.py** (79) — executor.py: /dev/null gibi guvenli yonlendirmeleri ve
-- **scripts/oneoff/fix_result_output.py** (53) — agent/loop.py: komut dalinda result_output tanimsizligini giderir.
-- **scripts/oneoff/fix_test_ciktisi.py** (64) — agent/loop.py: 'Test Ciktisi' satirini duzeltir.
-- **scripts/train_lora.py** (108) — LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik model. COLAB/KAGGLE GPU'DA CALISIR,
+- kaggle_train_kernel.py (69) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
+- train_lora.py (108) ←0 LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik mo
 
 ## tools
-- **tools/__init__.py** (1) — (özet yok)
-  - ← agent/client.py, agent/executor.py, agent/method.py, agent/route_gate.py, agent/selftrain.py, losmanchos.py, tools/fetch_repo.py, tools/github_search.py
-  - test: tests/test_apk_tools.py, tests/test_backup.py, tests/test_diff.py, tests/test_distill.py, tests/test_github_search.py, tests/test_kaggle_job.py …
-- **tools/apk_tools.py** (96) — APK modding araçları.
-  - → config.py
-  - test: tests/test_apk_tools.py
-- **tools/backup.py** (117) — (özet yok)
-  - → config.py
-  - ← agent/executor.py, losmanchos.py
-  - test: tests/test_backup.py
-- **tools/code_tools.py** (27) — Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi' ogretir.
-  - → agent/self_tools.py
-- **tools/depgraph.py** (70) — Bağımlılık grafiği — dosya değişince ne etkilenir?
-  - → config.py
-  - test: tests/test_depgraph.py
-- **tools/diff.py** (53) — (özet yok)
-  - → config.py
-  - test: tests/test_diff.py
-- **tools/distill.py** (283) — Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi modeline giden yolun 1. adimi).
-  - → agent/purpose.py, agent/router.py, config.py
-  - ← agent/client.py, agent/route_gate.py, agent/selftrain.py
-  - test: tests/test_distill.py, tests/test_local_router.py, tests/test_selftrain.py, tests/test_train_pipeline.py
-- **tools/ext_tools.py** (29) — Edinilen özellik (yatay gen) araçları.
-  - → agent/ext_loader.py
-  - test: tests/test_ext_loader.py
-- **tools/fetch_repo.py** (153) — GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugunda kullanir.
-  - → agent/feature_transplant.py, config.py, tools/__init__.py, tools/registry.py
-  - test: tests/test_fetch_repo.py
-- **tools/file_map_tool.py** (13) — Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir.
-  - → agent/file_map.py
-- **tools/file_ref.py** (36) — Dosya referansı — /file komutu için.
-  - test: tests/test_file_ref.py
-- **tools/github_search.py** (94) — GitHub'da depo ara. Ihtiyac duydugun araci bulmak icin kullan.
-  - → tools/__init__.py
-  - test: tests/test_github_search.py
-- **tools/kaggle_tools.py** (31) — LOSMANCHOS araçları: ağır işleri Kaggle'a devret (agent/kaggle_job.py sarmalayıcısı).
-  - → agent/kaggle_apk.py, agent/kaggle_job.py
-  - test: tests/test_kaggle_job.py
-- **tools/logs.py** (48) — Log rotation — 1MB üzeri otomatik yedekle.
-  - → config.py
-  - test: tests/test_logs.py
-- **tools/memory.py** (112) — (özet yok)
-  - → config.py
-- **tools/memory_tools.py** (26) — Aranabilir hafıza araçları (kademeli erişim: önce ara, sonra detay çek).
-  - → agent/obsstore.py
-- **tools/meter.py** (140) — Token/cagri sayaci: hangi degisiklik ne kadar tasarruf sagladi OLC.
-  - → config.py
-  - ← agent/local_client.py
-- **tools/net.py** (73) — (özet yok)
-  - ← agent/client.py, agent/executor.py, agent/method.py, selfheal.py
-  - test: tests/test_client.py, tests/test_net.py
-- **tools/notify.py** (26) — (özet yok)
-  - test: tests/test_notify.py
-- **tools/project.py** (63) — Proje yönetimi — her görev için ayrı klasör.
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_project.py
-- **tools/registry.py** (98) — (özet yok)
-  - → config.py
-  - ← agent/loop.py, agent/loop_evolution.py, agent/tools.py, tools/fetch_repo.py
-  - test: tests/test_registry.py
-- **tools/sanitize.py** (31) — (özet yok)
-  - ← agent/executor.py, agent/method.py
-  - test: tests/test_sanitize.py
-- **tools/setup_yfinance.py** (164) — setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar.
-- **tools/show_image.py** (239) — Terminalde görsel arama/gösterme aracı.
-- **tools/skill_tools.py** (28) — Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek yazar.
-  - → agent/__init__.py, agent/skillbook.py
-- **tools/stats.py** (71) — (özet yok)
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_stats.py
-- **tools/trace.py** (60) — Hata traceback — son N komutu göster.
-  - → config.py
-  - ← agent/loop.py
-  - test: tests/test_trace.py, tests/test_traceback.py
-- **tools/websearch.py** (43) — (özet yok)
-  - test: tests/test_websearch.py
+- apk_tools.py⚡ (96) ←0 APK modding araçları
+- backup.py⚡ (117) ←2
+- code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
+- depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
+- diff.py⚡ (53) ←0
+- distill.py⚡ (283) ←3 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
+- fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
+- file_map_tool.py⚡ (13) ←0 Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir
+- file_ref.py⚡ (36) ←0 Dosya referansı — /file komutu için
+- github_search.py⚡ (94) ←0 GitHub'da depo ara. Ihtiyac duydugun araci bulmak icin kullan
+- kaggle_tools.py⚡ (31) ←0 LOSMANCHOS araçları: ağır işleri Kaggle'a devret (agent/kaggle_job.py
+- logs.py⚡ (48) ←0 Log rotation — 1MB üzeri otomatik yedekle
+- memory_tools.py⚡ (26) ←0 Aranabilir hafıza araçları (kademeli erişim: önce ara, sonra detay çek
+- meter.py⚡ (140) ←1 Token/cagri sayaci: hangi degisiklik ne kadar tasarruf sagladi OLC
+- net.py⚡ (73) ←4
+- notify.py⚡ (26) ←0
+- project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
+- registry.py⚡ (98) ←4
+- sanitize.py⚡ (31) ←2
+- setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
+- show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
+- skill_tools.py⚡ (28) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
+- stats.py⚡ (71) ←1
+- trace.py⚡ (60) ←1 Hata traceback — son N komutu göster
+- websearch.py⚡ (43) ←0
 
 ## ui
-- **ui/__init__.py** (1) — (özet yok)
-  - ← agent/loop.py, agent/loop_bugbounty.py, agent/loop_ui.py, losmanchos.py
-  - test: tests/test_code_display.py, tests/test_render.py, tests/test_render_done.py, tests/test_thinking_display.py, tools/test_deneme.py
-- **ui/code_display.py** (232) — Kod/renkli gosterim yardimcilari — agent calisirken ne yaptigini gosterir.
-  - → agent/__init__.py, agent/heartbeat.py
-  - ← agent/errfix.py, agent/loop.py, agent/loop_bugbounty.py, agent/loop_evolution.py, agent/method.py, agent/self_tools.py, losmanchos.py
-  - test: tests/test_code_display.py
-- **ui/render.py** (457) — (özet yok)
-  - → config.py
-  - ← agent/loop.py, agent/loop_bugbounty.py, agent/loop_ui.py, losmanchos.py, ui/split.py
-  - test: tests/test_render.py, tests/test_render_done.py, tools/test_deneme.py
-- **ui/split.py** (74) — Basit iki bölüm — sohbet ve komut ayrı görünsün.
-  - → ui/render.py
-  - ← losmanchos.py
-- **ui/thinking_display.py** (137) — Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir.
-  - ← agent/loop.py
-  - test: tests/test_thinking_display.py
+- code_display.py (232) ←7 Kod/renkli gosterim yardimcilari — agent calisirken ne yaptigini goste
+- render.py (457) ←5
+- split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
+- thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-_Toplam: 125 kaynak düğümü, 139 test düğümü._
+⚡ = dinamik yüklenir (import yok). Toplam: 118 kaynak, 138 test.

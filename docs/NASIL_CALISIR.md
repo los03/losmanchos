@@ -52,6 +52,7 @@ her dosya bir düğüm (özet, sınıf/fonksiyonlar ve satır aralıkları), her
 python -m agent.codegraph find <kelime>    # hangi dosya bununla ilgili?
 python -m agent.codegraph show agent/method.py   # düğüm + ne kullanıyor + kim kullanıyor
 python -m agent.codegraph impact agent/client.py # değişirse kim etkilenir, hangi testler koşulmalı
+python -m agent.codegraph orphans          # kimsenin kullanmadığı (ölü) dosyalar
 python -m agent.codegraph build            # CODEMAP.md'yi yenile (commit öncesi)
 ```
 Artımlıdır: dosyanın sha1'i değişmediyse yeniden okunmaz, sorgular haritayı kendiliğinden tazeler.

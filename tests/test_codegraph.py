@@ -63,10 +63,22 @@ def test_syntax_error_does_not_crash(tmp_path):
 def test_codemap_renders_and_marks_judge(tmp_path):
     _mk(tmp_path)
     md = cg.render_codemap(cg.update(tmp_path)["nodes"])
-    assert "agent/b.py" in md and "🔒" in md and "test_a.py" in md
+    assert "b.py🔒" in md and "a.py" in md
+    assert "test_a.py" not in md  # testler haritayı şişirmez
 
 
 def test_real_repo_graph_has_core_nodes():
     n = cg.update(cg.ROOT)["nodes"]
     assert "agent/loop.py" in n and "agent/method.py" in n
     assert "agent/loop.py" in n["agent/method.py"]["imported_by"] or n["agent/loop.py"]["imports"]
+
+
+def test_orphans_ignore_dynamic_entry_and_tests(tmp_path):
+    _mk(tmp_path)
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools" / "autoloaded.py").write_text('"""registry yükler"""\ndef f():\n    """x"""\n')
+    (tmp_path / "dead.py").write_text('"""kimse kullanmıyor"""\n')
+    (tmp_path / "cli.py").write_text('if __name__ == "__main__":\n    pass\n')
+    n = cg.update(tmp_path)["nodes"]
+    assert n["tools/autoloaded.py"]["dynamic"] is True
+    assert cg.orphans(n) == ["dead.py"]

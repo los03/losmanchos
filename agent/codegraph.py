@@ -12,6 +12,7 @@ Komutlar:
   python -m agent.codegraph show <dosya>     # düğüm + kime bağlı + kimler ona bağlı
   python -m agent.codegraph find <kelime>    # özet/sembol/yolda arama
   python -m agent.codegraph impact <dosya>   # değişirse etkilenenler + koşulacak testler
+  python -m agent.codegraph orphans          # kimsenin kullanmadığı (ölü) dosyalar
   python -m agent.codegraph check            # grafın CODEMAP.md ile uyumu (çıkış kodu)
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ CACHE = ROOT / "state" / "codegraph.json"
 CODEMAP = ROOT / "CODEMAP.md"
 SKIP_DIRS = {".git", "state", "download", "download_denizli", "apk", "node_modules",
              "__pycache__", ".venv", "venv", "build", "dist", "lineage", "reports", "inbox"}
-VERSION = 1
+VERSION = 2
 
 
 def _iter_py(root: Path):
@@ -79,7 +80,8 @@ def _resolve(mod: str, level: int, rel: str, files: Set[str]) -> Optional[str]:
 
 def _parse(path: Path, rel: str, files: Set[str]) -> dict:
     src = path.read_text(encoding="utf-8", errors="replace")
-    node: dict = {"lines": src.count("\n") + 1, "summary": "", "symbols": [], "imports": [], "error": ""}
+    node: dict = {"lines": src.count("\n") + 1, "summary": "", "symbols": [], "imports": [], "error": "",
+                  "main": "__name__ == \"__main__\"" in src or "__name__ == '__main__'" in src}
     try:
         tree = ast.parse(src)
     except SyntaxError as exc:
@@ -150,6 +152,7 @@ def update(root: Path = ROOT) -> dict:
         del nodes[r]
     judge = _judge_files(root)
     for rel, n in nodes.items():
+        n["dynamic"] = _is_dynamic(rel)
         n["kind"] = "test" if rel.startswith("tests/") or rel.split("/")[-1].startswith("test_") else "src"
         n["judge"] = rel in judge
     # ters kenarlar
@@ -166,6 +169,28 @@ def update(root: Path = ROOT) -> dict:
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(data, ensure_ascii=False, sort_keys=True), encoding="utf-8")
     return {"nodes": nodes, "changed": changed, "removed": removed}
+
+
+def _is_dynamic(rel: str) -> bool:
+    """Import edilmeden yüklenenler: tools/*.py (registry autoload), agent/ext_*.py, agent/domains/*, plugins."""
+    parts = rel.split("/")
+    if parts[0] == "tools" and len(parts) == 2 and not parts[1].startswith("_"):
+        return True
+    if rel.startswith("agent/ext_") or rel.startswith("agent/domains/"):
+        return True
+    return False
+
+
+def orphans(nodes: Dict[str, dict]) -> List[str]:
+    """Gerçek öksüzler: kimse import etmiyor, dinamik yüklenmiyor, giriş noktası değil."""
+    out = []
+    for rel, n in sorted(nodes.items()):
+        if n["kind"] != "src" or n["imported_by"] or n["dynamic"] or n.get("main"):
+            continue
+        if rel.endswith("__init__.py") or rel in ("losmanchos.py", "config.py", "setup.py"):
+            continue
+        out.append(rel)
+    return out
 
 
 def _sig(files: Set[str]) -> str:
@@ -189,36 +214,29 @@ def impact(nodes: Dict[str, dict], target: str) -> dict:
 
 
 def render_codemap(nodes: Dict[str, dict]) -> str:
-    """İnsan/LLM için tek dosyalık harita (git'te görünür, deterministik)."""
-    out = ["# CODEMAP — otomatik üretilir, ELLE DÜZENLEME",
+    """Tek dosyalık YALIN harita: düğüm başına 1 satır (token dostu). Kenarlar için CLI: show/impact."""
+    out = ["# CODEMAP (otomatik, elle düzenleme)",
            "",
-           "`python -m agent.codegraph build` ile yenilenir. Her satır bir düğüm: "
-           "`dosya (satır) — özet` ve `→ bağımlı olduğu` / `← kullananlar`.",
-           "Hakem dosyaları 🔒 ile işaretli: ajan değiştiremez.",
+           "Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. 🔒 = hakem dosyası (ajan değiştiremez).",
+           "Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.",
            ""]
     groups: Dict[str, List[str]] = {}
     for rel, n in nodes.items():
-        if n["kind"] == "test":
+        if n["kind"] == "test" or n["lines"] <= 1:
             continue
-        top = rel.split("/")[0] if "/" in rel else "(kök)"
-        groups.setdefault(top, []).append(rel)
+        groups.setdefault(rel.split("/")[0] if "/" in rel else "(kök)", []).append(rel)
     for g in sorted(groups):
         out.append(f"## {g}")
         for rel in sorted(groups[g]):
             n = nodes[rel]
-            lock = " 🔒" if n["judge"] else ""
-            out.append(f"- **{rel}**{lock} ({n['lines']}) — {n['summary'] or '(özet yok)'}")
-            if n["imports"]:
-                out.append("  - → " + ", ".join(n["imports"][:12]) + (" …" if len(n["imports"]) > 12 else ""))
-            users = [u for u in n["imported_by"] if nodes[u]["kind"] != "test"]
-            if users:
-                out.append("  - ← " + ", ".join(users[:12]) + (" …" if len(users) > 12 else ""))
-            tests = [u for u in n["imported_by"] if nodes[u]["kind"] == "test"]
-            if tests:
-                out.append("  - test: " + ", ".join(tests[:6]) + (" …" if len(tests) > 6 else ""))
+            users = len([u for u in n["imported_by"] if nodes[u]["kind"] != "test"])
+            tag = ("🔒" if n["judge"] else "") + ("⚡" if n.get("dynamic") else "")
+            name = rel.split("/", 1)[1] if "/" in rel else rel
+            summ = (n["summary"] or "").rstrip(".")[:70]
+            out.append(f"- {name}{tag} ({n['lines']}) ←{users} {summ}".rstrip())
         out.append("")
     ntest = sum(1 for n in nodes.values() if n["kind"] == "test")
-    out.append(f"_Toplam: {len(nodes) - ntest} kaynak düğümü, {ntest} test düğümü._")
+    out.append(f"⚡ = dinamik yüklenir (import yok). Toplam: {len(nodes) - ntest} kaynak, {ntest} test.")
     return "\n".join(out) + "\n"
 
 
@@ -244,6 +262,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         CODEMAP.write_text(render_codemap(nodes), encoding="utf-8")
         print(f"graf: {len(nodes)} düğüm, {len(res['changed'])} yeniden okundu, "
               f"{len(res['removed'])} silindi → CODEMAP.md")
+        return 0
+    if cmd == "orphans":
+        o = orphans(nodes)
+        print("\n".join(o) if o else "öksüz yok")
         return 0
     if cmd == "check":
         want = render_codemap(nodes)
