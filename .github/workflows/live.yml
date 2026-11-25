@@ -1,0 +1,19 @@
+name: live
+on:
+  workflow_dispatch:
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/continue }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r requirements.txt pytest
+      - name: DeepSeek token (yalnız state/token, gitignore)
+        env: { DEEPSEEK_TOKEN: '${{ secrets.DEEPSEEK_TOKEN }}' }
+        run: mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+      - run: python -m pytest -q
+      - run: python test_offline.py
+      - name: Canlı LLM
+        run: python -c "from agent.client import DeepSeekClient; print(''.join(DeepSeekClient().complete('Sadece merhaba de')))"
