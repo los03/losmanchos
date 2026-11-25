@@ -59,7 +59,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
 - method.py (1445) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- obsstore.py (126) ←5 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
+- obsstore.py (126) ←6 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (259) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
@@ -83,9 +83,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - selftrain.py (481) ←1 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
-- skillbook.py (164) ←7 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- skillbook.py (164) ←9 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
-- strategy_memory.py (93) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
+- strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
 - templates.py (94) ←1
 - timeline.py (62) ←1
@@ -96,6 +96,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## scripts
 - cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il
 - kaggle_train_kernel.py (86) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
+- persist_learning.py (115) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
 - train_lora.py (109) ←0 LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik mo
 
 ## tools
@@ -132,4 +133,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 122 kaynak, 153 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 123 kaynak, 153 test.

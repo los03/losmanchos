@@ -36,3 +36,14 @@ def test_gorev_yankisi_baglama_girmez():
         finally:
             O._STORE = old
     assert "OK eşsizkelime" in txt and "yankı" not in txt
+
+
+def test_strateji_turkce_ekli_gorevde_bulunur(tmp_path, monkeypatch):
+    import config
+    from agent import strategy_memory as SM
+    monkeypatch.setattr(config.CONFIG, "state_dir", tmp_path)
+    sm = SM.StrategyMemory()
+    sm.record("masaüstündeki büyük dosyaları listele", ["ls"], ["find ~ -size +50M"], success=True)
+    # çekimli/ekli ifade: 'dosyaları'/'dosyalar', 'büyük', 'listeler'
+    assert sm.find_similar("büyük dosyalar nelerdir listeler misin")
+    assert not sm.find_similar("hava durumu nasıl")

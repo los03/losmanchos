@@ -57,10 +57,11 @@ class StrategyMemory:
         """Benzer gorevlerin stratejilerini dondur."""
         if not task:
             return []
-        task_words = set(w.lower() for w in task.split() if len(w) > 3)
+        from agent.skillbook import _stems   # Türkçe ek/İ-I uyumlu kök eşleme ('dosyaları' ~ 'dosya')
+        task_words = {w for w in _stems(task) if len(w) > 3}
         hits = []
         for s in self.data["strategies"]:
-            s_words = set(w.lower() for w in s.get("task", "").split() if len(w) > 3)
+            s_words = {w for w in _stems(s.get("task", "")) if len(w) > 3}
             if not s_words:
                 continue
             inter = len(task_words & s_words)
