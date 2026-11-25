@@ -8,6 +8,9 @@ on:
         default: "merhaba, sadece tamam yaz"
 permissions:
   contents: write
+concurrency:
+  group: agent-work
+  cancel-in-progress: false
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -35,6 +38,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt deepseek-pow
+      - name: "Kalici ogrenme verisini geri yukle (trace + selftrain durumu)"
+        run: bash scripts/persist_data.sh restore
       - name: Run
         env:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
@@ -55,6 +60,8 @@ jobs:
         if: always()
         run: |
           set +e
+          # egitim verisi (trace) + selftrain durumu: koşular arası BİRİKSİN (gizli anahtar kalibi varsa dosya atlanir)
+          DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
           # soyagacini izlenen yola kaydet (token/gizli icerik varsa ATLA)
           if [ -f state/evolution.json ] && ! grep -qiE 'ghp_|token|bearer|secret' state/evolution.json; then
             mkdir -p lineage && cp state/evolution.json lineage/evolution.json

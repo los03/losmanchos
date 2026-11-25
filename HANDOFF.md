@@ -29,6 +29,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Temizlik: ölü dosyalar silindi (app.py, ses.html, backup.sh, tools/test_deneme.py, tools/memory.py, scripts/oneoff)
 - Sinir ağı hattı DOĞRULANDI (Actions `selftrain-smoke`, CPU/0.5B): LoRA->merge->GGUF->Q4->llama-cli çıkarım yeşil. Bulunan/düzeltilen: tokenizer `extra_special_tokens` liste/dict sürüm kayması; llama.cpp commit'i ve trl/peft/datasets/accelerate/gguf sürümleri sabit. Her pazartesi otomatik koşar. HÂLÂ gerçek Kaggle GPU + gerçek veriyle (>=200 'good' örnek) DENENMEDİ.
 - Eğitim hazırlığı: `python -m tools.distill progress` -> eğitime girecek (tekrarsız) satır / 200 çubuğu. Repodaki trace'te 4 çağrı, 0 good; gerçek veri kullanıcının cihazında.
+- MİMARİ KURAL: cihazda HİÇBİR ŞEY çalışmaz; her şey GitHub Actions / Kaggle / dev ortamında. Veri `agent-work` dalında `lineage/` altında birikir (`scripts/persist_data.sh`: state/->lineage/, gizli anahtar kalıbı varsa dosya atlanır). `train-cloud.yml` (2 saatte bir + elle): `scripts/cloud_train.py` eğitim durum makinesini tek adım ilerletir, model GitHub release'ine gider. Kapı (route_gate) değerlendirmesi bulutta HENÜZ YOK.
 - Cihaz testi: `apk-smoke` workflow'u (elle tetik; emülatörde kur/aç/çökme/monkey).
 - Not: Actions job logu sandbox'tan indirilemez (blob domain kapalı) -> workflow'lar özeti commit yorumuna yazar.
 - Durum: pytest 980, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
