@@ -24,12 +24,18 @@ if not p:
 try:
     import androguard  # noqa
 except ImportError:
-    pipi = [sys.executable, "-m", "pip", "install", "-q"]
-    subprocess.run(pipi + ["--no-index", "--find-links", os.path.dirname(p), "androguard"], check=False)  # kernel internetsiz olabilir
+    pipi = [sys.executable, "-m", "pip", "install"]
+    inp = sorted(glob.glob("/kaggle/input/**/*", recursive=True))
+    print("[diag] /kaggle/input:", [os.path.relpath(x, "/kaggle/input") for x in inp][:60])
+    wdirs = sorted({os.path.dirname(w) for w in glob.glob("/kaggle/input/**/*.whl", recursive=True)} | {os.path.dirname(p)})
+    links = [a for d in wdirs for a in ("--find-links", d)]
+    r1 = subprocess.run(pipi + ["--no-index"] + links + ["androguard"], capture_output=True, text=True)  # kernel internetsiz olabilir
+    print("[diag] pip --no-index rc=%s\n%s" % (r1.returncode, (r1.stdout + r1.stderr)[-1500:]))
     try:
         import androguard  # noqa
     except ImportError:
-        subprocess.run(pipi + ["androguard"], check=False)
+        r2 = subprocess.run(pipi + ["-q", "androguard"], capture_output=True, text=True)
+        print("[diag] pip online rc=%s\n%s" % (r2.returncode, (r2.stdout + r2.stderr)[-800:]))
 from androguard.core.apk import APK
 a = APK(p)
 

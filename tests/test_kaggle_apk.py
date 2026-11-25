@@ -43,3 +43,19 @@ def test_wheelhouse_cached_skips_download(tmp_path, monkeypatch):
     (tmp_path / "androguard-9.whl").write_bytes(b"x")
     monkeypatch.setattr(KA.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("indirme olmamalı")))
     assert [p.name for p in KA.build_wheelhouse(tmp_path)] == ["androguard-9.whl"]
+
+
+def test_script_logs_pip_diag_and_compiles():
+    # 3b regresyon: kernel betiği pip çıktısını ve dataset listesini loglamalı (sessiz hata yok)
+    import ast
+    from agent import kaggle_apk as ka
+    ast.parse(ka.SCRIPT)
+    assert "[diag] /kaggle/input" in ka.SCRIPT
+    assert "[diag] pip --no-index rc=" in ka.SCRIPT
+    assert "capture_output=True" in ka.SCRIPT
+
+
+def test_parse_report_ignores_diag_noise():
+    from agent import kaggle_apk as ka
+    out = "[diag] x\n%s\n{\"paket\": \"a.b\"}\n%s\n[diag] y" % (ka.START, ka.END)
+    assert ka.parse_report(out)["paket"] == "a.b"

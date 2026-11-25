@@ -7,7 +7,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 <!-- OPEN:BEGIN -->
 **Görev:** Tek dalda devam — yarım kalan işleri bitir, kodu geliştir (path-fix + canlı LLM altyapısı hazır)
 **Dal (TEK çalışma dalı):** `claude/continue`  ← bundan sonra yeni `claude/*` açma; bu dalı ilerlet
-**Başladı / güncel:** 2026-11-25 · HGT evrim + client net-wait kenar durum
+**Başladı / güncel:** 2026-11-25 · kaggle_apk pip/dataset tanı logu (3b)
 **Durum:** YARIM — altyapı ve testler yeşil; ürün/yarım işler aşağıda
 **Sonraki ajan girişi (zorunlu sıra):**
 1. Clone (token'ı KULLANICI sohbette verir; ASLA commit etme):
@@ -32,13 +32,13 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Kaggle ölçüm: 4 CPU / 31 GB RAM; GPU ve İNTERNET yok (hesapta telefon doğrulaması eksik) → kernel'de pip çalışmaz.
 - CI `live` workflow'u: `.github/live-trigger` değişince çalışır, sonuç commit yorumuna yazılır (loglar indirilemez). Yavaş Kaggle APK adımı yalnız commit mesajında köşeli parantezli kaggle anahtar sözcüğü varsa çalışır.
 - CI `Test` (py3.11) yeşil: config /sdcard toleransı + f-string backslash düzeltmesi.
-- pytest 838, offline 15/15, canlı complete ok
+- pytest 855, offline 15/15; canlı complete bu oturumda DOĞRULANMADI (sandbox DNS deepseek'e kapalı)
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
 1. `claude/continue` → PR / kullanıcı onayıyla main'e merge
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
 3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
-3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Sıradaki adım: betikte pip çıktısını ve dataset dizin listesini yazdır. GPU için Kaggle'da telefon doğrulaması gerekir.
+3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Betik artık pip çıktısını (`[diag] pip ...`) ve dataset dizin listesini (`[diag] /kaggle/input`) yazdırıyor + regresyon testi; sıradaki adım: `[kaggle]` commit'iyle kernel'i çalıştırıp CI yorumundaki bu satırlardan hatayı oku. GPU için Kaggle'da telefon doğrulaması gerekir.
 4. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
 5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
 6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
