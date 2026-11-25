@@ -1,4 +1,4 @@
-"""Statik 'tanımsız isim' kapısı: loop*.py içinde hiçbir fonksiyon, modülde/yerleşiklerde
+"""Statik 'tanımsız isim' kapısı: agent/*.py, tools/*.py ve kök modüllerde hiçbir fonksiyon, modülde/yerleşiklerde
 bulunmayan bir global isme başvurmamalı (try/except NameError ile yutulan sessiz hatalar
 — ör. evrim döngüsündeki `state` — bunu yakalar)."""
 import builtins
@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = sorted((ROOT / "agent").glob("loop*.py"))
+FILES = (sorted((ROOT / "agent").glob("*.py")) + sorted((ROOT / "tools").glob("*.py"))
+         + [ROOT / n for n in ("losmanchos.py", "config.py", "guard.py", "selfheal.py")])
 
 
 def _module_names(top):

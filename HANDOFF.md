@@ -52,7 +52,7 @@ Yöntem (her madde): ÖNCE karakterizasyon/kilit testi yaz ve eski kodda geçir 
 - [x] P5b `parse_bb_request` (tests/test_bb_parse.py)
 - [x] P5c `_legacy_setup` + yardımcılar (tests/test_loop_legacy_helpers.py)
 - [x] P5d `_evo_gather` + yardımcılar (tests/test_evo_helpers.py)
-- [x] P6 evrimdeki ölü `state._recent_tools` bloğu silindi; AST/symtable "tanımsız isim" kapısı tests/test_no_undefined_names.py (agent/loop*.py). Kapı GERÇEK hata buldu: `_initial_prompt` tanımsız `user_message` kullanıyordu (NameError yutuluyordu) → context_pack legacy TASK prompt'una hiç girmiyordu; `state.request` ile düzeltildi (tests/test_initial_prompt_context.py). Sıradaki fikir: aynı kapıyı agent/*.py tümüne genişlet (önce kaç isim çıkıyor bak)
+- [x] P6 evrimdeki ölü `state._recent_tools` bloğu silindi; AST/symtable "tanımsız isim" kapısı tests/test_no_undefined_names.py (agent/*.py, tools/*.py, kök modüller; 112 dosya temiz). Kapı GERÇEK hata buldu: `_initial_prompt` tanımsız `user_message` kullanıyordu (NameError yutuluyordu) → context_pack legacy TASK prompt'una hiç girmiyordu; `state.request` ile düzeltildi (tests/test_initial_prompt_context.py).
 - [ ] P7 `loop_evolution._run_evolution` tur döngüsü (~290 satır): adım gövdesini karakterize et, sonra `_evo_step_*` metotlarına böl
 - [ ] P8 `loop._legacy_task_loop` while gövdesi (~435 satır): paylaşılan yerel durum (empty_count/_stall/_last_sig) bir `_LoopCtx` dataclass'ına taşınarak böl
 - [ ] P9 `loop_bugbounty._run_bugbounty_shortcut` kalan bloklar (recon / rapor / LLM analiz)
