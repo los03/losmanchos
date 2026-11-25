@@ -9,6 +9,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **Başladı:** 2026-11-25 04:55 · branch `main` · commit `5402638`
 **Durum:** YARIM
 **Notlar:**
+- [04:55] Kaggle selftrain hattı main'e taşındı (agent/selftrain.py, scripts/kaggle_train_kernel.py, route_gate.readiness); gerçek Kaggle hesabı+GPU ile DENENMEDİ, sahte CLI ile test edildi
 **Son değişiklikler:**
 (henüz yok)
 <!-- OPEN:END -->
