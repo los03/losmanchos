@@ -53,7 +53,7 @@ Yöntem (her madde): ÖNCE karakterizasyon/kilit testi yaz ve eski kodda geçir 
 - [x] P5c `_legacy_setup` + yardımcılar (tests/test_loop_legacy_helpers.py)
 - [x] P5d `_evo_gather` + yardımcılar (tests/test_evo_helpers.py)
 - [x] P6 evrimdeki ölü `state._recent_tools` bloğu silindi; AST/symtable "tanımsız isim" kapısı tests/test_no_undefined_names.py (agent/*.py, tools/*.py, kök modüller; 112 dosya temiz). Kapı GERÇEK hata buldu: `_initial_prompt` tanımsız `user_message` kullanıyordu (NameError yutuluyordu) → context_pack legacy TASK prompt'una hiç girmiyordu; `state.request` ile düzeltildi (tests/test_initial_prompt_context.py).
-- [ ] P7 `loop_evolution._run_evolution` tur döngüsü (~290 satır): adım gövdesini karakterize et, sonra `_evo_step_*` metotlarına böl
+- [ ] P7 `loop_evolution._run_evolution` tur döngüsü: KISMEN — READ_RANGE/SELF_READ/TOOL işleyicileri `_evo_read_range/_evo_self_read/_evo_tool`'a çıkarıldı (tests/test_evo_steps.py). KALAN: `Kind.SELF_EDIT` dalı (~150 satır; önce karakterize et → `_evo_self_edit`) ve `Kind.DONE` dalı (~25 satır → `_evo_done`)
 - [ ] P8 `loop._legacy_task_loop` while gövdesi (~435 satır): paylaşılan yerel durum (empty_count/_stall/_last_sig) bir `_LoopCtx` dataclass'ına taşınarak böl
 - [ ] P9 `loop_bugbounty._run_bugbounty_shortcut` kalan bloklar (recon / rapor / LLM analiz)
 - [ ] P10 `executor.run` (199), `parser.classify` (183), `method.run` (170) — hakem dosyası DEĞİLLER; yine önce kilit testi

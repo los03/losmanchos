@@ -465,6 +465,70 @@ class EvolutionMixin:
             self.on_info(f"   ⚠ Uzmanlik alinamadi: {_ee}")
         return context, mem_ctx, _git_ctx, _graph_ctx, _web_ctx, _exp_ctx
 
+    def _evo_read_range(self, content: str, history: list) -> None:
+        """READ_RANGE adımı: {path,start,end} JSON → dosya aralığını history'ye ekle."""
+        import json as _j
+        try:
+            d = _j.loads(content)
+            _p = d.get('path', '')
+            _s = int(d.get('start', 1))
+            _e = int(d.get('end', _s + 50))
+            from agent.self_tools import read_range as _rr
+            _content = _rr(_p, _s, _e)
+            self.on_info(f"  📖 read_range: {_p} [{_s}:{_e}] ({len(_content)} bayt)")
+            history.append(f"READ_RANGE {_p} [{_s}:{_e}]:\n```\n{_content[:3000]}\n```")
+        except Exception as _re_err:
+            self.on_info(f"  read_range hata: {_re_err}")
+            history.append(f"read_range HATA: {_re_err}")
+
+    def _evo_self_read(self, path: str, history: list, read_count: dict, base_prompt: str):
+        """SELF_READ adımı. Döner: (base_prompt, durdurma_mesajı|None).
+        Aynı dosya 3. kez istenirse durdurma mesajı döner; 2. okumada edit zorlanır."""
+        from agent.self_tools import self_read_file
+        if read_count.get(path, 0) >= 2:
+            self.on_info(f"  ⚠ {path} 3+ kez okundu, evrim durduruluyor")
+            return base_prompt, (f"⚠ {path} cok kez okundu, evrim tamamlanamadi. "
+                                 f"Lutfen daha spesifik bir degisiklik isteyin.")
+        self.on_info(f"  📖 Okunuyor: {path}")
+        try:
+            from ui.code_display import activity
+            _a = activity(f"okuyorum: {path}")
+            _a.start()
+            content = self_read_file(path, max_lines=500)
+            _a.stop()
+        except Exception:
+            content = self_read_file(path, max_lines=500)
+        history.append(f"OKUNAN DOSYA: {path}\n```\n{content[:3000]}\n```")
+        read_count[path] = read_count.get(path, 0) + 1
+        if read_count[path] >= 2:
+            history.append(
+                f"UYARI: {path} zaten {read_count[path]} kez okundu. "
+                f"Bu dosyayi ARTIK OKUMA. Simdi SADECE <self_edit> ile degisikligi yap."
+            )
+            base_prompt = (
+                base_prompt + "\n\n## UYARI\n"
+                + f"{path} zaten okundu. Harita yeterli olmali. "
+                + f"Detay icin <read_range> kullan veya <self_edit> ile KARAR ver."
+            )
+        return base_prompt, None
+
+    def _evo_tool(self, content: str, history: list) -> None:
+        """TOOL adımı: kayıtlı aracı çağır, sonucu history'ye ekle (hata → HATA satırı)."""
+        try:
+            tool = parse_tool_call(content)
+            if tool:
+                from tools.registry import get_registry
+                _reg = get_registry()
+                _tool_name = tool['name']
+                _available = [t['name'] for t in _reg.list_tools()]
+                if _tool_name in _available:
+                    _result = _reg.call(_tool_name, **(tool.get('kwargs') or {}))
+                    history.append(f"ARAC: {_tool_name}\n{str(_result)[:2000]}")
+                else:
+                    history.append(f"HATA: Bilinmeyen araç: {_tool_name}. Mevcut: {_available[:10]}")
+        except Exception as e:
+            history.append(f"HATA: Araç çağrısı: {e}")
+
     def _run_evolution(self, user_message: str) -> str:
         """Kendi kodunu analiz et / duzenle."""
         from agent.self_model import get_self_model
@@ -580,70 +644,19 @@ class EvolutionMixin:
 
 
             if parsed.kind == Kind.READ_RANGE:
-                import json as _j
-                try:
-                    d = _j.loads(parsed.content)
-                    _p = d.get('path', '')
-                    _s = int(d.get('start', 1))
-                    _e = int(d.get('end', _s + 50))
-                    from agent.self_tools import read_range as _rr
-                    _content = _rr(_p, _s, _e)
-                    self.on_info(f"  📖 read_range: {_p} [{_s}:{_e}] ({len(_content)} bayt)")
-                    history.append(f"READ_RANGE {_p} [{_s}:{_e}]:\n```\n{_content[:3000]}\n```")
-                except Exception as _re_err:
-                    self.on_info(f"  read_range hata: {_re_err}")
-                    history.append(f"read_range HATA: {_re_err}")
+                self._evo_read_range(parsed.content, history)
                 continue
 
             if parsed.kind == Kind.SELF_READ:
-                path = parsed.content.strip()
-                # 3+ okumada durdur
-                if _read_count.get(path, 0) >= 2:
-                    self.on_info(f"  ⚠ {path} 3+ kez okundu, evrim durduruluyor")
-                    return f"⚠ {path} cok kez okundu, evrim tamamlanamadi. Lutfen daha spesifik bir degisiklik isteyin."
-                self.on_info(f"  📖 Okunuyor: {path}")
-                try:
-                    from ui.code_display import activity
-                    _a = activity(f"okuyorum: {path}")
-                    _a.start()
-                    content = self_read_file(path, max_lines=500)
-                    _a.stop()
-                except Exception:
-                    content = self_read_file(path, max_lines=500)
-                history.append(f"OKUNAN DOSYA: {path}\n```\n{content[:3000]}\n```")
-                # Dongu kirici: ayni dosya 2+ kez okunduysa edit zorla
-                _read_count[path] = _read_count.get(path, 0) + 1
-                if _read_count[path] >= 2:
-                    # 2. okumadan sonra: prompt'u guncelle (self_read yasak)
-                    history.append(
-                        f"UYARI: {path} zaten {_read_count[path]} kez okundu. "
-                        f"Bu dosyayi ARTIK OKUMA. Simdi SADECE <self_edit> ile degisikligi yap."
-                    )
-                    # Bir sonraki turda LLM'e "self_read yasak" de
-                    base_prompt = (
-                        base_prompt + "\n\n## UYARI\n"
-                        + f"{path} zaten okundu. Harita yeterli olmali. "
-                        + f"Detay icin <read_range> kullan veya <self_edit> ile KARAR ver."
-                    )
+                base_prompt, _stop = self._evo_self_read(
+                    parsed.content.strip(), history, _read_count, base_prompt)
+                if _stop:
+                    return _stop
                 continue
 
             if parsed.kind == Kind.TOOL:
-                try:
-                    tool = parse_tool_call(parsed.content)
-                    if tool:
-                        from tools.registry import get_registry
-                        _reg = get_registry()
-                        _tool_name = tool['name']
-                        _available = [t['name'] for t in _reg.list_tools()]
-                        if _tool_name in _available:
-                            _result = _reg.call(_tool_name, **(tool.get('kwargs') or {}))
-                            history.append(f"ARAC: {_tool_name}\n{str(_result)[:2000]}")
-                        else:
-                            history.append(f"HATA: Bilinmeyen araç: {_tool_name}. Mevcut: {_available[:10]}")
-                    continue
-                except Exception as e:
-                    history.append(f"HATA: Araç çağrısı: {e}")
-                    continue
+                self._evo_tool(parsed.content, history)
+                continue
 
             if parsed.kind == Kind.SELF_EDIT:
                 # self_edit: old/new (diff) veya content (tam) modu
