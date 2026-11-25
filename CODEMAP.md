@@ -53,7 +53,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop.py (1310) ←1
 - loop_bugbounty.py (578) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (807) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
-- loop_prompts.py (283) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
+- loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
 - method.py (1368) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
@@ -128,4 +128,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 118 kaynak, 139 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 118 kaynak, 140 test.
