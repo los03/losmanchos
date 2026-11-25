@@ -128,7 +128,10 @@ class Config:
             self.evolution_dir,
             self.evolution_snapshots,
         ):
-            Path(d).mkdir(parents=True, exist_ok=True)
+            try:
+                Path(d).mkdir(parents=True, exist_ok=True)
+            except OSError:
+                pass  # Termux dışı ortam (CI/dev): /sdcard yok veya yazılamaz; import çökmesin
 
         # Temel sayisal alanlar icin dogrulama
         if self.max_steps <= 0:

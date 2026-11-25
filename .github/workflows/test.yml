@@ -9,4 +9,6 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt pytest
+      - name: /sdcard (Termux yolu taklidi)
+        run: sudo mkdir -p /sdcard && sudo chown $USER /sdcard
       - run: pytest tests/ -v
