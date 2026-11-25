@@ -45,6 +45,20 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [x] P2 `SYSTEM_BASE` 10.7K→8.1K kar (tekrarlar birleşti, çift süslü örnekler düzeldi) + tests/test_system_prompt_lean.py
 - [x] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
 - [x] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
+**DEVAM PLANI (2026-11-26, kod ajanı; token biterse SONRAKİ LLM BURADAN devam — ilk [ ] maddesinden):**
+Giriş: `git clone` (token'ı kullanıcı verir) → `git checkout claude/continue` (kullanıcı promptu bu dalı istiyor; main'e doğrudan push YOK, force YOK) → `pip install -r requirements.txt` → `state/token` (gitignore) → `python -m pytest -q` + `python test_offline.py` yeşil mi bak → `git log --oneline -8` ile hangi maddenin bittiğini doğrula.
+Yöntem (her madde): ÖNCE karakterizasyon/kilit testi yaz ve eski kodda geçir → sonra böl/düzelt → hedefli test → `python -m agent.codegraph build` → tam pytest + offline → HANDOFF'ta [x] yap → commit + push (token yalnız push komutunda; sonra `git remote set-url origin https://github.com/los03/losmanchos.git`). Canlı DeepSeek sandbox'ta DNS kapalı: "test ettim" deme, "denenmedi" yaz.
+- [x] P5a `losmanchos.handle_command` bölündü (tests/test_handle_command.py)
+- [x] P5b `parse_bb_request` (tests/test_bb_parse.py)
+- [x] P5c `_legacy_setup` + yardımcılar (tests/test_loop_legacy_helpers.py)
+- [x] P5d `_evo_gather` + yardımcılar (tests/test_evo_helpers.py)
+- [ ] P6 evrim döngüsündeki ölü `state._recent_tools` bloğunu sil (`_recent_tools`'u yalnız loop.py TASK döngüsü okur) + AST "tanımsız isim" testi (tests/test_no_undefined_names.py; loop*.py büyük fonksiyonları kapsar)
+- [ ] P7 `loop_evolution._run_evolution` tur döngüsü (~290 satır): adım gövdesini karakterize et, sonra `_evo_step_*` metotlarına böl
+- [ ] P8 `loop._legacy_task_loop` while gövdesi (~435 satır): paylaşılan yerel durum (empty_count/_stall/_last_sig) bir `_LoopCtx` dataclass'ına taşınarak böl
+- [ ] P9 `loop_bugbounty._run_bugbounty_shortcut` kalan bloklar (recon / rapor / LLM analiz)
+- [ ] P10 `executor.run` (199), `parser.classify` (183), `method.run` (170) — hakem dosyası DEĞİLLER; yine önce kilit testi
+Bitirince: "Açık oturum"u güncelle; kullanıcı kararı bekleyenleri (dal politikası, eski claude/* dalları, filter-repo) değiştirme.
+
 TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
