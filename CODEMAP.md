@@ -113,7 +113,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (98) ←4
+- registry.py⚡ (106) ←4
 - sanitize.py⚡ (31) ←2
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
@@ -128,4 +128,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 118 kaynak, 140 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 118 kaynak, 141 test.

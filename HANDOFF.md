@@ -32,7 +32,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
 - [x] P1 `prompt_refine` varsayılanı kapalı (LOS_REFINE=1 ile açılır) + test (tests/test_refine_default.py)
 - [x] P2 `SYSTEM_BASE` 10.7K→8.1K kar (tekrarlar birleşti, çift süslü örnekler düzeldi) + tests/test_system_prompt_lean.py
-- [ ] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
+- [x] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
 - [ ] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
 TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
