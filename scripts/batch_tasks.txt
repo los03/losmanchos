@@ -1,0 +1,63 @@
+/tmp altında 5 satırlık bir python scripti yaz ve çalıştır: 1'den 10'a kadar sayıların karesini yazdırsın
+Sistemdeki python sürümünü ve pip listesindeki ilk 10 paketi göster
+Bir metindeki kelime sıklığını sayan python fonksiyonu yaz, test et, sonucu özetle
+/tmp/demo klasörü oluştur, içine 3 metin dosyası yaz, sonra dosyaları boyutlarıyla listele
+Fibonacci dizisinin ilk 20 sayısını hesaplayan bir betik yaz ve çalıştır
+Bir CSV dosyası oluştur (5 satır isim,yaş), python ile ortalama yaşı hesapla
+Disk kullanımını ve boş alanı göster, kısa yorumla
+Bir JSON dosyası üret ve python ile okuyup anahtarlarını listele
+Asal sayıları bulan fonksiyon yaz (100'e kadar), çalıştır, çıktıyı doğrula
+Bir metin dosyasındaki satırları alfabetik sırala (kendin örnek dosya oluştur)
+Bir regex ile metinden e-posta adreslerini ayıklayan python kodu yaz ve örnekle test et
+Ortam değişkenlerinden PATH'i satır satır göster (gizli değer yazdırma)
+Bir bash betiği yaz: verilen klasördeki dosya sayısını saysın, çalıştır
+Collatz dizisini 27 için hesapla, adım sayısını söyle
+Bir python sınıfı yaz: Yığın (stack) push/pop, 3 birim test ile doğrula
+Sıcaklık dönüştürücü (C<->F) fonksiyonu yaz ve 5 değerle test et
+Bir dizindeki .py dosyalarının toplam satır sayısını hesapla (örnek dosyalar oluştur)
+base64 ile bir metni kodla ve geri çöz, sonucu göster
+sha256 özetini python hashlib ile 3 farklı metin için hesapla
+Bir metni tersine çeviren ve palindrom kontrolü yapan fonksiyon yaz, test et
+İkili arama (binary search) uygula, 1000 elemanlı listede dene
+Sistem tarih/saat bilgisini ve saat dilimini göster
+Bir sözlüğü değerine göre sıralayan python kodu yaz, örnekle göster
+Bir log dosyası uydur (10 satır) ve içinden ERROR satırlarını grep ile bul
+1..1000 arası 3 ve 5'e bölünebilen sayıların toplamını python ile bul
+tar ile küçük bir klasörü arşivle, arşivin içeriğini listele, sonra aç
+Matris çarpımını saf python ile yaz, 3x3 örnekle doğrula
+Bir metindeki en uzun kelimeyi bulan fonksiyon yaz, test et
+Roma rakamı <-> sayı dönüştürücü yaz, 10 örnekle test et
+CPU çekirdek sayısını ve bellek bilgisini göster
+Rastgele 20 sayı üret, sırala, medyanı bul
+Bir dosyadaki tekrar eden satırları silen betik yaz, örnekle dene
+Hanoi kulesi çözümünü 4 disk için adım adım yazdır
+Bir metin dosyasında belirli bir kelimeyi değiştiren sed komutunu dene
+Bir bağlı liste (linked list) uygula, ters çevir, test et
+İki listenin kesişimini ve farkını python ile bul, örnekle göster
+Bir python dekoratörü yaz: fonksiyon süresini ölçsün, dene
+Bir klasör ağacını ağaç biçiminde yazdıran fonksiyon yaz, örnek klasörle dene
+Pascal üçgeninin ilk 8 satırını yazdır
+urllib.parse ile 3 URL'yi parçalara ayır ve göster
+Bir metindeki sesli harfleri say (Türkçe dahil), örnekle test et
+Bir dosyanın izinlerini chmod ile değiştir, ls -l ile doğrula
+Bir python generator yaz: sonsuz sayaç, ilk 10 değeri al
+Bir günlük JSON dosyasına tarihli kayıt ekleyen fonksiyon yaz, 3 kayıt ekle
+En büyük ortak bölen ve en küçük ortak katı hesapla (Öklid), 5 çift için
+Bir komut çıktısını python subprocess ile yakalayıp satır sayısını yazdır
+Bir dizideki ardışık en büyük toplamlı alt diziyi bul (Kadane), test et
+Bir metni Sezar şifresiyle (kaydırma 3) şifrele ve çöz
+Bir csv'yi json'a çeviren betik yaz, örnek veriyle dene
+Python json paketinin kaynak dosyasının yolunu bul ve ilk 5 satırını göster
+Counter ile örnek metindeki en sık 3 harfi bul
+Bir bash döngüsüyle dosyaya 1..10 satırlarını yaz ve wc -l ile say
+İki tarih arasındaki gün sayısını hesapla (2026-01-01 ve 2026-11-25)
+Bir sayının basamaklarının toplamını bulan fonksiyon yaz, 5 örnekle test et
+Toplama/çıkarma yapan basit hesap makinesi fonksiyonu yaz ve test et
+Bir metindeki cümleleri say ve ilk cümleyi yazdır
+find ile /tmp altında son 1 dakikada değişen dosyaları bul
+Bir listeyi parçalara (chunk) bölen fonksiyon yaz, örnekle göster
+Bir sözlüğün anahtar/değerlerini ters çeviren kod yaz, test et
+secrets ile 8 haneli rastgele parola üret, 3 tane göster
+Bir dosyayı satır satır okuyup her satırın uzunluğunu yazan kod yaz
+Sayı tahmin oyunu mantığını (otomatik, ikili aramayla) yaz ve çalıştır
+Bir zip dosyası oluştur ve içeriğini python zipfile ile listele
