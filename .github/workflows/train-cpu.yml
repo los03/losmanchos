@@ -39,7 +39,7 @@ jobs:
           n=$(python -m tools.distill export /tmp/in/sft.jsonl | awk '{print $1}')
           cp scripts/train_lora.py /tmp/in/train_lora.py
           echo "rows=$n" >> "$GITHUB_OUTPUT"
-          if [ "$n" -lt 200 ] && [ "${{ inputs.dry_run }}" != "true" ]; then
+          if [ "$n" -lt 1 ] || { [ "$n" -lt 200 ] && [ "${{ inputs.dry_run }}" != "true" ]; }; then
             echo "veri yetersiz ($n/200): egitim atlandi"; echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
