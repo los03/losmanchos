@@ -18,3 +18,13 @@ def kaggle_run(code: str, gpu: bool = False, slug: str = "losmanchos-job", timeo
         return f"[{r['status']}] {r['ref']} -> {r['dir']}\n{r['stdout']}"
     except Exception as e:
         return f"Kaggle hatası: {e}"
+
+
+def kaggle_apk(path: str) -> str:
+    """APK'yı Kaggle'da (4 CPU/31GB) statik analiz et: izinler, exported bileşenler, URL/sır desenleri. Yetkili APK'lar için."""
+    try:
+        import json
+        from agent.kaggle_apk import analyze_apk
+        return json.dumps(analyze_apk(path), ensure_ascii=False)[:6000]
+    except Exception as e:
+        return f"Kaggle hatası: {e}"

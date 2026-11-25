@@ -17,6 +17,11 @@ class FakeRun:
             return subprocess.CompletedProcess(cmd, 0, "pushed", "")
         if sub == ["kernels", "status"]:
             return subprocess.CompletedProcess(cmd, 0, f'u/x has status "KernelWorkerStatus.{self.statuses.pop(0)}"', "")
+        if sub == ["datasets", "create"] or sub == ["datasets", "version"]:
+            self.ds_files = sorted(x for x in __import__("os").listdir(cmd[4]))
+            return subprocess.CompletedProcess(cmd, 0, "ok", "")
+        if sub == ["datasets", "status"]:
+            return subprocess.CompletedProcess(cmd, 0, "ready", "")
         if sub == ["kernels", "output"]:
             if self.fail_output:
                 return subprocess.CompletedProcess(cmd, 1, "", "SECRETKEY boom")
@@ -84,3 +89,23 @@ def test_skill_has_frontmatter():
     import pathlib
     t = (pathlib.Path(__file__).resolve().parent.parent / "skills" / "kaggle-is" / "SKILL.md").read_text()
     assert t.startswith("---") and "name: kaggle-is" in t and "tags:" in t
+
+
+def test_files_become_private_dataset_source(monkeypatch, tmp_path):
+    f = FakeRun(["COMPLETE"])
+    monkeypatch.setattr(K.subprocess, "run", f)
+    apk = tmp_path / "app.apk"; apk.write_bytes(b"PK")
+    K.run_script("x", slug="apk1", out_dir=tmp_path / "o", files=[apk], _sleep=lambda s: None)
+    assert f.meta["dataset_sources"] == ["u/apk1-data"]
+    assert "app.apk" in f.ds_files and "dataset-metadata.json" in f.ds_files
+
+
+def test_dataset_exists_uses_version(monkeypatch, tmp_path):
+    f = FakeRun(["COMPLETE"]); orig = f.__call__
+    def run(cmd, **kw):
+        if cmd[1:3] == ["datasets", "create"]:
+            return subprocess.CompletedProcess(cmd, 1, "", "409 already exists")
+        return orig(cmd, **kw)
+    monkeypatch.setattr(K.subprocess, "run", run)
+    a = tmp_path / "a.bin"; a.write_bytes(b"1")
+    K.run_script("x", slug="apk2", out_dir=tmp_path / "o", files=[a], _sleep=lambda s: None)

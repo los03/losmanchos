@@ -5,13 +5,15 @@ Anahtarı ASLA commit'leme/loglama (çıktıdan maskelenir). Gerekli: `pip insta
 
 Kullanım:
   python -m agent.kaggle_job ping
-  python -m agent.kaggle_job run betik.py [--gpu] [--no-internet] [--slug ad] [--timeout 1800]
+  python -m agent.kaggle_job run betik.py [--gpu] [--no-internet] [--slug ad] [--timeout 1800] [--file veri ...]
+  (--file: dosyalar özel dataset olarak yüklenir, kernel'de /kaggle/input/<slug>-data/ altında durur)
   python -m agent.kaggle_job status kullanici/slug
 Kod içinden: from agent.kaggle_job import run_script
 """
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -59,6 +61,33 @@ def _status(out: str) -> str:
     return m.group(1).split(".")[-1].upper() if m else "UNKNOWN"
 
 
+def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: int = 300, poll: int = 10) -> str:
+    """Dosyaları özel Kaggle dataset'ine yükler (varsa yeni sürüm), hazır olana dek bekler."""
+    ref = f"{env['KAGGLE_USERNAME']}/{name}"
+    with tempfile.TemporaryDirectory() as td:
+        for f in files:
+            shutil.copy(f, Path(td) / Path(f).name)
+        (Path(td) / "dataset-metadata.json").write_text(json.dumps(
+            {"title": name, "id": ref, "licenses": [{"name": "CC0-1.0"}]}), encoding="utf-8")
+        try:
+            _cli(["datasets", "create", "-p", td], env, timeout=900)
+        except KaggleError as e:
+            if "exist" in str(e).lower() or "409" in str(e):
+                _cli(["datasets", "version", "-p", td, "-m", "guncelleme"], env, timeout=900)
+            else:
+                raise
+    deadline = time.time() + wait
+    while time.time() < deadline:
+        try:
+            out = _cli(["datasets", "status", ref], env).lower()
+        except KaggleError:
+            out = ""
+        if "ready" in out:
+            return ref
+        _sleep(poll)
+    raise KaggleError(f"dataset {ref} hazır olmadı")
+
+
 def ping() -> str:
     """Kimliği doğrular; kullanıcı adını döndürür."""
     env = _env()
@@ -71,7 +100,7 @@ def status(ref: str) -> str:
 
 
 def run_script(code: str, slug: str = "losmanchos-job", gpu: bool = False, internet: bool = True,
-               timeout: int = 1800, poll: int = 15, out_dir=None, _sleep=time.sleep) -> dict:
+               timeout: int = 1800, poll: int = 15, out_dir=None, files=None, _sleep=time.sleep) -> dict:
     """Betiği Kaggle'da (özel kernel) çalıştırır, bitince çıktıyı indirir.
     Dönüş: {'ref','status','dir','files'}; kernel hata verirse KaggleError."""
     env = _env()
@@ -79,12 +108,13 @@ def run_script(code: str, slug: str = "losmanchos-job", gpu: bool = False, inter
     ref = f"{env['KAGGLE_USERNAME']}/{slug}"
     out = Path(out_dir) if out_dir else Path("state") / "kaggle" / slug
     out.mkdir(parents=True, exist_ok=True)
+    ds_ref = _upload_dataset(env, f"{slug}-data", list(files), _sleep) if files else None
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / "script.py").write_text(code, encoding="utf-8")
         (Path(td) / "kernel-metadata.json").write_text(json.dumps({
             "id": ref, "title": slug, "code_file": "script.py", "language": "python",
             "kernel_type": "script", "is_private": True, "enable_gpu": bool(gpu),
-            "enable_internet": bool(internet), "dataset_sources": [], "competition_sources": [],
+            "enable_internet": bool(internet), "dataset_sources": [ds_ref] if ds_ref else [], "competition_sources": [],
             "kernel_sources": [],
         }), encoding="utf-8")
         _cli(["kernels", "push", "-p", td], env)
@@ -132,7 +162,8 @@ def main(argv=None) -> int:
             opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d  # noqa: E731
             r = run_script(Path(a[1]).read_text(encoding="utf-8"), slug=opt("--slug", "losmanchos-job"),
                            gpu="--gpu" in a, internet="--no-internet" not in a,
-                           timeout=int(opt("--timeout", 1800)))
+                           timeout=int(opt("--timeout", 1800)),
+                           files=[a[i + 1] for i, x in enumerate(a) if x == "--file" and i + 1 < len(a)] or None)
             print(json.dumps(r, ensure_ascii=False))
         else:
             print(__doc__)
