@@ -1072,11 +1072,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                     report.errors += 1
                     
                     if "ModuleNotFoundError" in result_output or "No module named" in result_output:
-                        m = re.search(r"No module named '([^']+)'", result_output)
-                        if m:
-                            missing_mod = m.group(1)
+                        m = re.search(r"No module named '?([\w.\-]+)'?", result_output)
+                        from agent import pipguard as _pg
+                        _act, _det = _pg.decide(m.group(1), getattr(executor, "cwd", None)) if m else ("skip", "")
+                        if m and _act == "install":
+                            missing_mod = _det
                             self.on_info(f"📦 Eksik kütüphane: {missing_mod}. Kuruluyor...")
-                            install_result = executor.run(f"pip install {missing_mod}", timeout=120)
+                            install_result = executor.run(_pg.install_cmd(missing_mod), timeout=120)
                             if install_result.ok:
                                 self.on_info(f"✅ {missing_mod} kuruldu. Tekrar deneniyor...")
                                 result = executor.run(cmd)
