@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (153) ←54
+- config.py (156) ←54
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (497) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -56,7 +56,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
-- method.py (1368) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- method.py (1432) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
 - obsstore.py (126) ←3 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (259) ←3
@@ -70,8 +70,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - reflector.py (88) ←1
 - replay.py (62) ←1
 - report.py (82) ←1 Görev raporu — analiz + komutlar + sonuç
-- route_gate.py (186) ←1 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
-- router.py (130) ←2
+- route_gate.py🔒 (186) ←1 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
+- router.py🔒 (130) ←2
 - safety.py (116) ←4
 - scanner.py (959) ←2 Losmanchos - Genel guvenlik tarayici
 - self_editor.py (210) ←2 Kendi kodunu güvenli şekilde düzenle
@@ -102,7 +102,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
-- distill.py⚡ (313) ←4 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- distill.py🔒⚡ (313) ←4 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
 - ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
 - fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
 - file_map_tool.py⚡ (13) ←0 Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir
@@ -130,4 +130,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 120 kaynak, 147 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 120 kaynak, 148 test.

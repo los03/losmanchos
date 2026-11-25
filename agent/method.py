@@ -54,12 +54,74 @@ class StepResult:
     exec_command: str = ""   # ÇALIŞTIRILAN somut komut (açıklama değil) — replay için
     resolved: bool = False   # bu adim basariyla tamamlandi mi
 
+    @property
+    def orientation_only(self) -> bool:
+        """Adım yalnızca yönelim komutu (ls/pwd/which/--version): kanıt DEĞİL."""
+        return self.exec_kind == "shell" and _is_orientation_cmd(self.exec_command)
+
 
 # Recon bloğu ve prompt üst sınırları (DeepSeek "içerik çok uzun" hatasını önler).
 # 307596 wayback URL binlerce gruba bölününce prompt patlıyordu.
 RECON_MAX_GROUPS = 40          # TAM modda gösterilecek en çok grup
 RECON_MAX_CHARS = 6000         # recon bloğu bu kadar karakteri geçemez
 PROMPT_MAX_CHARS = 24000       # _ask son çare: hiçbir prompt bunu geçmez
+
+
+def _split_cmd(cmd: str) -> list:
+    """Komutu &&, ||, ;, |, satır sonunda böl — tırnak içindekileri bölmeden."""
+    segs, cur, q, i = [], [], None, 0
+    while i < len(cmd):
+        c = cmd[i]
+        if q:
+            cur.append(c)
+            if c == q:
+                q = None
+        elif c in ("'", '"'):
+            q = c
+            cur.append(c)
+        elif c == "\n" or c == ";":
+            segs.append("".join(cur)); cur = []
+        elif c in "&|":
+            segs.append("".join(cur)); cur = []
+            if i + 1 < len(cmd) and cmd[i + 1] == c:
+                i += 1
+        else:
+            cur.append(c)
+        i += 1
+    segs.append("".join(cur))
+    return [x.strip() for x in segs if x.strip()]
+
+
+# Yönelim: dizin/ortam gösterir, üretmez. echo kasıtlı olarak YOK (main testleri gerçek adım sayar).
+_ORIENT_CMDS = {"ls", "pwd", "cd", "true", ":", "which", "type"}
+_VERSION_FLAGS = {"--version", "-v", "-V", "version"}
+
+
+def _is_orientation_cmd(cmd: str) -> bool:
+    """True: yalnız ls/pwd/cd/which/--version gibi yönelim. Yazma/ikame varsa False."""
+    cmd = (cmd or "").strip()
+    if not cmd or "$(" in cmd or "`" in cmd or ">" in cmd or "<<" in cmd:
+        return False
+    segs = _split_cmd(cmd)
+    if not segs:
+        return False
+    for seg in segs:
+        toks = seg.split()
+        while toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", toks[0]):
+            toks = toks[1:]
+        if not toks:
+            return False
+        head = toks[0]
+        if head in _ORIENT_CMDS:
+            continue
+        if head == "command" and len(toks) > 1 and toks[1] == "-v":
+            continue
+        if len(toks) == 2 and toks[1] in _VERSION_FLAGS:
+            continue
+        return False
+    return True
+
+
 
 
 _HTTP_ERR_RES = (
@@ -1262,22 +1324,24 @@ class MethodRunner:
         return url, method, params, data, headers
 
     def _completion_verdict(self) -> str:
-        """Kanıt kapısı (Linghun esinli): adımların GERÇEK sonucuna göre dürüst hüküm.
-        Ajan başarısını abartmasın — 'tamamlandı' demek için adımlar doğrulanmış olmalı."""
+        """Kanıt kapısı: yönelim (ls/pwd) adımları kanıt sayılmaz."""
         total = len(self.results)
-        resolved = sum(1 for r in self.results if r.resolved)
-        # Kanıt zayıf adımlar: 'success' dışı ama atlanmamış (çözülemedi)
+        # Yalnız gerçek çözüm; orientation_only (ls/pwd/which) "doğrulandı" sayılmaz
+        verified = sum(1 for r in self.results if r.resolved and not r.orientation_only)
+        orient = sum(1 for r in self.results if r.resolved and r.orientation_only)
         weak = [r for r in self.results
                 if not r.resolved and r.observation.kind != "skipped"]
         if total == 0:
             return "❓ HÜKÜM: adım çalışmadı."
-        if resolved == total:
-            return f"✅ HÜKÜM: TAMAMLANDI ({resolved}/{total} adım doğrulandı)."
-        if resolved == 0:
-            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulanamadı). "
+        if verified == total and total > 0:
+            return f"✅ HÜKÜM: TAMAMLANDI ({verified}/{total} adım doğrulandı)."
+        if verified == 0:
+            extra = f" ({orient} adım yalnız yönelim: ls/pwd — kanıt değil)" if orient else ""
+            return (f"❌ HÜKÜM: YAPILAMADI (0/{total} adım doğrulanamadı){extra}. "
                     f"Sonuç başarılı DEĞİL; nedeni rapordaki gözlemlerde.")
-        return (f"⚠ HÜKÜM: KISMEN ({resolved}/{total} doğrulandı, {len(weak)} adım doğrulanamadı). "
-                f"Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
+        return (f"⚠ HÜKÜM: KISMEN ({verified}/{total} doğrulandı, {len(weak)} adım doğrulanamadı"
+                + (f", {orient} yönelim" if orient else "")
+                + "). Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
 
     def _format_report(self) -> str:
         lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}",
@@ -1358,7 +1422,7 @@ class MethodRunner:
                     lines.append(f"    payload: {g['payload'][:120]}")
             lines.append("")
 
-        resolved = sum(1 for r in self.results if r.resolved)
+        resolved = sum(1 for r in self.results if r.resolved and not r.orientation_only)
         lines.append(f"ÖZET: {resolved}/{len(self.results)} adim basarili")
         if self.memory_notes:
             lines.append("\n## NOTLAR (memory'ye yazilacak)")

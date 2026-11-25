@@ -92,6 +92,9 @@ class Config:
         "agent/test_runner.py",
         "agent/evolution_gate.py",
         "agent/self_tools.py",
+        "agent/route_gate.py",
+        "agent/router.py",
+        "tools/distill.py",
     )
 
     def _read_token(self, path: Path) -> str:

@@ -46,6 +46,12 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~20:20 UTC) — GPU hariç yetki:**
+- [x] `judge_files` += route_gate, router, tools/distill (evrim dokunamaz)
+- [x] method.py: orientation_only (ls/pwd kanıt değil) — fixes-on-main’den güvenli taşıma
+- [x] DeepSeek batch yok; train-cpu dry_run ayrı
+- Dal silme / filter-repo yapılmadı (force kuralları)
+
 **Canlı (2026-11-25 ~20:10 UTC) — DeepSeek atlandı:**
 - DeepSeek batch iptal; kota/boş cevap yolu bir kenara
 - `LOS_PROVIDER=local` → LocalClient, DeepSeek fallback YOK
@@ -93,8 +99,8 @@ Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeş
 5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
 6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
 7. **Kod grafı:** işe başlamadan `python -m agent.codegraph find <kelime>` / `show <dosya>` / `impact <dosya>`; tüm dosyaları okuma. Commit öncesi `python -m agent.codegraph build` (CODEMAP.md yenilenir).
-8. KULLANICI KARARI: route_gate.py / distill.py / router.py CONFIG.judge_files'a eklensin mi? (eklenirse evrilen ajan değiştiremez)
-9. fixes-on-main'deki method.py iyileştirmeleri elle taşınmalı (kör merge 'veri uydurma yasağı'nı siler)
+8. ~~route_gate/distill/router → judge_files~~ YAPILDI
+9. ~~fixes-on-main method orientation_only~~ YAPILDI (güvenli parça; kör merge yok)
 10. train-pipeline/stream-and-e2e/trace-collect/guard-monotonic dalları ölü olabilir — silinsin mi? KULLANICI KARARI
 11. Kaggle selftrain hattı (agent/selftrain.py) gerçek hesap+GPU ile DENENMEDİ, yalnız sahte CLI ile test edildi
 
