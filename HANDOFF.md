@@ -46,6 +46,12 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı (2026-11-25 ~19:25 UTC):**
+- 2. batch success ama DeepSeek kota: usable **hâlâ 36/200** (good çağrı 211, çoğu kısa/boş)
+- agent-work `d04cc2f` lineage push OK
+- batch workflow: günlük `cron 30 20 * * *` (kota sonrası otomatik toplama)
+- Asıl eğitim (release) için 200 usable şart; dry_run GGUF yolu kanıtlandı
+
 **Canlı devam (2026-11-25 ~19:15 UTC):**
 - train-cpu dry_run **BITTI**: Qwen2.5-0.5B → Q4_K_M GGUF (398MB, 907s) rows=36
 - run-agent.yml batch ile aynı: kod main, push yalnız lineage

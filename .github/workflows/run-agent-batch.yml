@@ -2,6 +2,9 @@ name: Run agent batch
 # Run agent'ın toplu hali: scripts/batch_tasks.txt'den görevleri TEK job'da sırayla koşar.
 # Amaç: 'good' eğitim verisi biriktirmek. Kod her zaman main'den; veri agent-work/lineage'ta.
 on:
+  schedule:
+    # DeepSeek kota sifirlandiktan sonra (TR 23:00 / UTC 20:00) veri topla
+    - cron: "30 20 * * *"
   workflow_dispatch:
     inputs:
       offset: { description: "Görev listesinde başlangıç (0 tabanlı)", default: "0" }
@@ -36,8 +39,8 @@ jobs:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
           LOS_PROVIDER: deepseek
           LOS_AUTOUPDATE: "0"
-          OFFSET: ${{ inputs.offset }}
-          COUNT: ${{ inputs.count }}
+          OFFSET: ${{ inputs.offset || '0' }}
+          COUNT: ${{ inputs.count || '30' }}
         run: |
           { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
           mkdir -p state
