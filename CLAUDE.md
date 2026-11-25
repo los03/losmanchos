@@ -7,7 +7,7 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 ## İLK İŞ: durumu oku
 1. `HANDOFF.md` oku — "Açık oturum" doluysa iş YARIM, oradan devam et.
 2. `python -m pytest -q` çalıştır (sandbox'ta `pip install -r requirements.txt` gerekebilir; `httpx` şart).
-3. Tek dal: `main`. Force-push / dal silme YOK (kullanıcı onayı olmadan).
+3. Dal politikası (2026-11-26, KARAR — kullanıcı yetkiyi ajana verdi): TEK aktif çalışma dalı `claude/continue` (main'den türer, main'den geride değil). Kod ajanı main'e doğrudan push ETMEZ; main yalnız claude/continue → main birleşmesiyle ilerler (kullanıcı PR'ı veya `git checkout main && git merge --ff-only origin/claude/continue && git push`). Yeni claude/* dalı AÇILMAZ. Eski dallar ARŞİV: dokunulmaz, silinmez (hiçbiri main'e ancestry ile birleşmiş değil; silmek commit kaybettirir). Force-push/filter-repo yok. İstisna: `scripts/gitlive.sh` (inbox/live-trigger, CI tetik dosyaları) main'e yazmaya devam eder — kod değil.
 4. **Dosyaları tek tek okuma — önce grafı sorgula:** `python -m agent.codegraph find <kelime>`,
    `show <dosya>`, `impact <dosya>`; tüm harita `CODEMAP.md`. Sıfırdan anlatım: `docs/NASIL_CALISIR.md`.
    Commit öncesi `python -m agent.codegraph build`. Ölü kod avı: `orphans`.

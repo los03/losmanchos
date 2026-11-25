@@ -6,19 +6,19 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 ## Açık oturum
 <!-- OPEN:BEGIN -->
 **Görev:** Tek main — claude/continue ile main birleştirildi; kod grafı (agent/codegraph.py, CODEMAP.md) eklendi
-**Dal:** `main` (TEK dal). Yeni uzun ömürlü dal açma; kısa ömürlü PR dalı serbest
+**Dal:** `claude/continue` (TEK aktif dal; main korumalı, yalnız birleşmeyle ilerler). Kod ajanı main'e doğrudan push ETMEZ; main yalnız claude/continue → main birleşmesiyle ilerler (kullanıcı PR'ı veya `git checkout main && git merge --ff-only origin/claude/continue && git push`). Yeni claude/* dalı AÇILMAZ. Eski dallar ARŞİV: dokunulmaz, silinmez (hiçbiri main'e ancestry ile birleşmiş değil; silmek commit kaybettirir). Force-push/filter-repo yok. İstisna: `scripts/gitlive.sh` (inbox/live-trigger, CI tetik dosyaları) main'e yazmaya devam eder — kod değil.
 **Başladı / güncel:** 2026-11-25 · main birleştirme + kod grafı
 **Durum:** YARIM — altyapı ve testler yeşil; ürün/yarım işler aşağıda
 **Sonraki ajan girişi (zorunlu sıra):**
 1. Clone (token'ı KULLANICI sohbette verir; ASLA commit etme):
    `git clone https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git && cd losmanchos`
    `git remote set-url origin https://github.com/los03/losmanchos.git`
-   `git checkout main`
+   `git checkout claude/continue`
 2. `pip install -r requirements.txt` (x86'da deepseek-pow şart)
 3. DeepSeek token → yalnızca `state/token` (gitignore), chmod 600; çıktıya/loga/commit'e YAZMA
 4. `python -m pytest -q` ve `python test_offline.py` — kırık bırakma
 5. Canlı dene: `DeepSeekClient().complete("...")` çalışmalı; sahte yanıtla "test ettim" deme
-6. Push: `git push https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git main` (force YOK) sonra remote'u token'sız bırak
+6. Push: `git push https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git claude/continue` (force YOK, main'e doğrudan YOK) sonra remote'u token'sız bırak
 7. force-push / filter-repo / dal silme YOK (kullanıcı onayı olmadan)
 
 **Yapıldı (özet; ayrıntı `git log`):**
@@ -127,8 +127,8 @@ Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeş
 - [x] Batch tetiklendi (run yeni). Veri birikince train-cpu dry_run denenebilir
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
-1. ~~claude/continue → main~~ YAPILDI (birleştirildi). Eski claude/* dalları silinsin mi? KULLANICI KARARI
-2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
+1. ~~Dal politikası~~ KARARA BAĞLANDI (2026-11-26): tek aktif dal claude/continue, main'e yalnız birleşme; eski claude/* dalları arşiv, silinmez
+2. Git geçmişi şişkinliği → filter-repo: kullanıcı temizlik istemedi, YAPILMAZ
 3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
 3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Betik artık pip çıktısını (`[diag] pip ...`) ve dataset dizin listesini (`[diag] /kaggle/input`) yazdırıyor + regresyon testi; sıradaki adım: `[kaggle]` commit'iyle kernel'i çalıştırıp CI yorumundaki bu satırlardan hatayı oku. GPU için Kaggle'da telefon doğrulaması gerekir.
 4. Büyük metotlar: `losmanchos.handle_command` kısmen bölündü (/exit,/edin,/upgrade → `_cmd_*`, tests/test_handle_command.py kilit testi; 197→140 satır). Kalan en büyükler: `loop._legacy_task_loop` (545→458; hazırlık `_legacy_setup` + saf yardımcılar `is_repeat_request/extract_task_target/cap_plan`'e çıkarıldı, tests/test_loop_legacy_helpers.py; kalan: 435 satırlık while döngüsü — paylaşılan yerel durum (empty_count/_stall/_last_sig) yüzünden önce adım gövdesini karakterize et), `loop_evolution._run_evolution` (432→366; bağlam toplama `_evo_gather` + `wants_web_search/compute_evo_max` çıkarıldı, tests/test_evo_helpers.py; kalan: 290 satırlık tur döngüsü.), `loop_bugbounty._run_bugbounty_shortcut` (≈215; hedef/test ayrıştırma `parse_bb_request`'e çıkarıldı, tests/test_bb_parse.py; kalan: recon, rapor, LLM analiz blokları) — önce karakterizasyon testi, sonra böl
@@ -137,7 +137,7 @@ Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeş
 7. **Kod grafı:** işe başlamadan `python -m agent.codegraph find <kelime>` / `show <dosya>` / `impact <dosya>`; tüm dosyaları okuma. Commit öncesi `python -m agent.codegraph build` (CODEMAP.md yenilenir).
 8. ~~route_gate/distill/router → judge_files~~ YAPILDI
 9. ~~fixes-on-main method orientation_only~~ YAPILDI (güvenli parça; kör merge yok)
-10. train-pipeline/stream-and-e2e/trace-collect/guard-monotonic dalları ölü olabilir — silinsin mi? KULLANICI KARARI
+10. ~~ölü dallar~~ KARARA BAĞLANDI: silinmez (hiçbiri main'e birleşmemiş), arşiv
 11. Kaggle selftrain hattı (agent/selftrain.py) gerçek hesap+GPU ile DENENMEDİ, yalnız sahte CLI ile test edildi
 
 <!-- OPEN:END -->
