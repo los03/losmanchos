@@ -5,7 +5,12 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 ## Açık oturum
 <!-- OPEN:BEGIN -->
-(yok)
+**Görev:** Dal temizliği + Kaggle entegrasyonu devamı
+**Başladı:** 2026-11-25 04:55 · branch `main` · commit `5402638`
+**Durum:** YARIM
+**Notlar:**
+**Son değişiklikler:**
+(henüz yok)
 <!-- OPEN:END -->
 
 ## Geçmiş
