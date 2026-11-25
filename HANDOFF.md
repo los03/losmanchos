@@ -28,12 +28,17 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Canlı git akışı: `scripts/gitlive.sh "mesaj" [dosya...]` (add→commit→pull --rebase→push, force yok, token yalnız GH_TOKEN env) + `tests/test_gitlive.py` (4 eşzamanlı ajan)
 - **feature_transplant → evrim:** `EvolutionMixin._horizontal_gene_once` + `state/hgt_queue.txt` (yerel yol veya owner/name); stall≥1 iken `evolve_generations` bir kez HGT dener; başarıda `accept_generation` (CLI /edin ile aynı soyağacı). Testler: `test_hgt_*`
 - **client net-wait kenar:** `DeepSeekClient.complete` artık ConnectError/NetworkError/OSError'da `tools.net.wait_online` (boş LLM yok). Testler: `test_complete_ag_*`
+- Kaggle: `agent/kaggle_job.py` (ping/run/status, `--file` ile özel dataset), `tools/kaggle_tools.py` (kaggle_ping/kaggle_run/kaggle_apk), `skills/kaggle-is`. Kimlik GitHub Actions secret'ında (KAGGLE_USERNAME, KAGGLE_KEY, DEEPSEEK_TOKEN); repoya YAZMA.
+- Kaggle ölçüm: 4 CPU / 31 GB RAM; GPU ve İNTERNET yok (hesapta telefon doğrulaması eksik) → kernel'de pip çalışmaz.
+- CI `live` workflow'u: `.github/live-trigger` değişince çalışır, sonuç commit yorumuna yazılır (loglar indirilemez). Yavaş Kaggle APK adımı yalnız commit mesajında köşeli parantezli kaggle anahtar sözcüğü varsa çalışır.
+- CI `Test` (py3.11) yeşil: config /sdcard toleransı + f-string backslash düzeltmesi.
 - pytest 838, offline 15/15, canlı complete ok
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
 1. `claude/continue` → PR / kullanıcı onayıyla main'e merge
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
 3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
+3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Sıradaki adım: betikte pip çıktısını ve dataset dizin listesini yazdır. GPU için Kaggle'da telefon doğrulaması gerekir.
 4. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
 5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
 6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
