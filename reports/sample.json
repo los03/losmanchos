@@ -1,0 +1,40 @@
+{
+  "dosya": "sample.apk",
+  "boyut": 18489,
+  "paket": "com.politedroid",
+  "surum": "1.3",
+  "min_sdk": "3",
+  "target_sdk": null,
+  "izinler": [
+    "android.permission.READ_CALENDAR",
+    "android.permission.RECEIVE_BOOT_COMPLETED"
+  ],
+  "imza": {
+    "v1": true,
+    "v2": false,
+    "v3": false
+  },
+  "debuggable": null,
+  "allowBackup": null,
+  "usesCleartextTraffic": null,
+  "exported_bilesenler": [
+    {
+      "tur": "activity",
+      "ad": ".Preferences",
+      "exported": null,
+      "intent_filter": true,
+      "izin": null
+    },
+    {
+      "tur": "receiver",
+      "ad": ".Update",
+      "exported": null,
+      "intent_filter": true,
+      "izin": null
+    }
+  ],
+  "url_sayisi": 0,
+  "urller": [],
+  "sir_desenleri": [],
+  "native_lib": []
+}
