@@ -52,7 +52,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1395) ←2
+- loop.py (1416) ←2
 - loop_bugbounty.py (584) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (823) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
@@ -133,4 +133,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 123 kaynak, 155 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 123 kaynak, 156 test.

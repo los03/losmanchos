@@ -33,6 +33,32 @@ from agent.loop_evolution import EvolutionMixin
 from agent.loop_ui import UIMixin
 
 
+_REPEAT_WORDS = ("aynisini", "aynısını", "tekrar yap", "tekrar calistir",
+                 "tekrar çalıştır", "yeniden yap", "onceki gibi", "önceki gibi")
+
+
+def is_repeat_request(user_message) -> bool:
+    """Kullanıcı açıkça 'aynısını/tekrar yap' dediyse True (şablon SADECE o zaman)."""
+    low = (user_message or "").lower()
+    return any(w in low for w in _REPEAT_WORDS)
+
+
+def extract_task_target(user_message) -> str:
+    """Mesajdaki ilk URL/alan adı (şemasızsa http:// eklenir); yoksa ''."""
+    import re as _re_task
+    m = _re_task.search(r'(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', user_message or "")
+    target = (m.group(1) if m else "").rstrip(".,;)")
+    if target and not target.startswith("http"):
+        target = "http://" + target
+    return target
+
+
+def cap_plan(plan, domain: str):
+    """Plan adım sayısını domain'e göre sınırla (apk/web/android 4, diğer 2)."""
+    limit = 4 if domain in ("apk", "web", "android") else 2
+    return plan[:limit] if len(plan) > limit else plan
+
+
 class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
     def __init__(self, client: DeepSeekClient, on_token: Callable[[str], None] = None,
                  on_info: Callable[[str], None] = None,
@@ -661,9 +687,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         # Method motoru yetmezse eski durum-makinesi döngüsü (legacy fallback)
         return self._legacy_task_loop(user_message, report)
 
-    def _legacy_task_loop(self, user_message: str, report) -> str:
-        """Eski TASK akışı: expertise+MethodRunner yetmezse çalışan durum-makinesi
-        araç döngüsü. (run()/_run_task bölme #5 — method motoru primer yoldur.)"""
+    def _legacy_setup(self, user_message: str, report):
+        """_legacy_task_loop hazırlığı: önceki çıktı, analiz, hızlı kontroller, plan.
+        Döner: (state, project, task_target)."""
         state = TaskState(request=user_message)
         # Onceki gorevden kalan son cikti varsa yukle
         try:
@@ -676,11 +702,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             pass
         self.on_info("🧠 Analiz ediliyor...")
         file_path = extract_file_path(user_message)
-        import re as _re_task
-        _tm = _re_task.search(r'(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', user_message or "")
-        _task_target = (_tm.group(1) if _tm else "").rstrip(".,;)")
-        if _task_target and not _task_target.startswith("http"):
-            _task_target = "http://" + _task_target
+        _task_target = extract_task_target(user_message)
         
         project = None
         if file_path and Path(file_path).exists():
@@ -717,11 +739,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         self.on_info("📋 Plan çıkarılıyor...")
         # Sablon SADECE kullanici acikca "aynisini/tekrar yap" derse kullanilir.
         # Aksi halde LLM her seferinde sifirdan dusunsun (evrim modu gibi).
-        _repeat_words = ("aynisini", "aynısını", "tekrar yap", "tekrar calistir",
-                         "tekrar çalıştır", "yeniden yap", "onceki gibi", "önceki gibi")
-        _user_low = (user_message or "").lower()
-        _is_repeat = any(w in _user_low for w in _repeat_words)
-        tpl = self.templates.find_match(user_message) if _is_repeat else None
+        tpl = self.templates.find_match(user_message) if is_repeat_request(user_message) else None
         if tpl:
             self.on_info(f"📋 Şablon (tekrar istegi): {tpl.get('name', '?')}")
             state.plan = self.templates.apply(tpl)
@@ -730,10 +748,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
         if state.plan:
             # Domain'e gore plan adim sayisini sinirla
-            _domain = analysis.domain if analysis else "genel"
-            _max = 4 if _domain in ("apk", "web", "android") else 2
-            if len(state.plan) > _max:
-                state.plan = state.plan[:_max]
+            state.plan = cap_plan(state.plan, analysis.domain if analysis else "genel")
             try:
                 from ui import render
                 render.plan(state.plan, current=0)
@@ -752,6 +767,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.context.data["_task_mode"] = True
         except Exception:
             pass
+        return state, project, _task_target
+
+    def _legacy_task_loop(self, user_message: str, report) -> str:
+        """Eski TASK akışı: expertise+MethodRunner yetmezse çalışan durum-makinesi
+        araç döngüsü. (run()/_run_task bölme #5 — method motoru primer yoldur.)"""
+        state, project, _task_target = self._legacy_setup(user_message, report)
         prompt = self._initial_prompt(state, project=project)
         empty_count = 0
         success = False
