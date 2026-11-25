@@ -30,10 +30,11 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Durum: pytest 969, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
 
 **ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
-- [ ] P1 `prompt_refine` varsayılanı kapalı (her istekte boşuna LLM çağrısı) + test
+- [x] P1 `prompt_refine` varsayılanı kapalı (LOS_REFINE=1 ile açılır) + test (tests/test_refine_default.py)
 - [ ] P2 `SYSTEM_BASE` (~3.5K token/tur) tekrarlarını kısalt, davranışı koru, testler yeşil
 - [ ] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
 - [ ] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
+TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**

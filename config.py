@@ -61,7 +61,7 @@ class Config:
     max_retries: int = 5
     token_budget: int = 50_000
     auto_upgrade: bool = os.getenv("LOS_AUTO_UPGRADE", "1") != "0"
-    prompt_refine: bool = os.getenv("LOS_REFINE", "1") != "0"  # prompt mühendisi katmanı
+    prompt_refine: bool = os.getenv("LOS_REFINE", "0") == "1"  # prompt mühendisi: VARSAYILAN KAPALI (her istekte ek LLM çağrısı); açmak için LOS_REFINE=1
     confirm_mode: str = os.getenv("LOS_CONFIRM", "run")  # run|block|preview — riskli komut davranışı
     py_sandbox_timeout: int = 30
 
