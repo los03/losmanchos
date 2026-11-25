@@ -29,6 +29,13 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Temizlik: ölü dosyalar silindi (app.py, ses.html, backup.sh, tools/test_deneme.py, tools/memory.py, scripts/oneoff)
 - Durum: pytest 969, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
 
+**ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
+- [ ] P1 `prompt_refine` varsayılanı kapalı (her istekte boşuna LLM çağrısı) + test
+- [ ] P2 `SYSTEM_BASE` (~3.5K token/tur) tekrarlarını kısalt, davranışı koru, testler yeşil
+- [ ] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
+- [ ] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
+Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
+
 **AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
 1. ~~claude/continue → main~~ YAPILDI (birleştirildi). Eski claude/* dalları silinsin mi? KULLANICI KARARI
 2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
