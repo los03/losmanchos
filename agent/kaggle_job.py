@@ -1,7 +1,7 @@
 """Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine devret.
 
 Kimlik: KAGGLE_USERNAME + KAGGLE_KEY (env) veya ~/.kaggle/kaggle.json.
-Anahtarı ASLA commit'leme/loglama (çıktıdan maskelenir). Gerekli: `pip install kaggle` (opsiyonel bağımlılık).
+Anahtarı ASLA commit'leme/loglama (çıktıdan maskelenir). Gerekli: `pip install kaggle six` (opsiyonel bağımlılık).
 
 Kullanım:
   python -m agent.kaggle_job ping
@@ -42,7 +42,7 @@ def _cli(args: list, env: dict, timeout: int = 180) -> str:
     try:
         r = subprocess.run(["kaggle", *args], env=env, capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
-        raise KaggleError("kaggle CLI yok: pip install kaggle")
+        raise KaggleError("kaggle CLI yok: pip install kaggle six")
     except subprocess.TimeoutExpired:
         raise KaggleError(f"kaggle {' '.join(args[:2])} zaman aşımı")
     out = (r.stdout or "") + (r.stderr or "")

@@ -36,7 +36,7 @@ jobs:
           KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
           KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
         run: |
-          pip install -q kaggle
+          pip install -q kaggle six
           { python -m agent.kaggle_job ping \
             && echo "print('kaggle kernel calisti')" > /tmp/smoke.py \
             && python -m agent.kaggle_job run /tmp/smoke.py --slug losmanchos-smoke --timeout 600 \
