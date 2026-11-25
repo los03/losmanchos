@@ -11,6 +11,53 @@ from agent import executor
 log = logging.getLogger("los.loop")
 
 
+BB_NO_TARGET_MSG = ("🎯 Hedef belirtilmedi. Lütfen taranacak adresi AÇIKÇA yaz "
+                    "(örn: `testphp.vulnweb.com adresine pasif bug bounty yap`).\n"
+                    "⚠ Yalnızca YETKİLİ hedefler: kendi sistemin, bilerek açık test siteleri "
+                    "(testphp.vulnweb.com, demo.testfire.net) ya da kapsamındaki bir program.")
+
+# test adı -> mesajda aranan anahtar kelimeler (sıra/küme sonucu değiştirmez)
+BB_KEYWORDS = {
+    "sqli": ["sql", "sqli", "injection"],
+    "xss": ["xss", "script", "cross"],
+    "headers": ["baslik", "başlık", "header", "csp", "hsts", "x-frame"],
+    "dir": ["dizin", "directory", "listeleme", "listing", "robots"],
+    "subdomains": ["subdomain", "alt alan", "altdomain"],
+    "api": ["api", "swagger", "graphql", "openapi"],
+    "tech": ["tech", "teknoloji", "fingerprint", "stack"],
+    "git": [".git", "env dosyasi", ".env", "backup", "hassas dosya", "leak"],
+    "cors": ["cors"],
+    "redirect": ["redirect", "yonlendirme", "acik yonlendirme", "open redirect"],
+    "idor": ["idor"],
+    "ratelimit": ["rate limit", "ratelimit", "hiz limiti"],
+    "ssrf": ["ssrf"],
+    "jwt": ["jwt", "token", "alg none"],
+}
+BB_DEFAULT_WANT = frozenset({"sqli", "xss", "headers", "subdomains", "api", "tech",
+                             "git", "cors", "redirect", "idor", "ratelimit", "ssrf", "jwt"})
+
+
+def parse_bb_request(user_message):
+    """Mesajdan (hedef_url, test_kümesi) çıkar. Hedef yoksa (None, set()).
+
+    Önceki mesajdaki URL'yi ASLA otomatik almaz (yanlış/izinsiz hedefe kaymasın).
+    Test belirtilmediyse tam kapsam (BB_DEFAULT_WANT).
+    """
+    import re as _re
+    text = user_message or ""
+    low = text.lower()
+    m = _re.search(r'(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', text)
+    if not m:
+        return None, set()
+    target = m.group(1).rstrip(".,;)")
+    if not target.startswith("http"):
+        target = "http://" + target
+    want = {name for name, kws in BB_KEYWORDS.items() if any(k in low for k in kws)}
+    if not want:
+        want = set(BB_DEFAULT_WANT)
+    return target, want
+
+
 class BugBountyMixin:
     def _run_bugbounty_shortcut(self, user_message: str) -> str:
         """Akilli bug bounty: hedef + test turlerini kullanici mesajindan cikarir."""
@@ -27,51 +74,10 @@ class BugBountyMixin:
         import re as _re, os as _os, tempfile as _tmp
         low = (user_message or "").lower()
 
-        # 1) Hedef URL — bu MESAJDA yoksa sessizce varsayılana DÜŞME, hedefi SOR.
-        #    (Önceki mesajdaki URL'yi otomatik alma: yanlış/izinsiz hedefe kaymasın.)
-        m = _re.search(r'(https?://[^\s]+|[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})', user_message or "")
-        if not m:
-            return ("🎯 Hedef belirtilmedi. Lütfen taranacak adresi AÇIKÇA yaz "
-                    "(örn: `testphp.vulnweb.com adresine pasif bug bounty yap`).\n"
-                    "⚠ Yalnızca YETKİLİ hedefler: kendi sistemin, bilerek açık test siteleri "
-                    "(testphp.vulnweb.com, demo.testfire.net) ya da kapsamındaki bir program.")
-        target = m.group(1).rstrip(".,;)")
-        if not target.startswith("http"):
-            target = "http://" + target
-
-        # 2) Istenen testler
-        want = set()
-        if any(k in low for k in ["sql", "sqli", "injection"]):
-            want.add("sqli")
-        if any(k in low for k in ["xss", "script", "cross"]):
-            want.add("xss")
-        if any(k in low for k in ["baslik", "başlık", "header", "csp", "hsts", "x-frame"]):
-            want.add("headers")
-        if any(k in low for k in ["dizin", "directory", "listeleme", "listing", "robots"]):
-            want.add("dir")
-        if any(k in low for k in ["subdomain", "alt alan", "altdomain"]):
-            want.add("subdomains")
-        if any(k in low for k in ["api", "swagger", "graphql", "openapi"]):
-            want.add("api")
-        if any(k in low for k in ["tech", "teknoloji", "fingerprint", "stack"]):
-            want.add("tech")
-        if any(k in low for k in [".git", "env dosyasi", ".env", "backup", "hassas dosya", "leak"]):
-            want.add("git")
-        if any(k in low for k in ["cors"]):
-            want.add("cors")
-        if any(k in low for k in ["redirect", "yonlendirme", "acik yonlendirme", "open redirect"]):
-            want.add("redirect")
-        if any(k in low for k in ["idor"]):
-            want.add("idor")
-        if any(k in low for k in ["rate limit", "ratelimit", "hiz limiti"]):
-            want.add("ratelimit")
-        if any(k in low for k in ["ssrf"]):
-            want.add("ssrf")
-        if any(k in low for k in ["jwt", "token", "alg none"]):
-            want.add("jwt")
-        if not want:
-            want = {"sqli", "xss", "headers", "subdomains", "api", "tech",
-                     "git", "cors", "redirect", "idor", "ratelimit", "ssrf", "jwt"}  # varsayilan: tam kapsam
+        # 1) Hedef + 2) istenen testler (saf mantık: parse_bb_request)
+        target, want = parse_bb_request(user_message)
+        if target is None:
+            return BB_NO_TARGET_MSG
 
         self.on_info(f"🔍 Hedef: {target}")
 
