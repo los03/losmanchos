@@ -27,13 +27,16 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Güvenlik: method path-traversal kilidi, `.bak` yok (git rollback), hakem dosyaları korumalı
 - Altyapı: canlı git akışı `scripts/gitlive.sh`, Kaggle (`kaggle_job`, selftrain), APK inbox CI, Termux tek seferlik kurulum
 - Temizlik: ölü dosyalar silindi (app.py, ses.html, backup.sh, tools/test_deneme.py, tools/memory.py, scripts/oneoff)
-- Durum: pytest 969, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
+- Sinir ağı hattı DOĞRULANDI (Actions `selftrain-smoke`, CPU/0.5B): LoRA->merge->GGUF->Q4->llama-cli çıkarım yeşil. Bulunan/düzeltilen: tokenizer `extra_special_tokens` liste/dict sürüm kayması; llama.cpp commit'i ve trl/peft/datasets/accelerate/gguf sürümleri sabit. Her pazartesi otomatik koşar. HÂLÂ gerçek Kaggle GPU + gerçek veriyle (>=200 'good' örnek) DENENMEDİ.
+- Cihaz testi: `apk-smoke` workflow'u (elle tetik; emülatörde kur/aç/çökme/monkey).
+- Not: Actions job logu sandbox'tan indirilemez (blob domain kapalı) -> workflow'lar özeti commit yorumuna yazar.
+- Durum: pytest 980, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
 
 **ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
 - [x] P1 `prompt_refine` varsayılanı kapalı (LOS_REFINE=1 ile açılır) + test (tests/test_refine_default.py)
 - [x] P2 `SYSTEM_BASE` 10.7K→8.1K kar (tekrarlar birleşti, çift süslü örnekler düzeldi) + tests/test_system_prompt_lean.py
 - [x] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
-- [ ] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
+- [x] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
 TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
