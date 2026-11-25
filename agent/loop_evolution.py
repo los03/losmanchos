@@ -451,13 +451,16 @@ class EvolutionMixin:
         # Okuma sayaci (self_read dongusunu kir)
         _read_count = {}
 
+        _nl = chr(10)  # py3.11: f-string ifadesinde ters eğik çizgi yasak
+        _web_blk = ('## INTERNET ARAMASI' + _nl + _web_ctx + _nl + _nl) if _web_ctx else ''
+        _exp_blk = (_exp_ctx + _nl + _nl) if _exp_ctx else ''
         base_prompt = (
             f"Kullanici istegi: {user_message}\n\n"
             f"## SENIN KOD TABANIN\n{context}\n\n"
             f"## GECMIS DEGISIKLIKLERIN\n{mem_ctx}\n\n"
             f"{_git_ctx}\n\n"
-            f"{('## INTERNET ARAMASI\n' + _web_ctx + '\n\n') if _web_ctx else ''}"
-            f"{(_exp_ctx + '\n\n') if _exp_ctx else ''}"
+            f"{_web_blk}"
+            f"{_exp_blk}"
             f"## ARAÇLAR\n"
             f"- Dosya okumak icin: <self_read>agent/foo.py</self_read>\n"
             f"- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):\n"
