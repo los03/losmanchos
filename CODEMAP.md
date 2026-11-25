@@ -102,7 +102,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
-- distill.py⚡ (301) ←4 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- distill.py⚡ (306) ←4 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
 - ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
 - fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
 - file_map_tool.py⚡ (13) ←0 Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir

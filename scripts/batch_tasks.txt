@@ -61,3 +61,18 @@ secrets ile 8 haneli rastgele parola üret, 3 tane göster
 Bir dosyayı satır satır okuyup her satırın uzunluğunu yazan kod yaz
 Sayı tahmin oyunu mantığını (otomatik, ikili aramayla) yaz ve çalıştır
 Bir zip dosyası oluştur ve içeriğini python zipfile ile listele
+Python ile 1..15 faktöriyel hesapla ve yazdır
+/tmp/demo2 klasörü oluştur, içine a.txt b.txt yaz, ls -la ile doğrula
+Bir set kesişimi ve birleşimi örnekleyen kısa python kodu yaz çalıştır
+echo ile 5 satırlık dosya yaz, sonra sort | uniq ile işle
+Python random ile 10 sayı üret ortalamasını bul
+Basit bir HTTP status sözlüğü yaz (200/404/500) ve test et
+mkdir -p work/out && date > work/out/now.txt && cat work/out/now.txt
+Python ile palindrom kelimeleri filtreleyen fonksiyon yaz test et
+Bir listeyi ters çevirip kopyasını alan kod yaz, assert ile doğrula
+wc -w ile kısa bir metin dosyasındaki kelime sayısını göster
+Python pathlib ile geçici dosya oluştur sil, sonucu yaz
+İki sayının EBOB/EBOK hesaplayan fonksiyon yaz 3 örnekle dene
+bash ile for döngüsünde 1..5 karelerini dosyaya yaz
+JSON listesinden max/min bulan python kodu yaz çalıştır
+Bir stringi title-case yapan fonksiyon ve 4 test yaz

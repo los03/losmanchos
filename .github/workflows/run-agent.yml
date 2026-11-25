@@ -19,26 +19,20 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: "Calisma dalini hazirla (kalici agent-work)"
+      - name: agent-work lineage al (kod main kalsin)
         run: |
           git config user.name github-actions
           git config user.email actions@users.noreply.github.com
-          git fetch origin main agent-work 2>/dev/null || git fetch origin main
+          git fetch origin agent-work 2>/dev/null || true
           if git rev-parse -q --verify origin/agent-work >/dev/null; then
-            git checkout -q -B agent-work origin/agent-work
-            # main'deki yeni commit'leri al (yalniz fast-forward/temiz birlesme; cakisirsa birakir)
-            git merge --no-edit origin/main || { git merge --abort; echo "UYARI: main birlesmedi (cakisma), agent-work oldugu gibi"; }
-          else
-            git checkout -q -B agent-work origin/main
+            git checkout -q origin/agent-work -- lineage/ 2>/dev/null || true
           fi
-          git log --oneline -1
-          # soyagaci/surum sayaci (state/ gitignore'lu) -> izlenen lineage/ dosyasindan geri yukle
-          if [ -f lineage/evolution.json ]; then mkdir -p state && cp lineage/evolution.json state/evolution.json && echo "soyagaci geri yuklendi"; fi
+          if [ -f lineage/evolution.json ]; then mkdir -p state && cp lineage/evolution.json state/evolution.json; fi
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt deepseek-pow
-      - name: "Kalici ogrenme verisini geri yukle (trace + selftrain durumu)"
+      - name: Kalici ogrenme verisini geri yukle
         run: bash scripts/persist_data.sh restore
       - name: Run
         env:
@@ -47,45 +41,46 @@ jobs:
           LOS_PROVIDER: deepseek
           LOS_AUTOUPDATE: "0"
         run: |
-          { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; ls -ld /sdcard /sdcard/Download; id; } > /tmp/pre.txt 2>&1
+          { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
           mkdir -p state
           printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
           set +e
-          cp /tmp/pre.txt /tmp/out.txt
+          : > /tmp/out.txt
           printf '%s\n/exit\n' "$TASK" | timeout 3000 python -u losmanchos.py >> /tmp/out.txt 2>&1
           echo "exit=$?" >> /tmp/out.txt
-          sed -i "s/$DEEPSEEK_TOKEN/***/g" /tmp/out.txt
+          python -c 'import os,pathlib; t=os.environ.get("DEEPSEEK_TOKEN",""); p=pathlib.Path("/tmp/out.txt"); s=p.read_text(errors="replace"); p.write_text(s.replace(t,"***") if t else s)'
           rm -f state/token
-      - name: "Degisiklikleri kalici yap (agent-work, testler gecerse)"
+          python -m tools.distill progress | tee /tmp/progress.txt || true
+      - name: Kalici yap (yalniz lineage -> agent-work)
         if: always()
         run: |
           set +e
-          # egitim verisi (trace) + selftrain durumu: koşular arası BİRİKSİN (gizli anahtar kalibi varsa dosya atlanir)
           DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
-          # soyagacini izlenen yola kaydet (token/gizli icerik varsa ATLA)
-          if [ -f state/evolution.json ] && ! grep -qiE 'ghp_|token|bearer|secret' state/evolution.json; then
-            mkdir -p lineage && cp state/evolution.json lineage/evolution.json
-          fi
-          git add -A
-          git diff --cached --quiet || git commit -qm "evrim: CI run ${{ github.run_id }} (otomatik)"
-          if [ "$(git rev-parse HEAD)" = "$(git rev-parse -q --verify origin/agent-work || echo none)" ]; then
-            echo "Degisiklik yok, push edilmedi."; exit 0
-          fi
-          if python -m pytest -q -p no:cacheprovider > /tmp/pytest.txt 2>&1; then
-            tail -1 /tmp/pytest.txt
-            git push origin HEAD:agent-work && echo "agent-work guncellendi: $(git rev-parse --short HEAD)"
+          git fetch origin agent-work 2>/dev/null || true
+          if git rev-parse -q --verify origin/agent-work >/dev/null; then
+            git checkout -q -B agent-work origin/agent-work
           else
-            tail -5 /tmp/pytest.txt
-            echo "TESTLER GECMEDI -> push edilmedi (degisiklik runner ile birlikte kaybolur)"
+            git checkout -q -B agent-work origin/main
           fi
-      - name: Publish log
+          DEEPSEEK_TOKEN="${{ secrets.DEEPSEEK_TOKEN }}" bash scripts/persist_data.sh save
+          # evolution.json da lineage'a
+          if [ -f state/evolution.json ]; then mkdir -p lineage && cp state/evolution.json lineage/evolution.json; fi
+          git add lineage/
+          git diff --cached --quiet && { echo "degisiklik yok"; exit 0; }
+          git commit -qm "veri: run-agent ${{ github.run_id }} (otomatik)"
+          if python -m pytest -q -p no:cacheprovider > /tmp/pytest.txt 2>&1; then
+            git push origin HEAD:agent-work && echo "agent-work guncellendi"
+          else
+            tail -20 /tmp/pytest.txt; echo "TESTLER GECMEDI -> push edilmedi"; exit 1
+          fi
+      - name: Ozet (commit yorumu)
         if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          git config user.name github-actions
-          git config user.email actions@users.noreply.github.com
-          git checkout --orphan agent-logs
-          git rm -rf . -q
-          cp /tmp/out.txt out.txt
-          git add out.txt
-          git commit -qm "log ${{ github.run_id }}"
-          git push -f origin agent-logs
+          { echo "### run-agent: ${{ job.status }}"; echo '```';
+            cat /tmp/progress.txt 2>/dev/null
+            echo '--- log sonu'
+            tail -30 /tmp/out.txt 2>/dev/null | cut -c1-200
+            echo '```'
+          } > /tmp/body.md
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null || true

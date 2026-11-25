@@ -46,6 +46,13 @@ TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testl
 Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
 
 
+**Canlı devam (2026-11-25 ~19:15 UTC):**
+- train-cpu dry_run **BITTI**: Qwen2.5-0.5B → Q4_K_M GGUF (398MB, 907s) rows=36
+- run-agent.yml batch ile aynı: kod main, push yalnız lineage
+- distill export: rate-limit/kısa hata cevapları elendi
+- batch_tasks +15 çeşit (78 satır)
+- Veri hâlâ 36/200; DeepSeek kota 2026-11-26 20:00 — ek batch denenecek
+
 **Canlı (2026-11-25 ~18:53 UTC):**
 - Batch `45676648498` success: distill labeling çalışıyor → progress **36/200 usable**, **112 good** çağrı (17 görev etiketi), 158 toplam çağrı
 - agent-work commit `10ad3a8` lineage push OK (yalnız lineage)

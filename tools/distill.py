@@ -252,6 +252,11 @@ def export_sft(out_path, path=None, include_unknown: bool = False, min_chars: in
             resp = (c.get("response") or "").strip()
             if l not in allowed or len(resp) < min_chars or not (c.get("prompt") or "").strip():
                 continue
+            # Ogretmen hatasi / kota mesaji egitime girmez
+            low = resp.lower()
+            if any(x in low for x in ("kullanım sınırına ulaşıldı", "rate limit", "sunucu meşgul",
+                                       "usage limit", "429", "empty response")) and len(resp) < 200:
+                continue
             if is_eval(c.get("id")):      # degerlendirme seti egitime girmez
                 continue
             pk = (c.get("system") or "") + "\x00" + c["prompt"]
