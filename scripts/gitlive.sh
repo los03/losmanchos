@@ -10,6 +10,16 @@ if [ $# -gt 0 ]; then git add -- "$@"; else git add -A; fi
 git diff --cached --quiet && { echo "değişiklik yok"; exit 0; }
 git diff --cached --name-only | grep -qE '(^|/)state/token$' && { echo "token commit'lenemez"; exit 1; }
 git commit -qm "$MSG" || exit 1
+# Kapı: kod değişikliği varsa testler yeşilse push; kırmızıysa push YOK, değişiklik çalışma ağacında kalır.
+# Atla: LOS_GATE=0 · yalnız inbox/ veya live-trigger değişince ve tests/ yoksa kapı çalışmaz.
+if [ "${LOS_GATE:-1}" != "0" ] && [ -d tests ] \
+   && git diff --name-only HEAD~1 HEAD | grep -qvE '^(inbox/|\.github/live-trigger$)'; then
+  if ! timeout 300 python -m pytest -q -x >/tmp/gitlive_gate.log 2>&1; then
+    tail -15 /tmp/gitlive_gate.log
+    git reset -q --soft HEAD~1
+    echo "KAPI KIRMIZI: push yok (değişiklik duruyor)"; exit 4
+  fi
+fi
 REMOTE="${GITLIVE_REMOTE:-origin}"
 AUTH=()
 [ -n "${GH_TOKEN:-}" ] && AUTH=(-c "http.extraHeader=Authorization: Basic $(printf 'los03:%s' "$GH_TOKEN" | base64 -w0)")

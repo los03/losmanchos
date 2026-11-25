@@ -57,3 +57,29 @@ def test_conflict_aborts_cleanly_and_refuses_token(tmp_path):
     (b / "state").mkdir(exist_ok=True); (b / "state" / "token").write_text("x")
     sh("git add -f state/token", b)
     assert subprocess.run(["bash", "scripts/gitlive.sh", "t"], cwd=b, env=env).returncode == 1
+
+
+def _gate_env(tmp_path, body):
+    remote = _setup(tmp_path)
+    d = _clone(tmp_path, remote, "G")
+    (d / "tests").mkdir()
+    (d / "tests" / "test_g.py").write_text(body)
+    (d / "code.py").write_text("x=1")
+    env = dict(os.environ, GITLIVE_REMOTE=str(remote))
+    r = subprocess.run(["bash", "scripts/gitlive.sh", "kod", "code.py", "tests/test_g.py"],
+                       cwd=d, env=env, capture_output=True, text=True)
+    head = sh("git rev-parse main", remote).stdout.strip()
+    return r, head, d
+
+
+def test_gate_red_blocks_push(tmp_path):
+    r, head, d = _gate_env(tmp_path, "def test_x():\n    assert False\n")
+    assert r.returncode == 4, r.stdout + r.stderr
+    assert (d / "code.py").exists()  # değişiklik çalışma ağacında kaldı
+    assert sh("git log --oneline", d).stdout.count("\n") == 1  # yalnız init commit'i
+
+
+def test_gate_green_lands(tmp_path):
+    r, head, d = _gate_env(tmp_path, "def test_x():\n    assert True\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert head == sh("git rev-parse HEAD", d).stdout.strip()
