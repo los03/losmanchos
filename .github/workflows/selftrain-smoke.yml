@@ -14,7 +14,7 @@ on:
       - scripts/train_lora.py
       - .github/workflows/selftrain-smoke.yml
 permissions:
-  contents: read
+  contents: write
 jobs:
   smoke:
     runs-on: ubuntu-latest
@@ -49,7 +49,7 @@ jobs:
           PY
           python scripts/train_lora.py --data /tmp/in/sft.jsonl --check-only
       - name: Kernel betiği (gerçek yol)
-        run: python scripts/kaggle_train_kernel.py
+        run: python scripts/kaggle_train_kernel.py 2>&1 | tee /tmp/kernel.log; exit ${PIPESTATUS[0]}
       - name: Sürümler (sabitlemek için)
         if: always()
         run: |
@@ -59,4 +59,14 @@ jobs:
         run: |
           cat /tmp/out/DONE.json; ls -la /tmp/out
           cd /tmp/llama.cpp && cmake --build build --target llama-cli -j4 >/dev/null
-          ./build/bin/llama-cli -m /tmp/out/los.gguf -p "Merhaba" -n 8 -no-cnv --no-warmup < /dev/null 2>&1 | tail -15
+          ./build/bin/llama-cli -m /tmp/out/los.gguf -p "Merhaba" -n 8 -no-cnv --no-warmup < /dev/null 2>&1 | tee /tmp/cli.log | tail -15
+      - name: Özet (commit yorumu)
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          { echo "### selftrain-smoke: ${{ job.status }}"; echo '```'; \
+            pip freeze 2>/dev/null | grep -iE "^(torch|transformers|trl|peft|datasets|accelerate|gguf|sentencepiece)==" ; \
+            echo "llama.cpp: $(git -C /tmp/llama.cpp rev-parse --short HEAD 2>/dev/null)"; \
+            echo '--- kernel (son 45 satir)'; tail -45 /tmp/kernel.log 2>/dev/null | cut -c1-200; \
+            echo '--- cli'; tail -12 /tmp/cli.log 2>/dev/null | cut -c1-200; echo '```'; } > /tmp/body.md
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null || true
