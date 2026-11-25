@@ -31,6 +31,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Kaggle: `agent/kaggle_job.py` (ping/run/status, `--file` ile özel dataset), `tools/kaggle_tools.py` (kaggle_ping/kaggle_run/kaggle_apk), `skills/kaggle-is`. Kimlik GitHub Actions secret'ında (KAGGLE_USERNAME, KAGGLE_KEY, DEEPSEEK_TOKEN); repoya YAZMA.
 - Kaggle ölçüm: 4 CPU / 31 GB RAM; GPU ve İNTERNET yok (hesapta telefon doğrulaması eksik) → kernel'de pip çalışmaz.
 - CI `live` workflow'u: `.github/live-trigger` değişince çalışır, sonuç commit yorumuna yazılır (loglar indirilemez). Yavaş Kaggle APK adımı yalnız commit mesajında köşeli parantezli kaggle anahtar sözcüğü varsa çalışır.
+- **APK inbox akışı (Termux yalnız gönderir):** `scripts/apk_gonder.sh /yol/x.apk` → `inbox/` + gitlive push → `.github/workflows/apk.yml` androguard ile analiz eder → `reports/<ad>.json` commit + commit yorumu. Uçtan uca doğrulandı (sample.apk, run success). Testler: `tests/test_apk_inbox.py`. GitHub 95 MB üstü APK reddedilir.
 - CI `Test` (py3.11) yeşil: config /sdcard toleransı + f-string backslash düzeltmesi.
 - pytest 855, offline 15/15; canlı complete bu oturumda DOĞRULANMADI (sandbox DNS deepseek'e kapalı)
 
