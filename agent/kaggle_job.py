@@ -105,7 +105,20 @@ def run_script(code: str, slug: str = "losmanchos-job", gpu: bool = False, inter
     files = sorted(p.name for p in out.iterdir())
     if st != "COMPLETE":
         raise KaggleError(f"{ref} durum={st}; çıktı: {out}")
-    return {"ref": ref, "status": st, "dir": str(out), "files": files}
+    return {"ref": ref, "status": st, "dir": str(out), "files": files, "stdout": read_stdout(out)[-4000:]}
+
+
+def read_stdout(out_dir) -> str:
+    """Kaggle .log (JSON akışı) dosyasından yalnız stdout metnini çıkarır."""
+    txt = []
+    for f in sorted(Path(out_dir).glob("*.log")):
+        try:
+            for ev in json.loads(f.read_text(encoding="utf-8")):
+                if ev.get("stream_name") == "stdout":
+                    txt.append(ev.get("data", ""))
+        except (ValueError, OSError, AttributeError):
+            continue
+    return "".join(txt)
 
 
 def main(argv=None) -> int:

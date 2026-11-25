@@ -63,3 +63,24 @@ def test_key_is_masked(monkeypatch, tmp_path):
     with pytest.raises(K.KaggleError) as e:
         K.run_script("x", out_dir=tmp_path / "o", _sleep=lambda s: None)
     assert "SECRETKEY" not in str(e.value)
+
+
+def test_read_stdout_parses_log(tmp_path):
+    (tmp_path / "a.log").write_text(json.dumps([
+        {"stream_name": "stderr", "data": "warn"}, {"stream_name": "stdout", "data": "merhaba\n"},
+        {"stream_name": "stdout", "data": "dunya"}]))
+    assert K.read_stdout(tmp_path) == "merhaba\ndunya"
+    assert K.read_stdout(tmp_path / "yok") == ""
+
+
+def test_tools_registered_and_safe_without_creds(monkeypatch):
+    monkeypatch.delenv("KAGGLE_KEY")
+    from tools import kaggle_tools as T
+    assert "Kaggle hatası" in T.kaggle_ping()
+    assert "Kaggle hatası" in T.kaggle_run("print(1)")
+
+
+def test_skill_has_frontmatter():
+    import pathlib
+    t = (pathlib.Path(__file__).resolve().parent.parent / "skills" / "kaggle-is" / "SKILL.md").read_text()
+    assert t.startswith("---") and "name: kaggle-is" in t and "tags:" in t

@@ -41,10 +41,25 @@ jobs:
             && echo "print('kaggle kernel calisti')" > /tmp/smoke.py \
             && python -m agent.kaggle_job run /tmp/smoke.py --slug losmanchos-smoke --timeout 600 \
             && cat state/kaggle/losmanchos-smoke/*.log | tail -5; } 2>&1 | tee /tmp/kaggle.log; exit ${PIPESTATUS[0]}
+      - name: Kaggle GPU/CPU kapasite ölçümü
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
+          KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
+        run: |
+          cat > /tmp/cap.py << 'PYEOF'
+          import os, subprocess
+          print("cpu:", os.cpu_count())
+          print(subprocess.run("free -g | head -2; nvidia-smi -L", shell=True, capture_output=True, text=True).stdout)
+          PYEOF
+          sed -i 's/^          //' /tmp/cap.py
+          python -m agent.kaggle_job run /tmp/cap.py --gpu --slug losmanchos-cap --timeout 900 2>&1 \
+            | python -c "import sys,json;[print(json.loads(l).get('stdout') if l.startswith('{') else l) for l in sys.stdin]" | tee /tmp/kcap.log; exit ${PIPESTATUS[0]}
       - name: Sonucu commit yorumuna yaz
         if: always()
         env: { GH_TOKEN: '${{ github.token }}', DS: '${{ secrets.DEEPSEEK_TOKEN }}', KK: '${{ secrets.KAGGLE_KEY }}' }
         run: |
-          { echo '### live sonuç'; for f in pytest offline llm kaggle; do echo "**$f**"; echo '```'; tail -25 /tmp/$f.log 2>/dev/null; echo '```'; done; } \
+          { echo '### live sonuç'; for f in pytest offline llm kaggle kcap; do echo "**$f**"; echo '```'; tail -25 /tmp/$f.log 2>/dev/null; echo '```'; done; } \
             | sed "s|$DS|***|g; s|$KK|***|g" > /tmp/body.md
           gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null
