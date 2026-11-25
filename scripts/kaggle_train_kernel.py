@@ -20,6 +20,9 @@ OUT = os.environ.get("LOS_OUT", "/kaggle/working")
 INPUT = os.environ.get("LOS_INPUT", "/kaggle/input")          # Actions smoke testi bunları değiştirir
 TRAIN_ARGS = os.environ.get("LOS_TRAIN_ARGS", "")             # örn. "--epochs 1 --batch 1 --min-rows 1"
 LLAMA_DIR = os.environ.get("LOS_LLAMA_DIR", "/tmp/llama.cpp")
+# selftrain-smoke'ta uçtan uca doğrulanan llama.cpp commit'i (varsayılan dal kayınca dönüşüm sessizce bozulmasın).
+# Güncellemek için: smoke'u yeni commit ile koştur, yeşilse burayı değiştir.
+LLAMA_REF = os.environ.get("LOS_LLAMA_REF", "e8906e6b0c0af70a974b8d398117180aa22e0fa7")
 
 
 def sh(cmd, check=True):
@@ -47,7 +50,8 @@ def main():
     sh("pip freeze | grep -iE '^(transformers|trl|peft|torch)=='", check=False)
     sh(f"python {trainer} --data {data} --out {OUT}/m --base {BASE} {TRAIN_ARGS}")
     if not os.path.isdir(LLAMA_DIR):
-        sh(f"git clone -q --depth 1 https://github.com/ggml-org/llama.cpp {LLAMA_DIR}")
+        sh(f"git init -q {LLAMA_DIR} && cd {LLAMA_DIR} && git remote add origin https://github.com/ggml-org/llama.cpp "
+           f"&& git fetch -q --depth 1 origin {LLAMA_REF} && git checkout -q FETCH_HEAD")
     sh(f"pip install -q -r {LLAMA_DIR}/requirements/requirements-convert_hf_to_gguf.txt", check=False)
     # Sürüm kayması: eğitimdeki (yeni) transformers tokenizer_config'e extra_special_tokens'ı LİSTE yazar,
     # llama.cpp gereksinimlerinin çektiği transformers DICT bekler -> dönüşüm AttributeError ile patlar
