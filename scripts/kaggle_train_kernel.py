@@ -40,7 +40,9 @@ def find(name):
 def main():
     t0 = time.time()
     data, trainer = find("sft.jsonl"), find("train_lora.py")
-    sh('pip install -q "transformers>=4.45" "trl>=0.12" "peft>=0.13" datasets accelerate gguf sentencepiece')
+    # Sürümler Actions smoke testinde (selftrain-smoke) uçtan uca doğrulanan setle sabit; torch Kaggle'ınki kalır.
+    sh("pip install -q transformers==4.57.6 trl==1.18.2 peft==0.22.0 datasets==5.2.0 accelerate==1.16.0 "
+       "gguf==0.19.0 sentencepiece==0.2.3")
     sh(f"python {trainer} --data {data} --out {OUT}/m --base {BASE} {TRAIN_ARGS}")
     if not os.path.isdir(LLAMA_DIR):
         sh(f"git clone -q --depth 1 https://github.com/ggml-org/llama.cpp {LLAMA_DIR}")

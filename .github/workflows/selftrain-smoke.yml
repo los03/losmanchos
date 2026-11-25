@@ -56,10 +56,13 @@ jobs:
           pip freeze | grep -iE "^(torch|transformers|trl|peft|datasets|accelerate|gguf|sentencepiece)==" || true
           git -C /tmp/llama.cpp rev-parse HEAD || true
       - name: GGUF ile gerçek çıkarım (llama-cli)
+        shell: bash   # -eo pipefail: llama-cli hata verirse adım da kırılır
         run: |
           cat /tmp/out/DONE.json; ls -la /tmp/out
           cd /tmp/llama.cpp && cmake --build build --target llama-cli -j4 >/dev/null
-          ./build/bin/llama-cli -m /tmp/out/los.gguf -p "Merhaba" -n 8 -no-cnv --no-warmup < /dev/null 2>&1 | tee /tmp/cli.log | tail -15
+          ./build/bin/llama-cli --help 2>&1 | grep -iE "single-turn|conversation" | head -4 | tee /tmp/cli.log
+          # -st: tek tur, sohbet moduna girmez (eski -no-cnv yeni sürümde yok)
+          ./build/bin/llama-cli -m /tmp/out/los.gguf -p "Merhaba" -n 8 -st --no-warmup < /dev/null 2>&1 | tee -a /tmp/cli.log | tail -15
       - name: Özet (commit yorumu)
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
