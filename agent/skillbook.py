@@ -53,9 +53,27 @@ def _skills() -> list:
     return out
 
 
+_TRIVIAL = ("echo ", "true", ":", "pwd", "ls")
+
+
+def is_junk(meta: dict) -> bool:
+    """Otomatik öğrenilen (oto-*) ama içi değersiz skill: komutların hepsi echo/true/pwd/ls gibi
+    ya da açıklama anlamsız kısa. Test/deneme artığı bunlar prompt'a sızmasın."""
+    if not str(meta.get("name", "")).startswith("oto-"):
+        return False
+    if len((meta.get("description") or "").strip()) < 8:
+        return True
+    cmds = re.findall(r"(?m)^\s*\d+\.\s+(.+)$", meta.get("body") or "")
+    return bool(cmds) and all(c.strip().startswith(_TRIVIAL) for c in cmds)
+
+
+def _usable() -> list:
+    return [m for m in _skills() if not is_junk(m)]
+
+
 def index() -> str:
     """Prompt'a girecek KISA skill listesi (ad + açıklama). Yoksa ''."""
-    sk = _skills()
+    sk = _usable()
     if not sk:
         return ""
     lines = ["## YETENEKLER (skill) — ilgili olanı `load_skill(ad)` ile aç"]
@@ -69,19 +87,42 @@ def _ngrams(s: str, n: int = 3) -> set:
     return {s[i:i + n] for i in range(max(0, len(s) - n + 1))} if len(s) >= n else {s}
 
 
+def _tr_lower(s: str) -> str:
+    """Türkçe-uyumlu küçük harf (İ->i, I->ı); python lower() 'İ'yi bozar."""
+    return (s or "").replace("İ", "i").replace("I", "ı").lower()
+
+
+def _stems(s: str) -> set:
+    """Türkçe ekli kelimeleri kaba kökle eşle: 6+ harfli kelimede ilk 5 harf ('dosyaları'->'dosya',
+    'zafiyetlerini'->'zafiy'). Skill etiketi ve kullanıcı mesajı aynı kuraldan geçer."""
+    return {w if len(w) < 6 else w[:5] for w in re.findall(r"\w{3,}", _tr_lower(s))}
+
+
+def _hits(query_words: list, hay: str) -> int:
+    """Sorgu kelimelerinden kaçı skill metniyle eşleşiyor: tam kelime, kök (ilk 5 harf) ya da
+    'renklerini' ~ 'renk' gibi kısa kökün ek almış hâli (kök >=4 harf)."""
+    words = set(re.findall(r"\w{3,}", _tr_lower(hay)))
+    stems = _stems(hay)
+    n = 0
+    for w in query_words:
+        if w in words or (w if len(w) < 6 else w[:5]) in stems or any(len(h) >= 4 and w.startswith(h) for h in words):
+            n += 1
+    return n
+
+
 def match(user_msg: str, k: int = 2) -> list:
     """Kullanıcı mesajına en ilgili k skill ADINI döndür (n-gram + etiket örtüşmesi)."""
-    sk = _skills()
+    sk = _usable()
     if not sk or not (user_msg or "").strip():
         return []
     q = _ngrams(user_msg)
-    qw = {w for w in re.findall(r"\w{3,}", user_msg.lower())}
+    qw = re.findall(r"\w{3,}", _tr_lower(user_msg))
     scored = []
     for m in sk:
         hay = " ".join([m.get("name", ""), m.get("description", ""), m.get("tags", "")])
         ng = _ngrams(hay)
         overlap = len(q & ng) / (len(q) + 1)
-        kw = len(qw & {w for w in re.findall(r"\w{3,}", hay.lower())})
+        kw = _hits(qw, hay)
         # En az 1 anlamlı kelime örtüşmesi ZORUNLU (n-gram gürültüsü tek başına yetmez)
         if kw >= 1:
             scored.append((kw + overlap, m["name"]))

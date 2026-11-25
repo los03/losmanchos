@@ -84,6 +84,15 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         except Exception:
             pass
 
+    def _distill_close_if_open(self, failed: bool = False):
+        """Görev hâlâ açıksa kapat (erken return / istisna yolları etiketsiz kalmasın)."""
+        try:
+            from tools.distill import get_store
+            if getattr(get_store(), "task_id", None):
+                self._distill_end(failed=failed)
+        except Exception:
+            pass
+
     def _distill_end(self, failed: bool = False):
         """Damitma: gorev bitti (good/bad/unknown etiketi yazilir). Hata ajani bozmaz."""
         try:
@@ -558,9 +567,19 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         return "⚡ Tek-atış (1 LLM çağrısı) ile tamamlandı:\n\n" + "\n\n".join(outs)[:2000]
 
     def _run_task(self, user_message: str, report) -> str:
+        """Damıtma sarmalayıcısı: begin -> gövde -> (hangi yoldan çıkarsa çıksın) etiketi kapat."""
+        self._distill_begin()
+        ok = False
+        try:
+            out = self._run_task_body(user_message, report)
+            ok = True
+            return out
+        finally:
+            self._distill_close_if_open(failed=not ok)
+
+    def _run_task_body(self, user_message: str, report) -> str:
         """Normal TASK akışı (araç döngüsü). _dispatch_intent None dönünce çalışır."""
         intent = getattr(self, "_last_intent", "TASK")
-        self._distill_begin()
 
         # ÖĞRENME-KATMANI-ÖNCE: bilinen bir işse LLM'e hiç gitme
         _learned = self._try_learned_layer(user_message)
@@ -629,7 +648,10 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 if _bad:
                     self.on_info("⚠ Genel motor yetersiz, eski akisa donuluyor...")
                 else:
-                    self._distill_good()
+                    # Etiket kalitesi: yalnız 'HÜKÜM: TAMAMLANDI' (doğrulanmış adımlar) good sayılır;
+                    # KISMEN/hükümsüz çıktı 'unknown' kalır (kendi-beyanı eğitime girmesin).
+                    if "HÜKÜM: TAMAMLANDI" in _res:
+                        self._distill_good()
                     self._distill_end(failed=False)
                     return _res
             except Exception as _e:

@@ -4,9 +4,9 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (156) ←54
+- config.py (156) ←55
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
-- losmanchos.py (504) ←0
+- losmanchos.py (511) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
 - setup.py (4) ←0
 
@@ -19,15 +19,16 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
 - async_exec.py (58) ←0 Async executor — paralel komut
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
+- capabilities.py (171) ←2 Canlı yetenek envanteri + öz-denetim
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - client.py (438) ←13
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
-- codegraph.py (395) ←2 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
+- codegraph.py (395) ←3 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (28) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
 - compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
 - context.py (74) ←2
-- context_pack.py (78) ←2 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
+- context_pack.py (100) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
@@ -51,14 +52,14 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1373) ←1
+- loop.py (1395) ←2
 - loop_bugbounty.py (578) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (823) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
-- method.py (1445) ←2 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- obsstore.py (126) ←4 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
+- method.py (1445) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- obsstore.py (126) ←5 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (259) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
@@ -82,9 +83,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - selftrain.py (481) ←1 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
-- skillbook.py (123) ←6 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
-- status.py (117) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
-- strategy_memory.py (93) ←5 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
+- skillbook.py (164) ←7 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
+- strategy_memory.py (93) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
 - templates.py (94) ←1
 - timeline.py (62) ←1
@@ -116,7 +117,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (106) ←4
+- registry.py⚡ (106) ←5
 - sanitize.py⚡ (31) ←2
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
@@ -131,4 +132,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 121 kaynak, 151 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 122 kaynak, 153 test.

@@ -6,11 +6,32 @@ Token-dostu tek blok; LLM her görevde kör gezmesin.
 """
 from __future__ import annotations
 
+# Sessizce yutulan hata sayacı (parça adı -> sayı). Sağlıklı sistemde hep 0; /yetenek ve CI gösterir.
+_FAILS = {"awareness": 0, "skill": 0, "graf": 0, "strateji": 0, "gozlem": 0}
+
+
+def stats() -> dict:
+    return dict(_FAILS)
+
+
+def reset_stats() -> None:
+    for k in _FAILS:
+        _FAILS[k] = 0
+
 
 def for_task(user_message: str, budget_chars: int = 2200) -> str:
     """TASK/method/legacy promptuna eklenecek kısa paket."""
     msg = (user_message or "").strip()
     parts: list[str] = []
+
+    # 0) Yeteneklerim (canlı): ana motor hangi skill/araç/harita olduğunu BİLSİN
+    try:
+        from agent.capabilities import awareness
+        a = awareness()
+        if a:
+            parts.append(a)
+    except Exception:
+        _FAILS["awareness"] += 1
 
     # 1) Superpowers: eşleşen skill'in TAM gövdesi (1 adet, tembel)
     try:
@@ -22,7 +43,7 @@ def for_task(user_message: str, budget_chars: int = 2200) -> str:
                 parts.append(f"## AKTİF SKILL: {name}\n{body[:900]}")
                 break
     except Exception:
-        pass
+        _FAILS["skill"] += 1
 
     # 2) Kod grafı (genel — yalnız evrim değil)
     try:
@@ -31,7 +52,7 @@ def for_task(user_message: str, budget_chars: int = 2200) -> str:
         if g and "kod grafı yok" not in g:
             parts.append(g)
     except Exception:
-        pass
+        _FAILS["graf"] += 1
 
     # 3) Strateji belleği (benzer görevde işe yarayan komutlar)
     try:
@@ -40,13 +61,14 @@ def for_task(user_message: str, budget_chars: int = 2200) -> str:
         if s:
             parts.append(s.strip())
     except Exception:
-        pass
+        _FAILS["strateji"] += 1
 
     # 4) Gözlem deposu (task observer / claude-mem hafif)
     try:
         from agent.obsstore import get_store
         st = get_store()
-        hits = st.search(msg, k=4)
+        # task_begin = mevcut görevin kendi yankısı (bilgi değil) -> ele
+        hits = [h for h in st.search(msg, k=8) if not (isinstance(h, dict) and h.get("kind") == "task_begin")][:4]
         if hits:
             lines = ["## GEÇMİŞ GÖZLEMLER (obsstore)"]
             for h in hits:
@@ -58,7 +80,7 @@ def for_task(user_message: str, budget_chars: int = 2200) -> str:
                     lines.append(f"- {h}"[:160])
             parts.append("\n".join(lines))
     except Exception:
-        pass
+        _FAILS["gozlem"] += 1
 
     if not parts:
         return ""

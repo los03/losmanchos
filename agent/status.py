@@ -107,6 +107,13 @@ def build_status() -> str:
     lines.append(f"🧠 Hafıza: {sem} not ({lessons} doğrulanmış ders), {errs} bilinen hata çözümü")
     lines.append(f"🔎 Gözlem deposu: {obs} kayıt (search_memory ile aranır)")
     lines.append(f"📚 Strateji: {strat} öğrenilmiş yöntem")
+    try:
+        from agent import context_pack as _cp
+        _f = {k: v for k, v in _cp.stats().items() if v}
+        lines.append("🗺 Kod grafı: " + ("hazır (CODEMAP.md)" if (CONFIG.base_dir / "CODEMAP.md").exists() else "yok")
+                     + (f" · ⚠ sessiz hata: {_f}" if _f else ""))
+    except Exception:
+        pass
     lines.append(f"💥 Çökme kaydı: {cr_n}" + (f" (son: {cr_last})" if cr_last else ""))
     if diary_last:
         lines.append(f"📔 Son oturum: {diary_last}")

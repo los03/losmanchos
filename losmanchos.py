@@ -263,6 +263,13 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         except Exception as e:
             split.error(str(e))
         return True
+    if name in ("/yetenek", "/yetenekler", "/caps"):
+        try:
+            from agent.capabilities import selfcheck, format_report, awareness
+            print(format_report(selfcheck()) + "\n\n" + (awareness() or ""), flush=True)
+        except Exception as e:
+            split.error(f"Yetenek denetimi hatası: {e}")
+        return True
     if name in ("/durum", "/status"):
         try:
             from agent.status import build_status

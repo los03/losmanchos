@@ -186,7 +186,7 @@ class MethodRunner:
         self._ctx_pack = ""
         try:
             from agent.context_pack import for_task
-            self._ctx_pack = for_task(self.learn_key or self.task, budget_chars=1600)
+            self._ctx_pack = for_task(self.learn_key or self.task, budget_chars=2000)
             if self._ctx_pack:
                 self.on_info(f"   📦 Bağlam paketi: {len(self._ctx_pack)} karakter")
         except Exception:

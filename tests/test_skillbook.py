@@ -55,3 +55,29 @@ def test_save_dogrulama(sb):
 def test_frontmatter_yoksa_govde_tum_metin(sb):
     meta = sb._parse("başlıksız düz metin")
     assert meta["body"] == "başlıksız düz metin"
+
+
+def test_match_turkce_ekli_kelime(sb):
+    # 'renklerini' ~ etiket 'renk', 'temasını' ~ 'tema', 'subdomainlerini' ~ 'subdomain'
+    assert sb.match("renklerini değiştir", k=1) == ["tema"]
+    assert sb.match("temasını değiştirir misin", k=1) == ["tema"]
+    assert sb.match("subdomainlerini bul", k=1) == ["recon"]
+
+
+def test_match_buyuk_I_ve_alakasiz(sb):
+    assert sb.match("RENK DEĞİŞTİR", k=1) == ["tema"]   # Türkçe büyük harf (I/İ) bozulmasın
+    assert sb.match("bugün hava nasıl", k=2) == []
+
+
+def test_cop_oto_skill_prompta_sizmaz(sb, tmp_path):
+    d = tmp_path / "skills" / "oto-cop"
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text("---\nname: oto-cop\ndescription: bir görev\ntags: genel\n---\n\n"
+                                "Bu yöntem geçmişte bu görevi ÇÖZDÜ:\n1. echo A\n2. echo B\n")
+    assert "oto-cop" not in sb.index()
+    assert sb.match("bir görev yap", k=3) == []
+    (tmp_path / "skills" / "oto-iyi").mkdir()
+    (tmp_path / "skills" / "oto-iyi" / "SKILL.md").write_text(
+        "---\nname: oto-iyi\ndescription: nginx kurulumu ve yapılandırma\ntags: nginx\n---\n\n"
+        "1. apt install nginx\n2. systemctl enable nginx\n")
+    assert "oto-iyi" in sb.index()
