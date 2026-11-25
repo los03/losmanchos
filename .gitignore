@@ -42,3 +42,7 @@ download/deepseek_token.txt
 .coverage.*
 htmlcov/
 .pytest_cache/
+
+# inbox/: Termux->git APK devri (CI analiz eder)
+!inbox/
+!inbox/*.apk
