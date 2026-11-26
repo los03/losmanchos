@@ -39,6 +39,11 @@ class RateLimitError(DeepSeekError):
     pass
 
 
+class RetryableError(DeepSeekError):
+    """Gecici ag/HTTP hatalari — guvenle yeniden denenebilir (idempotent istek)."""
+    pass
+
+
 class QuotaExceeded(DeepSeekError):
     pass
 
