@@ -139,11 +139,18 @@ class DeepSeekClient:
         ).decode()
 
     def create_session(self) -> str:
-        r = httpx.post(
-            f"{CONFIG.api_base}/chat_session/create",
-            headers=self.headers, json={}, timeout=30,
-        )
-        r.raise_for_status()
+        try:
+            r = httpx.post(
+                f"{CONFIG.api_base}/chat_session/create",
+                headers=self.headers, json={}, timeout=30,
+            )
+            r.raise_for_status()
+        except httpx.RequestError as e:
+            raise DeepSeekError(f"Oturum oluşturma ağ hatası: {e}") from e
+        except httpx.HTTPStatusError as e:
+            raise DeepSeekError(
+                f"Oturum oluşturma HTTP hatası: {e.response.status_code}"
+            ) from e
         data = r.json()
         # API bazen 200 + code=40003 (INVALID_TOKEN) veya data=null döner
         if not isinstance(data, dict):
