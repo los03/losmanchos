@@ -35,3 +35,4 @@
 {"ts": "2026-11-26T23:02:22+00:00", "ev": "fail", "id": "cae0a2", "who": "termux-localhost-8700", "note": "değişiklik yok (koşucu çıktısı: ──────────────────   \u001b[0m❯   ⛔ DeepSeek: Sunucu meşgul. Kullanım sınırına ulaşıldı. Sınırınız 2026-11-27 20:00 tarihinde sıfırlanacak.   ℹ  Görüşürüz!)"}
 {"ts": "2026-11-26T23:03:22+00:00", "ev": "add", "id": "9b44b1", "who": "termux-localhost-2489", "text": "scripts/gitlive.sh, agent/acceptance.py ve agent/autopilot.py içindeki pytest çağrılarına -p no:debugging ekle; testleri çalıştır; başka dosyaya dokunma"}
 {"ts": "2026-11-26T23:05:12+00:00", "ev": "cancel", "id": "cae0a2", "who": "termux-localhost-5008", "note": ""}
+{"ts": "2026-11-26T23:05:14+00:00", "ev": "add", "id": "141139", "who": "termux-localhost-5174", "text": "agent/autopilot.py loop(): sync'ten sonra agent/ veya config.py HEAD'e göre değiştiyse log'a yaz ve sys.exit(0) ile çık (servis yeniden başlatacak); test ekle; başka dosyaya dokunma"}
