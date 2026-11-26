@@ -37,3 +37,4 @@
 {"ts": "2026-11-26T23:05:12+00:00", "ev": "cancel", "id": "cae0a2", "who": "termux-localhost-5008", "note": ""}
 {"ts": "2026-11-26T23:05:14+00:00", "ev": "add", "id": "141139", "who": "termux-localhost-5174", "text": "agent/autopilot.py loop(): sync'ten sonra agent/ veya config.py HEAD'e göre değiştiyse log'a yaz ve sys.exit(0) ile çık (servis yeniden başlatacak); test ekle; başka dosyaya dokunma"}
 {"ts": "2026-11-26T23:05:21+00:00", "ev": "claim", "id": "9b44b1", "who": "termux-localhost-5410"}
+{"ts": "2026-11-26T23:06:49+00:00", "ev": "fail", "id": "9b44b1", "who": "termux-localhost-5410", "note": "değişiklik yok (koşucu çıktısı: anıtı geçersiz: {data}\") agent.client.DeepSeekError: PoW yanıtı geçersiz: {'code': 40003, 'msg': 'Authorization Failed (invalid token)', 'data': None})"}
