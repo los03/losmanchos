@@ -31,3 +31,4 @@
 {"ts": "2026-11-26T22:08:25+00:00", "ev": "add", "id": "cae0a2", "who": "otopilot", "text": "Kırık testleri düzelt: tests/test_gitlive.py::test_gate_green_lands, tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
 {"ts": "2026-11-26T22:08:28+00:00", "ev": "claim", "id": "cae0a2", "who": "termux-localhost-8700"}
 {"ts": "2026-11-26T22:11:20+00:00", "ev": "fail", "id": "cae0a2", "who": "termux-localhost-8700", "note": "değişiklik yok (koşucu çıktısı: ──────────────────   \u001b[0m❯   ⛔ DeepSeek: Sunucu meşgul. Kullanım sınırına ulaşıldı. Sınırınız 2026-11-27 20:00 tarihinde sıfırlanacak.   ℹ  Görüşürüz!)"}
+{"ts": "2026-11-26T23:00:03+00:00", "ev": "claim", "id": "cae0a2", "who": "termux-localhost-8700"}
