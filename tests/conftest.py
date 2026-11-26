@@ -9,15 +9,19 @@ import pytest
 @pytest.fixture(autouse=True)
 def _skill_yazma_izolasyonu(tmp_path_factory, monkeypatch):
     import agent.skillbook as S
-    orig_save, orig_dir = S.save, S._dir
+    orig_dir = S._dir
     hedef = tmp_path_factory.mktemp("skills_yazma")
 
-    def guvenli_save(*a, **k):
-        S._dir = lambda: hedef
-        try:
-            return orig_save(*a, **k)
-        finally:
-            S._dir = orig_dir
+    def sar(orig):
+        def guvenli(*a, **k):
+            S._dir = lambda: hedef
+            try:
+                return orig(*a, **k)
+            finally:
+                S._dir = orig_dir
+        return guvenli
 
-    monkeypatch.setattr(S, "save", guvenli_save)
+    # skills/'e YAZAN tüm giriş noktaları geçici dizine yönlenir (save + H7 create/patch/delete)
+    for fn in ("save", "create", "patch", "delete"):
+        monkeypatch.setattr(S, fn, sar(getattr(S, fn)))
     yield

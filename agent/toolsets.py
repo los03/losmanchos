@@ -36,7 +36,7 @@ TOOLSETS = {
     },
     "skills": {
         "desc": "Skill yükleme/kaydetme",
-        "tools": ["load_skill", "save_skill", "list_skills"],
+        "tools": ["load_skill", "save_skill", "list_skills", "skill_manage"],
         "includes": [],
     },
     "web": {
