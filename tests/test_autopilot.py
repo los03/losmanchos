@@ -203,3 +203,38 @@ def test_failing_tests_ciktiyi_ayristirir(ortam, monkeypatch):
     out = "FAILED tests/a.py::t1 - AssertionError\nERROR tests/b.py - ImportError\n2 failed"
     monkeypatch.setattr(ap.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, out, ""))
     assert ap.failing_tests() == {"tests/a.py::t1", "tests/b.py"}
+
+
+def test_degisiklik_yoksa_done_degil_fail(ortam):
+    a, _, at = ortam
+    at(a)
+    tid = ap.add_task("README'ye bölüm ekle")
+    r = ap.run_once(runner=lambda p: (True, "bitti sandım"), gate=lambda: (True, ""), who="A")
+    assert r["action"] == "fail" and "değişiklik yok" in r["msg"] and "bitti sandım" in r["msg"]
+    assert ap.fold(ap.read_events())[tid]["status"] == "open"
+
+
+def test_analiz_gorevi_degisiklik_olmadan_done(ortam):
+    a, _, at = ortam
+    at(a)
+    ap.add_task("[analiz] testlerin durumunu özetle")
+    r = ap.run_once(runner=lambda p: (True, "özet"), gate=lambda: (True, ""), who="A")
+    assert r["action"] == "done"
+
+
+def test_koşucu_kendi_commitini_atip_kapi_kirmiziysa_head_geri_alinir(ortam):
+    a, _, at = ortam
+    at(a)
+    ap.add_task("kodu değiştir")
+
+    def runner(p):
+        (a / "k.py").write_text("x=1")
+        sh(a, "git", "add", "-A")
+        sh(a, "git", "commit", "-q", "-m", "evrim: k.py")
+        return True, "ok"
+    head_once = sh(a, "git", "rev-parse", "HEAD").strip()
+    r = ap.run_once(runner=runner, gate=lambda: (False, "yeni kırık"), who="A")
+    assert r["action"] == "fail"
+    assert not (a / "k.py").exists()
+    assert "evrim: k.py" not in sh(a, "git", "log", "-5", "--format=%s")
+    assert head_once

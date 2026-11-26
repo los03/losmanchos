@@ -246,8 +246,13 @@ def _seen_recently(text: str, tasks: dict) -> bool:
 
 
 # ── tek tur ───────────────────────────────────────────────────────────────
-def _revert():
-    _git("reset", "--hard", "-q", "HEAD")
+def _head() -> str:
+    return _git("rev-parse", "HEAD").stdout.strip()
+
+
+def _revert(to: str = "HEAD"):
+    """Çalışma ağacını ve (koşucu kendi commit attıysa) HEAD'i görev öncesine döndür."""
+    _git("reset", "--hard", "-q", to)
     _git("clean", "-fdq")
 
 
@@ -287,6 +292,7 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
     if not injected:
         baseline()                               # runner'dan önce referans ölç
         gate = regression_gate
+    head0 = _head()
     prompt = (f"[PANO #{task['id']}] {task['text']}\n"
               "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; "
               "bitince kısa özet ver, bitiremezsen nedenini yaz.")
@@ -301,14 +307,18 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
     else:
         from agent import acceptance
         touched = acceptance.judge_files_touched(_root())
+        dirty = bool(_git("status", "--porcelain").stdout.strip())
         if touched:
             reason = "hakem dosyası değişti: " + ", ".join(touched)
+        elif not dirty and _head() == head0 and not task["text"].lstrip().lower().startswith("[analiz]"):
+            # Koşucu "başarılı" dönüp hiçbir şey yapmadıysa iş YAPILMAMIŞTIR (sessiz sahte başarı yok)
+            reason = "değişiklik yok (koşucu çıktısı: " + (out or "").strip()[-150:].replace("\n", " ") + ")"
         else:
             g_ok, g_msg = gate()
             if not g_ok:
                 reason = "test kapısı kırmızı: " + g_msg
     if reason:
-        _revert()
+        _revert(head0)
         finish("fail", task["id"], who, reason, sync)
         return {"action": "fail", "id": task["id"], "msg": reason}
 
