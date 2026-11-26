@@ -182,3 +182,14 @@ def test_missing_module_install_fails(monkeypatch):
     r = E.run(MISSING)
     assert r.exit_code == 1 and "No module named 'zzmod'" in r.output
     assert E._MEM_CACHE["mem"].added == []
+
+
+def test_fix_tmp_yalniz_kok_tmp_cevrilir(tmp_path):
+    """Termux'ta tmp_path .../usr/tmp/... altında: 'usr/tmp' /tmp sanılıp bozulmamalı."""
+    w = tmp_path / "w"
+    assert E.fix_tmp("ls /tmp/x", w) == f"ls {w}/x"
+    assert E.fix_tmp("cp a /tmp", w) == f"cp a {w}"
+    assert E.fix_tmp("nmap -oN=/tmp/x", w) == f"nmap -oN={w}/x"
+    for degismez in ("cat /data/data/com.termux/files/usr/tmp/p/big.txt",
+                     "cat $PREFIX/tmp/a", "cat ${PREFIX}/tmp/a", "cat ~/tmp/a", "cat ../tmp/a"):
+        assert E.fix_tmp(degismez, w) == degismez

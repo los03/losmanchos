@@ -43,7 +43,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - evolution_engine.py (220) ←5 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
 - evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
-- executor.py (549) ←6
+- executor.py (550) ←6
 - expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
 - ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
 - feature_transplant.py (263) ←3 Yatay gen aktarımı: GitHub deposundan TEK, kendi kendine yeten fonksiy

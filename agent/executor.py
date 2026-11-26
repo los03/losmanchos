@@ -165,7 +165,8 @@ def _writable_tmp():
 
 _TMP_DIR = _writable_tmp()
 # /tmp -> yeni dizin. Sadece dizin olarak kullanıldığı yerler (/, boşluk, sonu, tırnak).
-_TMP_RE = re.compile(r"""/tmp(?=/|\s|$|["')])""")
+# Başında yol karakteri varsa (\w . ~ } / -) bu /tmp KÖK değil bir alt dizindir ($PREFIX/tmp, usr/tmp): dokunma.
+_TMP_RE = re.compile(r"""(?<![\w.~}/-])/tmp(?=/|\s|$|["')])""")
 
 
 def fix_tmp(command: str, tmp_dir=None):
