@@ -84,13 +84,20 @@ class DeepSeekClient:
         return tok
 
     def _pow_challenge(self, target: str = "/api/v0/chat/completion") -> dict:
-        r = httpx.post(
-            f"{CONFIG.api_base}/chat/create_pow_challenge",
-            headers=self.headers,
-            json={"target_path": target},
-            timeout=30,
-        )
-        r.raise_for_status()
+        try:
+            r = httpx.post(
+                f"{CONFIG.api_base}/chat/create_pow_challenge",
+                headers=self.headers,
+                json={"target_path": target},
+                timeout=30,
+            )
+            r.raise_for_status()
+        except httpx.RequestError as e:
+            raise DeepSeekError(f"PoW challenge ağ hatası: {e}") from e
+        except httpx.HTTPStatusError as e:
+            raise DeepSeekError(
+                f"PoW challenge HTTP hatası: {e.response.status_code}"
+            ) from e
         data = r.json()
         if "challenge" not in json.dumps(data):
             raise DeepSeekError(f"PoW yanıtı geçersiz: {data}")
