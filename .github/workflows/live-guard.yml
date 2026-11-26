@@ -2,6 +2,9 @@ name: live-guard
 # Guard LLM onarımını GERÇEK DeepSeek ile uçtan uca doğrular (geçici kopyada; repoyu değiştirmez). Elle tetiklenir.
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/continue]
+    paths: ['.github/workflows/live-guard.yml', 'scripts/live_guard_check.py']
 permissions:
   contents: read
 jobs:
