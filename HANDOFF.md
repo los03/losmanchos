@@ -9,6 +9,8 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 **Bu oturum (2026-11-26):** `_legacy_task_loop` kurulum fazı `_legacy_build_plan`'a çıkarıldı (546→~464 satır; seam=`(state, project, _task_target)`; davranış birebir, sadece taşıma). Test: `tests/test_loop_split.py::test_legacy_build_plan_cikarildi`. CODEMAP yeniden kuruldu.
 
+**BEKLEYEN CANLI KOŞU (2026-11-26):** `live.yml` push ile tetiklendi (`.github/live-trigger` bump). Canlı DeepSeek + pytest/offline/caps smoke. Sonuç artık git-okunur: koşu bitince (~3-5 dk) `git pull` → `reports/live-last.md` oku (ayrıca commit yorumu). Yarım kalırsa: başka oturum sadece `git pull` + bu dosyayı okur.
+
 **AÇIK (sıra):**
 1. Self-train verisi KOTA-tıkalı: agent-work'te ~36/200 'good', çağrıların ~%93'ü boş. 'good'≥200 → `train-cpu dry_run=false`. (Kota saatine göre tetikleme kullanıcı isteğiyle ertelendi — boş tetikleme yok.)
 2. route_gate bulut değerlendirmesi: eğitilmiş `los.gguf` bekliyor (1 bitmeden başlayamaz).
