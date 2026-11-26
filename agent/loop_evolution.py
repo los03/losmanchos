@@ -529,6 +529,199 @@ class EvolutionMixin:
         except Exception as e:
             history.append(f"HATA: Araç çağrısı: {e}")
 
+    # ── SELF_EDIT ──────────────────────────────────────────────────────────
+    def _evo_edit_full_content(self, path: str, new_text: str) -> bool:
+        """content modu: tam yeni içeriği satır farkına çevirip blok blok yama uygular."""
+        import difflib
+        t = CONFIG.base_dir / path
+        if not t.exists():
+            return False
+        old_text = t.read_text(encoding='utf-8', errors='replace')
+        # KESIK ICERIK: eski boyutun %20'sinden küçükse diff uygulama
+        if len(new_text) < len(old_text) * 0.2:
+            self.on_info(f'  icerik kesik ({len(new_text)}/{len(old_text)} bayt), patch uygulanmadi')
+            return False
+        old = old_text.splitlines(keepends=True)
+        new = new_text.splitlines(keepends=True)
+        sm = difflib.SequenceMatcher(None, old, new)
+        changes = [(tag, i1, i2, j1, j2) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != 'equal']
+        if not (0 < len(changes) <= 10):
+            return False
+        from agent.self_tools import patch_file as pf
+        blocks = [(''.join(old[i1:i2]), ''.join(new[j1:j2])) for _t, i1, i2, j1, j2 in changes]
+        if any(not ob or not nb for ob, nb in blocks):
+            # Salt ekleme/silme old->new yamasına çevrilemez; sessizce "OK" deme
+            self.on_info('  content modu: salt ekleme/silme var, uygulanamadi (old/new modunu kullan)')
+            return False
+        for ob, nb in blocks:
+            try:
+                pf(path, ob, nb)
+            except Exception as pe:
+                self.on_info(f'  patch hata: {pe}')
+                try:  # yarım uygulanmış bloklar dosyada kalmasın
+                    t.write_text(old_text, encoding='utf-8')
+                except Exception as we:
+                    self.on_info(f'  ⚠ geri alma basarisiz: {we}')
+                return False
+        self.on_info(f'  OK: self_edit -> patch: {path} ({len(changes)} blok)')
+        try:
+            from agent import codegraph as _cg
+            self.on_info('  ' + _cg.impact_text(path).replace(chr(10), ' | ')[:220])
+        except Exception:
+            pass
+        return True
+
+    def _evo_apply_edit(self, content: str) -> tuple:
+        """self_edit JSON'unu uygular. Döner: (ok, path, mode, old, new, content_len)."""
+        import json
+        ok, mode, p, old_s, new_s, c = False, "", "", "", "", ""
+        try:
+            d = json.loads(content)
+            p = d.get('path', '')
+            old_s = d.get('old', '') or ''
+            new_s = d.get('new', '') or ''
+            c = d.get('content', '') or ''
+            if p and old_s and new_s:                    # MOD 1: diff (ONERILEN)
+                mode = "diff"
+                from agent.self_tools import patch_file as _pf
+                _pf(p, old_s, new_s)
+                self.on_info(f'  OK: patch (diff): {p}')
+                ok = True
+            elif p and c:                                # MOD 2: tam icerik
+                ok = self._evo_edit_full_content(p, c)
+        except Exception as e:
+            self.on_info(f'  self_edit hata: {e}')
+        return ok, p, mode, old_s, new_s, c
+
+    @staticmethod
+    def _evo_edit_reason(content: str) -> str:
+        """self_edit JSON'undaki 'reason' (yoksa/bozuksa boş)."""
+        import json
+        try:
+            return str(json.loads(content).get('reason', ''))[:200]
+        except Exception:
+            return ""
+
+    def _evo_verify_patch(self, p: str, mode: str, new_s: str, content: str, history: list):
+        """Yama sonrası: test + rollback + commit + nesil + kabul kapısı.
+        Döner: str → evrimi bu metinle bitir; None → bu tur başarısız, sonraki tura geç."""
+        from agent.test_runner import full_test, git_commit_file
+        from agent.code_memory import get_code_memory
+
+        _target = CONFIG.base_dir / p
+        self.on_info(f'  🧪 Testler calisiyor: {p}')
+        _test_ok, _test_msg = full_test(_target, CONFIG.base_dir)
+
+        if not _test_ok:
+            self.on_info(f'  ❌ TEST BASARISIZ: {_test_msg[:200]}')
+            import subprocess as _sp
+            _rb = _sp.run(
+                ["git", "checkout", "--", p],
+                cwd=str(CONFIG.base_dir),
+                capture_output=True, text=True, timeout=10,
+            )
+            if _rb.returncode == 0:
+                self.on_info(f'  ↩ Rollback OK: {p} eski haline dondu')
+            else:
+                self.on_info(f'  ⚠ Rollback basarisiz: {_rb.stderr[:150]}')
+            try:
+                get_code_memory().record_patch(
+                    file=p, action=mode, reason="test failed",
+                    diff=new_s[:500], tested_ok=False,
+                )
+            except Exception:
+                pass
+            history.append(
+                f'### TEST HATASI: {p} patch uygulandi ama testler gecmedi. '
+                f'Hata: {_test_msg[:300]}. Rollback yapildi. '
+                f'Simdi hatayi duzelt ve tekrar <self_edit> yaz.'
+            )
+            return None
+
+        self.on_info(f'  ✓ Testler OK: {_test_msg[:100]}')
+        _cm_ok, _cm_msg = git_commit_file(_target, CONFIG.base_dir, f"evrim: {p} ({mode})")
+        if _cm_ok:
+            self.on_info(f'  ✓ Kalici: {_cm_msg}')
+            # NESİL: fitness ölç, iyileşmeyse bir üst versiyona geç
+            try:
+                from agent import evolution_engine as _ee
+                _fit = _ee.measure_fitness(CONFIG.base_dir)
+                if _fit.get("tests_failed", 0) == 0:
+                    _entry = _ee.accept_generation(_fit, note=f"{p} ({mode})")
+                    self.on_success(
+                        f'  🧬 NESİL {_entry["generation"]} → v{_entry["version"]} '
+                        f'(fitness {_entry["fitness"]}, {_fit["tests_passed"]} test)')
+            except Exception as _ee_e:
+                self.on_info(f'  (nesil kaydı atlandı: {_ee_e})')
+        else:
+            self.on_info(f'  ⚠ Commit: {_cm_msg[:150]}')
+        try:
+            get_code_memory().record_patch(
+                file=p, action=mode, reason=self._evo_edit_reason(content),
+                diff=new_s[:500], tested_ok=True,
+            )
+        except Exception:
+            pass
+        history.append(f'SELF_EDIT OK: {p} (test+commit)')
+        # KABUL KAPISI: tüm takımı doğrula (başka yeri bozmuş olabilir)
+        try:
+            from agent import acceptance as _acc
+            _acc_ok, _acc_rep = _acc.verify(CONFIG.base_dir, self.on_info)
+            if not _acc_ok:
+                self.on_info(_acc_rep)
+                return (f'⚠ Evrim: {p} commit edildi AMA kabul doğrulaması '
+                        f'BAŞARISIZ — bir sonraki turda düzeltilmeli.\n{_acc_rep[:400]}')
+            return f'✅ Evrim tamamlandi: {p} guncellendi, test edildi, commit edildi ve TÜM testler geçti.'
+        except Exception:
+            return f'Evrim tamamlandi: {p} guncellendi, test edildi ve commit edildi.'
+
+    def _evo_self_edit(self, content: str, history: list):
+        """SELF_EDIT adımı. Döner: str → evrimi bu metinle bitir; None → sonraki tura geç."""
+        ok, p, mode, old_s, new_s, c = self._evo_apply_edit(content)
+        self.on_info(f'  [DEBUG] mode={mode!r} p={p!r} old_len={len(old_s)} '
+                     f'new_len={len(new_s)} c_len={len(c)} ok={ok}')
+        if ok and p:
+            try:
+                return self._evo_verify_patch(p, mode, new_s, content, history)
+            except Exception as te:
+                self.on_info(f'  ⚠ Test/commit hatasi: {te}')
+        if ok:
+            history.append(f'SELF_EDIT->PATCH: {p}')
+            return f'Evrim tamamlandi: {p} guncellendi (test atlandi)'
+        self.on_info('  HATA: self_edit uygulanamadi.')
+        history.append('HATA: self_edit uygulanamadi. Dogru format: {"path":"...","old":"...","new":"..."}')
+        return None
+
+    # ── DONE ───────────────────────────────────────────────────────────────
+    def _evo_done(self, raw: str, user_message: str, step: int, evo_max: int,
+                  read_count: dict, history: list):
+        """DONE adımı. Döner: str → son mesaj; None → değişiklik zorlanır, sonraki tura geç."""
+        change_words = ["ekle", "duzelt", "sil", "yaz", "degistir", "guncelle", "kaldir"]
+        wants_change = any(w in user_message.lower() for w in change_words)
+        total_reads = sum(read_count.values()) if read_count else 0
+        if wants_change and total_reads >= 3:
+            self.on_info("  ⚠ 3+ okuma yapildi, DONE yasak. self_edit zorunlu.")
+            history.append(
+                "### HATA: En az 3 okuma yaptin. ARTIK DONE YAZAMAZSIN. "
+                "Simdi <self_edit>{\"path\":\"...\",\"old\":\"eski satirlar\",\"new\":\"yeni satirlar\"} ile degisikligi yaz."
+            )
+            return None
+        if wants_change and step < evo_max:
+            self.on_info("  ⚠ Degisiklik istendi ama self_edit yapilmadi, tekrar...")
+            history.append(
+                "### HATA: Onceki cevabinda <self_edit> yoktu. "
+                "Simdi <self_edit>{\"path\":\"...\",\"old\":\"eski satirlar\",\"new\":\"yeni satirlar\"} ile degisikligi yaz."
+            )
+            return None
+        # Secenekleri/son mesaji context'e kaydet (sonraki "1", "2" secimleri icin)
+        final_msg = _final_clean(raw) or "Analiz tamamlandi."
+        try:
+            self.context.data['last_assistant_msg'] = final_msg[:2000]
+            self.context.save()
+        except Exception:
+            pass
+        return final_msg
+
     def _run_evolution(self, user_message: str) -> str:
         """Kendi kodunu analiz et / duzenle."""
         from agent.self_model import get_self_model
@@ -659,185 +852,16 @@ class EvolutionMixin:
                 continue
 
             if parsed.kind == Kind.SELF_EDIT:
-                # self_edit: old/new (diff) veya content (tam) modu
-                import json, difflib
-                _ok = False
-                _mode = ""
-                _old_s = ""
-                _new_s = ""
-                _c = ""
-                try:
-                    d = json.loads(parsed.content)
-                    _p = d.get('path', '')
-                    _old_s = d.get('old', '') or ''
-                    _new_s = d.get('new', '') or ''
-                    _c = d.get('content', '') or ''
-
-                    # ═ MOD 1: diff (old + new) — ONERILEN ═
-                    if _p and _old_s and _new_s:
-                        _mode = "diff"
-                        from agent.self_tools import patch_file as _pf
-                        _pf(_p, _old_s, _new_s)
-                        self.on_info(f'  OK: patch (diff): {_p}')
-                        _ok = True
-
-                    # ═ MOD 2: tam icerik ═
-                    elif _p and _c:
-                        from pathlib import Path
-                        t = CONFIG.base_dir / _p
-                        if t.exists():
-                            _old_text = t.read_text(encoding='utf-8', errors='replace')
-                            # KESIK ICERIK: %70'ten kucukse diff uygulama
-                            if len(_c) < len(_old_text) * 0.2:
-                                self.on_info(f'  icerik kesik ({len(_c)}/{len(_old_text)} bayt), patch uygulanmadi')
-                            else:
-                                _old = _old_text.splitlines(keepends=True)
-                                _new = _c.splitlines(keepends=True)
-                                sm = difflib.SequenceMatcher(None, _old, _new)
-                                changes = [(tag, i1, i2, j1, j2) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != 'equal']
-                                if 0 < len(changes) <= 10:
-                                    _all_ok = True
-                                    for tag, i1, i2, j1, j2 in changes:
-                                        ob = ''.join(_old[i1:i2])
-                                        nb = ''.join(_new[j1:j2])
-                                        if ob and nb:
-                                            try:
-                                                from agent.self_tools import patch_file as pf
-                                                pf(_p, ob, nb)
-                                            except Exception as _pe:
-                                                self.on_info(f'  patch hata: {_pe}')
-                                                _all_ok = False
-                                                break
-                                    if _all_ok:
-                                        self.on_info(f'  OK: self_edit -> patch: {_p} ({len(changes)} blok)')
-                                        try:
-                                            from agent import codegraph as _cg
-                                            self.on_info('  ' + _cg.impact_text(_p).replace(chr(10), ' | ')[:220])
-                                        except Exception:
-                                            pass
-                                        _ok = True
-                except Exception as _e:
-                    self.on_info(f'  self_edit hata: {_e}')
-                try:
-                    import json as _j
-                    _dbg = _j.loads(parsed.content) if parsed.content.strip().startswith('{') else {}
-                    self.on_info(f'  [DEBUG] mode={_mode!r} p={_p!r} old_len={len(_old_s)} new_len={len(_new_s)} c_len={len(_c)} ok={_ok}')
-                except Exception as _de:
-                    self.on_info(f'  [DEBUG] parse hata: {_de} | raw={parsed.content[:200]!r}')
-                # ═══ PATCH SONRASI: TEST + ROLLBACK + COMMIT ═══
-                if _ok and _p:
-                    try:
-                        from agent.test_runner import full_test, git_commit_file
-                        from agent.code_memory import get_code_memory
-
-                        _target = CONFIG.base_dir / _p
-                        self.on_info(f'  🧪 Testler calisiyor: {_p}')
-                        _test_ok, _test_msg = full_test(_target, CONFIG.base_dir)
-
-                        if not _test_ok:
-                            self.on_info(f'  ❌ TEST BASARISIZ: {_test_msg[:200]}')
-                            import subprocess as _sp
-                            _rb = _sp.run(
-                                ["git", "checkout", "--", _p],
-                                cwd=str(CONFIG.base_dir),
-                                capture_output=True, text=True, timeout=10,
-                            )
-                            if _rb.returncode == 0:
-                                self.on_info(f'  ↩ Rollback OK: {_p} eski haline dondu')
-                            else:
-                                self.on_info(f'  ⚠ Rollback basarisiz: {_rb.stderr[:150]}')
-                            try:
-                                get_code_memory().record_patch(
-                                    file=_p, action=_mode, reason="test failed",
-                                    diff=_new_s[:500], tested_ok=False,
-                                )
-                            except Exception:
-                                pass
-                            history.append(
-                                f'### TEST HATASI: {_p} patch uygulandi ama testler gecmedi. '
-                                f'Hata: {_test_msg[:300]}. Rollback yapildi. '
-                                f'Simdi hatayi duzelt ve tekrar <self_edit> yaz.'
-                            )
-                            _ok = False
-                            continue
-                        else:
-                            self.on_info(f'  ✓ Testler OK: {_test_msg[:100]}')
-                            _cm_ok, _cm_msg = git_commit_file(
-                                _target, CONFIG.base_dir,
-                                f"evrim: {_p} ({_mode})"
-                            )
-                            if _cm_ok:
-                                self.on_info(f'  ✓ Kalici: {_cm_msg}')
-                                # NESİL: fitness ölç, iyileşmeyse bir üst versiyona geç
-                                try:
-                                    from agent import evolution_engine as _ee
-                                    _fit = _ee.measure_fitness(CONFIG.base_dir)
-                                    if _fit.get("tests_failed", 0) == 0:
-                                        _entry = _ee.accept_generation(_fit, note=f"{_p} ({_mode})")
-                                        self.on_success(
-                                            f'  🧬 NESİL {_entry["generation"]} → v{_entry["version"]} '
-                                            f'(fitness {_entry["fitness"]}, {_fit["tests_passed"]} test)')
-                                except Exception as _ee_e:
-                                    self.on_info(f'  (nesil kaydı atlandı: {_ee_e})')
-                            else:
-                                self.on_info(f'  ⚠ Commit: {_cm_msg[:150]}')
-                            try:
-                                get_code_memory().record_patch(
-                                    file=_p, action=_mode,
-                                    reason=str(_dbg.get('reason', ''))[:200] if '_dbg' in dir() else "",
-                                    diff=_new_s[:500], tested_ok=True,
-                                )
-                            except Exception:
-                                pass
-                            history.append(f'SELF_EDIT OK: {_p} (test+commit)')
-                            # KABUL KAPISI: tüm takımı doğrula (başka yeri bozmuş olabilir)
-                            try:
-                                from agent import acceptance as _acc
-                                _acc_ok, _acc_rep = _acc.verify(CONFIG.base_dir, self.on_info)
-                                if not _acc_ok:
-                                    self.on_info(_acc_rep)
-                                    return (f'⚠ Evrim: {_p} commit edildi AMA kabul doğrulaması '
-                                            f'BAŞARISIZ — bir sonraki turda düzeltilmeli.\n{_acc_rep[:400]}')
-                                return f'✅ Evrim tamamlandi: {_p} guncellendi, test edildi, commit edildi ve TÜM testler geçti.'
-                            except Exception:
-                                return f'Evrim tamamlandi: {_p} guncellendi, test edildi ve commit edildi.'
-                    except Exception as _te:
-                        self.on_info(f'  ⚠ Test/commit hatasi: {_te}')
-
-                if _ok:
-                    history.append(f'SELF_EDIT->PATCH: {_p}')
-                    return f'Evrim tamamlandi: {_p} guncellendi (test atlandi)'
-                else:
-                    self.on_info('  HATA: self_edit uygulanamadi.')
-                    history.append('HATA: self_edit uygulanamadi. Dogru format: {"path":"...","old":"...","new":"..."}')
-                    continue
+                _res = self._evo_self_edit(parsed.content, history)
+                if _res is not None:
+                    return _res
+                continue
 
             if parsed.kind == Kind.DONE:
-                change_words = ["ekle", "duzelt", "sil", "yaz", "degistir", "guncelle", "kaldir"]
-                wants_change = any(w in user_message.lower() for w in change_words)
-                _total_reads = sum(_read_count.values()) if _read_count else 0
-                if wants_change and _total_reads >= 3:
-                    self.on_info("  ⚠ 3+ okuma yapildi, DONE yasak. self_edit zorunlu.")
-                    history.append(
-                        "### HATA: En az 3 okuma yaptin. ARTIK DONE YAZAMAZSIN. "
-                        "Simdi <self_edit>{\"path\":\"...\",\"old\":\"eski satirlar\",\"new\":\"yeni satirlar\"} ile degisikligi yaz."
-                    )
-                    continue
-                if wants_change and step < _evo_max:
-                    self.on_info("  ⚠ Degisiklik istendi ama self_edit yapilmadi, tekrar...")
-                    history.append(
-                        "### HATA: Onceki cevabinda <self_edit> yoktu. "
-                        "Simdi <self_edit>{\"path\":\"...\",\"old\":\"eski satirlar\",\"new\":\"yeni satirlar\"} ile degisikligi yaz."
-                    )
-                    continue
-                # Secenekleri/son mesaji context'e kaydet (sonraki "1", "2" secimleri icin)
-                try:
-                    final_msg = _final_clean(raw) or "Analiz tamamlandi."
-                    self.context.data['last_assistant_msg'] = final_msg[:2000]
-                    self.context.save()
-                except Exception:
-                    final_msg = _final_clean(raw) or "Analiz tamamlandi."
-                return final_msg
+                _res = self._evo_done(raw, user_message, step, _evo_max, _read_count, history)
+                if _res is not None:
+                    return _res
+                continue
 
             # COMMAND veya CHAT → history'ye ekle, devam
             history.append(f"ONCEKI CEVAP ({parsed.kind.value}): {parsed.content[:500]}")
