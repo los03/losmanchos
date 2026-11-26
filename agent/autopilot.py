@@ -203,8 +203,24 @@ def default_gate():
     return r.returncode == 0, tail
 
 
-def discover(gate=None) -> list:
-    """Yapılacak iş yoksa: HANDOFF'ta yarım iş + kırık test → görev metni listesi."""
+def failing_tests() -> set:
+    """Tam test setini koş, kırık test kimlikleri kümesini ver (cihaza özgü kırıklar da görünür)."""
+    try:
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                            "-rfE", "--tb=no"], cwd=str(_root()), capture_output=True,
+                           text=True, timeout=GATE_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        return {"<pytest zaman aşımı>"}
+    ids = {ln.split()[1] for ln in (r.stdout or "").splitlines()
+           if ln.startswith(("FAILED ", "ERROR ")) and len(ln.split()) > 1}
+    if r.returncode != 0 and not ids:
+        ids = {f"<pytest rc={r.returncode}>"}
+    return ids
+
+
+def discover(gate=None, baseline=None) -> list:
+    """Yapılacak iş yoksa: HANDOFF'ta yarım iş + kırık test → görev metni listesi.
+    gate verilirse (ok,msg) kullanılır; yoksa baseline (kırık test kimlikleri) adlarıyla görev açar."""
     out = []
     try:
         from agent import handoff
@@ -214,9 +230,12 @@ def discover(gate=None) -> list:
             out.append("HANDOFF'taki yarım işi tamamla: " + line.replace("**Görev:**", "").strip()[:200])
     except Exception:
         pass
-    ok, msg = (gate or default_gate)()
-    if not ok:
-        out.append("Kırık testleri düzelt: " + msg[:200])
+    if gate is not None:
+        ok, msg = gate()
+        if not ok:
+            out.append("Kırık testleri düzelt: " + msg[:200])
+    elif baseline:
+        out.append("Kırık testleri düzelt: " + ", ".join(sorted(baseline))[:200])
     return out
 
 
@@ -239,7 +258,18 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
         return {"action": "hata", "msg": f"dal {br!r}; `git checkout {BRANCH}` gerekli"}
     if _git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         return {"action": "atla", "msg": "yerel takipli değişiklik var (commit/stash et)"}
-    gate = gate or default_gate
+    injected = gate is not None
+    memo = {}
+
+    def baseline():
+        if "b" not in memo:
+            memo["b"] = failing_tests()          # görevden ÖNCEKİ kırıklar (yalnız bir kez ölçülür)
+        return memo["b"]
+
+    def regression_gate():
+        yeni = failing_tests() - baseline()
+        return (False, "yeni kırık: " + ", ".join(sorted(yeni))[:200]) if yeni else (True, "")
+
     if runner is None:
         from agent import cron
         runner = cron.default_runner
@@ -247,13 +277,16 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
     task = claim_next(who, sync)
     if not task:
         tasks = fold(read_events())
-        for text in discover(gate):
+        for text in (discover(gate) if injected else discover(baseline=baseline())):
             if not _seen_recently(text, tasks):
                 add_task(text, who="otopilot", sync=sync)
         task = claim_next(who, sync)
     if not task:
         return {"action": "bos", "msg": "yapılacak iş yok"}
 
+    if not injected:
+        baseline()                               # runner'dan önce referans ölç
+        gate = regression_gate
     prompt = (f"[PANO #{task['id']}] {task['text']}\n"
               "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; "
               "bitince kısa özet ver, bitiremezsen nedenini yaz.")

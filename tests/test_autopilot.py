@@ -182,3 +182,24 @@ def test_ikinci_dongu_reddedilir_ve_kimlik_pid_icerir(ortam, capsys, monkeypatch
     assert "zaten çalışıyor" in capsys.readouterr().out
     pf.write_text("999999")                   # ölü süreç → kilit alınır
     assert ap._acquire_lock()
+
+
+def test_kapi_onceden_kirik_testi_engel_saymaz_yenisini_sayar(ortam, monkeypatch):
+    a, _, at = ortam
+    at(a)
+    seq = iter([{"t.py::eski"}, {"t.py::eski", "t.py::yeni"}])   # referans, sonra görev sonrası
+    monkeypatch.setattr(ap, "failing_tests", lambda: next(seq))
+    ap.add_task("iş 1")
+    r = ap.run_once(runner=lambda p: ((a / "x.txt").write_text("1") or True, ""), who="A")
+    assert r["action"] == "fail" and "t.py::yeni" in r["msg"]       # yeni kırık → geri al
+    assert not (a / "x.txt").exists()
+    seq2 = iter([{"t.py::eski"}, {"t.py::eski"}])
+    monkeypatch.setattr(ap, "failing_tests", lambda: next(seq2))
+    r = ap.run_once(runner=lambda p: ((a / "y.txt").write_text("1") or True, ""), who="A")
+    assert r["action"] == "done"                                     # eski kırık engel değil
+
+
+def test_failing_tests_ciktiyi_ayristirir(ortam, monkeypatch):
+    out = "FAILED tests/a.py::t1 - AssertionError\nERROR tests/b.py - ImportError\n2 failed"
+    monkeypatch.setattr(ap.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, out, ""))
+    assert ap.failing_tests() == {"tests/a.py::t1", "tests/b.py"}
