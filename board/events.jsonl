@@ -25,3 +25,4 @@
 {"ts": "2026-11-26T20:56:22+00:00", "ev": "claim", "id": "333f88", "who": "termux-localhost-30217"}
 {"ts": "2026-11-26T21:14:34+00:00", "ev": "claim", "id": "173186", "who": "termux-localhost-8700"}
 {"ts": "2026-11-26T21:15:09+00:00", "ev": "cancel", "id": "333f88", "who": "termux-localhost-11695", "note": ""}
+{"ts": "2026-11-26T21:17:49+00:00", "ev": "done", "id": "173186", "who": "termux-localhost-8700", "note": "tamam"}
