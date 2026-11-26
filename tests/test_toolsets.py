@@ -54,3 +54,44 @@ def test_dongu_korumasi(monkeypatch):
 def test_describe_tum_kumeleri_listeler():
     d = T.describe()
     assert all(n in d for n in T.TOOLSETS)
+
+
+# ── H6b: registry süzgeci ──
+def test_registry_env_yok_kisitsiz(monkeypatch):
+    monkeypatch.delenv(T.ENV_VAR, raising=False)
+    reg = ToolRegistry()
+    assert len(reg.list_tools()) == len(reg.list_tools(respect_toolsets=False)) > 20
+
+
+def test_registry_list_suzulur(monkeypatch):
+    monkeypatch.setenv(T.ENV_VAR, "memory")
+    reg = ToolRegistry()
+    names = {t["name"] for t in reg.list_tools()}
+    assert names == T.expand("memory") & {t["name"] for t in reg.list_tools(respect_toolsets=False)}
+    assert "read_file" not in names
+
+
+def test_registry_call_kapali_arac_reddedilir(monkeypatch):
+    monkeypatch.setenv(T.ENV_VAR, "memory")
+    out = ToolRegistry().call("read_file", path="README.md")
+    assert "kapalı" in out and "toolset" in out.lower()
+
+
+def test_registry_call_acik_arac_calisir(monkeypatch):
+    monkeypatch.setenv(T.ENV_VAR, "skills")
+    out = ToolRegistry().call("list_skills")
+    assert "kapalı" not in out
+
+
+def test_registry_bozuk_env_fail_closed(monkeypatch):
+    monkeypatch.setenv(T.ENV_VAR, "typo")
+    reg = ToolRegistry()
+    assert reg.list_tools() == []
+    assert "kapalı" in reg.call("list_skills")
+    assert len(reg.list_tools(respect_toolsets=False)) > 20
+
+
+def test_doctor_ve_capabilities_suzgecsiz(monkeypatch):
+    monkeypatch.setenv(T.ENV_VAR, "memory")
+    from agent.capabilities import inventory
+    assert "read_file" in inventory()["tools"]

@@ -150,7 +150,7 @@ def check_cron():
 
 def check_tools():
     import tools.registry as tr
-    names = {t["name"] for t in tr.ToolRegistry().list_tools()}
+    names = {t["name"] for t in tr.ToolRegistry().list_tools(respect_toolsets=False)}
     miss = [t for t in REQUIRED_TOOLS if t not in names]
     if not names:
         return "hata", "araç kaydı boş"
