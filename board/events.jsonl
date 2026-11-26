@@ -17,3 +17,4 @@
 {"ts": "2026-11-26T20:21:02+00:00", "ev": "add", "id": "6e5f8d", "who": "termux-localhost-6716", "text": "README.md sonuna 'Otopilot' başlığıyla 4 satırlık kısa kullanım bölümü ekle (python -m agent.autopilot add/status/loop/stop); başka dosyaya dokunma"}
 {"ts": "2026-11-26T20:21:05+00:00", "ev": "claim", "id": "6e5f8d", "who": "termux-localhost-6755"}
 {"ts": "2026-11-26T20:27:34+00:00", "ev": "done", "id": "6e5f8d", "who": "termux-localhost-6755", "note": "tamam (değişiklik yok)"}
+{"ts": "2026-11-26T20:36:34+00:00", "ev": "add", "id": "333f88", "who": "termux-localhost-8002", "text": "README.md sonuna 'Otopilot' başlığıyla 4 satırlık kısa kullanım bölümü ekle (python -m agent.autopilot add/status/loop/stop); başka dosyaya dokunma"}
