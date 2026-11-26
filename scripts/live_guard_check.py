@@ -40,7 +40,8 @@ def main():
     print((r.stdout + r.stderr)[-1500:])
     fixed = sh([sys.executable, "-c", "import agent.pipguard"], tmp).returncode == 0
     new_head = sh(["git", "rev-parse", "HEAD"], tmp).stdout.strip()
-    committed = new_head != head and "guard: otomatik düzeltme" in sh(["git", "log", "-1", "--format=%s"], tmp).stdout
+    subjects = sh(["git", "log", "-5", "--format=%s"], tmp).stdout  # handoff_note ayrı commit atabilir
+    committed = new_head != head and "guard: otomatik düzeltme" in subjects
     print(f"repair_rc={r.returncode} import_ok={fixed} committed={committed}")
     shutil.rmtree(tmp.parent, ignore_errors=True)
     return 0 if (r.returncode == 0 and fixed and committed) else 1
