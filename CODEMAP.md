@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (156) ←57
+- config.py (156) ←58
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (526) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -30,8 +30,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - context.py (74) ←2
 - context_files.py (67) ←1 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
 - context_pack.py (116) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
+- cron.py (349) ←1 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
-- curated_memory.py (173) ←3 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
+- curated_memory.py (173) ←4 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
@@ -105,6 +106,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
+- cron_tools.py⚡ (22) ←0 Zamanlanmış görev aracı (agent/cron.py). Ajanın oluşturduğu işler KAPA
 - curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
@@ -137,4 +139,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 127 kaynak, 164 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 129 kaynak, 166 test.

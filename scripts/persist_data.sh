@@ -4,7 +4,7 @@
 #   persist_data.sh restore   lineage/ -> state/   (koşu başında)
 #   persist_data.sh save      state/ -> lineage/   (koşu sonunda; gizli anahtar sızıntısı varsa o dosya ATLANIR)
 set -u
-PAIRS="traces.jsonl:lineage/traces.jsonl selftrain/state.json:lineage/selftrain_state.json strategies.json:lineage/strategies.json"
+PAIRS="traces.jsonl:lineage/traces.jsonl selftrain/state.json:lineage/selftrain_state.json strategies.json:lineage/strategies.json cron_jobs.json:lineage/cron_jobs.json cron_results.jsonl:lineage/cron_results.jsonl"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 MAX_BYTES=$((50 * 1024 * 1024))     # git dosya sınırı 100 MB; güvenli pay
 SECRET_RX='ghp_[A-Za-z0-9]{20}|github_pat_[A-Za-z0-9_]{20}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|KGAT_[A-Za-z0-9]{10}|-----BEGIN [A-Z ]*PRIVATE KEY'

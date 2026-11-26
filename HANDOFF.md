@@ -38,7 +38,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Veri gerçeği (agent-work, 11-25): 919 çağrının %93'ü başarısız/boş (18:00 sonrası kota bitti, 761 ardışık hata); eğitime giren 36 satır. Artık: boş çağrı satırları sıkıştırılır (system atılır, prompt 200 kr, `err` nedeni yazılır; 5.6→0.9 MB), `persist_data.sh save` bunu yapar; `distill progress` başarısız oranını gösterir; batch workflow'unda kota devre kesici (bu koşuda ardışık 8+ hata = kalan görevler atlanır, `tools.distill streak --since`). Gerçek ilerleme için kota günlerinde veri toplanamaz: cron kota sıfırlanınca (20:30 UTC) çalışır.
 - Cihaz testi: `apk-smoke` workflow'u (elle tetik; emülatörde kur/aç/çökme/monkey).
 - Not: Actions job logu sandbox'tan indirilemez (blob domain kapalı) -> workflow'lar özeti commit yorumuna yazar.
-- Durum: pytest 1281, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
+- Durum: pytest 1336, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
 
 **ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
 - [x] P1 `prompt_refine` varsayılanı kapalı (LOS_REFINE=1 ile açılır) + test (tests/test_refine_default.py)
@@ -61,7 +61,7 @@ Yöntem (her madde): ÖNCE karakterizasyon/kilit testi yaz ve eski kodda geçir 
 - [x] H1 küratörlü kalıcı bellek: `agent/curated_memory.py` (MEMORY.md/USER.md/SOUL.md; sınırlı boyut, gizli+enjeksiyon reddi, bütçe-dışı en başa prompt bloğu), `tools/curated_memory_tools.py` (`memory_manage`), persist_learning `_mem_save/_mem_restore` (tests/test_curated_memory.py)
 - [x] H2 `session_search` + `session_recall` araçları (tools/session_tools.py; obsstore FTS5, task_begin yankısı elenir, gizli anahtar maskelenir; tests/test_session_tools.py)
 - [x] H3 proje bağlam dosyaları: `agent/context_files.py` (.losmanchos.md > AGENTS.md; CLAUDE.md bilerek yüklenmez; HTML yorumu+görünmez karakter atılır, gizli/enjeksiyon varsa dosya tümden ENGELLENİR; 1500 kr; context_pack bütçe dışı, bellekten sonra) (tests/test_context_files.py)
-- [ ] H4 cron zamanlayıcı (`agent/cron.py`; cihazda daemon YOK — Actions `python -m agent.cron due` çağırır)
+- [x] H4 cron zamanlayıcı: `agent/cron.py` (5 alanlı cron/`every 2h`/`daily HH:MM`, UTC, ≥15 dk aralık, ≤20 iş, yakalama tipi vade; ajanın eklediği iş KAPALI başlar → `python -m agent.cron enable ID`), `tools/cron_tools.py` (`cron_manage`), `.github/workflows/cron-tick.yml` (30 dk; vadesi gelen yoksa pip/token kurmadan çıkar), persist PAIRS += cron_jobs/cron_results (tests/test_cron.py, test_cron_workflow.py). DENENMEDİ: workflow'un Actions'ta gerçek koşusu (sandbox'ta yok) — ilk koşuyu workflow_dispatch ile izle.
 - [ ] H5 `doctor` tanı komutu
 - [ ] H6 toolset sistemi (adlandırılmış araç grupları)
 - [ ] H7 `skill_manage` (patch/delete, agentskills.io uyumlu frontmatter)
