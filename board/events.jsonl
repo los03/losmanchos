@@ -28,3 +28,4 @@
 {"ts": "2026-11-26T21:17:49+00:00", "ev": "done", "id": "173186", "who": "termux-localhost-8700", "note": "tamam"}
 {"ts": "2026-11-26T21:20:44+00:00", "ev": "cancel", "id": "52ca8e", "who": "termux-localhost-25609", "note": ""}
 {"ts": "2026-11-26T21:21:17+00:00", "ev": "cancel", "id": "52ca8e", "who": "termux-localhost-26248", "note": ""}
+{"ts": "2026-11-26T22:08:25+00:00", "ev": "add", "id": "cae0a2", "who": "otopilot", "text": "Kırık testleri düzelt: tests/test_gitlive.py::test_gate_green_lands, tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
