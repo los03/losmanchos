@@ -1,0 +1,61 @@
+# -*- coding: utf-8 -*-
+"""Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
+kendini geliştirip güncelleyeceğini ve sınırlarını KISA bir blok olarak üretir.
+
+Statik metin değil: CONFIG (sağlayıcı/model), git (dal/commit), skill sayısı ve
+hakem dosyaları çalışma anında okunur. Her hatada sessizce kısalır (prompt'u bozmaz).
+"""
+import subprocess
+from pathlib import Path
+
+from config import CONFIG
+
+
+def _git(*args, cwd=None) -> str:
+    try:
+        r = subprocess.run(["git", *args], cwd=str(cwd or CONFIG.base_dir),
+                           capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def model_label() -> str:
+    """'saglayici/model' — gerçekten kullanılan istemciye göre."""
+    prov = (getattr(CONFIG, "provider", "auto") or "auto").lower()
+    if prov in ("openai", "openai-compat"):
+        m = getattr(CONFIG, "openai_model", "") or "?"
+        return f"openai-uyumlu/{m}"
+    if prov == "claude":
+        return f"claude/{getattr(CONFIG, 'claude_model', '') or 'varsayilan'}"
+    if prov == "local":
+        return "yerel-model"
+    if prov == "auto":
+        return f"auto(deepseek/{CONFIG.model} veya claude CLI)"
+    return f"{prov}/{CONFIG.model}"
+
+
+def self_knowledge() -> str:
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD") or "?"
+    commit = _git("rev-parse", "--short", "HEAD") or "?"
+    try:
+        from agent import skillbook
+        n_skill = len(skillbook._usable())
+    except Exception:
+        n_skill = 0
+    judges = ", ".join(Path(j).name for j in getattr(CONFIG, "judge_files", ()))
+    return (
+        "## OZ-BILGI (canli)\n"
+        f"- Ben bir LLM (buyuk dil modeli) tabanli ajanim: dusunen kisim modeldir ({model_label()}), "
+        "eli-ayagim Termux/kod. Yanilabilirim; emin olmadigimi test edip dogrularim, uydurmam. "
+        "Adim Los; arkadaki modeli soran olursa dogru soylerim.\n"
+        f"- Kodum bir git deposu: {CONFIG.base_dir} (dal {branch}, commit {commit}). "
+        f"{n_skill} skill, kod grafi (CODEMAP.md) ve gecmis gozlem belleginden yararlanirim.\n"
+        "- KENDINI GELISTIRME: kullanici 'kendini gelistir/evrimles' derse EVOLUTION modu: "
+        "kodu oku (file_map/read_range) -> kucuk patch_file -> test -> basarisizsa otomatik geri al, "
+        "basariliysa yerelde git commit. Yeni bir yetenegi tekrar kullanmak icin skill olarak kaydederim.\n"
+        "- GUNCELLEME: yeni surumu `git -C <kod dizini> pull --ff-only` ile alirim (force/reset yok), "
+        "sonra yeniden baslatmam gerekir. main'e dogrudan yazmam; aktif dal claude/continue.\n"
+        f"- SINIR: hakem dosyalarini degistiremem ({judges}); testsiz degisiklik yapmam; "
+        "token/gizli anahtari asla loglamam ya da commit etmem."
+    )

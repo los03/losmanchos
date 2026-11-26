@@ -150,6 +150,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         except Exception:
             pass
         try:
+            from agent.selfknow import self_knowledge
+            result += "\n\n" + self_knowledge()
+        except Exception:
+            pass
+        try:
             from agent import ext_loader
             _ext = ext_loader.list_ext()
             if _ext:
@@ -176,7 +181,14 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             "[SINIR] Sadece geri donusu olmayan komut (rm -rf /sdcard gibi) engelli; gerisini SERBESTCE yap. "
             "Gecici dosya icin /tmp DEGIL calisma dizinini kullan. "
             "Kod/gorevde once skill+kod grafi+gecmis gozlem baglamini kullan; tum dosyalari kor okuma.\n\n"
-        )
+        ) + self._self_knowledge_safe() + "\n\n"
+
+    def _self_knowledge_safe(self) -> str:
+        try:
+            from agent.selfknow import self_knowledge
+            return self_knowledge()
+        except Exception:
+            return ""
 
     def _get_history(self) -> str:
         """Son 10 mesajı API'den çek, prompt formatına çevir."""
