@@ -278,7 +278,8 @@ def default_runner(task: str) -> tuple[bool, str]:
     """Görevi başsız koş (batch workflow'uyla aynı giriş: stdin'e görev + /exit)."""
     try:
         r = subprocess.run([sys.executable, "-u", "losmanchos.py"], input=f"{task}\n/exit\n",
-                           capture_output=True, text=True, timeout=RUN_TIMEOUT, cwd=str(CONFIG.base_dir))
+                           capture_output=True, text=True, timeout=RUN_TIMEOUT, cwd=str(CONFIG.base_dir),
+                           env={**__import__("os").environ, "LOS_WORK_DIR": str(CONFIG.base_dir)})
     except subprocess.TimeoutExpired:
         return False, f"zaman aşımı ({RUN_TIMEOUT}s)"
     except OSError as e:
