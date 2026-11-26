@@ -6,7 +6,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## (kök)
 - config.py (156) ←59
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
-- losmanchos.py (533) ←0
+- losmanchos.py (540) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
 - setup.py (4) ←0
 
@@ -34,7 +34,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - curated_memory.py (173) ←5 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
-- doctor.py (228) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
+- doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
@@ -95,7 +95,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - timeline.py (62) ←1
 - timing.py (152) ←0 LLM tabanli timeout stratejisi
 - tools.py (78) ←2
-- toolsets.py (138) ←1 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
+- toolsets.py (167) ←3 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
 
 ## scripts

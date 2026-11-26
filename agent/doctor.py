@@ -159,6 +159,19 @@ def check_tools():
     return "ok", f"{len(names)} araç yüklü"
 
 
+def check_toolsets():
+    import os
+    from agent import toolsets
+    raw = os.environ.get(toolsets.ENV_VAR, "")
+    try:
+        active = toolsets.resolve(raw)
+    except toolsets.ToolsetError as e:
+        return "hata", f"{toolsets.ENV_VAR} geçersiz (hiç araç görünmez!): {e}"[:200]
+    if active is None:
+        return "ok", f"kısıtsız ({len(toolsets.TOOLSETS)} küme tanımlı)"
+    return "uyari", f"{toolsets.ENV_VAR}={raw}: {len(active)} araç açık, gerisi kapalı"
+
+
 def check_skills():
     from agent import skillbook
     idx = skillbook.index()
@@ -192,7 +205,7 @@ CHECKS = (
     ("python", check_python), ("bağımlılıklar", check_deps), ("state dizini", check_state_dir),
     ("token", check_token), ("git remote", check_git_remote_secret), ("gitignore", check_gitignore),
     ("kalıcı bellek", check_memory), ("bağlam dosyası", check_context_files), ("cron", check_cron),
-    ("araçlar", check_tools), ("skill'ler", check_skills), ("kod grafı", check_codemap),
+    ("araçlar", check_tools), ("toolset", check_toolsets), ("skill'ler", check_skills), ("kod grafı", check_codemap),
     ("bağlam paketi", check_context_pack),
 )
 

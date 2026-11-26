@@ -95,3 +95,40 @@ def test_doctor_ve_capabilities_suzgecsiz(monkeypatch):
     monkeypatch.setenv(T.ENV_VAR, "memory")
     from agent.capabilities import inventory
     assert "read_file" in inventory()["tools"]
+
+
+# ── H6c: doctor + /araclar + CLI ──
+def test_doctor_toolset_denetimi(monkeypatch):
+    from agent import doctor
+    monkeypatch.delenv(T.ENV_VAR, raising=False)
+    assert doctor.check_toolsets()[0] == "ok"
+    monkeypatch.setenv(T.ENV_VAR, "memory")
+    assert doctor.check_toolsets()[0] == "uyari"
+    monkeypatch.setenv(T.ENV_VAR, "typo")
+    st, msg = doctor.check_toolsets()
+    assert st == "hata" and "typo" in msg
+    assert ("toolset", doctor.check_toolsets) in doctor.CHECKS
+
+
+def test_status_text_ve_cli(monkeypatch, capsys):
+    monkeypatch.setenv(T.ENV_VAR, "skills")
+    assert "Aktif: skills" in T.status_text()
+    assert T.main(["show", "skills"]) == 0
+    assert "load_skill" in capsys.readouterr().out
+    assert T.main(["show", "yok"]) == 1
+    monkeypatch.setenv(T.ENV_VAR, "typo")
+    assert "HATA" in T.status_text()
+
+
+def test_araclar_komutu(monkeypatch, capsys):
+    import losmanchos
+    monkeypatch.setenv(T.ENV_VAR, "memory")
+
+    class _S:
+        def error(self, m=""):
+            raise AssertionError(m)
+
+    for cmd in ("/araclar", "/toolset"):
+        assert losmanchos.handle_command(cmd, None, None, None, _S()) is True
+    out = capsys.readouterr().out
+    assert "Aktif: memory" in out and "core:" in out

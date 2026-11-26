@@ -135,3 +135,32 @@ def describe():
         spec = TOOLSETS[n]
         lines.append(f"{n}: {spec['desc']} ({len(expand(n))} araç)")
     return "\n".join(lines)
+
+
+def status_text():
+    """Aktif süzgeç + küme listesi (/araclar ve CLI için)."""
+    raw = os.environ.get(ENV_VAR, "")
+    try:
+        active = resolve(raw)
+        head = "Aktif: kısıtsız" if active is None else f"Aktif: {raw} ({len(active)} araç)"
+    except ToolsetError as e:
+        head = f"HATA: {e} (hiç araç görünmez)"
+    return head + "\n" + describe()
+
+
+def main(argv=None):
+    import sys
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "show" and len(args) > 1:
+        try:
+            print("\n".join(sorted(expand(args[1].lower()))))
+        except ToolsetError as e:
+            print(e)
+            return 1
+        return 0
+    print(status_text())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
