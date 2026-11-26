@@ -58,6 +58,20 @@ def parse_bb_request(user_message):
     return target, want
 
 
+def format_scan_findings(scan):
+    """Tarama bulgularını metne çevir. Döner: (result_output, ua_log)."""
+    result_lines = []
+    for f in scan.findings:
+        state = "BULUNDU" if getattr(f, "ok", False) else "temiz"
+        sev = f" [{getattr(f, 'severity', 'info')}]" if getattr(f, "ok", False) else ""
+        result_lines.append(f"[{state}]{sev} {getattr(f, 'kind', '?')} -> {getattr(f, 'detail', '')}")
+        ev = getattr(f, "evidence", "")
+        if ev:
+            result_lines.append(f"   kanit: {str(ev)[:120]}")
+    result_output = "\n".join(result_lines)
+    ua_log = "\n".join(scan.ua_tested[-3:]) if getattr(scan, "ua_tested", None) else ""
+    return result_output, ua_log
+
 class BugBountyMixin:
     def _run_bugbounty_shortcut(self, user_message: str) -> str:
         """Akilli bug bounty: hedef + test turlerini kullanici mesajindan cikarir."""
@@ -83,6 +97,89 @@ class BugBountyMixin:
 
         self.on_info(f"🔍 Testler: {', '.join(sorted(want))}")
 
+        _recon = self._bb_recon(target)
+
+        # ═══ YENI: muhakemeli motor (recon HAZIR, simdi cagir) ═══
+        try:
+            _extra = f"Istenen testler: {', '.join(sorted(want))}" if want else ""
+            _method_result = self._run_with_method(
+                user_message, target=target,
+                extra_context=_extra,
+                recon=_recon,
+            )
+            return _method_result
+        except Exception as _me:
+            import traceback; traceback.print_exc()
+            self.on_info(f"⚠ Yeni motor hata verdi, eski yola donuluyor: {_me}")
+
+        # 3) Python test scripti
+        # === GENEL TARAYICI: agent/scanner.py ===
+        try:
+            from agent.scanner import Scanner, ParallelScanner
+        except Exception as e:
+            return "Tarayici yuklenemedi: " + str(e)
+
+        try:
+            self.on_info("🔍 Tarayici basliyor...")
+            scanner = ParallelScanner(target, timeout=8, agent_loop=self, max_workers=10)
+            self.on_info("🔍 Hedef kontrol ediliyor...")
+            scan = scanner.run(kinds=want, show_progress=True, recon_context=_recon)
+            self.on_info(f"🔍 Tarama bitti: {len(scan.findings)} bulgu")
+
+            # Bulgulari string'e cevir (try ICINDE, except'ten ONCE)
+            result_output, ua_log = format_scan_findings(scan)
+        except Exception as _scan_err:
+            import traceback
+            self.on_info(f"⚠ Tarama hatasi: {type(_scan_err).__name__}: {_scan_err}")
+            try:
+                traceback.print_exc()
+            except Exception:
+                pass
+            return f"Tarama yapilamadi: {_scan_err}"
+
+        if not result_output:
+            result_output = "(tarama sonucu alinamadi)"
+        self.on_info("🔍 Test Ciktisi:")
+        for _ln in result_output.splitlines():
+            self.on_info(_ln.replace("\r", ""))
+
+        self._bb_report(target, scan)
+
+        self._bb_reach_plan(target, result_output)
+        if ua_log:
+            self.on_info("🔍 UA: " + ua_log[:300])
+
+        raw = self._bb_interpret(target, want, result_output)
+
+        try:
+            from ui.render import report_box
+            report_box(raw, title="🔍 GÜVENLİK TESTİ", bg="on #1a0a0a")
+        except Exception:
+            self.on_info(raw)
+
+        # Iterasyonlu oz elestiri + uygulama (max 3 tur, akilli durma)
+        try:
+            _loop_log = self._iterative_improve(
+                task_summary="Guvenlik testi: hedef=" + target + ", testler=" + str(sorted(want)),
+                findings=result_output[:1500],
+                task_type="guvenlik testi",
+                max_iter=10,
+                target=target,
+                extra_context="Yapilan testler: " + str(sorted(want)),
+            )
+            if _loop_log:
+                try:
+                    from ui.render import report_box
+                    report_box(_loop_log, title="🪞 ÖZ ELEŞTİRİ DÖNGÜSÜ", bg="on #0d1f0d")
+                except Exception:
+                    self.on_info(_loop_log)
+        except Exception as e:
+            self.on_info("Oz elestiri dongusu hatasi: " + str(e))
+
+        return raw
+
+    def _bb_recon(self, target):
+        """Hibrit recon (crt.sh/wayback/nmap paralel) + LLM analiz. Döner: recon dict | None."""
         # ═══ HIBRIT: RECON + LLM ANALIZ (tarama oncesi) ═══
         _recon = None
         try:
@@ -122,60 +219,10 @@ class BugBountyMixin:
                 self.on_info(f"   LLM analiz hata: {_e}")
         except Exception as _re_err:
             self.on_info(f"⚠ Recon atlandi: {type(_re_err).__name__}: {_re_err}")
+        return _recon
 
-        # ═══ YENI: muhakemeli motor (recon HAZIR, simdi cagir) ═══
-        try:
-            _extra = f"Istenen testler: {', '.join(sorted(want))}" if want else ""
-            _method_result = self._run_with_method(
-                user_message, target=target,
-                extra_context=_extra,
-                recon=_recon,
-            )
-            return _method_result
-        except Exception as _me:
-            import traceback; traceback.print_exc()
-            self.on_info(f"⚠ Yeni motor hata verdi, eski yola donuluyor: {_me}")
-
-        # 3) Python test scripti
-        # === GENEL TARAYICI: agent/scanner.py ===
-        try:
-            from agent.scanner import Scanner, ParallelScanner
-        except Exception as e:
-            return "Tarayici yuklenemedi: " + str(e)
-
-        try:
-            self.on_info("🔍 Tarayici basliyor...")
-            scanner = ParallelScanner(target, timeout=8, agent_loop=self, max_workers=10)
-            self.on_info("🔍 Hedef kontrol ediliyor...")
-            scan = scanner.run(kinds=want, show_progress=True, recon_context=_recon)
-            self.on_info(f"🔍 Tarama bitti: {len(scan.findings)} bulgu")
-
-            # Bulgulari string'e cevir (try ICINDE, except'ten ONCE)
-            result_lines = []
-            for f in scan.findings:
-                state = "BULUNDU" if getattr(f, "ok", False) else "temiz"
-                sev = f" [{getattr(f, 'severity', 'info')}]" if getattr(f, "ok", False) else ""
-                result_lines.append(f"[{state}]{sev} {getattr(f, 'kind', '?')} -> {getattr(f, 'detail', '')}")
-                ev = getattr(f, "evidence", "")
-                if ev:
-                    result_lines.append(f"   kanit: {str(ev)[:120]}")
-            result_output = "\n".join(result_lines)
-            ua_log = "\n".join(scan.ua_tested[-3:]) if getattr(scan, "ua_tested", None) else ""
-        except Exception as _scan_err:
-            import traceback
-            self.on_info(f"⚠ Tarama hatasi: {type(_scan_err).__name__}: {_scan_err}")
-            try:
-                traceback.print_exc()
-            except Exception:
-                pass
-            return f"Tarama yapilamadi: {_scan_err}"
-
-        if not result_output:
-            result_output = "(tarama sonucu alinamadi)"
-        self.on_info("🔍 Test Ciktisi:")
-        for _ln in result_output.splitlines():
-            self.on_info(_ln.replace("\r", ""))
-
+    def _bb_report(self, target, scan):
+        """Bulgu varsa LLM ile HackerOne raporu yaz (hata yutulur)."""
         # ═══ HIBRIT: LLM HackerOne raporu ═══
         _bug_report = ""
         try:
@@ -192,6 +239,8 @@ class BugBountyMixin:
         except Exception as _rep_err:
             self.on_info(f"⚠ Rapor atlandi: {type(_rep_err).__name__}: {_rep_err}")
 
+    def _bb_reach_plan(self, target, result_output):
+        """Hedefe erişim sorunu varsa LLM'den plan iste (hata yutulur)."""
         # === ERISIM SORUNU: PLAN CIKAR ===
         try:
             has_reach_issue = "Hedef Erişimi" in result_output or "erisilemedi" in result_output.lower()
@@ -218,9 +267,9 @@ class BugBountyMixin:
                         self.on_info(plan_raw)
         except Exception as e:
             self.on_info(f"Plan hatasi: {e}")
-        if ua_log:
-            self.on_info("🔍 UA: " + ua_log[:300])
 
+    def _bb_interpret(self, target, want, result_output):
+        """Ham veriyi LLM ile yorumlat. Hata olursa ham sonuçla döner."""
         # 4) LLM yorumu (Scanner sonucu result_output'ta zaten hazir)
         prompt = (
             f"Hedef: {target}\n"
@@ -247,32 +296,6 @@ class BugBountyMixin:
             raw = "".join(chunks)
         except Exception as e:
             raw = f"LLM Hatası: {e}\n\nHam sonuç:\n{result_output[:1500]}"
-
-        try:
-            from ui.render import report_box
-            report_box(raw, title="🔍 GÜVENLİK TESTİ", bg="on #1a0a0a")
-        except Exception:
-            self.on_info(raw)
-
-        # Iterasyonlu oz elestiri + uygulama (max 3 tur, akilli durma)
-        try:
-            _loop_log = self._iterative_improve(
-                task_summary="Guvenlik testi: hedef=" + target + ", testler=" + str(sorted(want)),
-                findings=result_output[:1500],
-                task_type="guvenlik testi",
-                max_iter=10,
-                target=target,
-                extra_context="Yapilan testler: " + str(sorted(want)),
-            )
-            if _loop_log:
-                try:
-                    from ui.render import report_box
-                    report_box(_loop_log, title="🪞 ÖZ ELEŞTİRİ DÖNGÜSÜ", bg="on #0d1f0d")
-                except Exception:
-                    self.on_info(_loop_log)
-        except Exception as e:
-            self.on_info("Oz elestiri dongusu hatasi: " + str(e))
-
         return raw
 
     def _self_critique(self, task_summary: str, findings: str = "", task_type: str = "genel") -> str:
