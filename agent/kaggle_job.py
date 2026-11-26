@@ -61,7 +61,7 @@ def _status(out: str) -> str:
     return m.group(1).split(".")[-1].upper() if m else "UNKNOWN"
 
 
-def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: int = 300, poll: int = 10) -> str:
+def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: int = 600, poll: int = 10) -> str:
     """Dosyaları özel Kaggle dataset'ine yükler (varsa yeni sürüm), hazır olana dek bekler."""
     ref = f"{env['KAGGLE_USERNAME']}/{name}"
     names = sorted({Path(f).name for f in files})
@@ -92,7 +92,7 @@ def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: 
 
 def _has_files(ref: str, names: list, env: dict) -> bool:
     try:
-        listing = _cli(["datasets", "files", ref], env)
+        listing = _cli(["datasets", "files", "--page-size", "200", ref], env)  # varsayılan sayfa ~20 dosya
     except KaggleError:
         return False
     return all(n in listing for n in names)

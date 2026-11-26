@@ -23,6 +23,7 @@ class FakeRun:
         if sub == ["datasets", "status"]:
             return subprocess.CompletedProcess(cmd, 0, "ready", "")
         if sub == ["datasets", "files"]:
+            assert "--page-size" in cmd  # sayfalama: 20'den fazla wheel listelenmeli
             return subprocess.CompletedProcess(cmd, 0, "\n".join(getattr(self, "ds_files", [])), "")
         if sub == ["kernels", "output"]:
             if self.fail_output:
