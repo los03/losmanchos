@@ -97,3 +97,9 @@ Komutlar: `start "görev"` · `note "metin"` · `checkpoint "mesaj"` · `done "�
 ## Lisans
 
 MIT
+
+## Otopilot
+- `add`: yeni görev ekler
+- `status`: mevcut durumu gösterir
+- `loop`: otopilot döngüsünü başlatır
+- `stop`: döngüyü durdurur
