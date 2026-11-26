@@ -301,86 +301,76 @@ def _known_fix(error_text: str) -> str:
         return ""
 
 
-def run(command: str, cwd: Path = None, timeout: int = None,
-        dry_run: bool = False) -> ExecResult:
-    # Güvenlik
+def _gate(command: str, dry_run: bool):
+    """Çalıştırma öncesi kapılar: güvenlik, risk, confirm modu, dry-run, bağımlılık, ağ.
+    Dönüş: (komut, erken_sonuç|None, confirm_notu)."""
     ok, msg = safety.check(command)
     if not ok:
-        return ExecResult(command, msg, 1, skipped=msg)
+        return command, ExecResult(command, msg, 1, skipped=msg), ""
 
     # Termux: /tmp yazılamaz -> yazılabilir dizine çevir (komut çalışmadan önce)
     command = fix_tmp(command)
 
-    # Risk seviyesi
     _risk = classify_risk(command)
     if _risk == "block":
         _risk_log(command, "BLOCK")
-        return ExecResult(command, "Komut engellendi (geri donusu olmayan islem)", 1, skipped="block")
+        return command, ExecResult(command, "Komut engellendi (geri donusu olmayan islem)", 1,
+                                   skipped="block"), ""
 
     # "confirm" davranışı (LOS_CONFIRM / CONFIG.confirm_mode):
     #   "run" (varsayılan, otonom): çalıştır ama işaretle (sessiz no-op DEĞİL)
     #   "block": riskli komutu engelle
     #   "preview": eski davranış, sadece önizle (çalıştırma)
-    _confirm_note = ""
+    note = ""
     if _risk == "confirm":
         _risk_log(command, "CONFIRM")
         _mode = getattr(CONFIG, "confirm_mode", "run")
         if _mode == "block":
-            return ExecResult(command, "Riskli komut engellendi (LOS_CONFIRM=block)", 1,
-                              skipped="confirm-block")
+            return command, ExecResult(command, "Riskli komut engellendi (LOS_CONFIRM=block)", 1,
+                                       skipped="confirm-block"), ""
         if _mode == "preview":
-            return ExecResult(command, _dry_run_preview(command), 0, skipped="dry-run")
-        _confirm_note = "⚠ riskli komut çalıştırıldı (geri alma: git / yedek)\n"
+            return command, ExecResult(command, _dry_run_preview(command), 0, skipped="dry-run"), ""
+        note = "⚠ riskli komut çalıştırıldı (geri alma: git / yedek)\n"
 
     # Dry run (yalnızca açıkça istendiğinde önizle)
     if dry_run:
-        preview = _dry_run_preview(command)
-        return ExecResult(command, preview, 0, skipped="dry-run")
+        return command, ExecResult(command, _dry_run_preview(command), 0, skipped="dry-run"), ""
 
-    # Bağımlılık kontrolü
     missing = _check_deps(command)
     if missing:
-        return ExecResult(
+        return command, ExecResult(
             command,
             f"Eksik araç: {', '.join(missing)}. Kur: pkg install {' '.join(missing)}",
-            1, skipped=f"eksik: {', '.join(missing)}")
+            1, skipped=f"eksik: {', '.join(missing)}"), ""
 
-    # Ağ kontrolü
     if net_mod.needs_network(command) and not net_mod.is_online():
-        return ExecResult(command, "İnternet yok, komut ertelendi", 1,
-                          skipped="internet yok")
+        return command, ExecResult(command, "İnternet yok, komut ertelendi", 1,
+                                   skipped="internet yok"), ""
+    return command, None, note
 
-    # Otomatik yedek (yıkıcıysa)
-    backups = backup_mod.auto_backup(command)
 
-    cwd = cwd or CONFIG.work_dir
-    timeout = timeout or CONFIG.cmd_timeout
+def _run_background(command: str, cwd) -> ExecResult:
+    """apktool d/b: arka planda çalıştır, log'a yaz; hızlı bittiyse çıktıyı döndür."""
+    log_file = CONFIG.work_dir / "_apktool.log"
+    with open(log_file, "w") as lf:
+        proc = subprocess.Popen(
+            command,
+            shell=True,
+            cwd=str(cwd),
+            stdout=lf,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            preexec_fn=os.setsid,
+        )
+    time.sleep(3)  # Kısa bekle, başladı mı?
+    if proc.poll() is None:
+        return ExecResult(command, f"⏳ Arka planda başladı (PID {proc.pid}). Log: {log_file}", 0)
+    out = log_file.read_text() if log_file.exists() else ""
+    return ExecResult(command, out[:2000], proc.returncode)
 
-    # apktool d/b arka planda mı?
-    background = "apktool d" in command or "apktool b" in command
 
-    if background:
-        # Arka planda çalıştır, log'a yaz
-        log_file = CONFIG.work_dir / "_apktool.log"
-        with open(log_file, "w") as lf:
-            proc = subprocess.Popen(
-                command,
-                shell=True,
-                cwd=str(cwd),
-                stdout=lf,
-                stderr=subprocess.STDOUT,
-                stdin=subprocess.DEVNULL,
-                preexec_fn=os.setsid,
-            )
-        # Kısa bekle, başladı mı?
-        time.sleep(3)
-        if proc.poll() is None:
-            return ExecResult(command, f"⏳ Arka planda başladı (PID {proc.pid}). Log: {log_file}", 0)
-        else:
-            # Bitti (hızlı)
-            out = log_file.read_text() if log_file.exists() else ""
-            return ExecResult(command, out[:2000], proc.returncode)
-
+def _exec_foreground(command: str, cwd, timeout):
+    """Komutu çalıştır. Dönüş: (başlatma_hatası_sonucu|None, çıktı, kod, zaman_aşımı)."""
     try:
         proc = subprocess.Popen(
             command,
@@ -394,52 +384,108 @@ def run(command: str, cwd: Path = None, timeout: int = None,
             preexec_fn=os.setsid,
         )
     except Exception as e:
-        return ExecResult(command, f"Başlatma hatası: {e}", 1)
-
+        return ExecResult(command, f"Başlatma hatası: {e}", 1), "", 1, False
     try:
         out, _ = proc.communicate(timeout=timeout)
-        code = proc.returncode
-        timed_out = False
+        return None, out, proc.returncode, False
     except subprocess.TimeoutExpired:
         try:
             os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
         except Exception:
             proc.kill()
         out, _ = proc.communicate()
-        code = -1
-        timed_out = True
+        return None, out, -1, True
 
-    out = ANSI_RE.sub("", out or "")
-    out = san_mod.clean(out)
-    out = crush_output(out)   # Token Crusher: tekrar eden satırları birleştir (token tasarrufu)
 
-    # ── Akıllı çıktı sınırı ──
-    # grep/find/ls büyük listeler döndürür → LLM boğulur.
-    # Kısa özet + "filtrele" talimatı ver.
+def _limit_output(command: str, out: str) -> str:
+    """Akıllı çıktı sınırı: grep/find/ls/cat büyük listeler LLM'i boğar -> kısa özet + filtre talimatı."""
     SMART_LIMIT = 30
     lines = out.split("\n") if out else []
     first_word = (command.strip().split() or [""])[0]
-
-    # cat/head/tail/sed: büyük dosya → apk_read_snippet öner
     if (first_word in ("cat", "head", "tail", "sed", "awk")
             and len(lines) > SMART_LIMIT):
-        head = lines[:SMART_LIMIT]
-        rest = len(lines) - SMART_LIMIT
-        out = "\n".join(head) + (
+        return "\n".join(lines[:SMART_LIMIT]) + (
             f"\n\n⚠️  TOPLAM: {len(lines)} satır (ilk {SMART_LIMIT} gösterildi)\n"
             f"💡 TÜM dosyayı okuma! `apk_read_snippet` ile hedefli oku (start, lines)."
         )
-    elif (first_word in ("grep", "find", "ls", "rg", "tree")
+    if (first_word in ("grep", "find", "ls", "rg", "tree")
             and len(lines) > SMART_LIMIT):
-        head = lines[:SMART_LIMIT]
         rest = len(lines) - SMART_LIMIT
-        out = "\n".join(head) + (
+        return "\n".join(lines[:SMART_LIMIT]) + (
             f"\n\n⚠️  TOPLAM: {len(lines)} satır (ilk {SMART_LIMIT} gösterildi, "
             f"{rest} daha var)\n"
             f"💡 Daha SPESİFİK pattern dene veya `| head -20` / `| grep 'pattern'` ekle."
         )
-    elif len(out) > CONFIG.output_limit:
-        out = out[:CONFIG.output_limit] + "\n... (çıktı sınırı aşıldı)"
+    if len(out) > CONFIG.output_limit:
+        return out[:CONFIG.output_limit] + "\n... (çıktı sınırı aşıldı)"
+    return out
+
+
+def _retry_missing_module(command, out, cwd, timeout, timed_out, backups, result):
+    """ModuleNotFoundError: yerel modülse repo kökü PYTHONPATH ile, değilse pip kurup komutu tekrar dener.
+    Dönüş: (gerekirse yenilenmiş) ExecResult."""
+    import re as _re
+    m = _re.search(r"No module named '?([\w.\-]+)'?", out)
+    if not m:
+        return result
+    from agent import pipguard as _pg
+    missing_mod = m.group(1)
+    _act, _det = _pg.decide(missing_mod, cwd)
+    if _act == "skip":
+        print(f"  ⏭ {missing_mod}: kurulmadı ({_det})")
+        return result
+    if _act == "local":
+        # Yerel modül: PyPI'dan kurma; repo kökü PYTHONPATH'te olacak şekilde yeniden dene
+        print(f"  📂 {missing_mod} yerel modül; repo kökü PYTHONPATH'e eklenip tekrar deneniyor...")
+        retry_out, retry_code = _run_shell(_pg.with_repo_path(command), cwd, timeout)
+        if retry_code == 0 or "No module named" not in retry_out:
+            result = ExecResult(command, retry_out.rstrip(), retry_code, timed_out)
+            result.backups = backups
+        return result
+    missing_mod = _det
+    print(f"  📦 Eksik kütüphane tespit edildi: {missing_mod}. Kuruluyor...")
+    install_cmd = _pg.install_cmd(missing_mod)
+    install_out, install_code = _run_shell(install_cmd, cwd, timeout=120)
+    if install_code != 0:
+        print(f"  ❌ {missing_mod} kurulamadı: {install_out[:200]}")
+        return result
+    print(f"  ✅ {missing_mod} kuruldu. Komut tekrar deneniyor...")
+    retry_out, retry_code = _run_shell(command, cwd, timeout)
+    result = ExecResult(command, retry_out.rstrip(), retry_code, timed_out)
+    result.backups = backups
+    if retry_code == 0:  # Öğren: bu hata -> bu çözüm (bir dahaki sefere _known_fix hatırlatır)
+        try:
+            if _MEM_CACHE["mem"] is None:
+                from agent import memory as _m
+                _MEM_CACHE["mem"] = _m.Memory()
+            _MEM_CACHE["mem"].add_error(
+                f"No module named '{missing_mod}'", solution=install_cmd, command=command)
+        except Exception:
+            pass
+    return result
+
+
+def run(command: str, cwd: Path = None, timeout: int = None,
+        dry_run: bool = False) -> ExecResult:
+    command, early, _confirm_note = _gate(command, dry_run)
+    if early is not None:
+        return early
+
+    backups = backup_mod.auto_backup(command)  # Otomatik yedek (yıkıcıysa)
+    cwd = cwd or CONFIG.work_dir
+    timeout = timeout or CONFIG.cmd_timeout
+
+    if "apktool d" in command or "apktool b" in command:
+        return _run_background(command, cwd)
+
+    failed, out, code, timed_out = _exec_foreground(command, cwd, timeout)
+    if failed is not None:
+        return failed
+
+    out = ANSI_RE.sub("", out or "")
+    out = san_mod.clean(out)
+    out = crush_output(out)   # Token Crusher: tekrar eden satırları birleştir (token tasarrufu)
+    out = _limit_output(command, out)
 
     if timed_out:
         out += f"\n⏱ Zaman aşımı ({timeout}s)"
@@ -455,51 +501,10 @@ def run(command: str, cwd: Path = None, timeout: int = None,
     result = ExecResult(command, (_confirm_note + out).rstrip(), code, timed_out)
     result.backups = backups
 
-    # Eğer hata "ModuleNotFoundError" içeriyorsa, kütüphaneyi kur ve komutu tekrar dene
     if "ModuleNotFoundError" in out or "No module named" in out:
-        import re as _re
-        m = _re.search(r"No module named '?([\w.\-]+)'?", out)
-        if m:
-            from agent import pipguard as _pg
-            missing_mod = m.group(1)
-            _act, _det = _pg.decide(missing_mod, cwd)
-            if _act == "skip":
-                print(f"  ⏭ {missing_mod}: kurulmadı ({_det})")
-            elif _act == "local":
-                # Yerel modül: PyPI'dan kurma; repo kökü PYTHONPATH'te olacak şekilde yeniden dene
-                print(f"  📂 {missing_mod} yerel modül; repo kökü PYTHONPATH'e eklenip tekrar deneniyor...")
-                retry_out, retry_code = _run_shell(_pg.with_repo_path(command), cwd, timeout)
-                if retry_code == 0 or "No module named" not in retry_out:
-                    out, code = retry_out, retry_code
-                    result = ExecResult(command, out.rstrip(), code, timed_out)
-                    result.backups = backups
-            else:
-                missing_mod = _det
-                print(f"  📦 Eksik kütüphane tespit edildi: {missing_mod}. Kuruluyor...")
-                install_cmd = _pg.install_cmd(missing_mod)
-                install_out, install_code = _run_shell(install_cmd, cwd, timeout=120)
-                if install_code == 0:
-                    print(f"  ✅ {missing_mod} kuruldu. Komut tekrar deneniyor...")
-                    retry_out, retry_code = _run_shell(command, cwd, timeout)
-                    out = retry_out
-                    code = retry_code
-                    result = ExecResult(command, out.rstrip(), code, timed_out)
-                    result.backups = backups
-                    # Öğren: bu hata -> bu çözüm (bir dahaki sefere _known_fix hatırlatır)
-                    if retry_code == 0:
-                        try:
-                            if _MEM_CACHE["mem"] is None:
-                                from agent import memory as _m
-                                _MEM_CACHE["mem"] = _m.Memory()
-                            _MEM_CACHE["mem"].add_error(
-                                f"No module named '{missing_mod}'",
-                                solution=install_cmd, command=command)
-                        except Exception:
-                            pass
-                else:
-                    print(f"  ❌ {missing_mod} kurulamadı: {install_out[:200]}")
-
+        result = _retry_missing_module(command, out, cwd, timeout, timed_out, backups, result)
     return result
+
 
 def _run_shell(cmd, cwd, timeout):
     """Yardımcı fonksiyon: komutu çalıştır, (output, exit_code) döndür.
