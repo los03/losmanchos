@@ -95,6 +95,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - timeline.py (62) ←1
 - timing.py (152) ←0 LLM tabanli timeout stratejisi
 - tools.py (78) ←2
+- toolsets.py (138) ←0 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
 
 ## scripts
@@ -140,4 +141,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 130 kaynak, 167 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 131 kaynak, 168 test.
