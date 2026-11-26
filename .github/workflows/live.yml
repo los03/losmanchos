@@ -56,7 +56,7 @@ jobs:
       - name: Kaggle APK analizi (gerçek APK)
         if: inputs.kaggle || contains(github.event.head_commit.message, '[kaggle]')
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 40
         env:
           KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
           KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'

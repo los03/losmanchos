@@ -61,7 +61,7 @@ def _status(out: str) -> str:
     return m.group(1).split(".")[-1].upper() if m else "UNKNOWN"
 
 
-def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: int = 600, poll: int = 10) -> str:
+def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: int = 1200, poll: int = 15) -> str:
     """Dosyaları özel Kaggle dataset'ine yükler (varsa yeni sürüm), hazır olana dek bekler."""
     ref = f"{env['KAGGLE_USERNAME']}/{name}"
     names = sorted({Path(f).name for f in files})
@@ -110,15 +110,18 @@ def status(ref: str) -> str:
 
 
 def run_script(code: str, slug: str = "losmanchos-job", gpu: bool = False, internet: bool = True,
-               timeout: int = 1800, poll: int = 15, out_dir=None, files=None, _sleep=time.sleep) -> dict:
+               timeout: int = 1800, poll: int = 15, out_dir=None, files=None, _sleep=time.sleep,
+               ds_wait: int = 1200) -> dict:
     """Betiği Kaggle'da (özel kernel) çalıştırır, bitince çıktıyı indirir.
+    ds_wait: dosyalar varsa, dataset'in yeni sürümü işleyip tüm dosyaları listelemesi için üst sınır (sn);
+    büyük wheelhouse'larda (örn. androguard ~28MB/40 dosya) Kaggle'ın işlemesi birkaç dakikayı bulabilir.
     Dönüş: {'ref','status','dir','files'}; kernel hata verirse KaggleError."""
     env = _env()
     slug = re.sub(r"[^a-z0-9-]+", "-", slug.lower()).strip("-") or "losmanchos-job"
     ref = f"{env['KAGGLE_USERNAME']}/{slug}"
     out = Path(out_dir) if out_dir else Path("state") / "kaggle" / slug
     out.mkdir(parents=True, exist_ok=True)
-    ds_ref = _upload_dataset(env, f"{slug}-data", list(files), _sleep) if files else None
+    ds_ref = _upload_dataset(env, f"{slug}-data", list(files), _sleep, wait=ds_wait) if files else None
     with tempfile.TemporaryDirectory() as td:
         (Path(td) / "script.py").write_text(code, encoding="utf-8")
         (Path(td) / "kernel-metadata.json").write_text(json.dumps({

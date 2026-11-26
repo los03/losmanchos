@@ -1,6 +1,7 @@
 """agent/kaggle_job.py: kimlik, metadata, bekleme döngüsü, maskeleme (kaggle CLI taklit)."""
 import json
 import subprocess
+import time
 import pytest
 import agent.kaggle_job as K
 
@@ -112,6 +113,32 @@ def test_dataset_exists_uses_version(monkeypatch, tmp_path):
     monkeypatch.setattr(K.subprocess, "run", run)
     a = tmp_path / "a.bin"; a.write_bytes(b"1")
     K.run_script("x", slug="apk2", out_dir=tmp_path / "o", files=[a], _sleep=lambda s: None)
+
+
+def test_upload_dataset_default_wait_covers_large_wheelhouse():
+    """Regresyon: androguard wheelhouse (~28MB/40 dosya) Kaggle'da işlenmesi 600s'den uzun sürebiliyordu
+    (canlı: c80518f, 9f62b8e -> 'dataset hazır olmadı'); varsayılan bekleme büyütüldü."""
+    import inspect
+    sig = inspect.signature(K._upload_dataset)
+    assert sig.parameters["wait"].default >= 1200
+    assert sig.parameters["poll"].default >= 15
+    assert inspect.signature(K.run_script).parameters["ds_wait"].default >= 1200
+
+
+def test_run_script_forwards_ds_wait(monkeypatch, tmp_path):
+    f = FakeRun(["COMPLETE"])
+    monkeypatch.setattr(K.subprocess, "run", f)
+    seen = {}
+    orig = K._upload_dataset
+
+    def spy(env, name, files, _sleep=time.sleep, wait=1200, poll=15):
+        seen["wait"] = wait
+        return orig(env, name, files, _sleep, wait, poll)
+
+    monkeypatch.setattr(K, "_upload_dataset", spy)
+    a = tmp_path / "app.apk"; a.write_bytes(b"PK")
+    K.run_script("x", slug="apk4", out_dir=tmp_path / "o", files=[a], _sleep=lambda s: None, ds_wait=42)
+    assert seen["wait"] == 42
 
 
 def test_dataset_waits_until_all_files_listed(monkeypatch, tmp_path):
