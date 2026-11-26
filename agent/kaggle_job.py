@@ -64,6 +64,7 @@ def _status(out: str) -> str:
 def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: int = 300, poll: int = 10) -> str:
     """Dosyaları özel Kaggle dataset'ine yükler (varsa yeni sürüm), hazır olana dek bekler."""
     ref = f"{env['KAGGLE_USERNAME']}/{name}"
+    names = sorted({Path(f).name for f in files})
     with tempfile.TemporaryDirectory() as td:
         for f in files:
             shutil.copy(f, Path(td) / Path(f).name)
@@ -82,10 +83,19 @@ def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: 
             out = _cli(["datasets", "status", ref], env).lower()
         except KaggleError:
             out = ""
-        if "ready" in out:
+        # "ready" yeni sürüm işlenmeden ESKİ sürüm için de döner -> yüklenen her dosya listede görünene dek bekle
+        if "ready" in out and _has_files(ref, names, env):
             return ref
         _sleep(poll)
-    raise KaggleError(f"dataset {ref} hazır olmadı")
+    raise KaggleError(f"dataset {ref} hazır olmadı (dosyalar listede yok: {names[:5]})")
+
+
+def _has_files(ref: str, names: list, env: dict) -> bool:
+    try:
+        listing = _cli(["datasets", "files", ref], env)
+    except KaggleError:
+        return False
+    return all(n in listing for n in names)
 
 
 def ping() -> str:

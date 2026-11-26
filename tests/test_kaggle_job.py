@@ -22,6 +22,8 @@ class FakeRun:
             return subprocess.CompletedProcess(cmd, 0, "ok", "")
         if sub == ["datasets", "status"]:
             return subprocess.CompletedProcess(cmd, 0, "ready", "")
+        if sub == ["datasets", "files"]:
+            return subprocess.CompletedProcess(cmd, 0, "\n".join(getattr(self, "ds_files", [])), "")
         if sub == ["kernels", "output"]:
             if self.fail_output:
                 return subprocess.CompletedProcess(cmd, 1, "", "SECRETKEY boom")
@@ -109,3 +111,18 @@ def test_dataset_exists_uses_version(monkeypatch, tmp_path):
     monkeypatch.setattr(K.subprocess, "run", run)
     a = tmp_path / "a.bin"; a.write_bytes(b"1")
     K.run_script("x", slug="apk2", out_dir=tmp_path / "o", files=[a], _sleep=lambda s: None)
+
+
+def test_dataset_waits_until_all_files_listed(monkeypatch, tmp_path):
+    """Regresyon: 'ready' eski sürüm için döner; wheel'ler listede görünmeden kernel başlamamalı."""
+    f = FakeRun(["COMPLETE"]); orig = f.__call__; n = {"files": 0}
+    def run(cmd, **kw):
+        if cmd[1:3] == ["datasets", "files"]:
+            n["files"] += 1
+            body = "app.apk" if n["files"] < 3 else "app.apk\nandroguard-4.whl"
+            return subprocess.CompletedProcess(cmd, 0, body, "")
+        return orig(cmd, **kw)
+    monkeypatch.setattr(K.subprocess, "run", run)
+    a = tmp_path / "app.apk"; a.write_bytes(b"PK"); w = tmp_path / "androguard-4.whl"; w.write_bytes(b"W")
+    K.run_script("x", slug="apk3", out_dir=tmp_path / "o", files=[a, w], _sleep=lambda s: None)
+    assert n["files"] >= 3
