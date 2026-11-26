@@ -4,9 +4,9 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (156) ←58
+- config.py (156) ←59
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
-- losmanchos.py (526) ←0
+- losmanchos.py (533) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
 - setup.py (4) ←0
 
@@ -24,16 +24,17 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - client.py (441) ←13
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (395) ←3 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
-- commands_help.py (28) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
+- commands_help.py (29) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
 - compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
 - context.py (74) ←2
-- context_files.py (67) ←1 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
-- context_pack.py (116) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
-- cron.py (349) ←1 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
+- context_files.py (67) ←2 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
+- context_pack.py (116) ←5 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
+- cron.py (349) ←2 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
-- curated_memory.py (173) ←4 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
+- curated_memory.py (173) ←5 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
+- doctor.py (228) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
@@ -86,7 +87,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - selftrain.py (481) ←1 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
-- skillbook.py (164) ←9 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- skillbook.py (164) ←10 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
 - strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
@@ -123,7 +124,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (106) ←5
+- registry.py⚡ (106) ←6
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
@@ -139,4 +140,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 129 kaynak, 166 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 130 kaynak, 167 test.

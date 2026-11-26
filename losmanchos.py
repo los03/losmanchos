@@ -292,6 +292,13 @@ def handle_command(cmd: str, client, loop, agent_state, split):
         except Exception as e:
             split.error(str(e))
         return True
+    if name in ("/doktor", "/doctor"):
+        try:
+            from agent.doctor import run_checks, format_report
+            print(format_report(run_checks(net="--net" in cmd)), flush=True)
+        except Exception as e:
+            split.error(f"Doktor hatası: {e}")
+        return True
     if name in ("/yetenek", "/yetenekler", "/caps"):
         try:
             from agent.capabilities import selfcheck, format_report, awareness
