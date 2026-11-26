@@ -362,3 +362,32 @@ def test_hgt_stall_sirasinda_cagrilir(loop, monkeypatch):
     monkeypatch.setattr(loop, "_git_head", lambda: "")
     loop.evolve_generations(n=2, stall_stop=2, time_budget_sec=60)
     assert calls["hgt"] >= 1
+
+
+# ─── _evo_done: wants_change tespiti (gercek canli hata, 2026-11-26) ───
+# Canli EVREN testinde "kendini gelistir: ... en onemli tek bir iyilestirmeyi
+# sec ve uygula" komutu hic <self_edit> yazilmadan 1. turda DONE kabul edildi,
+# cunku "uygula" change_words listesinde yoktu. Bu test o regresyonu sabitler.
+
+def test_evo_done_uygula_kelimesi_degisiklik_zorlar(loop):
+    """'...sec ve uygula' gibi acik eylem istekleri, self_edit yapilmadan DONE'u reddetmeli."""
+    msg = "kendini gelistir: kod tabanini incele, en onemli tek bir iyilestirmeyi sec ve uygula"
+    res = loop._evo_done("Analiz tamamlandi.", msg, step=1, evo_max=23, read_count={}, history=[])
+    assert res is None  # None -> zorla devam ettirir, DONE'u kabul etmez
+
+
+def test_evo_done_analiz_sorusu_hemen_bitebilir(loop):
+    """Saf analiz/oneri sorulari (degisiklik fiili yok) ilk turda DONE kabul edilebilmeli."""
+    msg = "kodlarini incele, ne iyilestirebilirim?"
+    res = loop._evo_done("Su 3 noktayi iyilestirebilirsin: ...", msg, step=1, evo_max=23, read_count={}, history=[])
+    assert res is not None  # analiz-only -> ilk turda bitebilir
+
+
+def test_evo_done_yap_ve_olustur_da_degisiklik_sayilir(loop):
+    """'yap' ve 'olustur' da acik eylem fiilleri; self_edit yapilmadan DONE reddedilmeli."""
+    for msg in (
+        "agent/foo.py icin bir yardimci fonksiyon olustur",
+        "su iyilestirmeyi yap",
+    ):
+        res = loop._evo_done("Tamamdir.", msg, step=1, evo_max=23, read_count={}, history=[])
+        assert res is None, msg

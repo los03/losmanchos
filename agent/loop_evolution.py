@@ -696,7 +696,14 @@ class EvolutionMixin:
     def _evo_done(self, raw: str, user_message: str, step: int, evo_max: int,
                   read_count: dict, history: list):
         """DONE adımı. Döner: str → son mesaj; None → değişiklik zorlanır, sonraki tura geç."""
-        change_words = ["ekle", "duzelt", "sil", "yaz", "degistir", "guncelle", "kaldir"]
+        change_words = [
+            "ekle", "duzelt", "sil", "yaz", "degistir", "guncelle", "kaldir",
+            # 2026-11-26 canli EVREN testinde bulundu: "...sec ve uygula" gibi
+            # acik eylem fiilleri eksikti -> hic self_edit yapilmadan DONE kabul
+            # ediliyordu. "iyilestir"/"gelistir" EKLENMEDI: "ne iyilestirebilirim"
+            # gibi saf analiz sorularinda da gecer, yanlis pozitif yaratirdi.
+            "uygula", "yap", "olustur", "refactor",
+        ]
         wants_change = any(w in user_message.lower() for w in change_words)
         total_reads = sum(read_count.values()) if read_count else 0
         if wants_change and total_reads >= 3:
