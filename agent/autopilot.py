@@ -348,6 +348,12 @@ def _acquire_lock() -> bool:
     return True
 
 
+def code_changed_since_head() -> bool:
+    """agent/ veya config.py HEAD'e göre değişti mi? (evrim sonrası yeniden başlatma sinyali)."""
+    p = _git("diff", "--name-only", "HEAD", "--", "agent", "config.py", timeout=30)
+    return p.returncode == 0 and bool(p.stdout.strip())
+
+
 def loop(interval: int = 600, **kw):
     interval = max(MIN_INTERVAL, int(interval))
     if not _acquire_lock():
@@ -364,6 +370,10 @@ def loop(interval: int = 600, **kw):
             print(f"  ▶ otopilot: {r['action']} {r.get('id', '')} {r.get('msg', '')}", flush=True)
             if r["action"] in ("done", "fail"):
                 stamps.append(now)
+            if code_changed_since_head():
+                print("  ↻ agent/ veya config.py değişti (HEAD'e göre); servis yeniden başlatsın diye çıkılıyor", flush=True)
+                _pid_file().unlink(missing_ok=True)
+                sys.exit(0)
         for _ in range(interval // 5):
             if _stop_file().exists():
                 break
