@@ -10,3 +10,4 @@
 {"ts": "2026-11-26T20:05:28+00:00", "ev": "claim", "id": "5b0805", "who": "termux-localhost-8026"}
 {"ts": "2026-11-26T20:07:13+00:00", "ev": "cancel", "id": "5b0805", "who": "termux-localhost-17225", "note": ""}
 {"ts": "2026-11-26T20:07:18+00:00", "ev": "cancel", "id": "25a747", "who": "termux-localhost-17297", "note": ""}
+{"ts": "2026-11-26T20:07:54+00:00", "ev": "add", "id": "150733", "who": "termux-localhost-20269", "text": "README.md sonuna 'Otopilot' başlığıyla 4 satırlık kısa kullanım bölümü ekle (python -m agent.autopilot add/status/loop/stop); başka dosyaya dokunma"}
