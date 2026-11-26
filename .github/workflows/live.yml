@@ -41,9 +41,15 @@ jobs:
       - name: Yetenek öz-denetimi (skill/graf/gözlem kablolu mu)
         continue-on-error: true
         run: python -m agent.capabilities 2>&1 | tee /tmp/caps.log; exit ${PIPESTATUS[0]}
-      - name: Canlı LLM
+      - name: Canlı LLM (EVREN üzerinden, make_client/provider)
         continue-on-error: true
-        run: python -c "from agent.client import DeepSeekClient; print(''.join(DeepSeekClient().complete('Sadece merhaba de')))" 2>&1 | tee /tmp/llm.log
+        env:
+          LOS_PROVIDER: openai
+          LOS_OPENAI_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
+          LOS_OPENAI_API_KEY: '${{ secrets.LOS_OPENAI_API_KEY }}'
+          LOS_OPENAI_API_KEY_HEADER: X-API-Key
+          LOS_OPENAI_MODEL: auto
+        run: python -c "from agent.client import make_client; c=make_client(); print(type(c).__name__); print(''.join(c.complete('Sadece merhaba de')))" 2>&1 | tee /tmp/llm.log
       - name: EVREN/SAYZEK kullanım şartlarını onayla (v1)
         continue-on-error: true
         env:
