@@ -14,6 +14,13 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 5. **Token tasarrufu:** `state/`, `CODEMAP.md`, `*.json` önbelleklerine `grep -r`/`cat` ATMA (devasa çıktı);
    dosya yerine graf sorgusu, dosya içinde `file_map`/`read_range` kullan.
 
+## ORTAK PANO + OTOPİLOT (git = sunucu; Termux, Claude, her ajan aynı yerden çalışır)
+Direktifler `board/events.jsonl` panosunda (append-only; çakışmaz). Oturum başında HANDOFF'tan ÖNCE:
+`python -m agent.autopilot status` → açık/sahiplenilmiş görevler. Çalışmadan önce `claim`, bitince `done <id> "not"`
+(olamadıysa `fail`/`release`). Yeni direktif: `python -m agent.autopilot add "görev"`. Başkasının claim'li görevine dokunma
+(45 dk sonra düşer). Termux'ta sürekli mod: `python -m agent.autopilot loop` (durdur: `stop`). Otopilot yalnız
+`claude/continue`'da çalışır, hakem dosyası değişirse veya test kırmızıysa işi geri alır; saatte en çok 4 iş.
+
 ## AJAN OTURUM DİSİPLİNİ (token — zorunlu)
 Bu kurallar hem insan hem kod ajanı için: gereksiz tur/çıktı = maliyet.
 

@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (159) ←60
+- config.py (159) ←61
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (540) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -12,12 +12,13 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 
 ## agent
 - about.py (27) ←1 Projeyi sade dille anlatan /hakkinda metni (kullanıcı kafası karışınca
-- acceptance.py (160) ←1 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
+- acceptance.py (160) ←2 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
 - analyzer.py (184) ←2 LLM tabanlı analiz — sabit kategori yok, her seferinde yorum
 - apk_navigator.py (285) ←0 APK navigator — büyük decompile dizininde hedefli gezinme
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
 - async_exec.py (58) ←0 Async executor — paralel komut
+- autopilot.py (345) ←0 Otopilot + ortak görev panosu — GİT = SUNUCU
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (171) ←2 Canlı yetenek envanteri + öz-denetim
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
@@ -30,7 +31,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - context.py (74) ←2
 - context_files.py (67) ←2 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
 - context_pack.py (116) ←5 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
-- cron.py (349) ←2 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
+- cron.py (349) ←3 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - curated_memory.py (173) ←6 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
@@ -48,7 +49,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - feature_transplant.py (263) ←3 Yatay gen aktarımı: GitHub deposundan TEK, kendi kendine yeten fonksiy
 - file_map.py (95) ←2 Buyuk dosyalar icin otomatik harita: fonksiyonlar, siniflar, araliklar
 - git_analyzer.py (109) ←1 Git gecmisi ve kod tabani analizi — ajanin kendini gelistirmesi icin
-- handoff.py🔒 (175) ←1 Oturumlar arası devir notu: HANDOFF.md git'e yazılır
+- handoff.py🔒 (175) ←2 Oturumlar arası devir notu: HANDOFF.md git'e yazılır
 - heartbeat.py (81) ←4 Kalp atışı: guard.py takılmayı (hang/sonsuz döngü) bununla anlar
 - intent.py (617) ←2 LLM tabanli niyet siniflandirici. Kalip yok, ezber yok
 - kaggle_apk.py (153) ←1 Ağır APK statik analizini Kaggle'a devret (androguard; telefonda ADB/r
@@ -143,4 +144,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 133 kaynak, 174 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 134 kaynak, 175 test.
