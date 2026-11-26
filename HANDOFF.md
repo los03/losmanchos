@@ -23,6 +23,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
   Not: DeepSeek token'ı ayrı bir koşuda `INVALID_TOKEN` döndü (state/token süresi dolmuş) — EVREN ile ilgisiz, ayrı bir açık madde.
   CONFIG.provider="openai" seçildiğinde loop.py/client akışının DeepSeek'e özel varsayımlar (session_id formatı vb.) yapıp yapmadığı kontrolü hâlâ yapılmadı — artık gerçek bir `complete()` yanıtı olduğu için bu kontrol yapılabilir.
   **Gerçek Termux'tan da doğrulandı (kullanıcı tarafından, 2026-11-26):** aynı ortam değişkenleriyle (`LOS_OPENAI_API_KEY_HEADER=X-API-Key`, `LOS_OPENAI_MODEL=auto`) `list_models()` aynı 15 modeli döndürdü, `complete()` "Merhaba! 😊" yanıtı verdi. EVREN entegrasyonu hem CI (x86 Ubuntu runner) hem de gerçek cihazda (Termux, ARM64) uçtan uca doğrulanmış durumda.
+  **Ajanın gerçek kod yolu da (make_client/CONFIG.provider) doğrulandı (2026-11-26, live.yml run 45764898961):** `live.yml`'in "Canlı LLM" adımı artık `DeepSeekClient()` yerine `agent.client.make_client()` çağırıyor (LOS_PROVIDER=openai + EVREN env'leriyle) → `make_client()` doğru şekilde `OpenAIClient` seçti ve "Merhaba! 😊" yanıtı aldı. Yani sadece ham istemci değil, ajanın provider seçim mantığı da (CONFIG.provider="auto"/"openai" dallanması) EVREN ile uçtan uca çalışıyor; pytest 1551 geçti.
 
 **AÇIK (öncelik):**
 1. ~~EVREN canlı doğrulama~~ TAMAMLANDI (çalışıyor) — kalan: loop.py/client'ın provider="openai" akışında DeepSeek'e özgü varsayım yapmadığının kodda doğrulanması; DeepSeek token yenilenmeli (INVALID_TOKEN, ayrı konu)
