@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (156) ←59
+- config.py (159) ←59
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (540) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -52,7 +52,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - heartbeat.py (81) ←4 Kalp atışı: guard.py takılmayı (hang/sonsuz döngü) bununla anlar
 - intent.py (617) ←2 LLM tabanli niyet siniflandirici. Kalip yok, ezber yok
 - kaggle_apk.py (153) ←1 Ağır APK statik analizini Kaggle'a devret (androguard; telefonda ADB/r
-- kaggle_job.py (190) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
+- kaggle_job.py (193) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
@@ -64,7 +64,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - memory.py (245) ←4
 - method.py (1445) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
-- openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
+- openai_client.py (148) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (306) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
 - planner.py (119) ←1

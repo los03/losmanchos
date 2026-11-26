@@ -45,6 +45,9 @@ class Config:
     openai_api_key: str = os.getenv("LOS_OPENAI_API_KEY", "")
     openai_model: str = os.getenv("LOS_OPENAI_MODEL", "")
     openai_timeout: int = int(os.getenv("LOS_OPENAI_TIMEOUT", "180"))
+    # Bazı OpenAI-uyumlu sağlayıcılar "Authorization: Bearer ..." yerine kendi header'ını ister
+    # (ör. SAYZEK/EVREN platformu: "X-API-Key: <anahtar>", prefiksiz). Varsayılan standart davranışı korur.
+    openai_api_key_header: str = os.getenv("LOS_OPENAI_API_KEY_HEADER", "Authorization")
     thinking: bool = field(default_factory=lambda: _env_bool("LOS_THINKING", False))
     search: bool = field(default_factory=lambda: _env_bool("LOS_SEARCH", False))
 

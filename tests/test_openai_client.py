@@ -104,3 +104,55 @@ def test_make_client_openai_secer(cfg, monkeypatch):
     from agent.openai_client import OpenAIClient
     c = make_client(provider="openai")
     assert isinstance(c, OpenAIClient)
+
+
+def test_custom_auth_header_x_api_key(cfg, monkeypatch):
+    """EVREN/SAYZEK gibi sağlayıcılar 'Authorization: Bearer' yerine düz 'X-API-Key: <anahtar>' ister."""
+    import httpx
+    monkeypatch.setenv("LOS_OPENAI_API_KEY_HEADER", "X-API-Key")
+    captured = {}
+
+    def fake_stream(method, url, headers=None, json=None, timeout=None):
+        captured["headers"] = headers
+        return _Stream(200, _sse(["ok"]))
+
+    monkeypatch.setattr(httpx, "stream", fake_stream)
+    from agent.openai_client import OpenAIClient
+    list(OpenAIClient().complete("x"))
+    assert captured["headers"]["X-API-Key"] == "sk-xxx"
+    assert "Authorization" not in captured["headers"]
+
+
+def test_list_models_parses_openai_schema(cfg, monkeypatch):
+    import httpx
+    from agent.openai_client import OpenAIClient
+
+    class _Resp:
+        status_code = 200
+        def json(self):
+            return {"data": [{"id": "auto"}, {"id": "glm-5.3"}, {"id": "deepseek-v4-flash"}]}
+
+    captured = {}
+
+    def fake_get(url, headers=None, timeout=None):
+        captured["url"] = url; captured["headers"] = headers
+        return _Resp()
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    models = OpenAIClient().list_models()
+    assert models == ["auto", "glm-5.3", "deepseek-v4-flash"]
+    assert captured["url"].endswith("/models")
+    assert captured["headers"]["Authorization"] == "Bearer sk-xxx"
+
+
+def test_list_models_http_hata(cfg, monkeypatch):
+    import httpx
+    from agent.openai_client import OpenAIClient, OpenAICompatError
+
+    class _Resp:
+        status_code = 401
+        text = "unauthorized"
+
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: _Resp())
+    with pytest.raises(OpenAICompatError):
+        OpenAIClient().list_models()

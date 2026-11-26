@@ -10,9 +10,12 @@ Kullanım (ortam değişkenleriyle, repoya anahtar yazılmaz):
   LOS_OPENAI_BASE_URL=...    # ör: https://api.openai.com/v1
                              #     https://api.deepseek.com/v1
                              #     https://openrouter.ai/api/v1
+                             #     https://evren-llmapi.ssyz.org.tr/v1   (SAYZEK/EVREN platformu)
                              #     http://localhost:11434/v1   (Ollama, yerel)
-  LOS_OPENAI_MODEL=...       # ör: gpt-4o-mini | deepseek-chat | llama3 | gemini-1.5-flash
+  LOS_OPENAI_MODEL=...       # ör: gpt-4o-mini | deepseek-chat | llama3 | gemini-1.5-flash | auto (EVREN)
   LOS_OPENAI_API_KEY=...     # yerel modelde gerekmeyebilir
+  LOS_OPENAI_API_KEY_HEADER=... # varsayılan "Authorization" (Bearer <key>); EVREN gibi sağlayıcılar
+                             # için "X-API-Key" (prefiksiz, header değeri doğrudan anahtar)
 
 DeepSeekClient/ClaudeCodeClient ile AYNI arayüz: complete() parça parça metin verir.
 Yalnız httpx (zaten bağımlılık) + stdlib. Araçlar KAPALI: sadece metin üretir,
@@ -57,8 +60,36 @@ class OpenAIClient:
             raise OpenAICompatError(
                 "LOS_OPENAI_MODEL gerekli (ör. gpt-4o-mini, deepseek-chat, llama3).")
         self.timeout = int(getattr(CONFIG, "openai_timeout", 180))
+        self.auth_header = (os.getenv("LOS_OPENAI_API_KEY_HEADER")
+                            or getattr(CONFIG, "openai_api_key_header", "") or "Authorization")
         self.session_id = "openai-compat"
         print(f"  ℹ  LLM sağlayıcı: OpenAI-uyumlu ({self.model} @ {self.base_url})")
+
+    def _auth_headers(self) -> dict:
+        """Çoğu sağlayıcı 'Authorization: Bearer <key>' bekler; bazıları (ör. EVREN/SAYZEK)
+        kendi header'ını prefiksiz ister (ör. 'X-API-Key: <key>')."""
+        if not self.api_key:
+            return {}
+        if self.auth_header.lower() == "authorization":
+            return {"Authorization": f"Bearer {self.api_key}"}
+        return {self.auth_header: self.api_key}
+
+    def list_models(self) -> list:
+        """GET {base_url}/models — bağlantı/anahtar/model-erişim doğrulaması için.
+        Dönüş: model id listesi (OpenAI uyumlu {'data': [{'id': ...}, ...]} şeması)."""
+        headers = {"Accept": "application/json", **self._auth_headers()}
+        try:
+            r = httpx.get(f"{self.base_url}/models", headers=headers, timeout=self.timeout)
+        except httpx.HTTPError as e:
+            raise OpenAICompatError(f"bağlantı hatası (/models): {e}")
+        if r.status_code != 200:
+            raise OpenAICompatError(f"HTTP {r.status_code} (/models): {r.text[:300]}")
+        try:
+            data = r.json()
+        except json.JSONDecodeError:
+            raise OpenAICompatError(f"/models JSON değil: {r.text[:200]}")
+        items = data.get("data") if isinstance(data, dict) else data
+        return [m.get("id") for m in (items or []) if isinstance(m, dict) and m.get("id")]
 
     # — DeepSeekClient uyumluluk yüzeyi —
     def create_session(self) -> str:
@@ -78,9 +109,7 @@ class OpenAIClient:
             messages.append({"role": "system", "content": system_prompt})
         messages.append({"role": "user", "content": prompt})
 
-        headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        headers = {"Content-Type": "application/json", **self._auth_headers()}
         body = {"model": self.model, "messages": messages, "stream": True}
 
         got = False

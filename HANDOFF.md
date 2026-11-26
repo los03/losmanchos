@@ -7,18 +7,28 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 <!-- OPEN:BEGIN -->
 **Görev:** Tek main + kod grafı devam; büyük metot refaktörü + client sağlamlığı
 **Dal:** `claude/continue` (TEK aktif; main yalnız birleşmeyle ilerler; force-push/filter-repo/dal silme YOK)
-**Başladı / güncel:** 2026-11-26 · Kaggle dataset bekleme süresi büyütüldü (28MB/40 dosya wheelhouse için 600s yetmiyordu)
-**Durum:** YARIM (küçük kuyruk) — pytest 1547 geçti / 1 skip; canlı DeepSeek ÇALIŞIYOR (Actions); live-guard canlı geçti
-**Sonraki ajan girişi:** clone + checkout claude/continue; pip install; pytest yeşil tut; canlı işler Actions'ta (live.yml / live-guard.yml; sandbox DeepSeek'e erişemez); `live` dispatch (kaggle=true) ile Kaggle APK fix'ini doğrula, commit yorumundaki **kapk** bloğuna bak
+**Başladı / güncel:** 2026-11-26 · EVREN/SAYZEK (OpenAI-uyumlu) sağlayıcı desteği openai_client.py'a eklendi
+**Durum:** YARIM (küçük kuyruk) — pytest 1550 geçti / 1 skip; canlı DeepSeek ÇALIŞIYOR (Actions); live-guard canlı geçti
+**Sonraki ajan girişi:** clone + checkout claude/continue; pip install; pytest yeşil tut; canlı işler Actions'ta (live.yml / live-guard.yml; sandbox DeepSeek'e erişemez, EVREN dahil hiçbir dış API'ye çıkamaz); `live` dispatch (kaggle=true) ile Kaggle APK fix'ini doğrula; Termux'tan EVREN bağlantısını doğrula (aşağıya bak)
 
 **Bu turda:**
-- Kaggle APK dataset bekleme kuyruğu çözüldü: c80518f/9f62b8e'de `--page-size 200` fix'ine rağmen "dataset hazır olmadı" sürüyordu çünkü androguard wheelhouse ~28MB/40 dosya ve Kaggle'ın yeni sürümü işleyip tüm dosyaları listelemesi 600s'yi aşabiliyor → `_upload_dataset` varsayılan `wait` 600→1200s, `poll` 10→15s; `run_script`'e `ds_wait` parametresi eklendi (kaggle_apk gibi çağıranlar ayarlayabilir); `live.yml`'de "Kaggle APK analizi" adımının `timeout-minutes` 25→40 (dataset bekleme + kernel çalışma toplamı artık sığıyor); regresyon: `tests/test_kaggle_job.py::test_upload_dataset_default_wait_covers_large_wheelhouse`, `::test_run_script_forwards_ds_wait`
-- **Doğrulanmadı:** bu fix henüz canlıda (Actions `live` dispatch, kaggle=true) koşmadı — sandbox'tan Kaggle API'ye erişim yok. Sonraki ajan dispatch edip commit yorumundaki **kapk** çıktısını kontrol etmeli; hâlâ "hazır olmadı" hatası gelirse wait'i daha da büyütmek veya wheelhouse'u state/ içinde run'lar arası cache'lemek (her seferinde yeniden indirmemek) bir sonraki adım olmalı
+- EVREN/SAYZEK platformu (https://evren-llmapi.ssyz.org.tr/v1, OpenAI-uyumlu, header `X-API-Key`, modeller: auto/glm-5.3/deepseek-v4-flash/qwen3.8-flash-next/gemma-4-31b/qwen3-vl-30b/dots-ocr/qwen3-asr-1.7b) için `agent/openai_client.py` genişletildi: standart `Authorization: Bearer` yerine özel header gönderebiliyor (`LOS_OPENAI_API_KEY_HEADER`, varsayılan "Authorization"; EVREN için "X-API-Key" + prefiksiz anahtar); `list_models()` eklendi (GET /models, bağlantı/anahtar doğrulama için). `config.py`'a `openai_api_key_header` eklendi. Testler: `tests/test_openai_client.py::test_custom_auth_header_x_api_key`, `::test_list_models_parses_openai_schema`, `::test_list_models_http_hata`
+- **Doğrulanmadı:** sandbox ağ izin listesinde `ssyz.org.tr` yok (`curl` DNS çözemedi) → EVREN'e canlı bağlantı bu oturumdan test edilemedi, sadece httpx mock'larıyla. Termux'ta şununla doğrula:
+  ```
+  export LOS_PROVIDER=openai
+  export LOS_OPENAI_BASE_URL=https://evren-llmapi.ssyz.org.tr/v1
+  export LOS_OPENAI_API_KEY=evren_plt_SXWvOn0y-gqm9YI2czMgw4agLIFi-ZDJvp3TOwonrGM
+  export LOS_OPENAI_API_KEY_HEADER=X-API-Key
+  export LOS_OPENAI_MODEL=auto
+  python -c "from agent.openai_client import OpenAIClient; c=OpenAIClient(); print(c.list_models()); print(''.join(c.complete('Sadece merhaba de')))"
+  ```
+  Çalışırsa hangi model(ler) gerçekte yanıt verdiğini (özellikle "auto"nun neye yönlendiği) HANDOFF'a yaz. Anahtar yalnız ortam değişkeninde kalmalı, commit/log'a yazılmamalı (DeepSeek token kuralıyla aynı).
 
 **AÇIK (öncelik):**
-1. Kaggle APK (3b) — dataset bekleme fix'i canlıda doğrulanmadı (yukarıya bak): `live` dispatch (kaggle=true) sonucunu commit yorumundan oku; hâlâ hata varsa wait'i artır / wheelhouse cache'le
-2. Büyük metotlar (karakterizasyon testi önce): loop_bugbounty._iterative_improve 180, method.run 170, losmanchos.main 166, method._exec_http 156, handle_command 154, loop_evolution._run_evolution 146, client._complete_raw 144
-3. Hakem dosyaları: değiştirilmedi
+1. EVREN canlı doğrulama — yukarıdaki Termux komutuyla test et; CONFIG.provider="openai" seçildiğinde loop.py/client akışının (session/damıtma kaydı) DeepSeek'e özel varsayımlar yapmadığını (ör. `session_id` formatı) kontrol et
+2. Kaggle APK (3b) — dataset bekleme fix'i (`_upload_dataset` wait 600→1200s) canlıda hâlâ doğrulanmadı: `live` dispatch (kaggle=true) sonucunu commit yorumundan oku; hâlâ hata varsa wait'i artır / wheelhouse'u cache'le
+3. Büyük metotlar (karakterizasyon testi önce): loop_bugbounty._iterative_improve 180, method.run 170, losmanchos.main 166, method._exec_http 156, handle_command 154, loop_evolution._run_evolution 146, client._complete_raw 144
+4. Hakem dosyaları: değiştirilmedi
 <!-- OPEN:END -->
 
 ## Geçmiş
