@@ -65,7 +65,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - method.py (1445) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
-- parser.py (259) ←3
+- parser.py (306) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
 - planner.py (119) ←1
 - plugins.py (52) ←0
@@ -141,4 +141,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 131 kaynak, 171 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 131 kaynak, 172 test.
