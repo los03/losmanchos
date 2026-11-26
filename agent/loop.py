@@ -180,6 +180,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
     def _get_history(self) -> str:
         """Son 10 mesajı API'den çek, prompt formatına çevir."""
+        # DeepSeek dışı sağlayıcılar (openai-uyumlu vb.) geçmişi istemcide tutar.
+        _ht = getattr(self.client, "history_text", None)
+        if callable(_ht):
+            try:
+                return _ht()
+            except Exception:
+                return ""
         try:
             import httpx
             r = httpx.get(

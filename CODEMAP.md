@@ -56,15 +56,15 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1450) ←2
+- loop.py (1457) ←2
 - loop_bugbounty.py (607) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
-- loop_evolution.py (871) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
+- loop_evolution.py (878) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
 - method.py (1445) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
-- openai_client.py (148) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
+- openai_client.py (174) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (306) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
 - planner.py (119) ←1

@@ -63,6 +63,10 @@ class OpenAIClient:
         self.auth_header = (os.getenv("LOS_OPENAI_API_KEY_HEADER")
                             or getattr(CONFIG, "openai_api_key_header", "") or "Authorization")
         self.session_id = "openai-compat"
+        # DeepSeekClient uyumluluğu: /new ve /reset `session_file`'a dokunur.
+        self.session_file = CONFIG.state_dir / "openai_session.txt"
+        # Sağlayıcı sunucu tarafında geçmiş tutmaz (stateless): son turları burada tut.
+        self._turns = []
         print(f"  ℹ  LLM sağlayıcı: OpenAI-uyumlu ({self.model} @ {self.base_url})")
 
     def _auth_headers(self) -> dict:
@@ -93,7 +97,24 @@ class OpenAIClient:
 
     # — DeepSeekClient uyumluluk yüzeyi —
     def create_session(self) -> str:
+        # /new, /reset ve compaction `session_id = None` yapıp tekrar çağırır:
+        # id'yi geri ver ve yerel geçmişi temizle (temiz oturum).
+        self.session_id = "openai-compat"
+        self._turns = []
         return self.session_id
+
+    def history_text(self, limit: int = 10) -> str:
+        """DeepSeek'in /chat/history_messages karşılığı: son `limit` mesajı prompt formatında ver."""
+        out = []
+        for role, content in self._turns[-limit:]:
+            if not content:
+                continue
+            cs = content.strip()
+            if cs.startswith("{") and ('"kind"' in cs or '"finding"' in cs):
+                continue  # MethodRunner JSON prompt'ları geçmişe girmesin
+            lim = 2000 if "```" in content else 300
+            out.append(f"{role}: {content[:lim]}")
+        return "\n".join(out)
 
     def get_last_message_id(self) -> int:
         return 0
@@ -113,6 +134,7 @@ class OpenAIClient:
         body = {"model": self.model, "messages": messages, "stream": True}
 
         got = False
+        reply = []
         try:
             with httpx.stream("POST", f"{self.base_url}/chat/completions",
                               headers=headers, json=body, timeout=self.timeout) as r:
@@ -138,6 +160,7 @@ class OpenAIClient:
                         delta = None
                     if delta:
                         got = True
+                        reply.append(delta)
                         yield delta
         except OpenAICompatError:
             raise
@@ -145,3 +168,6 @@ class OpenAIClient:
             raise OpenAICompatError(f"bağlantı hatası: {e}")
         if not got:
             raise OpenAICompatError("boş yanıt (model/anahtar/base_url'i kontrol et)")
+        self._turns.append(("Kullanıcı", prompt[:2000]))
+        self._turns.append(("Asistan", "".join(reply)[:2000]))
+        del self._turns[:-40]

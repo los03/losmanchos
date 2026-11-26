@@ -30,7 +30,7 @@ Kullanici Termux'ta `python losmanchos.py -c "kendini gelistir: ... en onemli te
 **Termux'ta tekrar denenmesi gereken:** kullanicinin `~/losmanchos`'u `git pull` (veya ajanin kendi auto-update'i) ile guncelleyip ayni komutu tekrar calistirmasi — bu sefer en az 1 `<self_edit>` yapmadan DONE diyemeyecek.
 
 **AÇIK (öncelik):**
-1. ~~EVREN canlı doğrulama~~ TAMAMLANDI (çalışıyor) — kalan: loop.py/client'ın provider="openai" akışında DeepSeek'e özgü varsayım yapmadığının kodda doğrulanması; DeepSeek token yenilenmeli (INVALID_TOKEN, ayrı konu)
+1. ~~EVREN canlı doğrulama~~ TAMAMLANDI. ~~provider=openai DeepSeek varsayımı~~ KODDA DOĞRULANDI+DÜZELTİLDİ: `/new`,`/reset` (session_file yok + create_session id'yi geri vermiyordu → çökme) ve `loop._get_history` (client.headers yok → geçmiş hep boş) için OpenAIClient'a session_file/create_session/history_text eklendi, testli (sandbox'ta canlı denenmedi). Kalan: DeepSeek token yenilenmeli (INVALID_TOKEN, ayrı konu)
 2. Kaggle APK (3b) — dataset bekleme fix'i (`_upload_dataset` wait 600→1200s) canlıda hâlâ doğrulanmadı: `live` dispatch (kaggle=true) sonucunu commit yorumundan oku; hâlâ hata varsa wait'i artır / wheelhouse'u cache'le
 3. Büyük metotlar (karakterizasyon testi önce): loop_bugbounty._iterative_improve 180, method.run 170, losmanchos.main 166, method._exec_http 156, handle_command 154, loop_evolution._run_evolution 146, client._complete_raw 144
 4. Hakem dosyaları: değiştirilmedi

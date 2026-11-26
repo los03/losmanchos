@@ -156,3 +156,35 @@ def test_list_models_http_hata(cfg, monkeypatch):
     monkeypatch.setattr(httpx, "get", lambda *a, **k: _Resp())
     with pytest.raises(OpenAICompatError):
         OpenAIClient().list_models()
+
+
+def test_gecmis_yerel_tutulur_ve_loop_kullanir(cfg, monkeypatch):
+    import httpx
+    from agent.openai_client import OpenAIClient
+    monkeypatch.setattr(httpx, "stream", lambda *a, **k: _Stream(200, _sse(["Mer", "haba"])))
+    c = OpenAIClient()
+    "".join(c.complete("selam"))
+    h = c.history_text()
+    assert "Kullanıcı: selam" in h and "Asistan: Merhaba" in h
+
+    from agent.loop import AgentLoop
+    stub = type("L", (), {"client": c})()
+    assert AgentLoop._get_history(stub) == h
+
+
+def test_gecmis_method_json_sizintisini_filtreler(cfg):
+    from agent.openai_client import OpenAIClient
+    c = OpenAIClient()
+    c._turns = [("Kullanıcı", '{"kind": "step"}'), ("Asistan", "tamam")]
+    assert c.history_text() == "Asistan: tamam"
+
+
+def test_new_reset_uyumlulugu(cfg):
+    """/new: session_file + session_id=None + create_session + session_id[:8] çökmemeli."""
+    from agent.openai_client import OpenAIClient
+    c = OpenAIClient()
+    c._turns = [("Kullanıcı", "x")]
+    assert hasattr(c.session_file, "exists")
+    c.session_id = None
+    c.create_session()
+    assert c.session_id[:8] and c._turns == []
