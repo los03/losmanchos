@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (156) ←55
+- config.py (156) ←56
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (526) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -28,8 +28,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
 - context.py (74) ←2
-- context_pack.py (100) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
+- context_pack.py (107) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
+- curated_memory.py (173) ←2 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
@@ -96,13 +97,14 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## scripts
 - cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il
 - kaggle_train_kernel.py (86) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
-- persist_learning.py (120) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
+- persist_learning.py (151) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
 - train_lora.py (109) ←0 LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik mo
 
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
+- curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
 - distill.py🔒⚡ (363) ←5 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
@@ -133,4 +135,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 123 kaynak, 161 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 125 kaynak, 162 test.

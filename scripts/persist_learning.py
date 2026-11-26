@@ -50,6 +50,37 @@ def _skills_restore(root: Path) -> int:
     return n
 
 
+def _mem_save(root: Path) -> int:
+    """Küratörlü bellek (MEMORY.md/USER.md/SOUL.md): state/ -> lineage/memories/. Gizli kalıp varsa dosya atlanır."""
+    n = 0
+    for name in ("MEMORY.md", "USER.md"):
+        src = root / "state" / "memories" / name
+        try:
+            txt = src.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        if not txt.strip() or SECRET_RX.search(txt):
+            continue
+        dst = root / "lineage" / "memories" / name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(txt, encoding="utf-8")
+        n += 1
+    return n
+
+
+def _mem_restore(root: Path) -> int:
+    n = 0
+    for name in ("MEMORY.md", "USER.md"):
+        src = root / "lineage" / "memories" / name
+        dst = root / "state" / "memories" / name
+        if not src.exists() or dst.exists():
+            continue
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+        n += 1
+    return n
+
+
 def _obs_save(root: Path) -> int:
     db = root / "state" / "observations.db"
     if not db.exists():
@@ -109,9 +140,9 @@ def main(argv=None) -> int:
             from tools.distill import compact_file
             b, af = compact_file(tr)
             print(f"traces sikistirildi: {b} -> {af} bayt")
-        print(f"ogrenme kaydedildi: {_skills_save(root)} skill, {_obs_save(root)} gozlem")
+        print(f"ogrenme kaydedildi: {_skills_save(root)} skill, {_obs_save(root)} gozlem, {_mem_save(root)} bellek")
     else:
-        print(f"ogrenme geri yuklendi: {_skills_restore(root)} skill, {_obs_restore(root)} gozlem")
+        print(f"ogrenme geri yuklendi: {_skills_restore(root)} skill, {_obs_restore(root)} gozlem, {_mem_restore(root)} bellek")
     return 0
 
 

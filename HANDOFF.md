@@ -38,7 +38,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - Veri gerçeği (agent-work, 11-25): 919 çağrının %93'ü başarısız/boş (18:00 sonrası kota bitti, 761 ardışık hata); eğitime giren 36 satır. Artık: boş çağrı satırları sıkıştırılır (system atılır, prompt 200 kr, `err` nedeni yazılır; 5.6→0.9 MB), `persist_data.sh save` bunu yapar; `distill progress` başarısız oranını gösterir; batch workflow'unda kota devre kesici (bu koşuda ardışık 8+ hata = kalan görevler atlanır, `tools.distill streak --since`). Gerçek ilerleme için kota günlerinde veri toplanamaz: cron kota sıfırlanınca (20:30 UTC) çalışır.
 - Cihaz testi: `apk-smoke` workflow'u (elle tetik; emülatörde kur/aç/çökme/monkey).
 - Not: Actions job logu sandbox'tan indirilemez (blob domain kapalı) -> workflow'lar özeti commit yorumuna yazar.
-- Durum: pytest 1235, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
+- Durum: pytest 1258, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
 
 **ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
 - [x] P1 `prompt_refine` varsayılanı kapalı (LOS_REFINE=1 ile açılır) + test (tests/test_refine_default.py)
@@ -57,6 +57,16 @@ Yöntem (her madde): ÖNCE karakterizasyon/kilit testi yaz ve eski kodda geçir 
 - [ ] P8 `loop._legacy_task_loop` while gövdesi (~435 satır): paylaşılan yerel durum (empty_count/_stall/_last_sig) bir `_LoopCtx` dataclass'ına taşınarak böl
 - [ ] P9 `loop_bugbounty._run_bugbounty_shortcut` kalan bloklar (recon / rapor / LLM analiz)
 - [ ] P10 `executor.run` (199), `parser.classify` (183), `method.run` (170) — hakem dosyası DEĞİLLER; yine önce kilit testi
+**HERMES AGENT ÖZELLİK İÇE AKTARIMI (Nous Research Hermes Agent esinli; kullanıcı seçimi bende; her aşama ayrı commit+push):**
+- [x] H1 küratörlü kalıcı bellek: `agent/curated_memory.py` (MEMORY.md/USER.md/SOUL.md; sınırlı boyut, gizli+enjeksiyon reddi, bütçe-dışı en başa prompt bloğu), `tools/curated_memory_tools.py` (`memory_manage`), persist_learning `_mem_save/_mem_restore` (tests/test_curated_memory.py)
+- [ ] H2 `session_search` aracı (geçmiş gözlem/oturum FTS araması)
+- [ ] H3 bağlam dosyaları (AGENTS.md vb.) + enjeksiyon taraması
+- [ ] H4 cron zamanlayıcı (`agent/cron.py`; cihazda daemon YOK — Actions `python -m agent.cron due` çağırır)
+- [ ] H5 `doctor` tanı komutu
+- [ ] H6 toolset sistemi (adlandırılmış araç grupları)
+- [ ] H7 `skill_manage` (patch/delete, agentskills.io uyumlu frontmatter)
+Not: Hermes'in repoda izi YOKTU (git geçmişi tarandı); liste Hermes README'sinden çıkarıldı, kod sıfırdan yazıldı, Hermes kodu kopyalanmadı.
+
 Bitirince: "Açık oturum"u güncelle; kullanıcı kararı bekleyenleri (dal politikası, eski claude/* dalları, filter-repo) değiştirme.
 
 TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.

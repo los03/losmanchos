@@ -7,7 +7,7 @@ Token-dostu tek blok; LLM her görevde kör gezmesin.
 from __future__ import annotations
 
 # Sessizce yutulan hata sayacı (parça adı -> sayı). Sağlıklı sistemde hep 0; /yetenek ve CI gösterir.
-_FAILS = {"awareness": 0, "skill": 0, "graf": 0, "strateji": 0, "gozlem": 0}
+_FAILS = {"awareness": 0, "skill": 0, "graf": 0, "strateji": 0, "gozlem": 0, "bellek": 0}
 
 
 def stats() -> dict:
@@ -82,11 +82,18 @@ def for_task(user_message: str, budget_chars: int = 2200) -> str:
     except Exception:
         _FAILS["gozlem"] += 1
 
-    if not parts:
-        return ""
     text = "\n\n".join(parts)
     if len(text) > budget_chars:
         text = text[: budget_chars - 12] + "\n…(kısaltıldı)"
+
+    # Kalıcı bellek + persona: bütçe DIŞI (zaten sınırlı), kısaltılmaz, en başa girer
+    try:
+        from agent import curated_memory
+        mem = curated_memory.prompt_block()
+        if mem:
+            text = mem + ("\n\n" + text if text else "")
+    except Exception:
+        _FAILS["bellek"] += 1
     return text
 
 
