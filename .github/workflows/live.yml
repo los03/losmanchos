@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['.github/live-trigger']
   workflow_dispatch:
+    inputs:
+      kaggle:
+        description: "Kaggle APK analizini de koş"
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -49,7 +54,7 @@ jobs:
           pip install -q kaggle six
           python -m agent.kaggle_job ping 2>&1 | tee /tmp/kaggle.log; exit ${PIPESTATUS[0]}
       - name: Kaggle APK analizi (gerçek APK)
-        if: contains(github.event.head_commit.message, '[kaggle]')
+        if: inputs.kaggle || contains(github.event.head_commit.message, '[kaggle]')
         continue-on-error: true
         timeout-minutes: 25
         env:
@@ -64,13 +69,14 @@ jobs:
           mkdir -p reports
           f=$(ls -t state/kaggle/*/*.log 2>/dev/null | head -1)
           if [ -n "$f" ]; then cp "$f" reports/kaggle-apk-last.log; else echo "(bu çalıştırmada log yok)" > reports/kaggle-apk-last.log; fi
-      - name: Raporu commit'le
+      - name: Raporu artifact yükle (main'e push yok)
         if: always()
-        continue-on-error: true
-        run: |
-          git config user.name "losmanchos-ci"; git config user.email "ci@users.noreply.github.com"
-          git add reports/kaggle-apk-last.log
-          git diff --cached --quiet || { git commit -qm "ci(live): kaggle apk tam log"; git pull -q --rebase origin main && git push -q origin main; }
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-reports
+          path: reports/
+          if-no-files-found: ignore
+
       - name: Sonucu commit yorumuna yaz
         if: always()
         env: { GH_TOKEN: '${{ github.token }}', DS: '${{ secrets.DEEPSEEK_TOKEN }}', KK: '${{ secrets.KAGGLE_KEY }}' }

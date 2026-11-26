@@ -1,0 +1,32 @@
+name: live-guard
+# Guard LLM onarımını GERÇEK DeepSeek ile uçtan uca doğrular (geçici kopyada; repoyu değiştirmez). Elle tetiklenir.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install -r requirements.txt pytest
+      - name: /sdcard (Termux yolu taklidi)
+        run: sudo mkdir -p /sdcard && sudo chown $USER /sdcard
+      - name: DeepSeek token (yalnız state/token, gitignore)
+        env: { DEEPSEEK_TOKEN: '${{ secrets.DEEPSEEK_TOKEN }}' }
+        run: mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+      - name: Canlı guard onarımı
+        env: { GH_TOKEN: '${{ github.token }}', DS: '${{ secrets.DEEPSEEK_TOKEN }}' }
+        run: |
+          set +e
+          python scripts/live_guard_check.py 2>&1 | tee /tmp/guard.log
+          rc=${PIPESTATUS[0]}
+          { echo '### live-guard'; echo "rc=$rc"; echo '```'; tail -30 /tmp/guard.log | sed "s|$DS|***|g"; echo '```'; } > /tmp/body.md
+          gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null
+          exit $rc
