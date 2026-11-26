@@ -14,8 +14,10 @@ git commit -qm "$MSG" || exit 1
 # Atla: LOS_GATE=0 · yalnız inbox/ veya live-trigger değişince ve tests/ yoksa kapı çalışmaz.
 if [ "${LOS_GATE:-1}" != "0" ] && [ -d tests ] \
    && git diff --name-only HEAD~1 HEAD | grep -qvE '^(inbox/|\.github/live-trigger$)'; then
-  if ! timeout 300 python -m pytest -q -x >/tmp/gitlive_gate.log 2>&1; then
-    tail -15 /tmp/gitlive_gate.log
+  # Termux'ta /tmp yazılamaz: yönlendirme hatası testleri "kırmızı" gösteriyordu. mktemp $TMPDIR'i kullanır.
+  GATE_LOG="$(mktemp 2>/dev/null || echo "${HOME:-.}/.gitlive_gate.log")"
+  if ! timeout 300 python -m pytest -q -x >"$GATE_LOG" 2>&1; then
+    tail -15 "$GATE_LOG"
     git reset -q --soft HEAD~1
     echo "KAPI KIRMIZI: push yok (değişiklik duruyor)"; exit 4
   fi
