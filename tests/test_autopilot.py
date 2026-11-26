@@ -169,3 +169,16 @@ def test_stop_dosyasi_dongüyu_durdurur(ortam):
     ap._stop_file().parent.mkdir(parents=True, exist_ok=True)
     ap._stop_file().touch()
     ap.loop(60)                            # hemen döner
+
+
+def test_ikinci_dongu_reddedilir_ve_kimlik_pid_icerir(ortam, capsys, monkeypatch):
+    import os
+    monkeypatch.delenv("LOS_WHO", raising=False)
+    assert str(os.getpid()) in ap.who_am_i()
+    pf = ap._pid_file()
+    pf.parent.mkdir(parents=True, exist_ok=True)
+    pf.write_text(str(os.getppid()))          # canlı başka süreç
+    ap.loop(60)
+    assert "zaten çalışıyor" in capsys.readouterr().out
+    pf.write_text("999999")                   # ölü süreç → kilit alınır
+    assert ap._acquire_lock()

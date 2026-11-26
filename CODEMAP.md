@@ -18,7 +18,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
 - async_exec.py (58) ←0 Async executor — paralel komut
-- autopilot.py (345) ←0 Otopilot + ortak görev panosu — GİT = SUNUCU
+- autopilot.py (369) ←0 Otopilot + ortak görev panosu — GİT = SUNUCU
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (171) ←2 Canlı yetenek envanteri + öz-denetim
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif

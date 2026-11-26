@@ -62,7 +62,8 @@ def _iso(d: datetime) -> str:
 
 
 def who_am_i() -> str:
-    return os.getenv("LOS_WHO") or f"termux-{socket.gethostname()}"
+    # PID dahil: aynı cihazda iki döngü aynı kimlikle aynı göreve "ikimiz de sahibiz" demesin
+    return os.getenv("LOS_WHO") or f"termux-{socket.gethostname()}-{os.getpid()}"
 
 
 def _git(*a, timeout=90):
@@ -285,8 +286,30 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
     return {"action": "done", "id": task["id"], "msg": note}
 
 
+def _pid_file() -> Path:
+    return Path(CONFIG.state_dir) / "autopilot.pid"
+
+
+def _acquire_lock() -> bool:
+    """Tek döngü kuralı: canlı başka otopilot varsa False."""
+    pf = _pid_file()
+    try:
+        old = int(pf.read_text().strip())
+        if old != os.getpid():
+            os.kill(old, 0)                  # canlıysa istisna yok
+            return False
+    except (OSError, ValueError):
+        pass                                  # dosya yok/bozuk/süreç ölü
+    pf.parent.mkdir(parents=True, exist_ok=True)
+    pf.write_text(str(os.getpid()))
+    return True
+
+
 def loop(interval: int = 600, **kw):
     interval = max(MIN_INTERVAL, int(interval))
+    if not _acquire_lock():
+        print("  ✗ başka bir otopilot zaten çalışıyor (state/autopilot.pid)", flush=True)
+        return
     stamps = []
     while not _stop_file().exists():
         now = time.time()
@@ -302,6 +325,7 @@ def loop(interval: int = 600, **kw):
             if _stop_file().exists():
                 break
             time.sleep(5)
+    _pid_file().unlink(missing_ok=True)
     print("  ■ otopilot durdu (state/STOP)", flush=True)
 
 
