@@ -52,7 +52,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1395) ←2
+- loop.py (1402) ←2
 - loop_bugbounty.py (578) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (823) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (219) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)

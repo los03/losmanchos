@@ -661,9 +661,10 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         # Method motoru yetmezse eski durum-makinesi döngüsü (legacy fallback)
         return self._legacy_task_loop(user_message, report)
 
-    def _legacy_task_loop(self, user_message: str, report) -> str:
-        """Eski TASK akışı: expertise+MethodRunner yetmezse çalışan durum-makinesi
-        araç döngüsü. (run()/_run_task bölme #5 — method motoru primer yoldur.)"""
+    def _legacy_build_plan(self, user_message: str, report):
+        """_legacy_task_loop kurulum fazı: durum + proje + hedef + plan üret.
+        Davranış _legacy_task_loop ile birebir; sadece okunabilirlik için ayrıldı
+        (run()/_legacy bölme #5). Döner: (state, project, _task_target)."""
         state = TaskState(request=user_message)
         # Onceki gorevden kalan son cikti varsa yukle
         try:
@@ -746,6 +747,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         else:
             self.on_info("(plan yok, doğrudan başlıyorum)")
             state.plan = [f"Görevi çöz: {user_message}"]
+        return state, project, _task_target
+
+    def _legacy_task_loop(self, user_message: str, report) -> str:
+        """Eski TASK akışı: expertise+MethodRunner yetmezse çalışan durum-makinesi
+        araç döngüsü. (run()/_run_task bölme #5 — method motoru primer yoldur.)"""
+        state, project, _task_target = self._legacy_build_plan(user_message, report)
 
         # TASK sirasinda history karistirmasin: sadece bu gorev konusulsun
         try:

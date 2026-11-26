@@ -5,126 +5,17 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 ## Açık oturum
 <!-- OPEN:BEGIN -->
-**Görev:** Tek main — claude/continue ile main birleştirildi; kod grafı (agent/codegraph.py, CODEMAP.md) eklendi
-**Dal:** `main` (TEK dal). Yeni uzun ömürlü dal açma; kısa ömürlü PR dalı serbest
-**Başladı / güncel:** 2026-11-25 · main birleştirme + kod grafı
-**Durum:** YARIM — altyapı ve testler yeşil; ürün/yarım işler aşağıda
-**Sonraki ajan girişi (zorunlu sıra):**
-1. Clone (token'ı KULLANICI sohbette verir; ASLA commit etme):
-   `git clone https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git && cd losmanchos`
-   `git remote set-url origin https://github.com/los03/losmanchos.git`
-   `git checkout main`
-2. `pip install -r requirements.txt` (x86'da deepseek-pow şart)
-3. DeepSeek token → yalnızca `state/token` (gitignore), chmod 600; çıktıya/loga/commit'e YAZMA
-4. `python -m pytest -q` ve `python test_offline.py` — kırık bırakma
-5. Canlı dene: `DeepSeekClient().complete("...")` çalışmalı; sahte yanıtla "test ettim" deme
-6. Push: `git push https://los03:<GH_TOKEN>@github.com/los03/losmanchos.git main` (force YOK) sonra remote'u token'sız bırak
-7. force-push / filter-repo / dal silme YOK (kullanıcı onayı olmadan)
+**Durum:** main yeşil (pytest 1036 geçti). Tek kırmızı `test_gitlive::test_gate_green_lands` = SANDBOX artefaktı (test `code.py` stdlib modülünü gölgeliyor → pdb import patlar); CI'da geçer, regresyon DEĞİL.
 
-**Yapıldı (özet; ayrıntı `git log`):**
-- Tek main: claude/continue + main birleşti; dal başına dağınıklık bitti
-- Kod grafı: `agent/codegraph.py` + `CODEMAP.md` (artımlı; `find/show/impact/orphans/build`)
-- Güvenlik: method path-traversal kilidi, `.bak` yok (git rollback), hakem dosyaları korumalı
-- Altyapı: canlı git akışı `scripts/gitlive.sh`, Kaggle (`kaggle_job`, selftrain), APK inbox CI, Termux tek seferlik kurulum
-- Temizlik: ölü dosyalar silindi (app.py, ses.html, backup.sh, tools/test_deneme.py, tools/memory.py, scripts/oneoff)
-- Sinir ağı hattı DOĞRULANDI (Actions `selftrain-smoke`, CPU/0.5B): LoRA->merge->GGUF->Q4->llama-cli çıkarım yeşil. Bulunan/düzeltilen: tokenizer `extra_special_tokens` liste/dict sürüm kayması; llama.cpp commit'i ve trl/peft/datasets/accelerate/gguf sürümleri sabit. Her pazartesi otomatik koşar. HÂLÂ gerçek Kaggle GPU + gerçek veriyle (>=200 'good' örnek) DENENMEDİ.
-- Eğitim hazırlığı: `python -m tools.distill progress` -> eğitime girecek (tekrarsız) satır / 200 çubuğu. Repodaki trace'te 4 çağrı, 0 good; gerçek veri kullanıcının cihazında.
-- 2026-11-25 (CPU/veri): `run-agent-batch.yml` (scripts/batch_tasks.txt, 63 görev; inputs offset/count; TEK job, agent-work'e veri biriktirir) ve `train-cpu.yml` (GPU'suz: kaggle_train_kernel.py'yi Actions CPU'sunda koşar; eşik 200 satır, altında EĞİTMEZ; dry_run=true eşiği atlar ama release'e KOYMAZ, 0 satırda hiç eğitmez). Testler: tests/test_batch_workflows.py. DENENDİ: train-cpu dry_run gerçek veride 0 satır olduğu için eğitime girmedi (hat zaten selftrain-smoke ile yeşil). Batch ilk koşu (offset 0, count 30) başlatıldı; sonucu `python -m tools.distill progress` / commit yorumundan oku.
-- SONRAKİ: batch'i offset 30 ve sonrası için tekrar koş (liste bitince yeni görevler ekle); 'good' >= 200 olunca train-cpu'yu dry_run=false koş. Kullanıcı kararı bekleyen: judge_files'a route_gate/distill/router eklensin mi; eski claude/* dalları silinsin mi. Yapılmadı: Kaggle androguard (CI'da analiz önerilir), method.py elle taşıma, run() bölme, bulutta route_gate değerlendirmesi.
-- 2026-11-26 (denetim oturumu): main 16c5086 üzerinde pytest 1034 geçti/1 atlandı, test_offline 15/15. Açık iş durumu: (1) CPU hattı = train-cpu.yml, TAMAM; (2) veri: agent-work'te eğitime giren 36/200 satır, çağrıların %93'ü kota yüzünden boş/başarısız, bir sonraki toplama cron'u 20:30 UTC (kota yokken elle tetikleme boşa gider); (3) APK analizi CI'da çalışıyor (apk.yml -> reports/app.json, 34 izin), Kaggle androguard yolu artık gereksiz; (4) judge_files genişletildi, TAMAM; (6) method.py orientation taşıması, TAMAM. KALAN: 'good' >= 200 olunca train-cpu dry_run=false; (8) route_gate bulut değerlendirmesi eğitilmiş los.gguf bekliyor (model yokken denenemez, yazılmadı); (7) run() bölme; (5) eski claude/* dalları (ci-check, train-pipeline, stream-and-e2e, trace-collect, guard-monotonic vb.) silme kararı KULLANICIDA, dal silinmedi. Not: eski testlerin gerçek skills/'e bıraktığı oto-* artıkları conftest ile engellendi; yerel kopyada oto-deneme-gorevi/oto-görev varsa silin (selfcheck kırmızı olur).
-- MİMARİ KURAL: cihazda HİÇBİR ŞEY çalışmaz; her şey GitHub Actions / Kaggle / dev ortamında. Veri `agent-work` dalında `lineage/` altında birikir (`scripts/persist_data.sh`: state/->lineage/, gizli anahtar kalıbı varsa dosya atlanır). `train-cloud.yml` (2 saatte bir + elle): `scripts/cloud_train.py` eğitim durum makinesini tek adım ilerletir, model GitHub release'ine gider. Kapı (route_gate) değerlendirmesi bulutta HENÜZ YOK.
-- Git akışı: `scripts/gitlive.sh` varsayılan `main`; kod değişikliğinde pytest kapısı (kırmızı -> push yok, çıkış 4; `LOS_GATE=0` ile atlanır; yalnız inbox/live-trigger kapısız).
-- Yetenekler (skill/kod grafı/gözlem/strateji) canlı denetimi: `python -m agent.capabilities` (CI'da `caps`, terminalde `/yetenek`). Ana motor `context_pack` ile YETENEKLERİM bloğunu + eşleşen skill gövdesini görür; skill eşleşmesi Türkçe ek/İ-I uyumlu; oto-* çöp skill'ler (echo-only) prompt'a girmez; testler gerçek skills/'e yazmaz (tests/conftest.py). Damıtma: `_run_task` sarmalayıcısı görevi her çıkışta kapatır; 'good' yalnız `HÜKÜM: TAMAMLANDI` ile yazılır.
-- Öğrenme kalıcılığı: `persist_data.sh` artık `strategies.json` + oto-skill'ler (çöp/gizli süzülür, `lineage/skills/`) + gözlem deposu (`lineage/observations.jsonl`, son 2000, gizli satırlar atlanır) taşır (`scripts/persist_learning.py`). Önceden CI'da state/ kaybolduğu için strateji hep 0'dı. Strateji eşleşmesi Türkçe ek uyumlu.
-- Veri gerçeği (agent-work, 11-25): 919 çağrının %93'ü başarısız/boş (18:00 sonrası kota bitti, 761 ardışık hata); eğitime giren 36 satır. Artık: boş çağrı satırları sıkıştırılır (system atılır, prompt 200 kr, `err` nedeni yazılır; 5.6→0.9 MB), `persist_data.sh save` bunu yapar; `distill progress` başarısız oranını gösterir; batch workflow'unda kota devre kesici (bu koşuda ardışık 8+ hata = kalan görevler atlanır, `tools.distill streak --since`). Gerçek ilerleme için kota günlerinde veri toplanamaz: cron kota sıfırlanınca (20:30 UTC) çalışır.
-- Cihaz testi: `apk-smoke` workflow'u (elle tetik; emülatörde kur/aç/çökme/monkey).
-- Not: Actions job logu sandbox'tan indirilemez (blob domain kapalı) -> workflow'lar özeti commit yorumuna yazar.
-- Durum: pytest 980, offline 15/15. Canlı DeepSeek `complete` sandbox'ta DOĞRULANMADI (DNS kapalı; Actions'tan dene)
+**Bu oturum (2026-11-26):** `_legacy_task_loop` kurulum fazı `_legacy_build_plan`'a çıkarıldı (546→~464 satır; seam=`(state, project, _task_target)`; davranış birebir, sadece taşıma). Test: `tests/test_loop_split.py::test_legacy_build_plan_cikarildi`. CODEMAP yeniden kuruldu.
 
-**ŞİMDİKİ PLAN (oturum yarım kalırsa BURADAN devam; bitenleri [x] yap, her adım ayrı commit+push):**
-- [x] P1 `prompt_refine` varsayılanı kapalı (LOS_REFINE=1 ile açılır) + test (tests/test_refine_default.py)
-- [x] P2 `SYSTEM_BASE` 10.7K→8.1K kar (tekrarlar birleşti, çift süslü örnekler düzeldi) + tests/test_system_prompt_lean.py
-- [x] P3 registry: araç olmayan yardımcıları (net/distill/meter) LLM araç listesinden çıkar
-- [x] P4 `agent.codegraph build` + CODEMAP commit, HANDOFF'u kapat (`done`)
-TUZAK: testte `importlib.reload(config)` YASAK — CONFIG değişir, bazı testler gerçek depoya `git reset --hard los-good` atar (yerel kopya bozulur). Config'i alt süreçte dene.
-Kural: her adımdan önce `git pull --ff-only`, sonra `python -m pytest -q` yeşil olmadan push YOK.
+**AÇIK (sıra):**
+1. Self-train verisi KOTA-tıkalı: agent-work'te ~36/200 'good', çağrıların ~%93'ü boş. 'good'≥200 → `train-cpu dry_run=false`. (Kota saatine göre tetikleme kullanıcı isteğiyle ertelendi — boş tetikleme yok.)
+2. route_gate bulut değerlendirmesi: eğitilmiş `los.gguf` bekliyor (1 bitmeden başlayamaz).
+3. `loop.py` daha bölünebilir: while döngüsü (~460 satır) hâlâ büyük; stall/progress + hallucination-guard blokları aday ama stateful + canlı DeepSeek sandbox'ta yok → riskli, tek temiz çıkarımda durduruldu.
+4. KULLANICI KARARI: eski `claude/*` dalları silinsin mi.
 
-
-**Oturum disiplini:** CLAUDE.md → «AJAN OTURUM DİSİPLİNİ» (tek ağaç, hedefli test, poll yok).
-
-**Canlı (2026-11-25 ~20:40 UTC) — genel bağlam paketi:**
-- `agent/context_pack.py`: skill + codegraph + strategy + obsstore (superpowers/claude-mem esinli)
-- MethodRunner + legacy TASK + evrim; yalnız EVOLUTION değil
-- Görev başı/sonu obsstore kaydı (task observer)
-
-**Canlı (2026-11-25 ~20:30 UTC) — codegraph ajanın içinde:**
-- `codegraph.prompt_context` / `impact_text` API
-- EVOLUTION promptuna kod grafı gömülür; self_edit sonrası etki satırı
-- Kazanç: daha az kör dosya okuma, doğru komşu/test seçimi
-
-**Canlı (2026-11-25 ~20:25 UTC):**
-- LocalClient: `session_id` + `create_session` (losmanchos çökmesi giderildi)
-- losmanchos: LocalModelError/uyumlu hatalar yakalanır; DeepSeek’e sessiz düşmez
-- loop: bugbounty kısa devrede `_distill_end` (etiket sızıntısı kapatıldı)
-
-**Canlı (2026-11-25 ~20:20 UTC) — GPU hariç yetki:**
-- [x] `judge_files` += route_gate, router, tools/distill (evrim dokunamaz)
-- [x] method.py: orientation_only (ls/pwd kanıt değil) — fixes-on-main’den güvenli taşıma
-- [x] DeepSeek batch yok; train-cpu dry_run ayrı
-- Dal silme / filter-repo yapılmadı (force kuralları)
-
-**Canlı (2026-11-25 ~20:10 UTC) — DeepSeek atlandı:**
-- DeepSeek batch iptal; kota/boş cevap yolu bir kenara
-- `LOS_PROVIDER=local` → LocalClient, DeepSeek fallback YOK
-- train-cpu dry_run: `--include-unknown` ile biraz daha satır; release hâlâ good≥200
-- Offline eğitim: mevcut ~36–52 satırla dry_run GGUF hattı
-
-**Canlı (2026-11-25 ~19:45 UTC):**
-- DeepSeek **çalışıyor** (kota mesajı geçiciymiş; probe + batch OK)
-- Kök neden: 49/57 "good" görevde TÜM cevaplar boş → usable 36’da sıkışmıştı
-- `mark_good` artık içerikli LLM cevabı yoksa good yazmıyor
-- Batch + train-cpu kuyrukta; veri toplamaya devam
-
-**Canlı (2026-11-25 ~19:25 UTC):**
-- 2. batch success ama DeepSeek kota: usable **hâlâ 36/200** (good çağrı 211, çoğu kısa/boş)
-- agent-work `d04cc2f` lineage push OK
-- batch workflow: günlük `cron 30 20 * * *` (kota sonrası otomatik toplama)
-- Asıl eğitim (release) için 200 usable şart; dry_run GGUF yolu kanıtlandı
-
-**Canlı devam (2026-11-25 ~19:15 UTC):**
-- train-cpu dry_run **BITTI**: Qwen2.5-0.5B → Q4_K_M GGUF (398MB, 907s) rows=36
-- run-agent.yml batch ile aynı: kod main, push yalnız lineage
-- distill export: rate-limit/kısa hata cevapları elendi
-- batch_tasks +15 çeşit (78 satır)
-- Veri hâlâ 36/200; DeepSeek kota 2026-11-26 20:00 — ek batch denenecek
-
-**Canlı (2026-11-25 ~18:53 UTC):**
-- Batch `45676648498` success: distill labeling çalışıyor → progress **36/200 usable**, **112 good** çağrı (17 görev etiketi), 158 toplam çağrı
-- agent-work commit `10ad3a8` lineage push OK (yalnız lineage)
-- DeepSeek rate-limit: sıfırlanma 2026-11-26 20:00 — o zamana kadar ek batch sınırlı fayda
-- train-cpu dry_run tetiklendi (Qwen2.5-0.5B, mevcut 36 satır, release yok)
-- Tek run-agent doğrulama kuyrukta/çalışıyor
-
-**Bu oturumda (2026-11-25 gece):**
-- [x] Damıtma etiketi eksikti: `loop.py` begin/mark_good/end_task bağlandı (227 çağrı 0 good sorununu çözer)
-- [x] `run-agent-batch`: agent-work'e yalnız lineage push; workflow dosyası çakışması giderildi; token maskeleme düzeltildi
-- [x] `train_lora.py` CPU merge dtype (float32)
-- [x] Batch tetiklendi (run yeni). Veri birikince train-cpu dry_run denenebilir
-
-**AÇIK (öncelik sırası — sonraki ajan bunları işlesin):**
-1. ~~claude/continue → main~~ YAPILDI (birleştirildi). Eski claude/* dalları silinsin mi? KULLANICI KARARI
-2. Git geçmişinde `state/token` + apk/jar şişkinliği → filter-repo sadece kullanıcı onaylarsa
-3. Guard LLM onarımı gerçek DeepSeek ile uzun canlı doğrulama
-3b. Kaggle APK analizi (`agent/kaggle_apk.py`) ERTELENDİ: wheel'leri dataset ile çevrimdışı gönderme denendi, kernel'de HÂLÂ ERROR (androguard kurulamıyor; `--no-index` çıktısı loglanmıyor). Betik artık pip çıktısını (`[diag] pip ...`) ve dataset dizin listesini (`[diag] /kaggle/input`) yazdırıyor + regresyon testi; sıradaki adım: `[kaggle]` commit'iyle kernel'i çalıştırıp CI yorumundaki bu satırlardan hatayı oku. GPU için Kaggle'da telefon doğrulaması gerekir.
-4. Büyük metotlar: `run()` / kalan bölünmeler (entegrasyon testi ile)
-5. download/ + download_denizli/ ayrılması bilinçli ertelendi — DOKUNMA
-6. Hakem dosyaları (guard, selfheal, evolution_gate, test_runner, CONFIG.judge_files): değiştirmeden önce kullanıcıya göster
-7. **Kod grafı:** işe başlamadan `python -m agent.codegraph find <kelime>` / `show <dosya>` / `impact <dosya>`; tüm dosyaları okuma. Commit öncesi `python -m agent.codegraph build` (CODEMAP.md yenilenir).
-8. ~~route_gate/distill/router → judge_files~~ YAPILDI
-9. ~~fixes-on-main method orientation_only~~ YAPILDI (güvenli parça; kör merge yok)
-10. train-pipeline/stream-and-e2e/trace-collect/guard-monotonic dalları ölü olabilir — silinsin mi? KULLANICI KARARI
-11. Kaggle selftrain hattı (agent/selftrain.py) gerçek hesap+GPU ile DENENMEDİ, yalnız sahte CLI ile test edildi
-
+**Kural:** her adım önce `git pull --ff-only`, pytest yeşil olmadan push YOK. Canlı DeepSeek sandbox'ta DENENEMEZ (DNS kapalı) → Actions.
 <!-- OPEN:END -->
 
 ## Geçmiş
