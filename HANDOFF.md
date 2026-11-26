@@ -22,6 +22,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
   **Sonuç: EVREN/SAYZEK entegrasyonu uçtan uca çalışıyor.** Kod tarafında (openai_client.py, X-API-Key header, list_models) hiçbir sorun yok.
   Not: DeepSeek token'ı ayrı bir koşuda `INVALID_TOKEN` döndü (state/token süresi dolmuş) — EVREN ile ilgisiz, ayrı bir açık madde.
   CONFIG.provider="openai" seçildiğinde loop.py/client akışının DeepSeek'e özel varsayımlar (session_id formatı vb.) yapıp yapmadığı kontrolü hâlâ yapılmadı — artık gerçek bir `complete()` yanıtı olduğu için bu kontrol yapılabilir.
+  **Gerçek Termux'tan da doğrulandı (kullanıcı tarafından, 2026-11-26):** aynı ortam değişkenleriyle (`LOS_OPENAI_API_KEY_HEADER=X-API-Key`, `LOS_OPENAI_MODEL=auto`) `list_models()` aynı 15 modeli döndürdü, `complete()` "Merhaba! 😊" yanıtı verdi. EVREN entegrasyonu hem CI (x86 Ubuntu runner) hem de gerçek cihazda (Termux, ARM64) uçtan uca doğrulanmış durumda.
 
 **AÇIK (öncelik):**
 1. ~~EVREN canlı doğrulama~~ TAMAMLANDI (çalışıyor) — kalan: loop.py/client'ın provider="openai" akışında DeepSeek'e özgü varsayım yapmadığının kodda doğrulanması; DeepSeek token yenilenmeli (INVALID_TOKEN, ayrı konu)
