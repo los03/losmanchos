@@ -44,6 +44,17 @@ jobs:
       - name: Canlı LLM
         continue-on-error: true
         run: python -c "from agent.client import DeepSeekClient; print(''.join(DeepSeekClient().complete('Sadece merhaba de')))" 2>&1 | tee /tmp/llm.log
+      - name: EVREN/SAYZEK canlı doğrulama
+        continue-on-error: true
+        env:
+          LOS_PROVIDER: openai
+          LOS_OPENAI_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
+          LOS_OPENAI_API_KEY: '${{ secrets.LOS_OPENAI_API_KEY }}'
+          LOS_OPENAI_API_KEY_HEADER: X-API-Key
+          LOS_OPENAI_MODEL: auto
+        run: |
+          python -c "from agent.openai_client import OpenAIClient; c=OpenAIClient(); print(c.list_models()); print(''.join(c.complete('Sadece merhaba de')))" 2>&1 | tee /tmp/evren.log
+
       - name: Kaggle ping
         continue-on-error: true
         timeout-minutes: 3
@@ -79,8 +90,8 @@ jobs:
 
       - name: Sonucu commit yorumuna yaz
         if: always()
-        env: { GH_TOKEN: '${{ github.token }}', DS: '${{ secrets.DEEPSEEK_TOKEN }}', KK: '${{ secrets.KAGGLE_KEY }}' }
+        env: { GH_TOKEN: '${{ github.token }}', DS: '${{ secrets.DEEPSEEK_TOKEN }}', KK: '${{ secrets.KAGGLE_KEY }}', EV: '${{ secrets.LOS_OPENAI_API_KEY }}' }
         run: |
-          { echo '### live sonuç'; for f in pytest offline caps llm kaggle kapk; do echo "**$f**"; echo '```'; tail -25 /tmp/$f.log 2>/dev/null; echo '```'; done; echo '**kdiag**'; echo '```'; grep -A8 '\[diag\]' reports/kaggle-apk-last.log 2>/dev/null | cut -c1-400 | head -50; echo '```'; } \
-            | sed "s|$DS|***|g; s|$KK|***|g" > /tmp/body.md
+          { echo '### live sonuç'; for f in pytest offline caps llm evren kaggle kapk; do echo "**$f**"; echo '```'; tail -25 /tmp/$f.log 2>/dev/null; echo '```'; done; echo '**kdiag**'; echo '```'; grep -A8 '\[diag\]' reports/kaggle-apk-last.log 2>/dev/null | cut -c1-400 | head -50; echo '```'; } \
+            | sed "s|$DS|***|g; s|$KK|***|g; s|$EV|***|g" > /tmp/body.md
           gh api repos/${{ github.repository }}/commits/${{ github.sha }}/comments -F body=@/tmp/body.md >/dev/null
