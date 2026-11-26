@@ -60,7 +60,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - memory.py (245) ←4
 - method.py (1445) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- obsstore.py (126) ←6 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
+- obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (119) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - parser.py (259) ←3
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
@@ -122,6 +122,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
 - registry.py⚡ (106) ←5
 - sanitize.py⚡ (31) ←2
+- session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
 - skill_tools.py⚡ (28) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
@@ -135,4 +136,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 125 kaynak, 162 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 126 kaynak, 163 test.
