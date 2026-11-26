@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (156) ←56
+- config.py (156) ←57
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (526) ←0
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -28,9 +28,10 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
 - context.py (74) ←2
-- context_pack.py (107) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
+- context_files.py (67) ←1 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
+- context_pack.py (116) ←4 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
-- curated_memory.py (173) ←2 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
+- curated_memory.py (173) ←3 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
@@ -136,4 +137,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 126 kaynak, 163 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 127 kaynak, 164 test.

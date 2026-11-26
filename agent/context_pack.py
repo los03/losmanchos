@@ -7,7 +7,7 @@ Token-dostu tek blok; LLM her görevde kör gezmesin.
 from __future__ import annotations
 
 # Sessizce yutulan hata sayacı (parça adı -> sayı). Sağlıklı sistemde hep 0; /yetenek ve CI gösterir.
-_FAILS = {"awareness": 0, "skill": 0, "graf": 0, "strateji": 0, "gozlem": 0, "bellek": 0}
+_FAILS = {"awareness": 0, "skill": 0, "graf": 0, "strateji": 0, "gozlem": 0, "bellek": 0, "baglam": 0}
 
 
 def stats() -> dict:
@@ -85,6 +85,15 @@ def for_task(user_message: str, budget_chars: int = 2200) -> str:
     text = "\n\n".join(parts)
     if len(text) > budget_chars:
         text = text[: budget_chars - 12] + "\n…(kısaltıldı)"
+
+    # Proje bağlam dosyası (.losmanchos.md/AGENTS.md): bütçe dışı, kendi sınırı var
+    try:
+        from agent import context_files
+        cf = context_files.prompt_block()
+        if cf:
+            text = cf + ("\n\n" + text if text else "")
+    except Exception:
+        _FAILS["baglam"] += 1
 
     # Kalıcı bellek + persona: bütçe DIŞI (zaten sınırlı), kısaltılmaz, en başa girer
     try:
