@@ -80,6 +80,64 @@ def _git(*a):
         return ""
 
 
+def _mod_of(path):
+    """Dosya yolu -> beyin düğüm kimliği (agent/loop.py -> agent.loop); modül değilse None."""
+    p = Path(path)
+    if p.suffix != ".py":
+        return None
+    parts = p.with_suffix("").parts
+    if len(parts) == 1 and parts[0] in ROOT_PY:
+        return parts[0]
+    if len(parts) == 2 and parts[0] in ("agent", "tools", "ui"):
+        return ".".join(parts)
+    return None
+
+
+def _keep(f):
+    return not (f.startswith(("state/", "__pycache__/")) or "/__pycache__/" in f or f.endswith(".pyc"))
+
+
+def _numstat(lines):
+    out = []
+    for l in lines:
+        a = l.split("\t")
+        if len(a) == 3 and _keep(a[2]):
+            out.append({"f": a[2], "m": _mod_of(a[2]), "add": int(a[0]) if a[0].isdigit() else 0,
+                        "del": int(a[1]) if a[1].isdigit() else 0})
+    return out
+
+
+def _changes(n_commits=10, max_files=40):
+    """Canlı değişiklik akışı: commit edilmemiş dosyalar (+/- satır) ve son commitler (+ HEAD'e henüz çekilmemiş origin commitleri).
+    YALNIZ yol, satır sayısı ve commit başlığı çıkar; dosya içeriği ASLA."""
+    dirty = _numstat(_git("diff", "--numstat", "--no-renames", "HEAD").splitlines())
+    for f in _git("ls-files", "-o", "--exclude-standard").splitlines()[:max_files]:
+        if _keep(f):
+            try:
+                n = len((ROOT / f).read_text(encoding="utf-8", errors="ignore").splitlines())
+            except OSError:
+                n = 0
+            dirty.append({"f": f, "m": _mod_of(f), "add": n, "del": 0})
+    br = _git("rev-parse", "--abbrev-ref", "HEAD").strip()
+    refs, remote = ["HEAD"], set()
+    if br and br != "HEAD" and _git("rev-parse", "--verify", "-q", "origin/" + br).strip():
+        refs.append("origin/" + br)
+        remote = set(_git("rev-list", "HEAD..origin/" + br).split())
+    raw = _git("log", "-%d" % n_commits, "--no-renames", "--numstat", "--format=@%H|%h|%aI|%s", *refs)
+    commits, cur = [], None
+    for l in raw.splitlines():
+        if l.startswith("@"):
+            H, h, ts, sub = l[1:].split("|", 3)
+            cur = None if sub.startswith("board:") else {"h": h, "ts": ts, "s": sub[:70], "r": H in remote, "files": []}
+            if cur:
+                commits.append(cur)
+        elif cur is not None and l.strip():
+            cur["files"].extend(_numstat([l]))
+    for c in commits:
+        c["files"] = c["files"][:30]
+    return {"dirty": dirty[:max_files], "commits": commits[:8]}
+
+
 def read_traces(limit=40):
     p = ROOT / "state" / "traces.jsonl"
     txt = p.read_text(encoding="utf-8", errors="ignore") if p.exists() else _git("show", "origin/agent-work:lineage/traces.jsonl")
@@ -182,7 +240,7 @@ def build(prev_path=None):
         edges.append({"s": "tools.registry", "t": tid, "k": "tool"})
         if mod in known:
             edges.append({"s": tid, "t": mod, "k": "def"})
-    for sp, reg in (("ext:LLM", "dis"), ("ext:KULLANICI", "dis")):
+    for sp, reg in (("ext:LLM", "dis"), ("ext:KULLANICI", "dis"), ("ext:GIT", "dis")):
         nodes.append({"id": sp, "kind": "ext", "reg": reg, "lines": 40})
     for m in LLM_FILES:
         if m in known:
@@ -206,7 +264,7 @@ def build(prev_path=None):
         b = (old or {}).get("born") or (None if (first or old) else now)
         if b and b >= cutoff:
             e["born"] = b
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(), "agents": agents,
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(), "agents": agents, "changes": _changes(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
@@ -297,13 +355,33 @@ def serve(port):
     HTTPServer(("127.0.0.1", port), H).serve_forever()
 
 
+def _start_fetcher(every=30):
+    """--serve: 30 sn'de bir sessiz 'git fetch' -> başka oturumun push'ladığı commitler sayfada canlı görünür. LOS_BEYIN_FETCH=0 kapatır."""
+    import os
+    import threading
+    import time
+    if os.environ.get("LOS_BEYIN_FETCH", "1") == "0":
+        return
+
+    def loop():
+        while True:
+            try:
+                subprocess.run(["git", "fetch", "-q", "origin"], cwd=str(ROOT), capture_output=True, timeout=25)
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(every)
+    threading.Thread(target=loop, daemon=True).start()
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if a and a[0] == "--serve":
+        _start_fetcher()
         serve(int(a[1]) if len(a) > 1 else 8099)
         return 0
     out = Path(a[0]) if a else ROOT / "reports" / "beyin.html"
     data = build()
+    data["changes"]["dirty"] = []  # statik görüntüde "commit edilmemiş" listesi commit sonrası eskir; yalnız --serve canlı gösterir
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(data), encoding="utf-8")
     (ROOT / "reports" / "beyin.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")

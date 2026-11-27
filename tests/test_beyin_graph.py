@@ -142,3 +142,47 @@ def test_sayfada_renk_sekil_ve_kapanir_sohbet():
     html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
     for k in ('const FIX={"ext:KULLANICI"', "function shp(", 'id="dock"', ".dock.min .msgs", 'mk("set:"'):
         assert k in html, k
+
+
+def test_mod_of_yol_eslestirme():
+    assert bg._mod_of("agent/loop.py") == "agent.loop" and bg._mod_of("tools/x.py") == "tools.x"
+    assert bg._mod_of("losmanchos.py") == "losmanchos" and bg._mod_of("config.py") == "config"
+    assert bg._mod_of("tests/test_a.py") is None and bg._mod_of("README.md") is None and bg._mod_of("agent/sub/y.py") is None
+
+
+def test_changes_kirli_ve_commit(tmp_path, monkeypatch):
+    import subprocess
+
+    def g(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
+    g("init", "-q", "-b", "main")
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "loop.py").write_text("a\nb\nc\n", encoding="utf-8")
+    g("add", "-A")
+    g("commit", "-q", "-m", "ilk")
+    (tmp_path / "board").mkdir()
+    (tmp_path / "board" / "x").write_text("1", encoding="utf-8")
+    g("add", "-A")
+    g("commit", "-q", "-m", "board: otomatik")            # gürültü: akışa girmez
+    (tmp_path / "agent" / "loop.py").write_text("a\nB\nc\nd\ne\n", encoding="utf-8")   # +3 -1
+    (tmp_path / "agent" / "yeni.py").write_text("x\ny\n", encoding="utf-8")            # untracked +2
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state" / "gizli.json").write_text("{}", encoding="utf-8")             # state/ yok sayılır
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+    ch = bg._changes()
+    dirty = {d["f"]: d for d in ch["dirty"]}
+    assert dirty["agent/loop.py"]["m"] == "agent.loop" and (dirty["agent/loop.py"]["add"], dirty["agent/loop.py"]["del"]) == (3, 1)
+    assert dirty["agent/yeni.py"]["add"] == 2 and "state/gizli.json" not in dirty
+    assert [c["s"] for c in ch["commits"]] == ["ilk"] and ch["commits"][0]["files"][0]["m"] == "agent.loop"
+    assert "B" not in json.dumps(ch) and "gizli" not in json.dumps(ch)                  # içerik sızmaz
+
+
+def test_build_changes_ve_git_nodu(tmp_path):
+    d = bg.build(prev_path=tmp_path / "yok.json")
+    assert "ext:GIT" in {n["id"] for n in d["nodes"]} and set(d["changes"]) == {"dirty", "commits"}
+
+
+def test_sayfada_degisiklik_akisi_var():
+    html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
+    for k in ("function onChanges(", "function editFx(", "function commitFx(", "uzun akış", "n.dirty"):
+        assert k in html, k
