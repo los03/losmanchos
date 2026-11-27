@@ -3,7 +3,7 @@ from agent.loop_prompts import SYSTEM_BASE as S
 
 
 def test_boyut_siniri():
-    assert len(S) < 8500, len(S)
+    assert len(S) < 6200, len(S)
 
 
 def test_yer_tutucular_duruyor():

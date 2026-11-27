@@ -24,6 +24,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [05:26] [x] E) test_toolsets kararsizligi: tools/beyin_graph.py (answer/add_task) registry'ye arac olarak sizıyordu; beyin_graph.py ve beyin_events.py NON_TOOL_MODULES'e eklendi
 - [05:29] [x] D) autopilot cift code_changed_since_head temizlendi (ilk tanim ikincisi tarafindan golgeleniyordu; aktif olan calisma-agaci-vs-HEAD surumu kaldi)
 - [05:32] [x] PERF) sohbet turu icin SYSTEM_LEAN (8070->1708 karakter, ~%79): Termux/arac-kesif/evrim/bagimlilik bolumleri yalniz komut/gorev turunda; sohbette self_knowledge cift gonderilmiyor (kimlik oneki tasiyor). Sonraki aday: komut turu SYSTEM_BASE'i konuya gore bolumlere ayirmak
+- [05:35] [x] PERF2) SYSTEM_BASE 8070->5826 karakter (-%28): Termux/mirror/arac-kesfi/bagimlilik bolumleri kisaltildi, kurallar korundu; boyut siniri testte 6200. Bolumleme YAPILMADI (tetikleyici riski); once meter.jsonl ile canli olcum
 <!-- OPEN:END -->
 
 ## Geçmiş
