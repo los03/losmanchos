@@ -26,6 +26,7 @@ Direktifler `board/events.jsonl` panosunda (append-only; çakışmaz). Oturum ba
 Bu kurallar hem insan hem kod ajanı için: gereksiz tur/çıktı = maliyet.
 
 1. **Tek çalışma ağacı.** Yeniden `git clone` YOK; var olan dizinde `git pull --ff-only`.
+0. **Script'e yaptır:** `python -m agent.hizli test` (değişenin testleri, tek satır özet; push öncesi `test --tam`), `fark` (kısa diff), `kos -- <komut>` (yalnız son 12 satır). Ham pytest/git diff/pip çıktısını LLM'e basma.
 2. **Hedefli test.** Değişen modül: `python -m pytest -q tests/test_<ilgili>.py`.
    Full suite yalnız push öncesi **bir kez** (`python -m pytest -q`).
 3. **Dar okuma.** Tüm dosya/`sed` ile yüzlerce satır yok. Önce `codegraph find|show|impact`,
