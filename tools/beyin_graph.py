@@ -162,7 +162,7 @@ def build(prev_path=None):
 
 def render(data, live=False):
     tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
-    return tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False)).replace("/*LIVE*/false", "true" if live else "false")
+    return tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")).replace("/*LIVE*/false", "true" if live else "false")
 
 
 def serve(port):
