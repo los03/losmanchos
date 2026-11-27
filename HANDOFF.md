@@ -19,6 +19,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 
 **Tuzaklar:** `delete_branch_on_merge` AÇIK → merge sonrası `claude/continue` silinebilir, kontrol et. `state/` gitignore'lu (clone sonrası sıfırlanır).
 **Ayrıntı/geçmiş:** `docs/HANDOFF_ARSIV.md`, `docs/MIMARI.md`, `docs/CANLI_TEST.md`.
+- [05:05] BEYIN PLANI (oturum yarim kalirsa buradan devam): A) --serve /ask (ajan istemcisi) B) /task -> autopilot.add_task C) tool cagrilari state/beyin_events.jsonl + sayfada gercek arac isigi D) autopilot cift code_changed_since_head temizligi E) test_toolsets kararsizligi bisect. Her adim ayri commit; biten maddeyi bu nota [x] ile isle.
 <!-- OPEN:END -->
 
 ## Geçmiş
