@@ -1,0 +1,35 @@
+name: Beyin
+# Beyin grafı (canlı sayfa) — her push'ta ve 20 dk'da bir taze üretir; artifact + özet.
+# Gerçek zamanlı (3 sn) izleme: Termux'ta `python -m tools.beyin_graph --serve`.
+on:
+  push:
+    branches: [claude/continue]
+    paths: ["agent/**", "tools/**", "ui/**", "board/**", ".github/workflows/beyin.yml"]
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  beyin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: claude/continue
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Üret
+        run: |
+          git fetch origin agent-work 2>/dev/null || true
+          python -m tools.beyin_graph reports/beyin.html | tee beyin.txt
+          echo "### 🧠 Beyin grafı" >> "$GITHUB_STEP_SUMMARY"
+          cat beyin.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "Sayfa: bu koşunun **Artifacts** bölümünde \`beyin-html\` (tek HTML, telefonda açılır)." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyin-html
+          path: reports/beyin.html

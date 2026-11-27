@@ -1,0 +1,205 @@
+# -*- coding: utf-8 -*-
+"""Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), araçlar, LLM'e giden/gelen sinyaller.
+Kullanım:
+  python -m tools.beyin_graph [html=reports/beyin.html]        tek dosya, canlı JS (derleme yok)
+  python -m tools.beyin_graph --serve [port=8099]              Termux'ta GERÇEK canlı (3 sn'de bir veri yeniler)
+Sinyal kaynağı: state/traces.jsonl (yoksa origin/agent-work:lineage/traces.jsonl). YALNIZ boyut/süre/amaç alınır,
+prompt/yanıt METNİ asla çıkmaz. Yeni sinaps: önceki reports/beyin.json ile karşılaştırılır (born damgası taşınır)."""
+import ast
+import datetime as dt
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LLM_FILES = ("agent.client", "agent.openai_client", "agent.local_client", "agent.claude_client")
+ROOT_PY = ("config", "guard", "selfheal", "losmanchos")
+KEEP_DAYS = 7
+
+
+def _now():
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def modules():
+    out = {}
+    for pat, reg in (("agent/*.py", "agent"), ("tools/*.py", "tools"), ("ui/*.py", "ui")):
+        for p in sorted(ROOT.glob(pat)):
+            if p.stem != "__init__":
+                out[f"{reg}.{p.stem}"] = (reg, p)
+    for n in ROOT_PY:
+        if (ROOT / f"{n}.py").exists():
+            out[n] = ("core", ROOT / f"{n}.py")
+    return out
+
+
+def imports_of(path, mod, known):
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="ignore"))
+    except SyntaxError:
+        return set()
+    pkg = mod.rsplit(".", 1)[0] if "." in mod else ""
+    found = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            names = [a.name for a in n.names]
+        elif isinstance(n, ast.ImportFrom):
+            base = n.module or ""
+            if n.level:
+                base = ".".join(filter(None, [pkg, base]))
+            names = [base] + [f"{base}.{a.name}" for a in n.names]
+        else:
+            continue
+        for nm in names:
+            if nm in known and nm != mod:
+                found.add(nm)
+    return found
+
+
+def tools_info():
+    try:
+        sys.path.insert(0, str(ROOT))
+        from tools.registry import ToolRegistry
+        from agent.toolsets import TOOLSETS
+        reg = ToolRegistry().list_tools(respect_toolsets=False)
+    except Exception:  # noqa: BLE001
+        return []
+    ts = {}
+    for sname, s in TOOLSETS.items():
+        for t in s.get("tools", []):
+            ts.setdefault(t, sname)
+    return [{"name": t["name"], "file": t.get("file", ""), "doc": (t.get("doc") or "")[:140],
+             "set": ts.get(t["name"], "?")} for t in reg]
+
+
+def _git(*a):
+    try:
+        return subprocess.run(["git", *a], cwd=str(ROOT), capture_output=True, text=True, timeout=30).stdout
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def read_traces(limit=40):
+    p = ROOT / "state" / "traces.jsonl"
+    txt = p.read_text(encoding="utf-8", errors="ignore") if p.exists() else _git("show", "origin/agent-work:lineage/traces.jsonl")
+    calls = []
+    for l in txt.splitlines()[-4000:]:
+        try:
+            d = json.loads(l)
+        except ValueError:
+            continue
+        if d.get("kind") == "call":
+            calls.append({"ts": d.get("ts"), "purpose": str(d.get("purpose") or "")[:40], "model": str(d.get("model") or "")[:30],
+                          "in": len(str(d.get("system") or "")) + len(str(d.get("prompt") or "")),
+                          "out": len(str(d.get("response") or "")), "secs": d.get("secs"), "ok": bool(d.get("ok", True))})
+    return calls[-limit:]
+
+
+def read_board(limit=30):
+    p = ROOT / "board" / "events.jsonl"
+    if not p.exists():
+        return []
+    ev = []
+    for l in p.read_text(encoding="utf-8").splitlines()[-limit:]:
+        try:
+            e = json.loads(l)
+            ev.append({"ts": e.get("ts"), "ev": e.get("ev"), "id": e.get("id"), "who": str(e.get("who", ""))[:24]})
+        except ValueError:
+            pass
+    return ev
+
+
+def build(prev_path=None):
+    mods = modules()
+    known = set(mods)
+    prev = {}
+    pp = Path(prev_path) if prev_path else ROOT / "reports" / "beyin.json"
+    if pp.exists():
+        try:
+            prev = json.loads(pp.read_text(encoding="utf-8"))
+        except ValueError:
+            prev = {}
+    pn = {n["id"]: n for n in prev.get("nodes", [])}
+    pe = {f'{e["s"]}>{e["t"]}': e for e in prev.get("edges", [])}
+    now = _now()
+    first = not prev
+    nodes, edges = [], []
+    for m, (reg, p) in mods.items():
+        lines = len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
+        nodes.append({"id": m, "kind": "mod", "reg": reg, "lines": lines})
+        for t in sorted(imports_of(p, m, known)):
+            edges.append({"s": m, "t": t, "k": "imp"})
+    for t in tools_info():
+        tid = "tool:" + t["name"]
+        nodes.append({"id": tid, "kind": "tool", "reg": "arac", "set": t["set"], "doc": t["doc"], "lines": 3})
+        mod = "tools." + Path(t["file"]).stem
+        edges.append({"s": "tools.registry", "t": tid, "k": "tool"})
+        if mod in known:
+            edges.append({"s": tid, "t": mod, "k": "def"})
+    for sp, reg in (("ext:LLM", "dis"), ("ext:KULLANICI", "dis")):
+        nodes.append({"id": sp, "kind": "ext", "reg": reg, "lines": 40})
+    for m in LLM_FILES:
+        if m in known:
+            edges.append({"s": m, "t": "ext:LLM", "k": "llm"})
+    if "agent.loop" in known:
+        edges.append({"s": "ext:KULLANICI", "t": "losmanchos" if "losmanchos" in known else "agent.loop", "k": "usr"})
+    cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for n in nodes:
+        old = pn.get(n["id"])
+        b = (old or {}).get("born") or (None if (first or old) else now)
+        if b and b >= cutoff:
+            n["born"] = b
+    for e in edges:
+        old = pe.get(f'{e["s"]}>{e["t"]}')
+        b = (old or {}).get("born") or (None if (first or old) else now)
+        if b and b >= cutoff:
+            e["born"] = b
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "board": read_board(),
+            "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
+                      "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
+
+
+def render(data, live=False):
+    tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
+    return tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False)).replace("/*LIVE*/false", "true" if live else "false")
+
+
+def serve(port):
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.startswith("/data.json"):
+                body, ct = json.dumps(build(), ensure_ascii=False).encode(), "application/json"
+            else:
+                body, ct = render(None, live=True).encode(), "text/html; charset=utf-8"
+            self.send_response(200)
+            self.send_header("Content-Type", ct)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+    print(f"beyin canlı: http://127.0.0.1:{port}")
+    HTTPServer(("127.0.0.1", port), H).serve_forever()
+
+
+def main(argv=None):
+    a = list(sys.argv[1:] if argv is None else argv)
+    if a and a[0] == "--serve":
+        serve(int(a[1]) if len(a) > 1 else 8099)
+        return 0
+    out = Path(a[0]) if a else ROOT / "reports" / "beyin.html"
+    data = build()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(render(data), encoding="utf-8")
+    (ROOT / "reports" / "beyin.json").write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    s = data["stats"]
+    print(f"{out}: {s['nodes']} nöron, {s['edges']} sinaps, {s['tools']} araç, {len(data['signals'])} sinyal, yeni: {s['born_nodes']}n/{s['born_edges']}s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

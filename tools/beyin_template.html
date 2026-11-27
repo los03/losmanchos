@@ -1,0 +1,62 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Beyin grafı</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#0b0d12;--fg:#e8eaf0;--mut:#8b93a7;--bar:#12151cdd}
+@media (prefers-color-scheme:light){:root{--bg:#f4f5f8;--fg:#14171f;--mut:#566;--bar:#ffffffdd}}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13px system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.bar{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 6px;background:var(--bar);display:flex;gap:8px;align-items:center;flex-wrap:wrap;backdrop-filter:blur(6px)}
+.bar b{font-size:14px}.bar span{color:var(--mut)}button{background:none;color:var(--fg);border:1px solid var(--mut);border-radius:14px;padding:3px 10px;font:inherit}
+button.on{background:#30d15844;border-color:#30d158}
+.sheet{position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--bar);backdrop-filter:blur(6px);max-height:34%;overflow:auto}
+.sheet i{color:var(--mut);font-style:normal}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="bar"><b>🧠 Beyin</b><span id="st"></span><button id="bp" class="on">sinyal ▶</button><button id="bn">yeni</button><span id="lv"></span></div>
+<div class="sheet" id="sh"><i>Bir nörona dokun. Mavi: LLM'e giden · Mor: gelen · Yeşil: yeni doğan sinaps.</i></div>
+<script>
+let DATA=/*DATA*/null;const LIVE=/*LIVE*/false;
+const COL={agent:"#5ac8fa",tools:"#ffd60a",arac:"#ff9f0a",ui:"#bf5af2",core:"#e8eaf0",dis:"#ff453a"};
+const cv=document.getElementById("c"),cx=cv.getContext("2d"),sh=document.getElementById("sh"),st=document.getElementById("st");
+let W,H,DPR=Math.min(2,devicePixelRatio||1),V={x:0,y:0,k:1},N=[],E=[],byId={},sel=null,showNew=false,play=true,queue=[],P=[],seen=new Set(),tick=null;
+function size(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}addEventListener("resize",size);size();
+const anchor=r=>({agent:[0,0],tools:[.9,.5],arac:[.9,-.6],ui:[-.8,.8],core:[-.2,-.8],dis:[0,0]}[r]||[0,0]);
+function load(d,keep){const old=keep?byId:{};DATA=d;N=d.nodes.map(n=>{const o=old[n.id];const a=anchor(n.reg);return Object.assign(n,{x:o?o.x:a[0]*160+Math.random()*80-40,y:o?o.y:a[1]*160+Math.random()*80-40,vx:0,vy:0,r:2.5+Math.sqrt(n.lines||10)*.45})});
+byId={};N.forEach(n=>byId[n.id]=n);const ku=byId["ext:KULLANICI"],ll=byId["ext:LLM"];if(ku){ku.fx=-330;ku.fy=0}if(ll){ll.fx=330;ll.fy=0}
+E=d.edges.filter(e=>byId[e.s]&&byId[e.t]).map(e=>Object.assign(e,{a:byId[e.s],b:byId[e.t]}));
+st.textContent=d.stats.nodes+" nöron · "+d.edges.length+" sinaps · "+d.stats.tools+" araç · yeni "+d.stats.born_nodes+"/"+d.stats.born_edges;
+document.getElementById("lv").textContent=(LIVE?"● canlı ":"anlık ")+d.generated.slice(11,19)+"Z"}
+function path(s){const prov=(s.model||"").startsWith("deepseek")||!s.model?"agent.client":"agent.openai_client";
+return ["ext:KULLANICI","losmanchos","agent.loop",byId[prov]?prov:"agent.client","ext:LLM"].filter(i=>byId[i])}
+function emit(s){const p=path(s);if(p.length<2)return;const ok=s.ok;P.push({p,t:0,c:"#5ac8fa",s:2+Math.min(5,Math.log10(1+s.in)*1.3),dir:1});
+P.push({p:p.slice().reverse(),t:-1.2,c:ok?"#bf5af2":"#ff453a",s:2+Math.min(5,Math.log10(1+s.out)*1.3),dir:-1});
+document.getElementById("sh").innerHTML="<b>→ LLM</b> "+s.in+" kr · <b>← yanıt</b> "+s.out+" kr · "+(s.secs!=null?(+s.secs).toFixed(1)+" sn · ":"")+(s.purpose||"çağrı")+" <i>"+(s.model||"")+(ok?"":" · HATA")+"</i>"}
+function pump(){if(!play)return;if(!queue.length&&!LIVE&&DATA.signals.length)queue=DATA.signals.slice();const s=queue.shift();if(s)emit(s)}
+function step(){const al=.9;for(const n of N){n.vx*=.82;n.vy*=.82}
+for(let i=0;i<N.length;i++){const a=N[i];for(let j=i+1;j<N.length;j++){const b=N[j];let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.1;if(d2>40000)continue;const f=420/d2,d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}
+const an=anchor(a.reg);a.vx+=(an[0]*220-a.x)*.004;a.vy+=(an[1]*200-a.y)*.004}
+for(const e of E){const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,d=Math.sqrt(dx*dx+dy*dy)+.1,f=(d-50)*.012;e.a.vx+=dx/d*f;e.a.vy+=dy/d*f;e.b.vx-=dx/d*f;e.b.vy-=dy/d*f}
+for(const n of N){if(n.fx!=null){n.x=n.fx;n.y=n.fy;continue}n.x+=Math.max(-6,Math.min(6,n.vx));n.y+=Math.max(-6,Math.min(6,n.vy))}}
+function X(n){return(n.x*V.k+V.x)*DPR+W*DPR/2}function Y(n){return(n.y*V.k+V.y)*DPR+H*DPR/2}
+function draw(ts){step();cx.clearRect(0,0,cv.width,cv.height);const nb=new Set();if(sel){nb.add(sel.id);E.forEach(e=>{if(e.a===sel)nb.add(e.b.id);if(e.b===sel)nb.add(e.a.id)})}
+const pulse=.5+.5*Math.sin(ts/260);cx.lineCap="round";
+for(const e of E){const hot=sel&&(e.a===sel||e.b===sel),nw=e.born&&showNew;cx.globalAlpha=sel?(hot?.9:.05):(nw?.95:.22);cx.strokeStyle=nw?"#30d158":(e.k==="llm"?"#ff453a":e.k==="tool"||e.k==="def"?"#ff9f0a":"#8b93a7");cx.lineWidth=(nw?2.5+pulse*2:hot?1.6:.7)*DPR;cx.beginPath();cx.moveTo(X(e.a),Y(e.a));cx.lineTo(X(e.b),Y(e.b));cx.stroke()}
+for(const n of N){const dim=sel&&!nb.has(n.id);cx.globalAlpha=dim?.12:1;cx.fillStyle=COL[n.reg]||"#999";cx.beginPath();cx.arc(X(n),Y(n),n.r*V.k*DPR,0,7);cx.fill();
+if(n.born&&showNew){cx.strokeStyle="#30d158";cx.lineWidth=2*DPR;cx.beginPath();cx.arc(X(n),Y(n),(n.r+4+pulse*5)*V.k*DPR,0,7);cx.stroke()}
+if(n.kind==="ext"||sel===n||(V.k>1.6&&n.kind==="mod")){cx.globalAlpha=dim?.2:1;cx.fillStyle=getComputedStyle(document.body).color;cx.font=(10*DPR)+"px system-ui";cx.fillText(n.id.replace("tool:",""),X(n)+(n.r+3)*V.k*DPR,Y(n)+3*DPR)}}
+cx.globalAlpha=1;P=P.filter(q=>q.t<q.p.length-1+.01);for(const q of P){q.t+=.03;if(q.t<0)continue;const i=Math.min(q.p.length-2,Math.floor(q.t)),f=Math.min(1,q.t-i),a=byId[q.p[i]],b=byId[q.p[i+1]];const x=X(a)+(X(b)-X(a))*f,y=Y(a)+(Y(b)-Y(a))*f;cx.shadowColor=q.c;cx.shadowBlur=14*DPR;cx.fillStyle=q.c;cx.beginPath();cx.arc(x,y,q.s*V.k*DPR,0,7);cx.fill();cx.shadowBlur=0}
+requestAnimationFrame(draw)}
+function info(n){const ins=E.filter(e=>e.b===n).map(e=>e.a.id.replace("tool:","")),outs=E.filter(e=>e.a===n).map(e=>e.b.id.replace("tool:",""));
+sh.innerHTML="<b>"+n.id+"</b> <i>"+n.reg+(n.set?" · "+n.set:"")+" · "+n.lines+" sat"+(n.born?" · 🌱 yeni":"")+"</i>"+(n.doc?"<br>"+n.doc:"")+"<br><i>gelen "+ins.length+":</i> "+ins.slice(0,8).join(", ")+"<br><i>giden "+outs.length+":</i> "+outs.slice(0,8).join(", ")}
+function hit(px,py){let b=null,bd=1e9;for(const n of N){const dx=X(n)/DPR-px,dy=Y(n)/DPR-py,d=dx*dx+dy*dy,r=Math.max(14,n.r*V.k+8);if(d<r*r&&d<bd){b=n;bd=d}}return b}
+let ptr={},moved=0,pd=0;cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY];moved=0;pd=0;});
+cv.addEventListener("pointermove",e=>{const p=ptr[e.pointerId];if(!p)return;const ids=Object.keys(ptr);if(ids.length===2){const o=ids.find(i=>i!=e.pointerId),q=ptr[o];const d0=Math.hypot(p[0]-q[0],p[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(d0>0)V.k=Math.max(.3,Math.min(6,V.k*d1/d0))}else{V.x+=e.clientX-p[0];V.y+=e.clientY-p[1]}moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);ptr[e.pointerId]=[e.clientX,e.clientY]});
+cv.addEventListener("pointerup",e=>{delete ptr[e.pointerId];if(moved<6){sel=hit(e.clientX,e.clientY);if(sel)info(sel);else sh.innerHTML="<i>Bir nörona dokun.</i>"}});
+cv.addEventListener("wheel",e=>{e.preventDefault();V.k=Math.max(.3,Math.min(6,V.k*(e.deltaY<0?1.1:.9)))},{passive:false});
+document.getElementById("bp").onclick=e=>{play=!play;e.target.classList.toggle("on",play);e.target.textContent="sinyal "+(play?"▶":"⏸")};
+document.getElementById("bn").onclick=e=>{showNew=!showNew;e.target.classList.toggle("on",showNew)};
+async function poll(){try{const d=await (await fetch("/data.json",{cache:"no-store"})).json();const fresh=d.signals.filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>seen.add(s.ts+s.in+s.out));if(!tick){fresh.slice(-6).forEach(s=>queue.push(s))}else fresh.forEach(s=>queue.push(s));tick=1;load(d,true)}catch(e){}}
+load(DATA||{nodes:[],edges:[],signals:[],stats:{nodes:0,tools:0,born_nodes:0,born_edges:0},generated:"0000-00-00T00:00:00Z"});
+if(LIVE){poll();setInterval(poll,3000)}
+setInterval(pump,1500);for(let i=0;i<260;i++)step();requestAnimationFrame(draw);
+</script></body></html>
