@@ -1,4 +1,4 @@
-### live sonuç (2026-11-27T20:22:31Z, sha 0eee67c)
+### live sonuç (2026-11-27T22:11:34Z, sha bd3438e)
 **pytest**
 ```
 ........................................................................ [  8%]
@@ -25,7 +25,7 @@
 ........................................................................ [ 94%]
 ........................................................................ [ 98%]
 ...................                                                      [100%]
-1747 passed in 69.24s (0:01:09)
+1747 passed in 60.49s (0:01:00)
 ```
 **offline**
 ```
@@ -77,8 +77,8 @@
 **llm**
 ```
   ℹ  Yeni oturum açılacak...
-  ✅ Yeni oturum kaydedildi: e265926e...
-Merhaba! 😊
+  ✅ Yeni oturum kaydedildi: 1f1fc0d5...
+Merhaba!
 ```
 **kaggle**
 ```
@@ -86,5 +86,10 @@ kaggle ok: ahmetgndoan
 ```
 **kapk**
 ```
+[kaggle] datasets create -> Dataset creation error: The requested slug "losmanchos-apk-data" is already in use by a dataset. Please choose another slug.
 HATA: dataset ahmetgndoan/losmanchos-apk-data hazır olmadı (dosyalar listede yok: ['alembic-1.20.1-py3-none-any.whl', 'androguard-4.1.4-py3-none-any.whl', 'apkinspector-1.3.7-py3-none-any.whl', 'app.apk', 'asn1crypto-1.5.1-py2.py3-none-any.whl'])
+son status: ready
+son dosya listesi: name      size  creationDate                
+-------  -----  --------------------------  
+app.apk  18489  2026-11-25 03:07:52.653000
 ```
