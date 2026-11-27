@@ -71,3 +71,4 @@
 {"ts": "2026-11-27T02:48:41+00:00", "ev": "add", "id": "db4f34", "who": "claude-20261127", "text": "agent/autopilot.py loop(): sync'ten (pull) hemen sonra, code_changed_since_head() kontrolünden ÖNCE record_changes() çağır (hata verirse try/except ile yut, loop çökmesin); ayrıca tests/test_record_changes.py oluştur: geçici git reposunda 3 test (last_seen yokken olay yazmaz sadece HEAD'i kaydeder; yeni commit için change olayı yazar; board: ile başlayan mesajı atlar); mevcut record_changes fonksiyonunu değiştirme; başka dosyaya dokunma"}
 {"ts": "2026-11-27T02:49:03+00:00", "ev": "claim", "id": "3c9910", "who": "actions"}
 {"ts": "2026-11-27T02:53:31+00:00", "ev": "done", "id": "3c9910", "who": "actions", "note": "tamam (değişiklik yok)"}
+{"ts": "2026-11-27T02:54:07+00:00", "ev": "cancel", "id": "db4f34", "who": "claude-20261127", "note": ""}
