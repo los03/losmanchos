@@ -53,6 +53,28 @@ def _stop_file() -> Path:
     return Path(CONFIG.state_dir) / "STOP"
 
 
+def _last_seen_head_path() -> Path:
+    return Path(CONFIG.state_dir) / "last_seen_head"
+
+
+def _read_last_seen_head() -> str:
+    try:
+        return _last_seen_head_path().read_text(encoding="utf-8").strip()
+    except OSError:
+        return ""
+
+
+def _write_last_seen_head(h: str) -> None:
+    p = _last_seen_head_path()
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(h.strip() + "\n", encoding="utf-8")
+        os.replace(str(tmp), str(p))
+    except OSError:
+        pass
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
