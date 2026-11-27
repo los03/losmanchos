@@ -79,24 +79,6 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def code_changed_since_head() -> bool:
-    """HEAD'deki son görülen commit'ten bu yana agent/ veya config.py değişti mi?
-
-    Otopilot loop() içinde kullanılır: servis kendi kodunu güncellediyse yeniden
-    başlatılabilmesi için döngüden çıkılır. İlk çağrıda referans HEAD kaydedilir
-    ve False döner (yanlış pozitif yeniden başlatma olmasın).
-    """
-    head = _head()
-    if not head:
-        return False
-    last = _read_last_seen_head()
-    _write_last_seen_head(head)
-    if not last or last == head:
-        return False
-    p = _git("diff", "--name-only", last, head, "--", "agent", "config.py")
-    return bool(p.stdout.strip())
-
-
 def record_changes() -> list:
     """state/last_seen'deki hash'ten HEAD'e kadar commit'leri panoya 'change' olarak yaz.
 
