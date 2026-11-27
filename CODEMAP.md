@@ -112,7 +112,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_graph.py⚡ (206) ←0 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_events.py⚡ (45) ←2 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
+- beyin_graph.py⚡ (214) ←0 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (88) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - cron_tools.py⚡ (22) ←0 Zamanlanmış görev aracı (agent/cron.py). Ajanın oluşturduğu işler KAPA
@@ -132,7 +133,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (124) ←7
+- registry.py⚡ (138) ←7
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
@@ -148,4 +149,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 139 kaynak, 180 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 140 kaynak, 180 test.

@@ -34,3 +34,24 @@ def test_sinyal_metin_sizdirmaz(tmp_path, monkeypatch):
 def test_render_gomulu_veri():
     html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
     assert "/*DATA*/null" not in html and "const LIVE=false" in html
+
+
+def test_olay_gunlugu_arac_cagrisi(tmp_path, monkeypatch):
+    from tools import beyin_events as be
+    monkeypatch.setattr(be, "ROOT", tmp_path)
+    be.log("tool", name="read_file", ok=True, secs=0.1, gizli=["liste-yazilmaz"])
+    ev = be.read()
+    assert ev[0]["name"] == "read_file" and "gizli" not in ev[0]
+    monkeypatch.setenv("LOS_BEYIN", "0")
+    be.log("tool", name="x")
+    assert len(be.read()) == 1
+
+
+def test_registry_cagri_olay_yazar(tmp_path, monkeypatch):
+    from tools import beyin_events as be
+    from tools.registry import ToolRegistry
+    monkeypatch.setattr(be, "ROOT", tmp_path)
+    r = ToolRegistry()
+    name = next(t["name"] for t in r.list_tools(respect_toolsets=False) if t["name"] == "list_skills")
+    r.call(name)
+    assert any(e.get("name") == name for e in be.read())

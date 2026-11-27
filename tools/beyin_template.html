@@ -34,7 +34,7 @@ textarea{flex:1;resize:none;font:inherit;color:var(--fg);background:var(--bg);bo
 let DATA=/*DATA*/null;const LIVE=/*LIVE*/false;
 const COL={agent:"#5ac8fa",tools:"#ffd60a",arac:"#ff9f0a",ui:"#bf5af2",core:"#e8eaf0",dis:"#ff453a"},LBL={agent:"agent",tools:"tools",arac:"araçlar",ui:"ui",core:"çekirdek",dis:"dış"};
 const $=i=>document.getElementById(i),cv=$("c"),cx=cv.getContext("2d");
-let W,H,DPR=Math.min(2,devicePixelRatio||1),V={x:0,y:0,k:1},N=[],E=[],byId={},sel=null,showNew=false,play=true,filt=null,queue=[],P=[],seen=new Set(),first=true,glow={},adj={},mode="ask",hist=[],busy=false,sample=null,db=null;
+let W,H,DPR=Math.min(2,devicePixelRatio||1),V={x:0,y:0,k:1},N=[],E=[],byId={},sel=null,showNew=false,play=true,filt=null,queue=[],P=[],seen=new Set(),first=true,glow={},adj={},mode="ask",evq=[],evDone=false,hist=[],busy=false,sample=null,db=null;
 const now=()=>performance.now();
 function size(){W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR}addEventListener("resize",size);size();
 const anchor=r=>({agent:[0,0],tools:[.9,.5],arac:[.9,-.6],ui:[-.8,.8],core:[-.2,-.8],dis:[0,0]}[r]||[0,0]);
@@ -51,7 +51,8 @@ function light(id,ms){glow[id]=now()+(ms||3500)}
 function llmPath(model){const prov=(model||"").startsWith("deepseek")||!model?"agent.client":"agent.openai_client";return["ext:KULLANICI","losmanchos","agent.loop",byId[prov]?prov:"agent.client","ext:LLM"].filter(i=>byId[i])}
 function emit(s){const p=llmPath(s.model);pulse(p,"#5ac8fa",2+Math.min(5,Math.log10(1+s.in)*1.3));pulse(p.slice().reverse(),s.ok?"#bf5af2":"#ff453a",2+Math.min(5,Math.log10(1+s.out)*1.3),1.2);
 note("→ LLM "+s.in+" kr · ← "+s.out+" kr"+(s.secs!=null?" · "+(+s.secs).toFixed(1)+" sn":"")+" · "+(s.purpose||"çağrı")+(s.ok?"":" · HATA"))}
-function pump(){if(!play||busy)return;if(!queue.length&&!LIVE&&DATA.signals.length)queue=DATA.signals.slice();const s=queue.shift();if(s)emit(s)}
+function toolEv(e){if(!byId['tool:'+e.name])return;pulse(bfs('agent.loop','tool:'+e.name).slice(0,8),e.ok?'#ffd60a':'#ff453a',3.5);light('tool:'+e.name,3500);note('⚙ '+e.name+(e.ok?'':' HATA')+(e.secs!=null?' · '+e.secs+' sn':''))}
+function pump(){if(!play||busy)return;if(evq.length){toolEv(evq.shift());return}if(!queue.length&&!LIVE&&DATA.events&&DATA.events.length&&!evDone){evq=DATA.events.filter(e=>e.kind==='tool');evDone=true}if(!queue.length&&!LIVE&&DATA.signals.length)queue=DATA.signals.slice();const s=queue.shift();if(s)emit(s)}
 function step(){for(const n of N){n.vx*=.82;n.vy*=.82}
 for(let i=0;i<N.length;i++){const a=N[i];for(let j=i+1;j<N.length;j++){const b=N[j];let dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy+.1;if(d2>40000)continue;const f=420/d2,d=Math.sqrt(d2);dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f}const an=anchor(a.reg);a.vx+=(an[0]*220-a.x)*.004;a.vy+=(an[1]*200-a.y)*.004}
 for(const e of E){const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,d=Math.sqrt(dx*dx+dy*dy)+.1,f=(d-50)*.012;e.a.vx+=dx/d*f;e.a.vy+=dy/d*f;e.b.vx-=dx/d*f;e.b.vy-=dy/d*f}
@@ -102,7 +103,7 @@ async function task(q){bubble("u","📌 "+q);if(!db){bubble("a","Görev kuyruğu
 try{const id="g"+Date.now().toString(36);await db.collection("gorevler").doc(id).set({text:q,ts:new Date().toISOString(),durum:"yeni"});pulse(["ext:KULLANICI","losmanchos","agent.loop","agent.autopilot"].filter(i=>byId[i]),"#ffd60a",5);light("agent.autopilot",4000);bubble("a","Görev kuyruğa yazıldı (#"+id.slice(1)+"). Repoya geçmesi için Claude sohbetinde “kuyruktaki görevleri panoya al” de.")}catch(e){bubble("a","Kuyruğa yazılamadı: "+(e.code||"hata"))}}
 async function send(){const q=$("in").value.trim();if(!q||busy)return;$("in").value="";$("in").style.height="auto";if(mode==="task")return task(q);if(!sample){bubble("a","Sohbet bu görünümde yok (Claude erişimi gerekir). Sayfayı claude.ai'de aç.");return}ask(q)}
 $("go").onclick=send;$("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("in").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(90,e.target.scrollHeight)+"px"});
-async function poll(){try{const d=await (await fetch("/data.json",{cache:"no-store"})).json();const fresh=d.signals.filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>seen.add(s.ts+s.in+s.out));(first?fresh.slice(-6):fresh).forEach(s=>queue.push(s));first=false;load(d,true)}catch(e){}}
+async function poll(){try{const d=await (await fetch("/data.json",{cache:"no-store"})).json();const fresh=d.signals.filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>seen.add(s.ts+s.in+s.out));(d.events||[]).filter(e=>e.kind==='tool'&&!seen.has('e'+e.ts+e.name)).forEach(e=>{seen.add('e'+e.ts+e.name);if(!first)evq.push(e)});(first?fresh.slice(-6):fresh).forEach(s=>queue.push(s));first=false;load(d,true)}catch(e){}}
 load(DATA||{nodes:[],edges:[],signals:[],stats:{nodes:0,tools:0,born_nodes:0,born_edges:0},generated:"0000-00-00T00:00:00Z"});
 if(LIVE){poll();setInterval(poll,3000)}
 (async()=>{try{if(window.claude&&claude.use){sample=await claude.use("sample");db=await claude.use("db")}}catch(e){}if(!sample)$("in").placeholder="Sohbet için sayfayı claude.ai'de aç";

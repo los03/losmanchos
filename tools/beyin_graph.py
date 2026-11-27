@@ -110,6 +110,14 @@ def read_board(limit=30):
     return ev
 
 
+def _events():
+    try:
+        from tools.beyin_events import read
+        return read()
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def build(prev_path=None):
     mods = modules()
     known = set(mods)
@@ -155,7 +163,7 @@ def build(prev_path=None):
         b = (old or {}).get("born") or (None if (first or old) else now)
         if b and b >= cutoff:
             e["born"] = b
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "board": read_board(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
