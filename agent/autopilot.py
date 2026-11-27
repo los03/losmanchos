@@ -13,7 +13,7 @@ hattı (hakem dosyaları, test kapısı) aynen geçerli; burada gevşetilmez.
 
 Kullanım (herkes için aynı):
   python -m agent.autopilot add "görev"      # direktif ver (insan veya ajan)
-  python -m agent.autopilot list|status
+  python -m agent.autopilot list|status [--kisa]   # --kisa: en çok 8 satır özet
   python -m agent.autopilot claim|done <id> [not]|fail <id> [not]|release <id>|cancel <id>
   python -m agent.autopilot run              # tek tur
   python -m agent.autopilot loop [saniye]    # sürekli (durdur: `stop` veya state/STOP dosyası)
@@ -307,6 +307,57 @@ def _revert(to: str = "HEAD"):
     _git("clean", "-fdq")
 
 
+REPORT_REL = "reports/son.md"
+
+
+def kisa_ozet(max_lines: int = 8) -> str:
+    """`status --kisa`: en çok 8 satır — sayılar, sahipli/açık görevler, son olay, son commit."""
+    tasks = list(fold(read_events()).values())
+    n = {k: sum(1 for t in tasks if t["status"] == k)
+         for k in ("open", "claimed", "done", "failed", "cancelled")}
+    lines = [f"pano: açık {n['open']} · sahipli {n['claimed']} · bitti {n['done']} · "
+             f"başarısız {n['failed']} · iptal {n['cancelled']}"]
+    for st, sym in (("claimed", "▶"), ("open", "○")):
+        for t in [t for t in tasks if t["status"] == st][:2]:
+            who = f" ({t['owner']})" if t["owner"] else ""
+            lines.append(f"{sym} #{t['id']}{who} {t['text'][:55]}")
+    ev = read_events()
+    if ev:
+        e = ev[-1]
+        lines.append(f"son olay: {e.get('ev')} #{e.get('id', '-')} {e.get('who', '')} {str(e.get('ts', ''))[11:19]}")
+    c = _git("log", "-1", "--format=%h %s").stdout.strip()
+    if c:
+        lines.append("son commit: " + c[:70])
+    return "\n".join(lines[:max_lines])
+
+
+def _changed_files(base: str) -> list:
+    """base'den beri değişen dosyalar (koşucu commit'leri + çalışma ağacı + yeni dosyalar); pano/rapor hariç."""
+    a = _git("diff", "--name-only", base).stdout.split()
+    b = _git("ls-files", "-o", "--exclude-standard").stdout.split()
+    return sorted({f for f in a + b if not f.startswith("board/") and f != REPORT_REL})
+
+
+def _report(task: dict, who: str, result: str, t0: float, files: list, commit: bool):
+    """reports/son.md (<=10 satır). Hiçbir hata otopiloti bozamaz. commit=True: yalnız bu dosyayı commit'ler."""
+    try:
+        fl = ", ".join(files[:6]) + (f" (+{len(files) - 6})" if len(files) > 6 else "")
+        lines = ["# Otopilot son tur",
+                 f"- görev: #{task['id']} {task['text'][:80]}",
+                 f"- sonuç: {result[:140]}",
+                 f"- süre: {time.time() - t0:.0f} sn",
+                 f"- değişen: {fl or '-'}",
+                 f"- ajan: {who} · {_iso(_now())}"]
+        p = _root() / REPORT_REL
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if commit:
+            _git("add", REPORT_REL)
+            _git("commit", "-q", "-m", "autopilot: son tur raporu", "--", REPORT_REL)
+    except Exception:
+        pass
+
+
 def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict:
     who = who or who_am_i()
     br = _git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -344,6 +395,7 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
         baseline()                               # runner'dan önce referans ölç
         gate = regression_gate
     head0 = _head()
+    t0 = time.time()
     prompt = (f"[PANO #{task['id']}] {task['text']}\n"
               "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; "
               "bitince kısa özet ver, bitiremezsen nedenini yaz.")
@@ -369,7 +421,9 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
             if not g_ok:
                 reason = "test kapısı kırmızı: " + g_msg
     if reason:
+        files = _changed_files(head0)
         _revert(head0)
+        _report(task, who, "fail: " + reason, t0, files, commit=True)
         finish("fail", task["id"], who, reason, sync)
         try:
             record_changes()
@@ -377,6 +431,7 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
             pass
         return {"action": "fail", "id": task["id"], "msg": reason}
 
+    _report(task, who, "done: tamam", t0, _changed_files(head0), commit=False)   # ana commit'e girer
     _git("add", "-A")
     c = _git("commit", "-q", "-m", f"autopilot(#{task['id']}): {task['text'][:60]}")
     note = "tamam" if c.returncode == 0 else "tamam (değişiklik yok)"
@@ -458,6 +513,9 @@ def main(argv=None) -> int:
     elif cmd in ("list", "status"):
         if cmd == "status":
             pull()
+            if "--kisa" in a:
+                print(kisa_ozet())
+                return 0
         ts = [t for t in fold(read_events()).values() if cmd == "list" or t["status"] in ("open", "claimed")]
         print("\n".join(_fmt(t) for t in ts) or "pano boş")
     elif cmd == "claim":
