@@ -195,7 +195,8 @@ def claim_next(who: str = None, sync: bool = True):
 # ── boşluk keşfi + test kapısı ────────────────────────────────────────────
 def default_gate():
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"],
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider",
+                            "-p", "no:debugging"],
                            cwd=str(_root()), capture_output=True, text=True, timeout=GATE_TIMEOUT)
     except subprocess.TimeoutExpired:
         return False, "pytest zaman aşımı"
