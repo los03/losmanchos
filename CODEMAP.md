@@ -12,13 +12,13 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 
 ## agent
 - about.py (27) ←1 Projeyi sade dille anlatan /hakkinda metni (kullanıcı kafası karışınca
-- acceptance.py (160) ←2 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
+- acceptance.py (161) ←2 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
 - analyzer.py (184) ←2 LLM tabanlı analiz — sabit kategori yok, her seferinde yorum
 - apk_navigator.py (285) ←0 APK navigator — büyük decompile dizininde hedefli gezinme
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
 - async_exec.py (58) ←0 Async executor — paralel komut
-- autopilot.py (412) ←0 Otopilot + ortak görev panosu — GİT = SUNUCU
+- autopilot.py (503) ←1 Otopilot + ortak görev panosu — GİT = SUNUCU
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (171) ←2 Canlı yetenek envanteri + öz-denetim
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
@@ -31,13 +31,14 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - context.py (74) ←2
 - context_files.py (67) ←2 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
 - context_pack.py (116) ←5 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
-- cron.py (349) ←3 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
+- cron.py (350) ←3 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - curated_memory.py (173) ←6 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
+- durum.py (81) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
 - events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
 - evolution_engine.py (220) ←5 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
@@ -110,6 +111,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
+- board_graph.py⚡ (88) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - cron_tools.py⚡ (22) ←0 Zamanlanmış görev aracı (agent/cron.py). Ajanın oluşturduğu işler KAPA
 - curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
@@ -144,4 +146,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 134 kaynak, 175 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 136 kaynak, 178 test.
