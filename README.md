@@ -103,3 +103,4 @@ MIT
 - `status`: mevcut durumu gösterir
 - `loop`: otopilot döngüsünü başlatır
 - `stop`: döngüyü durdurur
+- log: tail -f ~/ap.log
