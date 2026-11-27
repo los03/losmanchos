@@ -21,6 +21,16 @@ jobs:
           case "$out" in *"pano boş"*) echo "work=false" >> $GITHUB_OUTPUT;; *) echo "work=true" >> $GITHUB_OUTPUT;; esac
       - if: steps.gate.outputs.work == 'true'
         run: pip install -r requirements.txt deepseek-pow
+      - name: Ogrenme verisini geri yukle (calisma agacina dokunmadan)
+        if: steps.gate.outputs.work == 'true'
+        run: |
+          mkdir -p state/selftrain
+          git fetch origin agent-work 2>/dev/null || true
+          if git rev-parse -q --verify origin/agent-work >/dev/null; then
+            for pair in traces.jsonl:lineage/traces.jsonl selftrain/state.json:lineage/selftrain_state.json strategies.json:lineage/strategies.json; do
+              git show "origin/agent-work:${pair#*:}" > "state/${pair%%:*}" 2>/dev/null || rm -f "state/${pair%%:*}"
+            done
+          fi
       - if: steps.gate.outputs.work == 'true'
         env:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
@@ -35,3 +45,20 @@ jobs:
           mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
           python -m agent.autopilot run
           rm -f state/token
+      - name: Ogrenme verisini kalici yap (agent-work, ayri worktree)
+        if: steps.gate.outputs.work == 'true' && always()
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+        run: |
+          set +e
+          rm -f state/token
+          git fetch origin agent-work 2>/dev/null
+          git rev-parse -q --verify origin/agent-work >/dev/null || { echo "agent-work yok, atlandi"; exit 0; }
+          git worktree add -q -B agent-work "$RUNNER_TEMP/aw" origin/agent-work || exit 0
+          cp -r state "$RUNNER_TEMP/aw/state"
+          cd "$RUNNER_TEMP/aw"
+          bash scripts/persist_data.sh save
+          git add lineage/
+          git diff --cached --quiet && { echo "degisiklik yok"; exit 0; }
+          git commit -qm "veri: otopilot ${{ github.run_id }} (otomatik)"
+          git push origin HEAD:agent-work && echo "agent-work guncellendi" || echo "push basarisiz (veri bu turda kaybedilebilir)"
