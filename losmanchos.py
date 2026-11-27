@@ -189,160 +189,222 @@ def _cmd_upgrade(loop, split):
         split.error(f"/upgrade hata: {e}")
 
 
+def _safe_print(split, fn, err_fmt="{e}"):
+    """fn() ciktisini yazdir; hata olursa split.error(err_fmt)."""
+    try:
+        print(fn(), flush=True)
+    except Exception as e:  # noqa: BLE001
+        split.error(err_fmt.format(e=e))
+    return True
+
+
+def _c_exit(arg, cmd, client, loop, st, split):
+    _cmd_exit(client, loop)
+    return False  # _cmd_exit sys.exit eder; donerse (mock) eski davranis: False
+
+
+def _c_new(arg, cmd, client, loop, st, split):
+    if client.session_file.exists():
+        client.session_file.unlink()
+    client.session_id = None
+    client.create_session()
+    st["tokens"] = 0
+    st["steps"] = 0
+    split.success(f"Yeni oturum: {client.session_id[:8]}")
+    return True
+
+
+def _c_status(arg, cmd, client, loop, st, split):
+    render.status_bar(client.session_id or "", st["tokens"], st["steps"])
+    return True
+
+
+def _c_tokens(arg, cmd, client, loop, st, split):
+    split.status(f"Toplam token: ~{st['tokens']}")
+    return True
+
+
+def _c_files(arg, cmd, client, loop, st, split):
+    import subprocess
+    split.status(f"Dizin: {CONFIG.work_dir}")
+    subprocess.run(["ls", "-lah", str(CONFIG.work_dir)])
+    return True
+
+
+def _c_memory(arg, cmd, client, loop, st, split):
+    m = mem_mod.Memory()
+    split.status("Bellek:")
+    print(m.summary() or "  (boş)")
+    return True
+
+
+def _c_hatirla(arg, cmd, client, loop, st, split):
+    if arg:
+        mem_mod.Memory().add_fact(arg)
+        split.success(f"Kaydedildi: {arg}")
+    return True
+
+
+def _c_log(arg, cmd, client, loop, st, split):
+    log_file = CONFIG.log_dir / "losmanchos.log"
+    if log_file.exists():
+        import subprocess
+        subprocess.run(["tail", "-n", "20", str(log_file)])
+    return True
+
+
+def _c_clear(arg, cmd, client, loop, st, split):
+    import os
+    os.system("clear")
+    render.banner()
+    render.menu()
+    return True
+
+
+def _c_undo(arg, cmd, client, loop, st, split):
+    from tools import backup
+    split.status(backup.restore_latest())
+    return True
+
+
+def _c_model(arg, cmd, client, loop, st, split):
+    if arg in ("chat", "reasoner"):
+        CONFIG.model = f"deepseek-{arg}"
+        split.success(f"Model: {CONFIG.model}")
+    else:
+        split.status(f"Model: {CONFIG.model} (chat|reasoner)")
+    return True
+
+
+def _c_commands(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.commands_help import commands_text
+        return commands_text()
+    return _safe_print(split, _t)
+
+
+def _c_help(arg, cmd, client, loop, st, split):
+    render.menu()
+    return True
+
+
+def _c_evolve(arg, cmd, client, loop, st, split):
+    try:
+        n = int(arg.strip()) if arg.strip().isdigit() else 3
+    except Exception:
+        n = 3
+    return _safe_print(split, lambda: loop.evolve_generations(n), "Evrim hatası: {e}")
+
+
+def _c_edin(arg, cmd, client, loop, st, split):
+    _cmd_edin(arg, client, split)
+    return True
+
+
+def _c_revert(arg, cmd, client, loop, st, split):
+    return _safe_print(split, loop.revert_to_good)
+
+
+def _c_lineage(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.evolution_engine import history_text
+        return history_text()
+    return _safe_print(split, _t)
+
+
+def _c_about(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.about import about_text
+        return about_text()
+    return _safe_print(split, _t)
+
+
+def _c_doctor(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.doctor import run_checks, format_report
+        return format_report(run_checks(net="--net" in cmd))
+    return _safe_print(split, _t, "Doktor hatası: {e}")
+
+
+def _c_toolsets(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.toolsets import status_text
+        return status_text()
+    return _safe_print(split, _t, "Toolset hatası: {e}")
+
+
+def _c_caps(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.capabilities import selfcheck, format_report, awareness
+        return format_report(selfcheck()) + "\n\n" + (awareness() or "")
+    return _safe_print(split, _t, "Yetenek denetimi hatası: {e}")
+
+
+def _c_durum(arg, cmd, client, loop, st, split):
+    def _t():
+        from agent.status import build_status
+        return build_status()
+    return _safe_print(split, _t, "Durum hatası: {e}")
+
+
+def _c_compact(arg, cmd, client, loop, st, split):
+    try:
+        loop.compactor.compact(client, loop.memory, loop._get_history(), split.status)
+        split.success("Bağlam sıkıştırıldı.")
+    except Exception as e:  # noqa: BLE001
+        split.error(f"Özetleme hatası: {e}")
+    return True
+
+
+def _c_version(arg, cmd, client, loop, st, split):
+    split.status(f"Losmanchos v{__version__}")
+    return True
+
+
+def _c_upgrade(arg, cmd, client, loop, st, split):
+    _cmd_upgrade(loop, split)
+    return True
+
+
+def _c_preflight(arg, cmd, client, loop, st, split):
+    try:
+        from agent.preflight import run_preflight, format_preflight
+        print(format_preflight(run_preflight()))
+    except Exception as e:  # noqa: BLE001
+        split.error(f"/preflight hata: {e}")
+    return True
+
+
+# komut adi (alias'lar dahil) -> islemci. Hepsi (arg, cmd, client, loop, st, split) alir.
+_COMMANDS = {
+    **dict.fromkeys(("/exit", "/quit", "/q"), _c_exit),
+    **dict.fromkeys(("/new", "/reset"), _c_new),
+    "/status": _c_status, "/tokens": _c_tokens, "/files": _c_files,
+    "/memory": _c_memory, "/hatirla": _c_hatirla, "/log": _c_log,
+    "/clear": _c_clear, "/undo": _c_undo, "/model": _c_model,
+    **dict.fromkeys(("/komutlar", "/commands"), _c_commands),
+    "/help": _c_help,
+    **dict.fromkeys(("/evrimles", "/evolve"), _c_evolve),
+    **dict.fromkeys(("/edin", "/transplant"), _c_edin),
+    **dict.fromkeys(("/geridon", "/revert"), _c_revert),
+    **dict.fromkeys(("/evrimgecmis", "/soyagaci", "/lineage"), _c_lineage),
+    **dict.fromkeys(("/hakkinda", "/nedir", "/about"), _c_about),
+    **dict.fromkeys(("/doktor", "/doctor"), _c_doctor),
+    **dict.fromkeys(("/araclar", "/toolset", "/toolsets"), _c_toolsets),
+    **dict.fromkeys(("/yetenek", "/yetenekler", "/caps"), _c_caps),
+    "/durum": _c_durum, "/compact": _c_compact, "/version": _c_version,
+    "/upgrade": _c_upgrade, "/preflight": _c_preflight,
+}
+
+
 def handle_command(cmd: str, client, loop, agent_state, split):
     parts = cmd.strip().split(None, 1)
     name = parts[0]
     arg = parts[1] if len(parts) > 1 else ""
-
-    if name in ("/exit", "/quit", "/q"):
-        _cmd_exit(client, loop)
-    if name in ("/new", "/reset"):
-        if client.session_file.exists():
-            client.session_file.unlink()
-        client.session_id = None
-        client.create_session()
-        agent_state["tokens"] = 0
-        agent_state["steps"] = 0
-        split.success(f"Yeni oturum: {client.session_id[:8]}")
-        return True
-    if name == "/status":
-        render.status_bar(client.session_id or "", agent_state["tokens"], agent_state["steps"])
-        return True
-    if name == "/tokens":
-        split.status(f"Toplam token: ~{agent_state['tokens']}")
-        return True
-    if name == "/files":
-        import subprocess
-        split.status(f"Dizin: {CONFIG.work_dir}")
-        subprocess.run(["ls", "-lah", str(CONFIG.work_dir)])
-        return True
-    if name == "/memory":
-        m = mem_mod.Memory()
-        split.status("Bellek:")
-        print(m.summary() or "  (boş)")
-        return True
-    if name == "/hatirla":
-        if arg:
-            mem_mod.Memory().add_fact(arg)
-            split.success(f"Kaydedildi: {arg}")
-        return True
-    if name == "/log":
-        log_file = CONFIG.log_dir / "losmanchos.log"
-        if log_file.exists():
-            import subprocess
-            subprocess.run(["tail", "-n", "20", str(log_file)])
-        return True
-    if name == "/clear":
-        import os
-        os.system("clear")
-        render.banner()
-        render.menu()
-        return True
-    if name == "/undo":
-        from tools import backup
-        split.status(backup.restore_latest())
-        return True
-    if name == "/model":
-        if arg in ("chat", "reasoner"):
-            CONFIG.model = f"deepseek-{arg}"
-            split.success(f"Model: {CONFIG.model}")
-        else:
-            split.status(f"Model: {CONFIG.model} (chat|reasoner)")
-        return True
-    if name in ("/komutlar", "/commands"):
-        try:
-            from agent.commands_help import commands_text
-            print(commands_text(), flush=True)
-        except Exception as e:
-            split.error(str(e))
-        return True
-    if name == "/help":
-        render.menu()
-        return True
-    if name in ("/evrimles", "/evolve"):
-        try:
-            _n = int(arg.strip()) if arg.strip().isdigit() else 3
-        except Exception:
-            _n = 3
-        try:
-            print(loop.evolve_generations(_n), flush=True)
-        except Exception as e:
-            split.error(f"Evrim hatası: {e}")
-        return True
-    if name in ("/edin", "/transplant"):
-        _cmd_edin(arg, client, split)
-        return True
-    if name in ("/geridon", "/revert"):
-        try:
-            print(loop.revert_to_good(), flush=True)
-        except Exception as e:
-            split.error(str(e))
-        return True
-    if name in ("/evrimgecmis", "/soyagaci", "/lineage"):
-        try:
-            from agent.evolution_engine import history_text
-            print(history_text(), flush=True)
-        except Exception as e:
-            split.error(str(e))
-        return True
-    if name in ("/hakkinda", "/nedir", "/about"):
-        try:
-            from agent.about import about_text
-            print(about_text(), flush=True)
-        except Exception as e:
-            split.error(str(e))
-        return True
-    if name in ("/doktor", "/doctor"):
-        try:
-            from agent.doctor import run_checks, format_report
-            print(format_report(run_checks(net="--net" in cmd)), flush=True)
-        except Exception as e:
-            split.error(f"Doktor hatası: {e}")
-        return True
-    if name in ("/araclar", "/toolset", "/toolsets"):
-        try:
-            from agent.toolsets import status_text
-            print(status_text(), flush=True)
-        except Exception as e:
-            split.error(f"Toolset hatası: {e}")
-        return True
-    if name in ("/yetenek", "/yetenekler", "/caps"):
-        try:
-            from agent.capabilities import selfcheck, format_report, awareness
-            print(format_report(selfcheck()) + "\n\n" + (awareness() or ""), flush=True)
-        except Exception as e:
-            split.error(f"Yetenek denetimi hatası: {e}")
-        return True
-    if name == "/durum":
-        try:
-            from agent.status import build_status
-            print(build_status(), flush=True)
-        except Exception as e:
-            split.error(f"Durum hatası: {e}")
-        return True
-    if name == "/compact":
-        try:
-            loop.compactor.compact(client, loop.memory, loop._get_history(), split.status)
-            split.success("Bağlam sıkıştırıldı.")
-        except Exception as e:
-            split.error(f"Özetleme hatası: {e}")
-        return True
-    if name == "/version":
-        split.status(f"Losmanchos v{__version__}")
-        return True
-    if name == "/upgrade":
-        _cmd_upgrade(loop, split)
-        return True
-    if name == "/preflight":
-        try:
-            from agent.preflight import run_preflight, format_preflight
-            pres = run_preflight()
-            print(format_preflight(pres))
-        except Exception as e:
-            split.error(f"/preflight hata: {e}")
-        return True
-
-    return False
+    handler = _COMMANDS.get(name)
+    if handler is None:
+        return False
+    return bool(handler(arg, cmd, client, loop, agent_state, split))
 
 
 def build_parser() -> argparse.ArgumentParser:

@@ -14,7 +14,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **AÇIK (öncelik):**
 1. DeepSeek token yenilenmeli (`INVALID_TOKEN`).
 2. Kaggle APK (3b): `_upload_dataset` wait 600→1200s canlıda doğrulanmadı → `live` dispatch (kaggle=true), sonucu commit yorumundan oku.
-3. Büyük metotlar (önce karakterizasyon testi): loop_bugbounty._iterative_improve 180, method.run 170, losmanchos.main 166, method._exec_http 156, handle_command 154, loop_evolution._run_evolution 146, client._complete_raw 144.
+3. Büyük metotlar (önce karakterizasyon testi): loop_bugbounty._iterative_improve 180, method.run 170, losmanchos.main 166, method._exec_http 156, loop_evolution._run_evolution 146, client._complete_raw 144.
 4. Pano: `python -m agent.autopilot status`. Hakem dosyaları değiştirilmedi.
 
 **Tuzaklar:** `delete_branch_on_merge` AÇIK → merge sonrası `claude/continue` silinebilir, kontrol et. `state/` gitignore'lu (clone sonrası sıfırlanır).
@@ -25,6 +25,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [05:29] [x] D) autopilot cift code_changed_since_head temizlendi (ilk tanim ikincisi tarafindan golgeleniyordu; aktif olan calisma-agaci-vs-HEAD surumu kaldi)
 - [05:32] [x] PERF) sohbet turu icin SYSTEM_LEAN (8070->1708 karakter, ~%79): Termux/arac-kesif/evrim/bagimlilik bolumleri yalniz komut/gorev turunda; sohbette self_knowledge cift gonderilmiyor (kimlik oneki tasiyor). Sonraki aday: komut turu SYSTEM_BASE'i konuya gore bolumlere ayirmak
 - [05:35] [x] PERF2) SYSTEM_BASE 8070->5826 karakter (-%28): Termux/mirror/arac-kesfi/bagimlilik bolumleri kisaltildi, kurallar korundu; boyut siniri testte 6200. Bolumleme YAPILMADI (tetikleyici riski); once meter.jsonl ile canli olcum
+- [05:38] [x] REFAKTOR) losmanchos.handle_command 154 satir -> 10 satir: komut basina kucuk _c_* islemci + _COMMANDS dagitim tablosu (alias'lar dahil); +26 karakterizasyon testi (1627 test yesil). Siradaki: loop_bugbounty._iterative_improve 180, method.run 170
 <!-- OPEN:END -->
 
 ## Geçmiş
