@@ -358,6 +358,25 @@ def _report(task: dict, who: str, result: str, t0: float, files: list, commit: b
         pass
 
 
+def _label_run(t0: float, label: str) -> None:
+    """Koşunun (ts >= t0) state/traces.jsonl çağrılarına görev düzeyi 'good'/'bad' etiketi yaz.
+    tools.distill'in mevcut etiket satırı biçimini kullanır; hata otopiloti ASLA bozmaz."""
+    try:
+        from tools import distill
+        store = distill.get_store()
+        if not store.enabled:
+            return
+        ids = []
+        for r in distill._read(store.file):
+            if r.get("kind") == "call" and r.get("task_id") and r.get("ts", 0) >= int(t0) \
+                    and r["task_id"] not in ids:
+                ids.append(r["task_id"])
+        for tid in ids:
+            store._append({"kind": "label", "task_id": tid, "label": label, "ts": int(time.time())})
+    except Exception:
+        pass
+
+
 def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict:
     who = who or who_am_i()
     br = _git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -423,6 +442,7 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
     if reason:
         files = _changed_files(head0)
         _revert(head0)
+        _label_run(t0, "bad")
         _report(task, who, "fail: " + reason, t0, files, commit=True)
         finish("fail", task["id"], who, reason, sync)
         try:
@@ -431,6 +451,7 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
             pass
         return {"action": "fail", "id": task["id"], "msg": reason}
 
+    _label_run(t0, "good")
     _report(task, who, "done: tamam", t0, _changed_files(head0), commit=False)   # ana commit'e girer
     _git("add", "-A")
     c = _git("commit", "-q", "-m", f"autopilot(#{task['id']}): {task['text'][:60]}")

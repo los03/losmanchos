@@ -91,3 +91,9 @@
 {"ts": "2026-11-27T17:09:34+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261127"}
 {"ts": "2026-11-27T20:15:33+00:00", "ev": "claim", "id": "3af4f7", "who": "actions"}
 {"ts": "2026-11-27T20:23:05+00:00", "ev": "fail", "id": "3af4f7", "who": "actions", "note": "değişiklik yok (koşucu çıktısı:  BİTTİ  ·  22.4s ──────────────────────────────────────────────────   \u001b[0m❯   ⛔ DeepSeek: Mesajlar çok sık. Daha sonra tekrar deneyin.   ℹ  Görüşürüz!)"}
+{"ts": "2026-11-27T23:19:15+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261128"}
+{"ts": "2026-11-27T23:19:16+00:00", "ev": "release", "id": "3af4f7", "who": "claude-20261128", "note": "yayınlanamadı"}
+{"ts": "2026-11-27T23:19:30+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261128"}
+{"ts": "2026-11-27T23:19:30+00:00", "ev": "claim", "id": "d0e442", "who": "claude-20261128"}
+{"ts": "2026-11-27T23:21:34+00:00", "ev": "done", "id": "3af4f7", "who": "claude-20261128", "note": "_label_run: run_once done->good, fail->bad (distill task etiketi), try/except; tests/test_autopilot_labels.py 6 test"}
+{"ts": "2026-11-27T23:21:34+00:00", "ev": "done", "id": "d0e442", "who": "claude-20261128", "note": "agent/dashboard.py stdlib graf panosu (/data.json, 5sn, SVG, koyu/acik); tests/test_dashboard.py 6 test; python -m agent.dashboard"}
