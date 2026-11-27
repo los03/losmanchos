@@ -136,3 +136,9 @@ def test_sayfada_noron_ve_akis_var():
     html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"}, live=True)
     for k in ("function fire(", "function arrive(", 'id="feed"', "dinlenme", "onData(d,first)"):
         assert k in html
+
+
+def test_sayfada_renk_sekil_ve_kapanir_sohbet():
+    html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
+    for k in ('const FIX={"ext:KULLANICI"', "function shp(", 'id="dock"', ".dock.min .msgs", 'mk("set:"'):
+        assert k in html, k
