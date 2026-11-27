@@ -14,7 +14,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **AÇIK (öncelik):**
 1. DeepSeek token yenilenmeli (`INVALID_TOKEN`).
 2. Kaggle APK (3b): `_upload_dataset` wait 600→1200s canlıda doğrulanmadı → `live` dispatch (kaggle=true), sonucu commit yorumundan oku.
-3. Büyük metotlar (önce karakterizasyon testi): method._exec_http 156, loop_evolution._run_evolution 146, client._complete_raw 144.
+3. Büyük metotlar (önce karakterizasyon testi): method._exec_http 156, client._complete_raw 144.
 4. Pano: `python -m agent.autopilot status`. Hakem dosyaları değiştirilmedi.
 
 **Tuzaklar:** `delete_branch_on_merge` AÇIK → merge sonrası `claude/continue` silinebilir, kontrol et. `state/` gitignore'lu (clone sonrası sıfırlanır).
@@ -29,6 +29,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [05:46] [x] REFAKTOR) loop_bugbounty._iterative_improve 180 -> ~55 satir: _parse_actions/_pick_new_actions/_apply_action/_decide_prompt/_llm_says_stop/_budget_or_user_stop; +18 karakterizasyon testi (tests/test_iterative_improve.py). Olu kod (i>=remaining+i-1 pass) kaldirildi. Siradaki: loop_evolution._run_evolution 146 (test var); method._exec_http 156 + client._complete_raw 144 (once test yaz)
 - [05:50] [x] REFAKTOR) method.run 170 -> ~50 satir: _step_action_spec/_attempt_exceeded/_show_observation/_update_net_block/_apply_decision/_try_alternatives/_selfheal_note/_env_blocked_note; +23 akis testi (tests/test_method_run_flow.py). Siradaki: loop_evolution._run_evolution 146 (test var); method._exec_http 156 + client._complete_raw 144 (once test yaz)
 - [05:53] [x] REFAKTOR) losmanchos.main 166 -> 20 satir: _connect_client/_make_loop/_startup_checks/_run_task/_read_command/_repl; +28 akis testi (tests/test_main_flow.py). Refaktor sirasinda -c modunda DeepSeekError'un genel 'Hata:' yoluna dusmesi testle yakalandi/duzeltildi. Siradaki: loop_evolution._run_evolution 146 (test var); method._exec_http 156 + client._complete_raw 144 (once test yaz)
+- [05:55] [x] REFAKTOR) loop_evolution._run_evolution 146 -> 68 satir: build_evo_prompt (saf fonksiyon, tests/golden/evo_prompt.txt ile BIREBIR kilitli) + _evo_dispatch; +3 test. Istem bilerek degisirse UPDATE_GOLDEN=1. Siradaki: method._exec_http 156 + client._complete_raw 144 (once karakterizasyon testi yaz)
 <!-- OPEN:END -->
 
 ## Geçmiş
