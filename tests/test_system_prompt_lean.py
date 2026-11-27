@@ -3,7 +3,7 @@ from agent.loop_prompts import SYSTEM_BASE as S
 
 
 def test_boyut_siniri():
-    assert len(S) < 8500, len(S)
+    assert len(S) < 6200, len(S)
 
 
 def test_yer_tutucular_duruyor():
@@ -25,3 +25,13 @@ def test_kritik_kurallar_korunuyor():
 def test_tekrar_yok():
     assert S.count("BUYUK DOSYA STRATEJISI") == 0
     assert S.count("self_edit YASAK") == 0
+
+
+def test_sohbet_istemi_yalin_ve_kritik_kismi_tasir():
+    from agent.loop_prompts import SYSTEM_LEAN as L
+    assert len(L) < len(S) * 0.55, (len(L), len(S))
+    for ph in ("{name}", "{tone}", "{context}", "{brain}"):
+        assert ph in L
+    assert "DONE" in L
+    for kapali in ("termux-change-repo", "patch_file", "github_search"):
+        assert kapali not in L, kapali

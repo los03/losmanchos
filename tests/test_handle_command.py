@@ -153,3 +153,114 @@ def test_exit_sys_exit0(env):
     with pytest.raises(SystemExit) as ei:
         _run("/exit", env)
     assert ei.value.code == 0
+
+
+# ---- refaktör öncesi ek davranış kilitleri (dağıtım tablosu) ----
+
+@pytest.mark.parametrize("cmd", ["/quit", "/q"])
+def test_exit_aliaslari(env, cmd):
+    with pytest.raises(SystemExit) as ei:
+        _run(cmd, env)
+    assert ei.value.code == 0
+
+
+def test_reset_alias_new(env):
+    ok, split, st = _run("/reset", env)
+    assert ok is True and st == {"tokens": 0, "steps": 0}
+    assert split.msgs == [("success", "Yeni oturum: newsessi")]
+
+
+def test_hatirla_arguman_kaydeder(env, monkeypatch):
+    saved = []
+
+    class _M:
+        def add_fact(self, a):
+            saved.append(a)
+
+    monkeypatch.setattr(losmanchos.mem_mod, "Memory", _M)
+    ok, split, _ = _run("/hatirla kedi mavi", env)
+    assert ok is True and saved == ["kedi mavi"]
+    assert split.msgs == [("success", "Kaydedildi: kedi mavi")]
+
+
+def test_memory_bos(env, monkeypatch, capsys):
+    class _M:
+        def summary(self):
+            return ""
+
+    monkeypatch.setattr(losmanchos.mem_mod, "Memory", _M)
+    ok, split, _ = _run("/memory", env)
+    assert ok is True and split.msgs == [("status", "Bellek:")]
+    assert "(boş)" in capsys.readouterr().out
+
+
+def test_undo(env, monkeypatch):
+    from tools import backup
+    monkeypatch.setattr(backup, "restore_latest", lambda: "geri yuklendi")
+    ok, split, _ = _run("/undo", env)
+    assert ok is True and split.msgs == [("status", "geri yuklendi")]
+
+
+def test_model_arguman_yok_durum_yazar(env):
+    from config import CONFIG
+    ok, split, _ = _run("/model", env)
+    assert ok is True and split.msgs == [("status", f"Model: {CONFIG.model} (chat|reasoner)")]
+
+
+@pytest.mark.parametrize("cmd", ["/geridon", "/revert"])
+def test_geridon_aliaslari(env, cmd, capsys):
+    ok, _, _ = _run(cmd, env)
+    assert ok is True and "geri-alindi" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("cmd", ["/evrimles 5", "/evolve 5"])
+def test_evrim_aliaslari(env, cmd, capsys):
+    ok, _, _ = _run(cmd, env)
+    assert ok is True and "evrim:5" in capsys.readouterr().out
+
+
+def test_doktor_net_bayragi(env, monkeypatch, capsys):
+    import agent.doctor as d
+    seen = {}
+    monkeypatch.setattr(d, "run_checks", lambda net=False: seen.setdefault("net", net) or [])
+    monkeypatch.setattr(d, "format_report", lambda r: "RAPOR")
+    ok, _, _ = _run("/doctor --net", env)
+    assert ok is True and seen["net"] is True and "RAPOR" in capsys.readouterr().out
+    seen.clear()
+    _run("/doktor", env)
+    assert seen["net"] is False
+
+
+def test_araclar_ve_aliaslari(env, monkeypatch, capsys):
+    import agent.toolsets as ts
+    monkeypatch.setattr(ts, "status_text", lambda: "TS-DURUM")
+    for c in ("/araclar", "/toolset", "/toolsets"):
+        ok, _, _ = _run(c, env)
+        assert ok is True
+    assert capsys.readouterr().out.count("TS-DURUM") == 3
+
+
+def test_compact_hata_yakalanir(env):
+    ok, split, _ = _run("/compact", env)      # _Loop'ta compactor yok -> hata yakalanmalı
+    assert ok is True and split.msgs and split.msgs[0][0] == "error"
+    assert split.msgs[0][1].startswith("Özetleme hatası:")
+
+
+def test_upgrade_cmd_upgrade_cagirir(env, monkeypatch):
+    seen = []
+    monkeypatch.setattr(losmanchos, "_cmd_upgrade", lambda loop, split: seen.append("u"))
+    ok, _, _ = _run("/upgrade", env)
+    assert ok is True and seen == ["u"]
+
+
+@pytest.mark.parametrize("cmd", ["/edin x", "/transplant x"])
+def test_edin_aliaslari(env, cmd, monkeypatch):
+    seen = []
+    monkeypatch.setattr(losmanchos, "_cmd_edin", lambda arg, client, split: seen.append(arg))
+    ok, _, _ = _run(cmd, env)
+    assert ok is True and seen == ["x"]
+
+
+def test_komut_adi_buyuk_kucuk_duyarli(env):
+    ok, _, _ = _run("/TOKENS", env)
+    assert ok is False

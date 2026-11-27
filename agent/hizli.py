@@ -1,0 +1,136 @@
+# -*- coding: utf-8 -*-
+"""Token tasarrufu: mekanik işi script yapsın, LLM yalnız özeti görsün.
+
+  python -m agent.hizli test            değişen dosyaların testlerini koştur, kısa özet
+  python -m agent.hizli test --tam      tüm suite (push öncesi bir kez)
+  python -m agent.hizli test --detay    hatalarda kısa traceback
+  python -m agent.hizli fark            değişikliklerin kısa özeti (en çok 15 satır)
+  python -m agent.hizli kos -- <komut>  herhangi komut: yalnız son 12 satır + çıkış kodu
+"""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+BASE = Path(__file__).resolve().parent.parent
+MAX_TEST_FILES = 12
+TAIL = 12
+
+
+def _run(cmd, timeout=900):
+    try:
+        r = subprocess.run(cmd, cwd=str(BASE), capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr)
+    except subprocess.TimeoutExpired:
+        return 124, "zaman aşımı"
+    except Exception as e:  # noqa: BLE001
+        return 127, str(e)
+
+
+def degisenler():
+    _, a = _run(["git", "diff", "--name-only", "HEAD"])
+    _, b = _run(["git", "ls-files", "-o", "--exclude-standard"])
+    return sorted({l.strip() for l in (a + "\n" + b).splitlines() if l.strip()})
+
+
+def ilgili_testler(files, tests_dir=None):
+    tdir = Path(tests_dir) if tests_dir else BASE / "tests"
+    if not tdir.exists():
+        return []
+    found = set()
+    alltests = sorted(tdir.glob("test_*.py"))
+    for f in files:
+        p = Path(f)
+        if p.suffix != ".py":
+            continue
+        if p.parent.name == "tests" or p.name.startswith("test_"):
+            if (tdir / p.name).exists():
+                found.add(tdir / p.name)
+            continue
+        stem = p.stem
+        if (tdir / f"test_{stem}.py").exists():
+            found.add(tdir / f"test_{stem}.py")
+        mod = ".".join(p.with_suffix("").parts)
+        pat = re.compile(r"\b" + re.escape(mod) + r"\b|\bimport\s+" + re.escape(stem) + r"\b|"
+                         r"from\s+" + re.escape(".".join(p.parent.parts)) + r"\s+import\s+[^\n]*\b" + re.escape(stem) + r"\b")
+        for t in alltests:
+            try:
+                if pat.search(t.read_text(encoding="utf-8", errors="ignore")):
+                    found.add(t)
+            except OSError:
+                pass
+    return sorted(found)
+
+
+def sikistir_pytest(out, rc):
+    lines = [l for l in out.splitlines() if l.strip()]
+    summ = next((l for l in reversed(lines) if re.search(r"\b(passed|failed|error|no tests ran)\b", l)), "")
+    if rc == 0:
+        return summ or "ok"
+    fails = [l for l in lines if l.startswith(("FAILED", "ERROR"))][:15]
+    body = fails or lines[-TAIL:]
+    return "\n".join(body + ([summ] if summ and summ not in body else []))
+
+
+def cmd_test(args):
+    tam = "--tam" in args
+    detay = "--detay" in args
+    base = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+            "--tb=short" if detay else "--tb=line"]
+    if tam:
+        targets = []
+    else:
+        files = degisenler()
+        tests = ilgili_testler(files)
+        if not tests:
+            print(f"ilgili test bulunamadı ({len(files)} değişen dosya) → --tam öner")
+            return 0
+        if len(tests) > MAX_TEST_FILES:
+            print(f"{len(tests)} test dosyası ilgili (>{MAX_TEST_FILES}) → --tam kullan")
+            return 0
+        targets = [str(t) for t in tests]
+        print("koşan: " + ", ".join(t.name for t in tests))
+    rc, out = _run(base + targets)
+    print(sikistir_pytest(out, rc))
+    return rc
+
+
+def cmd_fark(_args):
+    _, stat = _run(["git", "diff", "--stat", "HEAD"])
+    _, new = _run(["git", "ls-files", "-o", "--exclude-standard"])
+    lines = [l for l in stat.splitlines() if l.strip()]
+    newf = [l for l in new.splitlines() if l.strip()]
+    out = lines[:12]
+    if len(lines) > 12:
+        out.append(f"… +{len(lines) - 12} satır")
+    if newf:
+        out.append("yeni: " + ", ".join(newf[:8]) + (f" … +{len(newf) - 8}" if len(newf) > 8 else ""))
+    print("\n".join(out) or "değişiklik yok")
+    return 0
+
+
+def cmd_kos(args):
+    if args and args[0] == "--":
+        args = args[1:]
+    if not args:
+        print("kullanım: kos -- <komut>")
+        return 2
+    rc, out = _run(args)
+    lines = out.splitlines()
+    if len(lines) > TAIL:
+        print(f"[… {len(lines) - TAIL} satır kesildi]")
+    print("\n".join(lines[-TAIL:]))
+    print(f"[çıkış {rc}]")
+    return rc
+
+
+def main(argv=None):
+    a = list(sys.argv[1:] if argv is None else argv)
+    if not a or a[0] not in ("test", "fark", "kos"):
+        print(__doc__)
+        return 2
+    return {"test": cmd_test, "fark": cmd_fark, "kos": cmd_kos}[a[0]](a[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

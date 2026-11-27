@@ -1,5 +1,7 @@
 import json
+import importlib
 import importlib.util
+import time
 import inspect
 from pathlib import Path
 from typing import Optional, Dict, List
@@ -12,8 +14,17 @@ TOOLS_INDEX = CONFIG.state_dir / "tools_index.json"
 # Araç DEĞİL, sadece içeriden import edilen yardımcı modüller (agent/*, selfheal).
 # LLM araç listesine girmez: her istekte boşuna prompt şişirir ve modele
 # çağrılamaz/anlamsız araçlar gösterir. Modüller doğrudan import edilmeye devam eder.
-NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py"})
+NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py", "beyin_graph.py", "beyin_events.py"})
 
+
+
+def _beyin_log(name, ok, t0):
+    """Beyin sayfası için araç çağrısı olayı (ad/süre/durum; argüman YOK). Hata sessiz."""
+    try:
+        from tools.beyin_events import log
+        log("tool", name=name, ok=bool(ok), secs=round(time.time() - t0, 3) if t0 else None)
+    except Exception:  # noqa: BLE001
+        pass
 
 class ToolRegistry:
     def __init__(self):
@@ -103,9 +114,12 @@ class ToolRegistry:
             fn = getattr(mod, _tool, None)
             if not fn:
                 return f"Fonksiyon yok: {_tool}"
+            _t0 = time.time()
             result = fn(**kwargs)
+            _beyin_log(_tool, True, _t0)
             return str(result) if result is not None else "OK"
         except Exception as e:
+            _beyin_log(_tool, False, locals().get("_t0"))
             return f"Hata: {e}"
 
     def reload(self):

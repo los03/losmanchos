@@ -291,16 +291,8 @@ class DeepSeekClient:
             except Exception:
                 pass
 
-    def _complete_raw(self, prompt: str, system_prompt: str = "",
-                      parent_id: Optional[int] = None,
-                      task_type: str = "chat") -> Iterator[str]:
-        import traceback
-        system_prompt = with_command_rule(system_prompt, task_type)
-
-        if not self.session_id:
-            self.create_session()
-
-        # Oturum geçerli mi kontrol et ve gerekirse yenile
+    def _refresh_session_if_invalid(self) -> None:
+        """Oturum gecerli mi kontrol et; 401/403/404 ise yenisini ac. Ag hatasi sessizce yutulur."""
         try:
             r = httpx.get(
                 f"{CONFIG.api_base}/chat/history_messages",
@@ -314,13 +306,96 @@ class DeepSeekClient:
         except Exception:
             pass
 
-        pid = parent_id if parent_id is not None else self.get_last_message_id()
+    @staticmethod
+    def _should_skip_sse_event(d: dict) -> bool:
+        """Ic monolog (thinking) turlerini sizdirma: tum task_type'lar icin filtrelenir."""
+        return (d.get("type") == "thinking" or d.get("p") == "thinking_content"
+                or d.get("o") == "THINKING")
 
+    @staticmethod
+    def _sse_fragments(d: dict):
+        """Tek bir SSE olayindan sirayla yayinlanacak metin parcalarini uret."""
+        v = d.get("v", "")
+        if "p" in d and d.get("o") == "APPEND" and isinstance(v, str):
+            if v:
+                yield v
+            return
+        if "p" in d:
+            return
+        if isinstance(v, str):
+            if v:
+                yield v
+        elif isinstance(v, dict):
+            for frag in v.get("response", {}).get("fragments", []):
+                c = frag.get("content", "")
+                if c:
+                    yield c
+
+    def _stream_once(self, body: dict):
+        """Tek bir SSE istegi/stream turu. Metin parcalarini yield eder; sonda got_text dondurur."""
+        ch = self._pow_challenge()
+        pow_resp = self._solve_pow(ch)
+        headers = {**self.headers, "x-ds-pow-response": pow_resp}
+        got_text = False
+        with httpx.stream(
+            "POST", f"{CONFIG.api_base}/chat/completion",
+            headers=headers, json=body,
+            timeout=httpx.Timeout(120, connect=30),
+        ) as r:
+            r.raise_for_status()
+            for line in r.iter_lines():
+                if not line.startswith("data: "):
+                    continue
+                try:
+                    d = json.loads(line[6:])
+                except json.JSONDecodeError:
+                    continue
+
+                if d.get("type") == "error" or d.get("finish_reason") == "rate_limit_reached":
+                    m = str(d.get("content") or d)
+                    print(f"  ⛔ DeepSeek: {m}")
+                    raise QuotaExceeded(m)
+                if self._should_skip_sse_event(d):
+                    continue
+                for frag in self._sse_fragments(d):
+                    got_text = True
+                    yield frag
+        return got_text
+
+    def _recover_from_network_error(self, e, attempt: int, max_retries: int) -> bool:
+        """ConnectError/NetworkError/OSError sonrasi online bekle. Donus: devam et (True) / dur (False)."""
+        log.warning(f"Ağ hatası {attempt}/{max_retries}: {e}")
+        try:
+            from tools import net as _net
+            if _net.looks_like_net_error(e) or not _net.is_online():
+                if not _net.is_online():
+                    log.warning("internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
+                    if not _net.wait_online(max_wait=120):
+                        return attempt < max_retries
+                if attempt < max_retries:
+                    time.sleep(1)
+                return True
+            return False
+        except Exception:
+            if attempt < max_retries:
+                time.sleep(2 ** (attempt - 1))
+                return True
+            return False
+
+    def _complete_raw(self, prompt: str, system_prompt: str = "",
+                      parent_id: Optional[int] = None,
+                      task_type: str = "chat") -> Iterator[str]:
+        system_prompt = with_command_rule(system_prompt, task_type)
+        if not self.session_id:
+            self.create_session()
+        self._refresh_session_if_invalid()
+
+        pid = parent_id if parent_id is not None else self.get_last_message_id()
         body = {
             "chat_session_id": self.session_id,
             "prompt": prompt,
             "ref_file_ids": [],
-            "thinking_enabled": True,  # LLM dusunsun: en dogru yolu secsin
+            "thinking_enabled": False,  # ic monolog sizmasin: tum task_type'lar icin kapali
             "search_enabled": CONFIG.search,
             "audio_id": None,
             "preempt": False,
@@ -332,64 +407,10 @@ class DeepSeekClient:
         if system_prompt:
             body["system_prompt"] = system_prompt
 
-        # ── Ic monolog sizmasin: TUM task_type'lar icin thinking KAPALI ──
-        # (chat dahil; kullanici ic monolog degil cevap gormeli)
-        body["thinking_enabled"] = False
-
         last_err = None
         for attempt in range(1, CONFIG.max_retries + 1):
             try:
-                ch = self._pow_challenge()
-                pow_resp = self._solve_pow(ch)
-                headers = {**self.headers, "x-ds-pow-response": pow_resp}
-
-                got_text = False
-
-                with httpx.stream(
-                    "POST",
-                    f"{CONFIG.api_base}/chat/completion",
-                    headers=headers, json=body,
-                    timeout=httpx.Timeout(120, connect=30),
-                ) as r:
-                    r.raise_for_status()
-                    for line in r.iter_lines():
-                        if not line.startswith("data: "):
-                            continue
-                        try:
-                            d = json.loads(line[6:])
-                        except json.JSONDecodeError:
-                            continue
-
-                        if d.get("type") == "error" or d.get("finish_reason") == "rate_limit_reached":
-                            _m = str(d.get("content") or d)
-                            print(f"  ⛔ DeepSeek: {_m}")
-                            raise QuotaExceeded(_m)
-                        # ── Thinking stream'ini atla (ic monolog sizmasin) ──
-                        if d.get("type") == "thinking":
-                            continue
-                        if d.get("p") == "thinking_content":
-                            continue
-                        if d.get("o") == "THINKING":
-                            continue
-
-                        v = d.get("v", "")
-                        if "p" in d and d.get("o") == "APPEND" and isinstance(v, str):
-                            got_text = True
-                            yield v
-                            continue
-                        if "p" in d:
-                            continue
-                        if isinstance(v, str):
-                            if v:
-                                got_text = True
-                                yield v
-                        elif isinstance(v, dict):
-                            for frag in v.get("response", {}).get("fragments", []):
-                                c = frag.get("content", "")
-                                if c:
-                                    got_text = True
-                                    yield c
-
+                got_text = yield from self._stream_once(body)
                 if not got_text:
                     log.warning(f"API boş döndü (Deneme {attempt}/{CONFIG.max_retries}). Bekleniyor...")
                     if attempt < CONFIG.max_retries:
@@ -410,31 +431,13 @@ class DeepSeekClient:
                     time.sleep(2 ** (attempt - 1))
 
             except (httpx.ConnectError, httpx.NetworkError, OSError) as e:
-                # Kenar durum: bağlantı koptu / DNS / reset — boş LLM denemesi yapma;
-                # online olana kadar bekle, sonra aynı deneme bütçesiyle yeniden dene.
                 last_err = e
-                log.warning(f"Ağ hatası {attempt}/{CONFIG.max_retries}: {e}")
-                try:
-                    from tools import net as _net
-                    if _net.looks_like_net_error(e) or not _net.is_online():
-                        if not _net.is_online():
-                            log.warning("internet koptu — bağlantı bekleniyor (boşa LLM çağrısı yok)")
-                            if not _net.wait_online(max_wait=120):
-                                # gelmedi: deneme tükensin, üst döngü devam/çık
-                                if attempt >= CONFIG.max_retries:
-                                    break
-                                continue
-                        # geldi veya zaten online: kısa nefes, yeniden dene
-                        if attempt < CONFIG.max_retries:
-                            time.sleep(1)
-                            continue
-                except Exception:
-                    if attempt < CONFIG.max_retries:
-                        time.sleep(2 ** (attempt - 1))
-                        continue
+                if self._recover_from_network_error(e, attempt, CONFIG.max_retries):
+                    continue
                 break
 
         raise DeepSeekError(f"Completion başarısız: {last_err}")
+
 
 
 def make_client(provider: str = None):

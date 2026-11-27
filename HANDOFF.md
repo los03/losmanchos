@@ -7,50 +7,31 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 <!-- OPEN:BEGIN -->
 **Görev:** Tek main + kod grafı devam; büyük metot refaktörü + client sağlamlığı
 **Dal:** `claude/continue` (TEK aktif; main yalnız birleşmeyle ilerler; force-push/filter-repo/dal silme YOK)
-**Başladı / güncel:** 2026-11-26 · Termux kurulumu kırıktı (deepseek-pow pydantic-core/maturin ile aarch64-linux-android'de derlenmiyor) → düzeltildi
-**Durum:** YARIM (küçük kuyruk) — pytest 1550 geçti / 1 skip (deepseek-pow KURULU DEĞİLKEN de); canlı DeepSeek ÇALIŞIYOR (Actions); live-guard canlı geçti
-**Sonraki ajan girişi:** clone + checkout claude/continue; pip install; pytest yeşil tut; canlı işler Actions'ta (live.yml / live-guard.yml; sandbox DeepSeek'e erişemez, EVREN dahil hiçbir dış API'ye çıkamaz); `live` dispatch (kaggle=true) ile Kaggle APK fix'ini doğrula; Termux'tan EVREN bağlantısını doğrula (aşağıya bak)
-
-**Bu turda:**
-- **2026-11-27 (Claude oturumu):** otopilot artık **GitHub Actions'ta** (`.github/workflows/otopilot.yml`, main'de; `schedule` yalnız main'deki dosyayla çalışır, kod `claude/continue`'dan checkout edilir; `*/10`, `concurrency: otopilot`). Termux servisi KAPALI (`sv down otopilot`) — ikisi aynı anda açılırsa çift claim olur. Secret'lar: `DEEPSEEK_TOKEN`, `LOS_OPENAI_API_KEY`, `KAGGLE_*`. Eğitim verisi (`state/traces.jsonl`) artık her turda `agent-work` dalına kalıcılaşıyor (ayrı worktree; çalışma ağacına dokunmaz, çünkü otopilot `git add -A` yapıyor).
-- **Görev grafı kalıcı:** `python -m tools.board_graph` -> `reports/gorev-grafi.html` (tek dosya, SVG, derleme yok; ajan/görev/commit düğümleri). Canlı sürüm kuyrukta (`agent/dashboard.py`, 127.0.0.1:8099, görev #d0e442).
-- **Tuzaklar:** repoda `delete_branch_on_merge` AÇIK: `claude/continue` main'e tamamen girince açık PR otomatik merged olur ve dal SİLİNİR (bir kez oldu, main ucundan yeniden oluşturuldu). Merge'den sonra dalın durduğunu kontrol et. `config.get_token()` önce `/sdcard/Download/deepseek_token.txt`'yi okur ve `state/token`'ın üstüne yazar. Ajan kodu `LOS_WORK_DIR` verilmezse `work/` altına yazar (cron.default_runner artık base_dir veriyor).
-- **Sıra:** etiketler (#3af4f7) -> `status --kisa` + `reports/son.md` (#7faa24) -> grafik pano (#d0e442) -> değerlendirme seti (henüz eklenmedi) -> beceri tekrarı.
-- **Termux kurulum hatası düzeltildi:** `requirements.txt`'teki `deepseek-pow` satırı Termux'ta (`u0_a632@localhost`, Python 3.14, aarch64-linux-android) `pip install -r requirements.txt` adımını tamamen kırıyordu — `deepseek-pow`'un bağımlılığı `pydantic-core`, Rust/maturin ile derleniyor ve `aarch64-unknown-linux-android` hedefi rustup'ta desteklenmiyor ("Target triple not supported"). Oysa `deepseek-pow` zaten SADECE x86/CI'de gereken bir yedek: Termux'ta repo kökündeki `pow_native` (ARM64 ELF, `/system/bin/linker64` interpreter'lı) + `librscrypto.so` ile PoW yerel/native çözülüyor, `agent/client.py::_solve_wasm` yalnız `pow_native` çalışmazsa devreye giriyor. Düzeltme: `deepseek-pow` ana `requirements.txt`'ten çıkarıldı (yorum satırı olarak neden + nasıl kurulacağı bırakıldı); `live.yml` ve `live-guard.yml` (gerçek DeepSeek çağrısı yapan, x86 runner'lı iki iş akışı) artık `deepseek-pow`'u satırda açıkça kuruyor — `cron-tick.yml`/`run-agent.yml`/`run-agent-batch.yml` zaten böyle yapıyordu, değişmedi. `test.yml`, `train-cpu.yml`, `train-cloud.yml`, `selftrain-smoke.yml` DeepSeekClient'ı canlı çağırmıyor, dokunmadım. Doğrulama: deepseek-pow bilgisayardan kaldırılıp tam pytest + test_offline tekrar koşuldu, hâlâ yeşil
-- Gözlemlenen yan etki (bug değil, beklenen): `state/` gitignore'lu olduğu için her `rm -rf && git clone` sonrası `python -m agent.capabilities`'teki "geçmiş gözlem" sayacı sıfırlanıyor (önceki oturumda 104 kayıt vardı, şimdi 0) — proje kuralı (`state/` commit edilmez) böyle diktiği için normal, ama kullanıcının her testte temiz klon isteği ile bu local gözlem geçmişinin hiç birikmeyeceği anlamına geliyor; istenirse ileride state/observations.* için ayrı, isteğe bağlı bir "yedekle/geri yükle" script'i (DeepSeek token'ı gibi state/ dışına çıkarmadan) düşünülebilir — şimdilik dokunulmadı, kullanıcıya bilgi verildi
-- EVREN/SAYZEK platformu (https://evren-llmapi.ssyz.org.tr/v1, OpenAI-uyumlu, header `X-API-Key`, modeller: auto/glm-5.3/deepseek-v4-flash/qwen3.8-flash-next/gemma-4-31b/qwen3-vl-30b/dots-ocr/qwen3-asr-1.7b) için `agent/openai_client.py` genişletildi: standart `Authorization: Bearer` yerine özel header gönderebiliyor (`LOS_OPENAI_API_KEY_HEADER`, varsayılan "Authorization"; EVREN için "X-API-Key" + prefiksiz anahtar); `list_models()` eklendi (GET /models, bağlantı/anahtar doğrulama için). `config.py`'a `openai_api_key_header` eklendi. Testler: `tests/test_openai_client.py::test_custom_auth_header_x_api_key`, `::test_list_models_parses_openai_schema`, `::test_list_models_http_hata`
-- **EVREN canlı doğrulama TAMAMEN TAMAMLANDI (2026-11-26, GitHub Actions `live.yml`, claude/continue, 3 koşu):**
-  1) İlk anahtar (`evren_plt_...`) → `HTTP 401 unauthorized` (geçersiz anahtar)
-  2) Yeni anahtar (`evren_llm_Kf2ZAK2nQYPpI9QMrbzdIYVcJGOm4KczcQwOpkWEvvM`, secret `LOS_OPENAI_API_KEY` güncellendi) → `HTTP 403 terms_not_accepted` (v1 kullanım şartları onaylanmamış)
-  3) `live.yml`'e önce `GET /v1/terms/text` + `POST /v1/terms/accept {"version":1}` adımı eklendi → onaylandı (`accepted_version:1`) → **ardından `list_models()` 15 model döndürdü ve `complete()` gerçek yanıt verdi ("Merhaba! 😊")**
-  **Sonuç: EVREN/SAYZEK entegrasyonu uçtan uca çalışıyor.** Kod tarafında (openai_client.py, X-API-Key header, list_models) hiçbir sorun yok.
-  Not: DeepSeek token'ı ayrı bir koşuda `INVALID_TOKEN` döndü (state/token süresi dolmuş) — EVREN ile ilgisiz, ayrı bir açık madde.
-  CONFIG.provider="openai" seçildiğinde loop.py/client akışının DeepSeek'e özel varsayımlar (session_id formatı vb.) yapıp yapmadığı kontrolü hâlâ yapılmadı — artık gerçek bir `complete()` yanıtı olduğu için bu kontrol yapılabilir.
-  **Gerçek Termux'tan da doğrulandı (kullanıcı tarafından, 2026-11-26):** aynı ortam değişkenleriyle (`LOS_OPENAI_API_KEY_HEADER=X-API-Key`, `LOS_OPENAI_MODEL=auto`) `list_models()` aynı 15 modeli döndürdü, `complete()` "Merhaba! 😊" yanıtı verdi. EVREN entegrasyonu hem CI (x86 Ubuntu runner) hem de gerçek cihazda (Termux, ARM64) uçtan uca doğrulanmış durumda.
-  **Ajanın gerçek kod yolu da (make_client/CONFIG.provider) doğrulandı (2026-11-26, live.yml run 45764898961):** `live.yml`'in "Canlı LLM" adımı artık `DeepSeekClient()` yerine `agent.client.make_client()` çağırıyor (LOS_PROVIDER=openai + EVREN env'leriyle) → `make_client()` doğru şekilde `OpenAIClient` seçti ve "Merhaba! 😊" yanıtı aldı. Yani sadece ham istemci değil, ajanın provider seçim mantığı da (CONFIG.provider="auto"/"openai" dallanması) EVREN ile uçtan uca çalışıyor; pytest 1551 geçti.
-
-**Gercek bug bulundu ve duzeltildi (2026-11-26, Termux + EVREN canli self-evolution testi):**
-Kullanici Termux'ta `python losmanchos.py -c "kendini gelistir: ... en onemli tek bir iyilestirmeyi sec ve uygula"` komutunu EVREN ile calistirdi; ajan hic `<self_edit>` yazmadan 1/23 adimda "Analiz tamamlandi" ile bitti. Kok sebep: `agent/loop_evolution.py::_evo_done()` icindeki `change_words` listesi ("ekle","duzelt","sil","yaz","degistir","guncelle","kaldir") "uygula" fiilini icermiyordu, bu yuzden `wants_change` False cikiyor ve DONE hemen kabul ediliyordu. Duzeltme: "uygula","yap","olustur","refactor" eklendi — "iyilestir"/"gelistir" BILINCLI eklenmedi (cunku "ne iyilestirebilirim" gibi saf analiz sorularinda yanlis pozitif yaratirdi). 3 regresyon testi eklendi (tests/test_loop_evolution.py). Local 1553, CI (x86+deepseek-pow) 1554 test yesil. Commit: 376fe82.
-**Termux'ta tekrar denenmesi gereken:** kullanicinin `~/losmanchos`'u `git pull` (veya ajanin kendi auto-update'i) ile guncelleyip ayni komutu tekrar calistirmasi — bu sefer en az 1 `<self_edit>` yapmadan DONE diyemeyecek.
-
-**Öz-bilgi (2026-11-26):** `agent/selfknow.py` — canlı OZ-BILGI bloğu (LLM olduğunu, provider/model, git dal/commit, evrim+güncelleme yolu `git pull --ff-only`, hakem sınırları) hem `_system_prompt` hem `_identity_prefix`'e giriyor (~1.1KB). Testli (`tests/test_selfknow.py`); Termux'ta gerçek model davranışı denenmedi.
+**Başladı / güncel:** 2026-11-26 / 2026-11-27
+**Durum:** YARIM (küçük kuyruk) — pytest yeşil; EVREN + DeepSeek canlı (Actions) çalışıyor; otopilot Actions'ta (Termux servisi KAPALI)
+**Sonraki ajan girişi:** `python -m agent.durum` (tek komut özet); clone+checkout claude/continue; pip install; pytest yeşil tut; canlı işler Actions'ta (sandbox dış API'ye çıkamaz)
 
 **AÇIK (öncelik):**
-1. ~~EVREN canlı doğrulama~~ TAMAMLANDI. ~~provider=openai DeepSeek varsayımı~~ KODDA DOĞRULANDI+DÜZELTİLDİ: `/new`,`/reset` (session_file yok + create_session id'yi geri vermiyordu → çökme) ve `loop._get_history` (client.headers yok → geçmiş hep boş) için OpenAIClient'a session_file/create_session/history_text eklendi, testli (sandbox'ta canlı denenmedi). Kalan: DeepSeek token yenilenmeli (INVALID_TOKEN, ayrı konu)
-2. Kaggle APK (3b) — dataset bekleme fix'i (`_upload_dataset` wait 600→1200s) canlıda hâlâ doğrulanmadı: `live` dispatch (kaggle=true) sonucunu commit yorumundan oku; hâlâ hata varsa wait'i artır / wheelhouse'u cache'le
-3. Büyük metotlar (karakterizasyon testi önce): loop_bugbounty._iterative_improve 180, method.run 170, losmanchos.main 166, method._exec_http 156, handle_command 154, loop_evolution._run_evolution 146, client._complete_raw 144
-4. Hakem dosyaları: değiştirilmedi
-- [23:04] evrim commit: evrim: agent/client.py (diff)
-- [23:05] evrim commit: evrim: agent/client.py (diff)
-- [23:10] evrim commit: evrim: agent/client.py (diff)
-- [02:15] evrim commit: evrim: agent/acceptance.py (diff)
-- [02:32] evrim commit: evrim: agent/autopilot.py (diff)
-- [03:12] evrim commit: evrim: agent/autopilot.py (diff)
-- [03:24] evrim commit: evrim: agent/autopilot.py (diff)
-- [04:20] evrim commit: evrim: agent/autopilot.py (diff)
-- [04:30] evrim commit: evrim: agent/autopilot.py (diff)
-- [05:34] evrim commit: evrim: agent/autopilot.py (diff)
-- [02:50] evrim commit: evrim: agent/autopilot.py (diff)
+1. DeepSeek token yenilenmeli (`INVALID_TOKEN`).
+2. Kaggle APK (3b): `_upload_dataset` wait 600→1200s canlıda doğrulanmadı → `live` dispatch (kaggle=true), sonucu commit yorumundan oku.
+3. Büyük metotlar (önce karakterizasyon testi): method._exec_http 156, client._complete_raw 144.
+4. Pano: `python -m agent.autopilot status`. Hakem dosyaları değiştirilmedi.
+
+**Tuzaklar:** `delete_branch_on_merge` AÇIK → merge sonrası `claude/continue` silinebilir, kontrol et. `state/` gitignore'lu (clone sonrası sıfırlanır).
+**Ayrıntı/geçmiş:** `docs/HANDOFF_ARSIV.md`, `docs/MIMARI.md`, `docs/CANLI_TEST.md`.
+- [05:05] BEYIN PLANI (oturum yarim kalirsa buradan devam): A) --serve /ask (ajan istemcisi) B) /task -> autopilot.add_task C) tool cagrilari state/beyin_events.jsonl + sayfada gercek arac isigi D) autopilot cift code_changed_since_head temizligi E) test_toolsets kararsizligi bisect. Her adim ayri commit; biten maddeyi bu nota [x] ile isle.
+- [05:07] [x] C) arac cagrilari -> state/beyin_events.jsonl (tools/beyin_events.py, registry.call kancasi), sayfada gercek arac isigi
+- [05:26] [x] E) test_toolsets kararsizligi: tools/beyin_graph.py (answer/add_task) registry'ye arac olarak sizıyordu; beyin_graph.py ve beyin_events.py NON_TOOL_MODULES'e eklendi
+- [05:29] [x] D) autopilot cift code_changed_since_head temizlendi (ilk tanim ikincisi tarafindan golgeleniyordu; aktif olan calisma-agaci-vs-HEAD surumu kaldi)
+- [05:32] [x] PERF) sohbet turu icin SYSTEM_LEAN (8070->1708 karakter, ~%79): Termux/arac-kesif/evrim/bagimlilik bolumleri yalniz komut/gorev turunda; sohbette self_knowledge cift gonderilmiyor (kimlik oneki tasiyor). Sonraki aday: komut turu SYSTEM_BASE'i konuya gore bolumlere ayirmak
+- [05:35] [x] PERF2) SYSTEM_BASE 8070->5826 karakter (-%28): Termux/mirror/arac-kesfi/bagimlilik bolumleri kisaltildi, kurallar korundu; boyut siniri testte 6200. Bolumleme YAPILMADI (tetikleyici riski); once meter.jsonl ile canli olcum
+- [05:38] [x] REFAKTOR) losmanchos.handle_command 154 satir -> 10 satir: komut basina kucuk _c_* islemci + _COMMANDS dagitim tablosu (alias'lar dahil); +26 karakterizasyon testi (1627 test yesil). Siradaki: method.run 170
+- [05:46] [x] REFAKTOR) loop_bugbounty._iterative_improve 180 -> ~55 satir: _parse_actions/_pick_new_actions/_apply_action/_decide_prompt/_llm_says_stop/_budget_or_user_stop; +18 karakterizasyon testi (tests/test_iterative_improve.py). Olu kod (i>=remaining+i-1 pass) kaldirildi. Siradaki: loop_evolution._run_evolution 146 (test var); —
+- [05:50] [x] REFAKTOR) method.run 170 -> ~50 satir: _step_action_spec/_attempt_exceeded/_show_observation/_update_net_block/_apply_decision/_try_alternatives/_selfheal_note/_env_blocked_note; +23 akis testi (tests/test_method_run_flow.py). Siradaki: loop_evolution._run_evolution 146 (test var); —
+- [05:53] [x] REFAKTOR) losmanchos.main 166 -> 20 satir: _connect_client/_make_loop/_startup_checks/_run_task/_read_command/_repl; +28 akis testi (tests/test_main_flow.py). Refaktor sirasinda -c modunda DeepSeekError'un genel 'Hata:' yoluna dusmesi testle yakalandi/duzeltildi. Siradaki: loop_evolution._run_evolution 146 (test var); —
+- [05:55] [x] REFAKTOR) loop_evolution._run_evolution 146 -> 68 satir: build_evo_prompt (saf fonksiyon, tests/golden/evo_prompt.txt ile BIREBIR kilitli) + _evo_dispatch; +3 test. Istem bilerek degisirse UPDATE_GOLDEN=1. Siradaki: method._exec_http 156 + client._complete_raw 144 (once karakterizasyon testi yaz)
+- [14:23] [x] REFAKTOR) method._exec_http 156 -> 66 satir: _http_default_headers/_http_fallback_data/_clean_body/_body_excerpt/_detect_reflection/_detect_sql_error/_classify_connection_error; +24 karakterizasyon testi (tests/test_exec_http.py, requests tam mocklu). Siradaki/son: —
+- [14:25] [x] REFAKTOR) client._complete_raw 144 -> 55 satir: _refresh_session_if_invalid/_should_skip_sse_event/_sse_fragments/_stream_once (generator)/_recover_from_network_error; +25 karakterizasyon testi (tests/test_complete_raw_flow.py, httpx tam mocklu). HANDOFF'taki tum 'buyuk metot' listesi (A-E + method.run/_exec_http/main/_run_evolution/_iterative_improve/_complete_raw) TAMAMLANDI. Sirada: canli meter.jsonl olcumu, Kaggle/DeepSeek token yenileme (kullanicidan bekleniyor)
 <!-- OPEN:END -->
 
 ## Geçmiş
