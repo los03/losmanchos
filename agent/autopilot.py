@@ -389,12 +389,20 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
     if reason:
         _revert(head0)
         finish("fail", task["id"], who, reason, sync)
+        try:
+            record_changes()
+        except Exception:
+            pass
         return {"action": "fail", "id": task["id"], "msg": reason}
 
     _git("add", "-A")
     c = _git("commit", "-q", "-m", f"autopilot(#{task['id']}): {task['text'][:60]}")
     note = "tamam" if c.returncode == 0 else "tamam (değişiklik yok)"
     finish("done", task["id"], who, note, sync)
+    try:
+        record_changes()
+    except Exception:
+        pass
     return {"action": "done", "id": task["id"], "msg": note}
 
 
