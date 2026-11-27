@@ -241,5 +241,5 @@ def test_tools_info_onbellek_ve_yeni_arac_imzasi():
 def test_sayfada_dogum_surukle_akis():
     h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
     for k in ("birthFx", "yeni nöron", "yeni sinaps", "kaldırıldı", "liveStream", "mentionFx", "stream:true",
-              "/events.json", "drag=", "Bunu sor", "add_node", "remove_node", "noktalar"):
+              "/events.json", "drag=", "Bunu sor", "add_node", "remove_node", "noktalar", "dynCol", "poly("):
         assert k in h, k
