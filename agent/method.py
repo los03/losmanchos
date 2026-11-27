@@ -862,6 +862,133 @@ class MethodRunner:
                                detail=f"file {op}: {str(e)[:200]}", payload_sent=payload)
 
     # ─── Ana dongu ──────────────────────────────────────────────
+    def _step_action_spec(self, idx: int) -> dict:
+        """Adimin eylem spec'i. TOKEN TASARRUFU: onceki adim sonunda 'sonraki eylem' zaten
+        hesaplandiysa (last.next_spec) onu KULLAN, ayni soruyu LLM'e iki kez sorma."""
+        if idx == 0:
+            return self._initial_plan()
+        last = self.results[-1] if self.results else StepResult(idx - 1, "?", Observation("skipped"))
+        if last.next_spec and last.next_spec.get("action"):
+            return last.next_spec
+        return self._next_action(last, idx)
+
+    def _attempt_exceeded(self, idx: int, step: dict, action_spec: dict) -> bool:
+        """Ayni (adim, eylem) icin deneme sayacini artir; sinir asildiysa adimi atla (True)."""
+        key = f"{idx}:{action_spec.get('action', '')[:80]}"
+        self._attempts[key] = self._attempts.get(key, 0) + 1
+        if self._attempts[key] <= self.max_attempts_per_step:
+            return False
+        self.on_info(f"  ⚠ {self.max_attempts_per_step} deneme asildi, adim atlaniyor")
+        self.results.append(StepResult(
+            step_idx=idx, action=step["action"],
+            observation=Observation(kind="skipped", detail="max deneme"),
+            decision="atla", resolved=False,
+        ))
+        return True
+
+    def _show_observation(self, obs: Observation) -> None:
+        """Yesil / kirmizi gosterim."""
+        if obs.kind == "success":
+            self.on_success(f"  ✓ {obs.detail[:100]}")
+        elif obs.kind == "no_response":
+            self.on_error(f"  ⚠ yanit yok ({obs.reason}): {obs.detail[:100]}")
+        elif obs.kind == "error_response":
+            self.on_error(f"  ✗ {obs.detail[:100]}")
+        else:
+            self.on_info(f"  · {obs.detail[:100]}")
+
+    def _update_net_block(self, obs: Observation, streak: int) -> int:
+        """ORTAM ENGELI devre kesici: ust uste ag-engeli (reset/dns/timeout) -> hedef bu
+        agdan erisilemiyor; kalan adim + alternatif + selfheal ATLANIR (bosuna LLM/komut
+        yakma). Gercek yanit (success/error) sayaci sifirlar. Donus: yeni sayac."""
+        if obs.kind == "no_response" and obs.reason in ("reset", "dns", "timeout"):
+            streak += 1
+            if streak >= 2:
+                self._env_blocked = True
+                self.on_error("  🛑 ORTAM ENGELİ: hedefe bu ağdan erişilemiyor "
+                              f"({obs.reason}) — boşuna LLM yakmamak için durdu")
+        elif obs.kind in ("success", "error_response"):
+            streak = 0   # sunucudan gercek yanit geldi
+        return streak
+
+    def _apply_decision(self, sr: StepResult, idx: int) -> str:
+        """LLM karar versin: devam/tekrar/atla/dur. Bulguyu kaydeder. Donus: karar."""
+        decision = self._next_action(sr, idx + 1)
+        sr.decision = decision.get("decision", "devam")
+        sr.next_action = decision.get("action", "")
+        sr.next_spec = decision        # sonraki adim bastan bunu kullanacak (tekrar sorma)
+        fnd = decision.get("finding") or {}
+        if fnd.get("var"):
+            sr.observation.finding = fnd
+            self.on_info(
+                f"  🎯 BULGU [{fnd.get('severity','?')}]: "
+                f"{fnd.get('type','?')} — {fnd.get('evidence','')[:80]}"
+            )
+            self.memory_notes.append(
+                f"BULGU[{fnd.get('severity','?')}] {fnd.get('type','?')}: "
+                f"{fnd.get('evidence','')[:200]}"
+            )
+        if sr.decision == "dur":
+            self.on_info("  🛑 LLM 'dur' dedi")
+        elif sr.decision == "atla":
+            self.on_info("  ⏭ LLM 'atla' dedi")
+        return sr.decision
+
+    def _try_alternatives(self, unresolved: list) -> None:
+        self.on_info(f"\n🤔 {len(unresolved)} adim cozulemedi — alternatifler otomatik denenecek")
+        try:
+            from .ask_user import propose_options
+            spec = propose_options(
+                client=self.client,
+                context=f"Gorev: {self.task}\nCozulemeyen: {unresolved[0].observation.detail[:200]}",
+                unresolved=unresolved,
+                on_info=self.on_info,
+            )
+            self._try_all_options(spec, unresolved)
+        except Exception as e:
+            self.on_error(f"Alternatif uretilemedi: {e}")
+
+    def _selfheal_note(self, unresolved: list) -> str:
+        """Alternatifler de yetmediyse kendi kodunu yazip dene. Rapor notunu dondurur.
+        NOT: attribute adi self.exp (self.expertise diye okununca hep None donup
+        guvenlik-alani selfheal atlamasi CALISMIYORDU — duzeltildi)."""
+        exp = getattr(self, "exp", None)
+        dom = exp.get("domain", "") if isinstance(exp, dict) else ""
+        if not (unresolved and not self._env_blocked and dom != "security"
+                and sum(1 for r in self.results if r.resolved) * 2 < len(self.steps)):
+            return ""
+        note = ""
+        try:
+            import sys as _sys, os as _os
+            root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+            if root not in _sys.path:
+                _sys.path.insert(0, root)
+            import selfheal
+            from config import CONFIG as _CFG
+            _os.makedirs(str(_CFG.work_dir), exist_ok=True)
+            selfheal._CL = self.client
+            selfheal.WD = str(_CFG.work_dir)
+            self.on_info("\n🛠 Alternatifler yetmedi: selfheal devrede (kod yaz → çalıştır → doğrula)")
+            ok, msg = selfheal.solve(self.task, 5)
+            if ok:
+                self.on_success(f"  ✓ selfheal: {msg[:150]}")
+                self.memory_notes.append(f"COZUM: {self.learn_key[:60]} | selfheal -> {msg[:100]}")
+                note = f"\n\n## SELFHEAL\n✓ {msg}"
+            else:
+                self.on_error(f"  ✗ selfheal başarısız: {msg[:150]}")
+                note = f"\n\n## SELFHEAL\n✗ {msg}"
+        except (Exception, SystemExit) as e:
+            self.on_error(f"selfheal hata: {e}")
+        return note
+
+    def _env_blocked_note(self) -> str:
+        if not getattr(self, "_env_blocked", False):
+            return ""
+        return ("\n\n## ORTAM ENGELİ\n🛑 Hedefe bu ağdan erişilemiyor "
+                "(üst üste bağlantı reset/dns/timeout). Kalan adımlar, "
+                "alternatifler ve selfheal ATLANDI (boşuna LLM/komut yakmamak için). "
+                "Öneri: sistem VPN'i aç, farklı ağ dene veya erişilebilir bir hedef seç.")
+
     def run(self) -> str:
         """Adimlari sirayla uygula, takilinca _final_check ile kullaniciya sor."""
         if not self.steps:
@@ -869,12 +996,8 @@ class MethodRunner:
             return "⚠ Metodoloji bos."
 
         self.on_info(f"🧭 {len(self.steps)} adimlik metodoloji uygulaniyor")
-
-        # TOKEN TASARRUFU / ORTAM ENGELİ: hedef erişilemezken (üst üste ağ-engeli:
-        # connection reset / dns / timeout) boşuna LLM yakmayı bırak. Kalan adımları,
-        # alternatifleri ve selfheal'i ATLA — hiçbiri erişilemeyen hedefi çözemez.
         self._env_blocked = False
-        _net_block_streak = 0
+        net_streak = 0
 
         for idx in range(len(self.steps)):
             if self.stop_requested or self._env_blocked:
@@ -882,45 +1005,16 @@ class MethodRunner:
             step = self.steps[idx]
             self.on_info(f"\n▸ Adım {idx + 1}/{len(self.steps)}: {step['action'][:60]}")
 
-            # Ilk eylem: idx==0 icin _initial_plan'dan gelen, sonraki icin _next_action.
-            # TOKEN TASARRUFU: onceki adimin sonunda zaten "sonraki eylem" hesaplandiysa
-            # (last.next_spec) onu KULLAN, ayni soruyu LLM'e iki kez sorma.
-            if idx == 0:
-                action_spec = self._initial_plan()
-            else:
-                last = self.results[-1] if self.results else StepResult(idx - 1, "?", Observation("skipped"))
-                if last.next_spec and last.next_spec.get("action"):
-                    action_spec = last.next_spec
-                else:
-                    action_spec = self._next_action(last, idx)
-
-            # Eylem dongusu (ayni adim icin tekrar deneme)
-            attempt_key = f"{idx}:{action_spec.get('action', '')[:80]}"
-            self._attempts[attempt_key] = self._attempts.get(attempt_key, 0) + 1
-            if self._attempts[attempt_key] > self.max_attempts_per_step:
-                self.on_info(f"  ⚠ {self.max_attempts_per_step} deneme asildi, adim atlaniyor")
-                self.results.append(StepResult(
-                    step_idx=idx, action=step["action"],
-                    observation=Observation(kind="skipped", detail="max deneme"),
-                    decision="atla", resolved=False,
-                ))
+            action_spec = self._step_action_spec(idx)
+            if self._attempt_exceeded(idx, step, action_spec):
                 continue
 
             obs = self._execute(action_spec)
-
-            # Yesil / kirmizi gosterim
-            if obs.kind == "success":
-                self.on_success(f"  ✓ {obs.detail[:100]}")
-            elif obs.kind == "no_response":
-                self.on_error(f"  ⚠ yanit yok ({obs.reason}): {obs.detail[:100]}")
-            elif obs.kind == "error_response":
-                self.on_error(f"  ✗ {obs.detail[:100]}")
-            else:
-                self.on_info(f"  · {obs.detail[:100]}")
+            self._show_observation(obs)
 
             sr = StepResult(step_idx=idx, action=step["action"],
                             observation=obs, resolved=(obs.kind == "success"))
-            # Öğrenme için ÇALIŞTIRILAN somut komutu ve türünü sakla (açıklama değil!)
+            # Ogrenme icin CALISTIRILAN somut komutu ve turunu sakla (aciklama degil!)
             sr.exec_kind = action_spec.get("kind", "")
             sr.exec_command = (action_spec.get("action") or "").strip()
             self.results.append(sr)
@@ -931,107 +1025,31 @@ class MethodRunner:
                     f"{self.learn_key[:60]} | adim {idx+1} | yanit yok ({obs.reason}): {obs.detail[:120]}"
                 )
 
-            # ORTAM ENGELİ devre kesici: üst üste ağ-engeli (reset/dns/timeout) ->
-            # hedef bu ağdan erişilemiyor; kalan adımları + alternatif + selfheal'i
-            # ATLA (boşuna LLM/komut yakma). Gerçek yanıt (success/error) sayacı sıfırlar.
-            if obs.kind == "no_response" and obs.reason in ("reset", "dns", "timeout"):
-                _net_block_streak += 1
-                if _net_block_streak >= 2:
-                    self._env_blocked = True
-                    self.on_error("  🛑 ORTAM ENGELİ: hedefe bu ağdan erişilemiyor "
-                                  f"({obs.reason}) — boşuna LLM yakmamak için durdu")
-                    break
-            elif obs.kind in ("success", "error_response"):
-                _net_block_streak = 0   # sunucudan gerçek yanıt geldi
+            net_streak = self._update_net_block(obs, net_streak)
+            if self._env_blocked:
+                break
 
-            # LLM karar versin: devam mi, tekrar mi, atla mi, dur mu
-            if idx < len(self.steps) - 1:
-                decision = self._next_action(sr, idx + 1)
-                sr.decision = decision.get("decision", "devam")
-                sr.next_action = decision.get("action", "")
-                sr.next_spec = decision        # sonraki adim bastan bunu kullanacak (tekrar sorma)
-                _fnd = decision.get("finding") or {}
-                if _fnd.get("var"):
-                    sr.observation.finding = _fnd
-                    self.on_info(
-                        f"  🎯 BULGU [{_fnd.get('severity','?')}]: "
-                        f"{_fnd.get('type','?')} — {_fnd.get('evidence','')[:80]}"
-                    )
-                    self.memory_notes.append(
-                        f"BULGU[{_fnd.get('severity','?')}] {_fnd.get('type','?')}: "
-                        f"{_fnd.get('evidence','')[:200]}"
-                    )
-                if sr.decision == "dur":
-                    self.on_info("  🛑 LLM 'dur' dedi")
-                    break
-                if sr.decision == "atla":
-                    self.on_info("  ⏭ LLM 'atla' dedi")
-                    continue
+            if idx < len(self.steps) - 1 and self._apply_decision(sr, idx) == "dur":
+                break
 
-        # Is bitti — cozulmemis adimlar icin TUM seçenekleri sirayla dene (otonom).
-        # ORTAM ENGELİ varsa ATLA: erişilemeyen hedef için alternatif üretmek boşa LLM.
+        # Is bitti — cozulmemis adimlar icin TUM secenekleri sirayla dene (otonom).
+        # ORTAM ENGELI varsa ATLA: erisilemeyen hedef icin alternatif uretmek bosa LLM.
         unresolved = [r for r in self.results if not r.resolved and r.observation.kind != "skipped"]
         if unresolved and not self._env_blocked:
-            self.on_info(f"\n🤔 {len(unresolved)} adim cozulemedi — alternatifler otomatik denenecek")
-            try:
-                from .ask_user import propose_options
-                spec = propose_options(
-                    client=self.client,
-                    context=f"Gorev: {self.task}\nCozulemeyen: {unresolved[0].observation.detail[:200]}",
-                    unresolved=unresolved,
-                    on_info=self.on_info,
-                )
-                self._try_all_options(spec, unresolved)
-            except Exception as e:
-                self.on_error(f"Alternatif uretilemedi: {e}")
+            self._try_alternatives(unresolved)
+        sh_note = self._selfheal_note(unresolved)
 
-        # --- selfheal: alternatifler de yetmediyse kendi kodunu yazip dene ---
-        _sh_note = ""
-        # NOT: attribute adı self.exp (self.expertise diye okununca hep None dönüp
-        # güvenlik-alanı selfheal atlaması ÇALIŞMIYORDU — düzeltildi).
-        _exp = getattr(self, "exp", None)
-        _dom = _exp.get("domain", "") if isinstance(_exp, dict) else ""
-        if (unresolved and not self._env_blocked and _dom != "security"
-                and sum(1 for _r in self.results if _r.resolved) * 2 < len(self.steps)):
-            try:
-                import sys as _sys, os as _os
-                _root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
-                if _root not in _sys.path:
-                    _sys.path.insert(0, _root)
-                import selfheal
-                from config import CONFIG as _CFG
-                _os.makedirs(str(_CFG.work_dir), exist_ok=True)
-                selfheal._CL = self.client
-                selfheal.WD = str(_CFG.work_dir)
-                self.on_info("\n🛠 Alternatifler yetmedi: selfheal devrede (kod yaz → çalıştır → doğrula)")
-                _ok, _msg = selfheal.solve(self.task, 5)
-                if _ok:
-                    self.on_success(f"  ✓ selfheal: {_msg[:150]}")
-                    self.memory_notes.append(f"COZUM: {self.learn_key[:60]} | selfheal -> {_msg[:100]}")
-                    _sh_note = f"\n\n## SELFHEAL\n✓ {_msg}"
-                else:
-                    self.on_error(f"  ✗ selfheal başarısız: {_msg[:150]}")
-                    _sh_note = f"\n\n## SELFHEAL\n✗ {_msg}"
-            except (Exception, SystemExit) as _e:
-                self.on_error(f"selfheal hata: {_e}")
-
-        # Strateji öğren: işe YARAYAN komutları kaydet (bir dahaki benzer görevde kullanılsın)
+        # Strateji ogren: ise YARAYAN komutlari kaydet (bir dahaki benzer gorevde kullanilsin)
         try:
             self._learn_strategy()
         except Exception:
             pass
-        # Otomatik skill: görev TAM başarılıysa yöntemi yeniden-kullanılabilir skill yap
+        # Otomatik skill: gorev TAM basariliysa yontemi yeniden-kullanilabilir skill yap
         try:
             self._maybe_save_skill()
         except Exception:
             pass
-        _env_note = ""
-        if getattr(self, "_env_blocked", False):
-            _env_note = ("\n\n## ORTAM ENGELİ\n🛑 Hedefe bu ağdan erişilemiyor "
-                         "(üst üste bağlantı reset/dns/timeout). Kalan adımlar, "
-                         "alternatifler ve selfheal ATLANDI (boşuna LLM/komut yakmamak için). "
-                         "Öneri: sistem VPN'i aç, farklı ağ dene veya erişilebilir bir hedef seç.")
-        return self._format_report() + _sh_note + _env_note
+        return self._format_report() + sh_note + self._env_blocked_note()
 
     def _maybe_save_skill(self):
         """Görev tam çözüldüyse (tüm adımlar) işe yarayan yöntemi SKILL olarak kaydet.
