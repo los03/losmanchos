@@ -1,0 +1,17 @@
+{
+ "nodes": [
+  {
+   "name": "üçgen",
+   "color": "#ff2dff",
+   "shape": "triangle",
+   "glow": true,
+   "colors": [
+    "#ff2dff",
+    "#0a84ff",
+    "#30d158",
+    "#ffd60a"
+   ],
+   "note": "Üçgen, parlıyor, renk değiştiriyor"
+  }
+ ]
+}
