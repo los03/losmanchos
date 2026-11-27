@@ -57,7 +57,18 @@ def imports_of(path, mod, known):
     return found
 
 
+_TOOLS_CACHE = {}
+
+
 def tools_info():
+    """LLM araçları. tools/*.py mtime imzası değişmedikçe önbellekten döner (--serve her 3 sn build() çağırır);
+    yeni/değişen araç dosyası imzayı değiştirir -> registry yeniden okunur, grafta yeni elmas doğar."""
+    try:
+        sig = (str(ROOT),) + tuple((p.name, p.stat().st_mtime_ns) for p in sorted((ROOT / "tools").glob("*.py")))
+    except OSError:
+        sig = None
+    if sig is not None and _TOOLS_CACHE.get("sig") == sig:
+        return _TOOLS_CACHE["v"]
     try:
         sys.path.insert(0, str(ROOT))
         from tools.registry import ToolRegistry
@@ -69,8 +80,11 @@ def tools_info():
     for sname, s in TOOLSETS.items():
         for t in s.get("tools", []):
             ts.setdefault(t, sname)
-    return [{"name": t["name"], "file": t.get("file", ""), "doc": (t.get("doc") or "")[:140],
-             "set": ts.get(t["name"], "?")} for t in reg]
+    out = [{"name": t["name"], "file": t.get("file", ""), "doc": (t.get("doc") or "")[:140],
+            "set": ts.get(t["name"], "?")} for t in reg]
+    if sig is not None:
+        _TOOLS_CACHE.update(sig=sig, v=out)
+    return out
 
 
 def _git(*a):
@@ -279,18 +293,77 @@ SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'bey
 _CLIENT = []
 
 
-def answer(q, hist=None):
-    """Ajanın kendi LLM istemcisiyle (make_client) cevap üret. Hata -> ValueError(mesaj)."""
+def _client():
     sys.path.insert(0, str(ROOT))
     from agent.client import make_client
     if not _CLIENT:
         _CLIENT.append(make_client())
+    return _CLIENT[0]
+
+
+def _node_ctx(node_id):
+    """Sayfada seçili düğüm + son değişiklikler -> LLM'e kısa bağlam (yalnız ad/sayı/yol; dosya içeriği YOK)."""
+    d = build()
+    parts = []
+    nid = str(node_id or "")[:80]
+    n = next((x for x in d["nodes"] if x["id"] in (nid, "tool:" + nid)), None) if nid else None
+    if n:
+        i = n["id"]
+        ins = [e["s"] for e in d["edges"] if e["t"] == i][:10]
+        outs = [e["t"] for e in d["edges"] if e["s"] == i][:10]
+        parts.append("Sayfada seçili düğüm: %s (%s, %s satır). Gelen: %s. Giden: %s.%s" % (
+            i, n.get("reg"), n.get("lines"), ", ".join(ins) or "yok", ", ".join(outs) or "yok",
+            (" Açıklama: " + n["doc"]) if n.get("doc") else ""))
+    ch = d.get("changes") or {}
+    if ch.get("dirty"):
+        parts.append("Commit edilmemiş dosyalar: " + ", ".join("%s (+%d -%d)" % (c["f"], c["add"], c["del"]) for c in ch["dirty"][:8]))
+    if ch.get("commits"):
+        parts.append("Son commitler: " + " | ".join(c["h"] + " " + c["s"] for c in ch["commits"][:3]))
+    return "\n".join(parts)
+
+
+def _mentions(text, nodes, limit=8):
+    """Yanıtta adı geçen modül/araç düğümleri (sayfada ışık yansın): 'agent.loop', 'loop.py', araç adı."""
+    low = str(text or "").lower()
+    out = []
+    for n in nodes:
+        i = n["id"]
+        if n.get("kind") == "mod":
+            keys = {i.lower(), i.split(".")[-1].lower() + ".py"}
+        elif n.get("kind") == "tool":
+            keys = {i[5:].lower()}
+        else:
+            continue
+        if any(len(k) >= 5 and k in low for k in keys):
+            out.append(i)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _prompt(q, hist, node=None):
     ctx = "".join(f"{'Kullanıcı' if h.get('role') == 'user' else 'Asistan'}: {str(h.get('content', ''))[:600]}\n"
                   for h in (hist or [])[-6:])
     try:
-        return "".join(_CLIENT[0].complete(f"{ctx}Kullanıcı: {q}", SYS, task_type="chat")).strip()
+        extra = _node_ctx(node)
+    except Exception:  # noqa: BLE001
+        extra = ""
+    return (extra + "\n" if extra else "") + f"{ctx}Kullanıcı: {q}"
+
+
+def answer_stream(q, hist=None, node=None):
+    """Ajanın kendi LLM istemcisiyle parça parça (akışlı) cevap üretir. Hata -> ValueError(mesaj)."""
+    prompt = _prompt(q, hist, node)
+    try:
+        for ch in _client().complete(prompt, SYS, task_type="chat"):
+            yield ch
     except Exception as e:  # noqa: BLE001
         raise ValueError(f"LLM hatası: {str(e)[:200]}")
+
+
+def answer(q, hist=None, node=None):
+    """Ajanın kendi LLM istemcisiyle (make_client) cevap üret. Hata -> ValueError(mesaj)."""
+    return "".join(answer_stream(q, hist, node)).strip()
 
 
 def add_task(text):
@@ -301,8 +374,12 @@ def add_task(text):
 
 def serve(port):
     from http.server import BaseHTTPRequestHandler, HTTPServer
+    from socketserver import ThreadingMixIn
     import threading
     lock = threading.Lock()
+
+    class _S(ThreadingMixIn, HTTPServer):  # akışlı sohbet sırasında poll istekleri bloklanmasın
+        daemon_threads = True
 
     class H(BaseHTTPRequestHandler):
         def _host_ok(self):
@@ -322,7 +399,32 @@ def serve(port):
                 return self._send(403, {"error": "yasak"})
             if self.path.startswith("/data.json"):
                 return self._send(200, json.dumps(build(), ensure_ascii=False).encode())
+            if self.path.startswith("/events.json"):  # hafif (git/AST yok): sayfa 1 sn'de bir sorar
+                return self._send(200, {"events": _events(), "signals": read_traces()})
             self._send(200, render(None, live=True).encode(), "text/html; charset=utf-8")
+
+        def _stream_ask(self, q, hist, node):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+
+            def w(o):
+                self.wfile.write((json.dumps(o, ensure_ascii=False) + "\n").encode())
+                self.wfile.flush()
+            got = []
+            try:
+                with lock:
+                    for ch in answer_stream(q, hist, node):
+                        got.append(ch)
+                        w({"t": ch})
+                w({"done": True, "nodes": _mentions("".join(got), build()["nodes"])})
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except ValueError as e:
+                w({"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                w({"error": str(e)[:200]})
 
         def do_POST(self):
             if not self._host_ok() or "json" not in (self.headers.get("Content-Type") or ""):
@@ -336,8 +438,11 @@ def serve(port):
                     q = str(d.get("q", "")).strip()[:2000]
                     if not q:
                         return self._send(400, {"error": "boş soru"})
+                    hl = d.get("hist") if isinstance(d.get("hist"), list) else []
+                    if d.get("stream"):
+                        return self._stream_ask(q, hl, str(d.get("node", ""))[:80])
                     with lock:
-                        return self._send(200, {"text": answer(q, d.get("hist") if isinstance(d.get("hist"), list) else [])})
+                        return self._send(200, {"text": answer(q, hl)})
                 if self.path == "/task":
                     t = str(d.get("text", "")).strip()[:500]
                     if not t:
@@ -351,8 +456,8 @@ def serve(port):
 
         def log_message(self, *a):
             pass
-    print(f"beyin canlı: http://127.0.0.1:{port}  (sohbet: /ask, görev: /task)")
-    HTTPServer(("127.0.0.1", port), H).serve_forever()
+    print(f"beyin canlı: http://127.0.0.1:{port}  (sohbet: /ask [akışlı], görev: /task)")
+    _S(("127.0.0.1", port), H).serve_forever()
 
 
 def _start_fetcher(every=30):

@@ -186,3 +186,60 @@ def test_sayfada_degisiklik_akisi_var():
     html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
     for k in ("function onChanges(", "function editFx(", "function commitFx(", "uzun akış", "n.dirty"):
         assert k in html, k
+
+
+def _req(port, method, path, body=None):
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", port)
+    c.request(method, path, body=json.dumps(body) if body is not None else None,
+              headers={"Host": "127.0.0.1", "Content-Type": "application/json"})
+    r = c.getresponse()
+    return r.status, r.read().decode()
+
+
+def test_serve_akisli_ask_ve_events(monkeypatch):
+    monkeypatch.setattr(bg, "answer_stream", lambda q, h=None, n=None: iter(["merhaba ", "agent.loop bakar"]))
+    s = _srv(monkeypatch)
+    port = s.server_address[1]
+    st, body = _req(port, "POST", "/ask", {"q": "selam", "stream": True, "node": "agent.loop"})
+    lines = [json.loads(l) for l in body.splitlines() if l.strip()]
+    assert st == 200
+    assert [l["t"] for l in lines if "t" in l] == ["merhaba ", "agent.loop bakar"]
+    assert lines[-1]["done"] is True and "agent.loop" in lines[-1]["nodes"]
+    st, body = _req(port, "GET", "/events.json")
+    d = json.loads(body)
+    assert st == 200 and set(d) == {"events", "signals"}
+    s.shutdown()
+
+
+def test_serve_akisli_ask_hata(monkeypatch):
+    def boom(q, h=None, n=None):
+        yield "kismi"
+        raise ValueError("LLM hatası: x")
+    monkeypatch.setattr(bg, "answer_stream", boom)
+    s = _srv(monkeypatch)
+    _, body = _req(s.server_address[1], "POST", "/ask", {"q": "a", "stream": True})
+    last = json.loads(body.splitlines()[-1])
+    assert last == {"error": "LLM hatası: x"}
+    s.shutdown()
+
+
+def test_mentions_ve_node_ctx():
+    nodes = [{"id": "agent.loop", "kind": "mod"}, {"id": "tools.net", "kind": "mod"},
+             {"id": "tool:read_file", "kind": "tool"}, {"id": "ext:LLM", "kind": "ext"}]
+    got = bg._mentions("agent.loop read_file çağırır, net.py ise başka; LLM geçti", nodes)
+    assert got == ["agent.loop", "tools.net", "tool:read_file"]  # 'net.py' -> tools.net; ext düğümler (LLM) hiç eşleşmez
+    assert "agent.loop" in bg._node_ctx("agent.loop")
+    assert bg._node_ctx("yok.boyle.dugum") is not None
+
+
+def test_tools_info_onbellek_ve_yeni_arac_imzasi():
+    a = bg.tools_info()
+    assert a and bg.tools_info() is a  # imza aynı -> registry yeniden yüklenmez
+
+
+def test_sayfada_dogum_surukle_akis():
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    for k in ("birthFx", "yeni nöron", "yeni sinaps", "kaldırıldı", "liveStream", "mentionFx", "stream:true",
+              "/events.json", "drag=", "Bunu sor"):
+        assert k in h, k
