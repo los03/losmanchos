@@ -27,7 +27,7 @@ from ui.code_display import activity, reading, writing, code_block, thinking
 
 log = logging.getLogger("los.loop")
 
-from agent.loop_prompts import SYSTEM_BASE, _TAIL_RE, _final_clean, TaskState  # noqa: F401 (geri uyum)
+from agent.loop_prompts import SYSTEM_BASE, SYSTEM_LEAN, _TAIL_RE, _final_clean, TaskState  # noqa: F401 (geri uyum)
 from agent.loop_bugbounty import BugBountyMixin
 from agent.loop_evolution import EvolutionMixin
 from agent.loop_ui import UIMixin
@@ -133,8 +133,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         except Exception:
             pass
 
-    def _system_prompt(self) -> str:
-        result = SYSTEM_BASE
+    def _system_prompt(self, task_type: str = "full") -> str:
+        lean = task_type == "chat"      # sohbet: yalin istem (kimlik oneki self_knowledge'i zaten tasir)
+        result = SYSTEM_LEAN if lean else SYSTEM_BASE
         result = result.replace('{name}', CONFIG.personality_name)
         result = result.replace('{tone}', CONFIG.personality_tone)
         result = result.replace('{work_dir}', str(CONFIG.work_dir))
@@ -150,8 +151,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         except Exception:
             pass
         try:
-            from agent.selfknow import self_knowledge
-            result += "\n\n" + self_knowledge()
+            if not lean:
+                from agent.selfknow import self_knowledge
+                result += "\n\n" + self_knowledge()
         except Exception:
             pass
         try:
@@ -238,7 +240,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         _spinner.start()
         _first_chunk = [True]
         try:
-            for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type=task_type):
+            for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(task_type), task_type=task_type):
                 heartbeat.pulse()
                 if _first_chunk[0]:
                     _spinner.stop()
@@ -285,7 +287,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 self.client.create_session()
                 try:
                     chunks = []
-                    for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(), task_type=task_type):
+                    for chunk in self.client.complete(prompt, system_prompt=self._system_prompt(task_type), task_type=task_type):
                         chunks.append(chunk)
                         if task_type == "chat":
                             print(chunk, end="", flush=True)
@@ -313,7 +315,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             self.on_info(f"⏳ LLM hız limiti — {w}s bekleniyor ({i}/{len(waits)})")
             self._rate_sleep(w)
             try:
-                text = "".join(self.client.complete(prompt, system_prompt=self._system_prompt(),
+                text = "".join(self.client.complete(prompt, system_prompt=self._system_prompt(task_type),
                                                     task_type=task_type))
                 if task_type == "chat" and text:
                     print(text)

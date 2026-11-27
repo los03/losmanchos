@@ -138,6 +138,21 @@ MUHENDISLIK DISIPLINI (ZORUNLU):
 7. 4 adimda hicbir TOOL cagrisi / somut degisiklik yapmadiysan GOREV BASARISIZDIR.
 """
 
+# Sohbet turu icin yalin surum: Termux/arac-kesif/evrim/bagimlilik bolumleri komut ve
+# gorev turlarinda gerekir; sohbette (ve kimlik oneki zaten gittiginde) token israfi.
+_LEAN_KEEP = ("ORTAM", "BAĞLAM", "KİMLİĞİN VE DÜŞÜNME", "KIMLIGIN VE FARKINDALIGIN",
+              "KURALLAR (MUTLAK)")
+
+
+def _make_lean(base: str) -> str:
+    head, *secs = base.split("\n## ")
+    keep = [x for x in secs if x.startswith(_LEAN_KEEP)]
+    return "\n## ".join([head] + keep)
+
+
+SYSTEM_LEAN = _make_lean(SYSTEM_BASE)
+
+
 _TAIL_RE = re.compile(
     r'\s*(?:FINISHED|\[END\]|<END>|DONE\b|\[DONE\]|\[BİTTİ\]).*$',
     re.IGNORECASE | re.DOTALL,
