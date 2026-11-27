@@ -20,3 +20,10 @@ def test_build_and_render_sentetik():
     assert ("a1", "a2", "yeniden") in rel and ("a2", "abc1234", "commit") in rel and ("actions", "a1", "claim") in rel
     html = bg.render(d)
     assert "__DATA__" not in html and "__TS__" not in html and "abc1234" in html
+
+
+def test_render_live_ve_zoom_isaretleri():
+    d = {"nodes": [], "edges": [], "ts": "t"}
+    assert "const LIVE=false;" in bg.render(d)
+    h = bg.render(d, live=True)
+    assert "const LIVE=true;" in h and "__LIVE__" not in h and "wheel" in h and "data.json" in h

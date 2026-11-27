@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek dosyalık HTML (SVG, derleme yok).
-Kullanım:  python -m tools.board_graph [çıktı.html] [son_N_görev=14]   (varsayılan reports/gorev-grafi.html)
+Kullanım:  python -m tools.board_graph [çıktı.html] [son_N_görev=14]   (varsayılan reports/gorev-grafi.html)\n           python -m tools.board_graph --serve [port=8098]   (canlı: 3 sn'de bir yenilenir)
 Düğümler: görev (durum open/claimed/done/cancelled, başarısız deneme sayısı), ajan (actions/termux/claude), commit.
 Kenarlar: ajan->görev 'claim'; görev->görev 'yeniden' (aynı metin yeniden eklendi); görev->commit (zaman penceresi)."""
 import datetime as dt
@@ -74,12 +74,46 @@ def build(last_n: int = 14, events=None, commits=None) -> dict:
     return {"nodes": list(uniq.values()), "edges": edges, "ts": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")}
 
 
-def render(data: dict) -> str:
+def render(data: dict, live: bool = False) -> str:
     tpl = (ROOT / "tools" / "board_graph_template.html").read_text(encoding="utf-8")
-    return tpl.replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__TS__", data["ts"])
+    return (tpl.replace("__LIVE__", "true" if live else "false")
+            .replace("__DATA__", json.dumps(data, ensure_ascii=False)).replace("__TS__", data["ts"]))
+
+
+def _serve(port: int = 8098, last_n: int = 14) -> None:
+    """Canlı sürüm: / sayfa, /data.json her istekte taze veri (sayfa 3 sn'de bir yeniler). Yalnız 127.0.0.1."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            try:
+                if self.path.startswith("/data.json"):
+                    body, ct = json.dumps(build(last_n), ensure_ascii=False).encode(), "application/json"
+                elif self.path in ("/", "/index.html"):
+                    body, ct = render(build(last_n), live=True).encode(), "text/html; charset=utf-8"
+                else:
+                    self.send_error(404)
+                    return
+            except Exception as e:  # noqa: BLE001
+                self.send_error(500, str(e)[:80])
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", ct)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    print(f"canlı görev grafı: http://127.0.0.1:{port}")
+    HTTPServer(("127.0.0.1", port), H).serve_forever()
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--serve":
+        _serve(int(sys.argv[2]) if len(sys.argv) > 2 else 8098)
+        raise SystemExit
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "reports" / "gorev-grafi.html"
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 14
     out.parent.mkdir(parents=True, exist_ok=True)
