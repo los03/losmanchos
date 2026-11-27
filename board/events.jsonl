@@ -47,3 +47,4 @@
 {"ts": "2026-11-26T23:57:52+00:00", "ev": "fail", "id": "9bcfd8", "who": "termux-localhost-22067", "note": "değişiklik yok (koşucu çıktısı: ───────────────────── ✓ İŞLEM BİTTİ  ·  4.9s ──────────────────────────────────────────────────   \u001b[0m❯   ℹ  📔 Oturum günlüğe yazıldı.   ℹ  Görüşürüz!)"}
 {"ts": "2026-11-27T00:07:55+00:00", "ev": "claim", "id": "9bcfd8", "who": "termux-localhost-22067"}
 {"ts": "2026-11-27T00:09:07+00:00", "ev": "cancel", "id": "9bcfd8", "who": "termux-localhost-23255", "note": ""}
+{"ts": "2026-11-27T00:09:09+00:00", "ev": "add", "id": "ab8fe1", "who": "termux-localhost-23309", "text": "scripts/gitlive.sh ve agent/autopilot.py içindeki pytest çağrılarına -p no:debugging ekle (agent/acceptance.py'de zaten var); testleri çalıştır; başka dosyaya dokunma"}
