@@ -97,6 +97,34 @@ def code_changed_since_head() -> bool:
     return bool(p.stdout.strip())
 
 
+def record_changes() -> list:
+    """state/last_seen'deki hash'ten HEAD'e kadar commit'leri panoya 'change' olarak yaz.
+
+    'board:' ile başlayan mesajlar (pano gürültüsü) atlanır. Son hash HEAD'e güncellenir.
+    İlk çağrıda (last_seen boş) referans kurulur, geçmiş işlenmez. Dönüş: yazılan kayıtlar.
+    """
+    head = _head()
+    if not head:
+        return []
+    last = _read_last_seen_head()
+    if last and last != head:
+        p = _git("log", "--format=%h|%an|%s", f"{last}..{head}", timeout=30)
+        written = []
+        if p.returncode == 0:
+            for ln in (p.stdout or "").splitlines():
+                parts = ln.split("|", 2)
+                if len(parts) < 3:
+                    continue
+                h, an, subj = parts[0].strip(), parts[1].strip(), parts[2].strip()
+                if subj.startswith("board:"):
+                    continue
+                written.append(append_event("change", hash=h, author=an, subject=subj))
+        _write_last_seen_head(head)
+        return written
+    _write_last_seen_head(head)
+    return []
+
+
 def _iso(d: datetime) -> str:
     return d.isoformat(timespec="seconds")
 
