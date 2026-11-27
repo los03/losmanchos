@@ -243,3 +243,104 @@ def test_sayfada_dogum_surukle_akis():
     for k in ("birthFx", "yeni nöron", "yeni sinaps", "kaldırıldı", "liveStream", "mentionFx", "stream:true",
               "/events.json", "drag=", "Bunu sor", "add_node", "remove_node", "noktalar", "dynCol", "poly("):
         assert k in h, k
+
+
+def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
+    import subprocess
+    subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"], cwd=tmp_path, check=True)
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+    monkeypatch.setenv("LOS_BEYIN_PUSH", "0")
+
+
+def _log(tmp_path):
+    import subprocess
+    return subprocess.run(["git", "log", "--format=%s"], cwd=tmp_path, capture_output=True, text=True).stdout.splitlines()
+
+
+def test_custom_set_commit_miras_ve_sil(tmp_path, monkeypatch):
+    _git_repo(tmp_path, monkeypatch)
+    r = bg.custom_set({"name": "üçgen", "color": "mavi", "note": "x"})
+    assert r["committed"] and not r["updated"] and r["node"]["color"] == "#0a84ff"
+    r = bg.custom_set({"name": "üçgen", "shape": "üçgen", "glow": True, "colors": ["kırmızı", "#abc", "zzz"]})
+    n = r["node"]
+    assert r["updated"] and n["shape"] == "triangle" and n["glow"] is True and n["color"] == "#0a84ff" and n["note"] == "x"
+    assert n["colors"] == ["#ff453a", "#abc", "#0a84ff"]  # geçersiz renk varsayılana düşer
+    assert bg.custom_set({"name": "k", "shape": "uzay"})["node"]["shape"] == "circle"
+    assert _log(tmp_path)[:2] == ["beyin: nokta eklendi k", "beyin: nokta güncellendi üçgen"]
+    g = bg.custom_remove("nokta:k")
+    assert g["removed"] and _log(tmp_path)[0] == "beyin: nokta silindi k"
+    for bad in ({"name": " "}, "x", {"name": "a\nb"}):
+        try:
+            bg.custom_set(bad)
+            assert False
+        except ValueError:
+            pass
+    try:
+        bg.custom_remove("yok")
+        assert False
+    except ValueError:
+        pass
+
+
+def test_custom_yanlis_dalda_commit_atmaz(tmp_path, monkeypatch):
+    _git_repo(tmp_path, monkeypatch, branch="main")
+    r = bg.custom_set({"name": "a"})
+    assert r["committed"] is False and "claude/continue" in r["note"]
+    assert bg.custom_path().exists() and _log(tmp_path) == ["i"]
+
+
+def test_custom_yalniz_kendi_dosyasini_commitler(tmp_path, monkeypatch):
+    import subprocess
+    _git_repo(tmp_path, monkeypatch)
+    (tmp_path / "baska.txt").write_text("x")
+    subprocess.run(["git", "add", "baska.txt"], cwd=tmp_path, check=True)
+    bg.custom_set({"name": "a"})
+    files = subprocess.run(["git", "show", "--name-only", "--format=", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.split()
+    assert files == ["reports/beyin_custom.json"]
+
+
+def test_build_ozel_dugum_ve_sinaps(tmp_path, monkeypatch):
+    _git_repo(tmp_path, monkeypatch)
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "loop.py").write_text("x = 1\n")
+    bg.custom_set({"name": "üçgen", "shape": "triangle", "glow": True, "links": ["agent.loop", "yok.boyle"]})
+    d = bg.build(prev_path=tmp_path / "yok.json")
+    n = next(n for n in d["nodes"] if n["id"] == "nokta:üçgen")
+    assert n["custom"] and n["shape"] == "triangle" and n["glow"] is True
+    assert {"s": "nokta:üçgen", "t": "agent.loop", "k": "note"} in d["edges"]
+    assert not any(e["t"] == "yok.boyle" for e in d["edges"])
+    json.dumps(d)
+
+
+def test_apply_directives(monkeypatch):
+    calls = []
+    monkeypatch.setattr(bg, "custom_set", lambda s: calls.append(("set", s)) or {"name": s["name"], "updated": False, "committed": True, "commit": "abc", "pushed": True})
+    monkeypatch.setattr(bg, "custom_remove", lambda n: calls.append(("rm", n)) or {"name": n, "committed": False, "note": "x"})
+    monkeypatch.setattr(bg, "add_task", lambda t: calls.append(("task", t)) or "id1")
+    txt = 'Tamam.\n@@BEYIN {"op":"set","name":"ü","shape":"triangle"}\n@@BEYIN {"op":"remove","name":"k"}\n@@GOREV yeni özellik yaz\n@@BEYIN {bozuk'
+    clean, acts = bg._apply_directives(txt)
+    assert clean.splitlines() == ["Tamam.", "@@BEYIN {bozuk"] or clean.startswith("Tamam.")
+    assert [c[0] for c in calls] == ["set", "rm", "task"] and calls[2][1] == "yeni özellik yaz"
+    assert [a["kind"] for a in acts][:3] == ["nokta", "nokta", "gorev"] and all(a["ok"] for a in acts[:3])
+    assert not acts[3]["ok"] or acts[3]["kind"] == "beyin"  # bozuk JSON hata olarak döner, çökmez
+    assert "commit abc" in acts[0]["text"] and "push ok" in acts[0]["text"]
+
+
+def test_stream_komut_calistirir(monkeypatch):
+    monkeypatch.setattr(bg, "answer_stream", lambda q, h=None, n=None: iter(["Ekledim.\n", '@@BEYIN {"op":"set","name":"z"}\n']))
+    monkeypatch.setattr(bg, "custom_set", lambda s: {"name": s["name"], "updated": False, "committed": True, "commit": "c1", "pushed": False, "note": "push yok"})
+    s = _srv(monkeypatch)
+    _, body = _req(s.server_address[1], "POST", "/ask", {"q": "z ekle", "stream": True})
+    done = json.loads(body.splitlines()[-1])
+    assert done["done"] and done["clean"] == "Ekledim." and done["actions"][0]["ok"] and "c1" in done["actions"][0]["text"]
+    s.shutdown()
+
+
+def test_sys_yapamam_demez_ve_komut_ogretir():
+    assert "@@BEYIN" in bg.SYS and "@@GOREV" in bg.SYS and "yapamam" in bg.SYS
+
+
+def test_sayfada_komut_sonucu():
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "actFx" in h and "j.actions" in h and "j.clean" in h

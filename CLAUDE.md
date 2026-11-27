@@ -59,6 +59,7 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 
 ## Beyin grafı (canlı sayfa)
 `python -m tools.beyin_graph` → reports/beyin.html (nöron=modül, sinaps=import, araçlar, LLM'e giden/gelen sinyaller, yeni sinaps=yeşil). Termux'ta gerçek canlı: `--serve` (127.0.0.1:8099). Actions: beyin.yml (artifact).
+**Sohbetle değişiklik (karar 2026-11-28: her şey git'te):** `--serve` sohbetinde LLM yanıt sonuna `@@BEYIN {json}` (nokta ekle/güncelle/sil → `reports/beyin_custom.json` + yalnız o dosyayı `claude/continue`'ya commit+push) veya `@@GOREV metin` (pano görevi, git) yazar; sunucu çalıştırır (`_apply_directives`). LLM 'yapamam' demez. Özel noktalar repodaki dosyadan gelir (db DEĞİL); claude.ai artifact'ındaki db noktaları geçicidir.
 
 ## Canlı LLM testi
 Sandbox'tan DEĞİL, GitHub Actions'tan (live.yml / live-guard.yml). Ayrıntı: `docs/CANLI_TEST.md`.

@@ -152,6 +152,160 @@ def _changes(n_commits=10, max_files=40):
     return {"dirty": dirty[:max_files], "commits": commits[:8]}
 
 
+SHAPES = ("circle", "triangle", "square", "diamond", "hex", "star")
+_CNAME = {"mavi": "#0a84ff", "blue": "#0a84ff", "kirmizi": "#ff453a", "kırmızı": "#ff453a", "red": "#ff453a",
+          "yesil": "#30d158", "yeşil": "#30d158", "green": "#30d158", "sari": "#ffd60a", "sarı": "#ffd60a",
+          "yellow": "#ffd60a", "turuncu": "#ff9f0a", "orange": "#ff9f0a", "mor": "#bf5af2", "purple": "#bf5af2",
+          "pembe": "#ff6482", "pink": "#ff6482", "beyaz": "#ffffff", "white": "#ffffff", "siyah": "#222222",
+          "black": "#222222", "gri": "#8e8e93", "gray": "#8e8e93", "turkuaz": "#40c8e0", "cyan": "#40c8e0"}
+_SHN = {"ucgen": "triangle", "üçgen": "triangle", "kare": "square", "daire": "circle", "yuvarlak": "circle",
+        "elmas": "diamond", "altigen": "hex", "altıgen": "hex", "yildiz": "star", "yıldız": "star"}
+CUSTOM_BRANCH = "claude/continue"
+_GIT_LOCK = __import__("threading").Lock()
+
+
+def custom_path():
+    return ROOT / "reports" / "beyin_custom.json"
+
+
+def _custom_load():
+    try:
+        d = json.loads(custom_path().read_text(encoding="utf-8"))
+        return [c for c in d.get("nodes", []) if isinstance(c, dict) and c.get("name")]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _color(c, default="#0a84ff"):
+    import re
+    c = str(c or "").strip().lower()
+    if c in _CNAME:
+        return _CNAME[c]
+    return c if re.fullmatch(r"#[0-9a-f]{3}|#[0-9a-f]{6}", c) else default
+
+
+def _git_commit(path, msg):
+    """YALNIZ bu dosyayı commit'ler (başka kirli dosyaları süpürmez). Yalnız CUSTOM_BRANCH'te; sonra best-effort push.
+    LOS_BEYIN_GIT=0 kapatır, LOS_BEYIN_PUSH=0 yalnız push'u kapatır. -> {committed, commit, pushed, note}"""
+    import os
+    r = {"committed": False, "commit": "", "pushed": False, "note": ""}
+    if os.environ.get("LOS_BEYIN_GIT", "1") == "0":
+        r["note"] = "git kapalı"
+        return r
+    with _GIT_LOCK:
+        br = _git("rev-parse", "--abbrev-ref", "HEAD").strip()
+        if br != CUSTOM_BRANCH:
+            r["note"] = "dal %s (yalnız %s'e commit atılır): dosya yazıldı, commit YOK" % (br or "?", CUSTOM_BRANCH)
+            return r
+        rel = str(Path(path).relative_to(ROOT))
+        _git("add", "--", rel)
+        ident = [] if _git("config", "user.email").strip() else ["-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com"]
+        cp = subprocess.run(["git", *ident, "commit", "-q", "-m", msg, "--", rel], cwd=str(ROOT), capture_output=True, text=True, timeout=30)
+        if cp.returncode != 0:
+            r["note"] = ("değişiklik yok" if "nothing" in (cp.stdout + cp.stderr) else (cp.stderr or cp.stdout)[:120])
+            return r
+        r.update(committed=True, commit=_git("rev-parse", "--short", "HEAD").strip())
+        if os.environ.get("LOS_BEYIN_PUSH", "1") == "0":
+            r["note"] = "push kapalı"
+            return r
+        for attempt in (0, 1):
+            try:
+                pp = subprocess.run(["git", "push", "-q", "origin", "HEAD:" + CUSTOM_BRANCH], cwd=str(ROOT), capture_output=True, text=True, timeout=40)
+            except Exception:  # noqa: BLE001
+                break
+            if pp.returncode == 0:
+                r["pushed"] = True
+                return r
+            if attempt == 0:
+                subprocess.run(["git", "pull", "--rebase", "--autostash", "-q", "origin", CUSTOM_BRANCH], cwd=str(ROOT), capture_output=True, text=True, timeout=60)
+        r["note"] = "push edilemedi (commit yerelde; sonra senkronla)"
+        return r
+
+
+def _custom_write(nodes, msg):
+    custom_path().parent.mkdir(parents=True, exist_ok=True)
+    custom_path().write_text(json.dumps({"nodes": nodes}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return _git_commit(custom_path(), msg)
+
+
+def custom_set(spec):
+    """Özel nokta ekle/güncelle (aynı isim = yalnız VERİLEN alanlar değişir). reports/beyin_custom.json + git commit.
+    spec: name, color, shape, glow, anim(blink|rainbow), colors[], links[], note. Hata -> ValueError."""
+    if not isinstance(spec, dict):
+        raise ValueError("geçersiz komut")
+    name = str(spec.get("name") or "").strip()[:30]
+    if not name or any(ch in name for ch in "\n\r\t"):
+        raise ValueError("nokta adı boş/geçersiz")
+    nodes = _custom_load()
+    cur = next((c for c in nodes if c["name"] == name), None)
+    new = dict(cur or {"name": name})
+    if "color" in spec:
+        new["color"] = _color(spec["color"])
+    if "shape" in spec:
+        sh = str(spec["shape"] or "").strip().lower()
+        new["shape"] = _SHN.get(sh) or (sh if sh in SHAPES else "circle")
+    if "glow" in spec:
+        new["glow"] = bool(spec["glow"])
+    if "anim" in spec or "animation" in spec:
+        a = str(spec.get("anim", spec.get("animation")) or "").lower()
+        new["anim"] = a if a in ("blink", "rainbow") else ""
+    if "colors" in spec:
+        cs = spec["colors"] if isinstance(spec["colors"], list) else []
+        new["colors"] = [_color(c) for c in cs[:6]]
+    if "links" in spec or "connect_to" in spec:
+        ls = spec.get("links", spec.get("connect_to"))
+        new["links"] = [str(x)[:80] for x in (ls if isinstance(ls, list) else [])][:12]
+    if "note" in spec:
+        new["note"] = str(spec["note"] or "")[:120]
+    new.setdefault("color", "#0a84ff")
+    nodes = [new if c["name"] == name else c for c in nodes] if cur else nodes + [new]
+    git = _custom_write(nodes, "beyin: nokta %s %s" % ("güncellendi" if cur else "eklendi", name))
+    return dict(git, name=name, updated=bool(cur), node=new)
+
+
+def custom_remove(name):
+    """Özel noktayı sil (yalnız sonradan eklenenler; repo modülleri silinemez). git commit."""
+    name = str(name or "").strip().replace("nokta:", "", 1)
+    nodes = _custom_load()
+    if not any(c["name"] == name for c in nodes):
+        raise ValueError("böyle bir özel nokta yok: %s" % name)
+    git = _custom_write([c for c in nodes if c["name"] != name], "beyin: nokta silindi %s" % name)
+    return dict(git, name=name, removed=True)
+
+
+def _git_txt(g):
+    if g.get("committed"):
+        return "commit %s%s" % (g["commit"], " · push ok" if g.get("pushed") else " · " + (g.get("note") or "push yok"))
+    return "commit yok: " + (g.get("note") or "?")
+
+
+def _apply_directives(text):
+    """Yanıt sonundaki '@@BEYIN {json}' / '@@GOREV metin' satırlarını çalıştırır -> (temiz_metin, [{kind,ok,text}]).
+    LLM 'yapamam' demek yerine bu iki yoldan iş yapar: nokta düzenleme (git commit) veya ajana kod görevi (pano, git)."""
+    import re
+    acts, keep = [], []
+    for line in str(text or "").splitlines():
+        m = re.match(r"^\s*@@(BEYIN|GOREV)\s+(.+?)\s*$", line)
+        if not m or len(acts) >= 5:
+            keep.append(line)
+            continue
+        kind, arg = m.groups()
+        try:
+            if kind == "GOREV":
+                acts.append({"kind": "gorev", "ok": True, "text": "📌 görev #%s ajana verildi (pano → git)" % add_task(arg[:500])})
+            else:
+                spec = json.loads(arg)
+                if str(spec.get("op", "set")) == "remove":
+                    g = custom_remove(spec.get("name"))
+                    acts.append({"kind": "nokta", "ok": True, "text": "🗑 %s silindi · %s" % (g["name"], _git_txt(g))})
+                else:
+                    g = custom_set(spec)
+                    acts.append({"kind": "nokta", "ok": True, "text": "%s %s · %s" % ("🎨" if g["updated"] else "➕", g["name"], _git_txt(g))})
+        except Exception as e:  # noqa: BLE001
+            acts.append({"kind": kind.lower(), "ok": False, "text": "✗ %s: %s" % (kind, str(e)[:120])})
+    return "\n".join(keep).strip(), acts
+
+
 def read_traces(limit=40):
     p = ROOT / "state" / "traces.jsonl"
     txt = p.read_text(encoding="utf-8", errors="ignore") if p.exists() else _git("show", "origin/agent-work:lineage/traces.jsonl")
@@ -267,6 +421,16 @@ def build(prev_path=None):
         nodes.append({"id": "ajan:" + a, "kind": "ext", "reg": "dis", "lines": 25, "doc": doc})
         if "agent.autopilot" in known:
             edges.append({"s": "ajan:" + a, "t": "agent.autopilot", "k": "usr"})
+    ids = {n["id"] for n in nodes} | {"nokta:" + c["name"] for c in _custom_load()}
+    for c in _custom_load():
+        nid = "nokta:" + c["name"]
+        sh = c.get("shape") if c.get("shape") in SHAPES else "circle"
+        nodes.append({"id": nid, "kind": "mod", "reg": "ozel", "lines": 40, "custom": True, "color": _color(c.get("color")),
+                      "shape": sh, "glow": bool(c.get("glow")), "anim": c.get("anim") or "",
+                      "colors": [_color(x) for x in (c.get("colors") or [])][:6] or None, "doc": str(c.get("note") or "Eklenmiş nokta")})
+        for t in c.get("links") or []:
+            if t in ids and t != nid:
+                edges.append({"s": nid, "t": t, "k": "note"})
     cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for n in nodes:
         old = pn.get(n["id"])
@@ -289,7 +453,11 @@ def render(data, live=False):
 
 
 SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'beyin' sayfasındaki yardımcısın. "
-       "Kısa, Türkçe, somut cevap ver. Kod değiştirme; sadece açıkla ve öner.")
+       "Kısa, Türkçe, somut cevap ver. Hiçbir isteğe 'yapamam' deme; iş yapmak için yanıtının EN SONUNA, her biri AYRI satırda, şu komutlardan yaz (kullanıcı görmez, sistem çalıştırır ve git'e commit eder):\n"
+       '@@BEYIN {"op":"set","name":"ad","color":"mavi|#hex","shape":"circle|triangle|square|diamond|hex|star","glow":true,"anim":"blink|rainbow","colors":["#ff2dff","#0a84ff"],"links":["agent.loop"],"note":"kısa"}  '
+       "-> grafa nokta ekler/günceller (aynı isimde yalnız yazdığın alanlar değişir). Silmek: @@BEYIN {\"op\":\"remove\",\"name\":\"ad\"}\n"
+       "@@GOREV <ajanın yapacağı kod/özellik işi, net ve kısa>  -> nokta komutuyla olmayan HER değişiklik (yeni özellik, davranış, dosya) ajana görev olarak verilir; ajan kodu yazar, test eder, commit eder.\n"
+       "Yalnız kullanıcı gerçekten değişiklik istediğinde komut yaz; soru/sohbette yazma. Komutu yazdığını yanıtta kısaca söyle.")
 _CLIENT = []
 
 
@@ -369,7 +537,7 @@ def answer(q, hist=None, node=None):
 def add_task(text):
     sys.path.insert(0, str(ROOT))
     from agent import autopilot
-    return autopilot.add_task(text, sync=False)
+    return autopilot.add_task(text, sync=True)
 
 
 def serve(port):
@@ -418,7 +586,8 @@ def serve(port):
                     for ch in answer_stream(q, hist, node):
                         got.append(ch)
                         w({"t": ch})
-                w({"done": True, "nodes": _mentions("".join(got), build()["nodes"])})
+                clean, acts = _apply_directives("".join(got))
+                w({"done": True, "nodes": _mentions(clean, build()["nodes"]), "clean": clean, "actions": acts})
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except ValueError as e:
