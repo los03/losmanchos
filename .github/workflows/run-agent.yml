@@ -6,6 +6,10 @@ on:
         description: "Ajana verilecek görev"
         required: true
         default: "merhaba, sadece tamam yaz"
+      provider:
+        description: "LLM saglayici (deepseek | openai=EVREN)"
+        required: false
+        default: "deepseek"
 permissions:
   contents: write
 concurrency:
@@ -38,7 +42,11 @@ jobs:
         env:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
           TASK: ${{ github.event.inputs.task }}
-          LOS_PROVIDER: deepseek
+          LOS_PROVIDER: ${{ github.event.inputs.provider || 'deepseek' }}
+          LOS_OPENAI_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
+          LOS_OPENAI_API_KEY: '${{ secrets.LOS_OPENAI_API_KEY }}'
+          LOS_OPENAI_API_KEY_HEADER: X-API-Key
+          LOS_OPENAI_MODEL: auto
           LOS_AUTOUPDATE: "0"
         run: |
           { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null

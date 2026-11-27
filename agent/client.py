@@ -39,6 +39,11 @@ class RateLimitError(DeepSeekError):
     pass
 
 
+class RetryableError(DeepSeekError):
+    """Gecici ag/HTTP hatalari — guvenle yeniden denenebilir (idempotent istek)."""
+    pass
+
+
 class QuotaExceeded(DeepSeekError):
     pass
 
@@ -79,13 +84,20 @@ class DeepSeekClient:
         return tok
 
     def _pow_challenge(self, target: str = "/api/v0/chat/completion") -> dict:
-        r = httpx.post(
-            f"{CONFIG.api_base}/chat/create_pow_challenge",
-            headers=self.headers,
-            json={"target_path": target},
-            timeout=30,
-        )
-        r.raise_for_status()
+        try:
+            r = httpx.post(
+                f"{CONFIG.api_base}/chat/create_pow_challenge",
+                headers=self.headers,
+                json={"target_path": target},
+                timeout=30,
+            )
+            r.raise_for_status()
+        except httpx.RequestError as e:
+            raise DeepSeekError(f"PoW challenge ağ hatası: {e}") from e
+        except httpx.HTTPStatusError as e:
+            raise DeepSeekError(
+                f"PoW challenge HTTP hatası: {e.response.status_code}"
+            ) from e
         data = r.json()
         if "challenge" not in json.dumps(data):
             raise DeepSeekError(f"PoW yanıtı geçersiz: {data}")
@@ -139,19 +151,43 @@ class DeepSeekClient:
         ).decode()
 
     def create_session(self) -> str:
-        r = httpx.post(
-            f"{CONFIG.api_base}/chat_session/create",
-            headers=self.headers, json={}, timeout=30,
-        )
-        r.raise_for_status()
-        self.session_id = r.json()["data"]["biz_data"]["chat_session"]["id"]
-        
+        try:
+            r = httpx.post(
+                f"{CONFIG.api_base}/chat_session/create",
+                headers=self.headers, json={}, timeout=30,
+            )
+            r.raise_for_status()
+        except httpx.RequestError as e:
+            raise DeepSeekError(f"Oturum oluşturma ağ hatası: {e}") from e
+        except httpx.HTTPStatusError as e:
+            raise DeepSeekError(
+                f"Oturum oluşturma HTTP hatası: {e.response.status_code}"
+            ) from e
+        data = r.json()
+        # API bazen 200 + code=40003 (INVALID_TOKEN) veya data=null döner
+        if not isinstance(data, dict):
+            raise DeepSeekError(f"Oturum oluşturma beklenmeyen yanıt: {data!r}")
+        code = data.get("code")
+        if code not in (None, 0, 200):
+            msg = data.get("msg") or data.get("message") or str(code)
+            if code == 40003 or "INVALID_TOKEN" in str(msg).upper():
+                raise DeepSeekError(
+                    "DeepSeek token geçersiz veya süresi dolmuş (INVALID_TOKEN). "
+                    "state/token dosyasını güncelleyin."
+                )
+            raise DeepSeekError(f"Oturum oluşturma hatası: {msg} (code={code})")
+        biz = (data.get("data") or {}).get("biz_data") or {}
+        sess = (biz.get("chat_session") or {}).get("id")
+        if not sess:
+            raise DeepSeekError(
+                f"Oturum id alınamadı (data={data.get('data')!r})"
+            )
+        self.session_id = sess
         try:
             self.session_file.write_text(self.session_id)
             print(f"  ✅ Yeni oturum kaydedildi: {self.session_id[:8]}...")
         except Exception:
             pass
-            
         return self.session_id
 
     def get_last_message_id(self) -> int:

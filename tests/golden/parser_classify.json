@@ -1,0 +1,530 @@
+[
+ {
+  "in": "",
+  "kind": "empty",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "   ",
+  "kind": "empty",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "DONE",
+  "kind": "done",
+  "content": "DONE",
+  "raw_set": true
+ },
+ {
+  "in": "done",
+  "kind": "done",
+  "content": "DONE",
+  "raw_set": true
+ },
+ {
+  "in": "Done.",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "**DONE**",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "`DONE`",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "yaptim\nDONE",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "DONE\nsonra",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "```bash\nDONE\n```",
+  "kind": "command",
+  "content": "DONE",
+  "raw_set": true
+ },
+ {
+  "in": "```\nDONE\n```",
+  "kind": "command",
+  "content": "DONE",
+  "raw_set": true
+ },
+ {
+  "in": "DONEFINISHED",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "DONE[END]",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "bitti\nDONE!",
+  "kind": "done",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "```bash\nls\n```\nDONE",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "DONE\n```bash\nls\n```",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call><tool_name>read_file</tool_name><parameters>{\"path\": \"a.txt\"}</parameters></tool_call>",
+  "kind": "tool",
+  "content": "TOOL: read_file({\"path\": \"a.txt\"})",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call><tool_name>list_skills</tool_name></tool_call>",
+  "kind": "tool",
+  "content": "TOOL: list_skills({})",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call>{\"name\": \"x\", \"parameters\": {\"a\": 1}}</tool_call>",
+  "kind": "tool",
+  "content": "TOOL: x({\"a\": 1})",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call>{\"tool\": \"y\", \"args\": {\"b\": 2}}</tool_call>",
+  "kind": "tool",
+  "content": "TOOL: y({\"b\": 2})",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call>{\"foo\": 1}</tool_call>",
+  "kind": "command",
+  "content": "{\"foo\": 1}",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call>{bozuk json}</tool_call>",
+  "kind": "command",
+  "content": "{bozuk json}",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call>ls -la</tool_call>",
+  "kind": "command",
+  "content": "ls -la",
+  "raw_set": true
+ },
+ {
+  "in": "<tool_call>   </tool_call>",
+  "kind": "chat",
+  "content": "<tool_call>   </tool_call>",
+  "raw_set": true
+ },
+ {
+  "in": "<run_command>ls -la</run_command>",
+  "kind": "command",
+  "content": "ls -la",
+  "raw_set": true
+ },
+ {
+  "in": "<run_command>  </run_command>",
+  "kind": "chat",
+  "content": "<run_command>  </run_command>",
+  "raw_set": true
+ },
+ {
+  "in": "metin <run_command>pwd</run_command> sonra",
+  "kind": "command",
+  "content": "pwd",
+  "raw_set": true
+ },
+ {
+  "in": "<self_edit file=\"a.py\">x</self_edit>",
+  "kind": "chat",
+  "content": "<self_edit file=\"a.py\">x</self_edit>",
+  "raw_set": true
+ },
+ {
+  "in": "<self_read>a.py</self_read>",
+  "kind": "self_read",
+  "content": "a.py",
+  "raw_set": true
+ },
+ {
+  "in": "<read_range>a.py 1 10</read_range>",
+  "kind": "chat",
+  "content": "<read_range>a.py 1 10</read_range>",
+  "raw_set": true
+ },
+ {
+  "in": "<self_test>",
+  "kind": "self_test",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "<self_test/>",
+  "kind": "self_test",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "MEMORY: kullanici cay sever",
+  "kind": "memory",
+  "content": "kullanici cay sever",
+  "raw_set": true
+ },
+ {
+  "in": "MEMORY: x\n```bash\nls\n```",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "merhaba\nMEMORY: not",
+  "kind": "memory",
+  "content": "not",
+  "raw_set": true
+ },
+ {
+  "in": "KOMUT: ls -la",
+  "kind": "command",
+  "content": "ls -la",
+  "raw_set": true
+ },
+ {
+  "in": "Komut: pwd",
+  "kind": "command",
+  "content": "pwd",
+  "raw_set": true
+ },
+ {
+  "in": "KOMUT:   ",
+  "kind": "chat",
+  "content": "",
+  "raw_set": true
+ },
+ {
+  "in": "bilgi\nKomut: echo hi\ndevam",
+  "kind": "command",
+  "content": "echo hi",
+  "raw_set": true
+ },
+ {
+  "in": "TOOL: foo({\"a\": 1})",
+  "kind": "tool",
+  "content": "TOOL: foo({\"a\": 1})",
+  "raw_set": true
+ },
+ {
+  "in": "bir sey TOOL: bar({\"x\": \"y\"}) sonra",
+  "kind": "tool",
+  "content": "TOOL: bar({\"x\": \"y\"})",
+  "raw_set": true
+ },
+ {
+  "in": "TOOL: bos({})",
+  "kind": "tool",
+  "content": "TOOL: bos({})",
+  "raw_set": true
+ },
+ {
+  "in": "```bash\nls -la\n```",
+  "kind": "command",
+  "content": "ls -la",
+  "raw_set": true
+ },
+ {
+  "in": "```sh\npwd\n```",
+  "kind": "command",
+  "content": "pwd",
+  "raw_set": true
+ },
+ {
+  "in": "```shell\necho hi\n```",
+  "kind": "command",
+  "content": "echo hi",
+  "raw_set": true
+ },
+ {
+  "in": "```bash\n\n```",
+  "kind": "chat",
+  "content": "```bash\n\n```",
+  "raw_set": true
+ },
+ {
+  "in": "```bash\nls\n```\nacıklama",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "once\n```bash\nls\nwhoami\n```",
+  "kind": "command",
+  "content": "ls\nwhoami",
+  "raw_set": true
+ },
+ {
+  "in": "```python\nprint(1)\n```",
+  "kind": "command",
+  "content": "cat > _tmp.py <<'PYEOF_X'\nprint(1)\nPYEOF_X\npython3 _tmp.py",
+  "raw_set": true
+ },
+ {
+  "in": "```python\n\n```",
+  "kind": "chat",
+  "content": "```python\n\n```",
+  "raw_set": true
+ },
+ {
+  "in": "```json\n{\"a\": 1}\n```",
+  "kind": "command",
+  "content": "{\"a\": 1}",
+  "raw_set": true
+ },
+ {
+  "in": "```\nls\n```",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "```text\nmerhaba\n```",
+  "kind": "command",
+  "content": "merhaba",
+  "raw_set": true
+ },
+ {
+  "in": "cat > a.py <<'EOF'\nprint(1)\nEOF",
+  "kind": "command",
+  "content": "cat > a.py <<'EOF'\nprint(1)\nEOF\npython3 a.py",
+  "raw_set": true
+ },
+ {
+  "in": "cat > a.txt << EOF\nmerhaba\nEOF",
+  "kind": "command",
+  "content": "cat > a.txt << EOF\nmerhaba\nEOF",
+  "raw_set": true
+ },
+ {
+  "in": "cat > b.sh <<EOF\necho\n",
+  "kind": "command",
+  "content": "cat > b.sh <<EOF\necho",
+  "raw_set": true
+ },
+ {
+  "in": "ack\ncat > c.py <<\"X\"\nx=1\nX\nson",
+  "kind": "command",
+  "content": "cat > c.py <<\"X\"\nx=1\nX\npython3 c.py",
+  "raw_set": true
+ },
+ {
+  "in": "ls",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "ls -la /tmp",
+  "kind": "command",
+  "content": "ls -la /tmp",
+  "raw_set": true
+ },
+ {
+  "in": "FOO=1 ls",
+  "kind": "command",
+  "content": "FOO=1 ls",
+  "raw_set": true
+ },
+ {
+  "in": "A=1 B=2 cat x",
+  "kind": "command",
+  "content": "A=1 B=2 cat x",
+  "raw_set": true
+ },
+ {
+  "in": "pkg install git",
+  "kind": "command",
+  "content": "pkg install git",
+  "raw_set": true
+ },
+ {
+  "in": "nmap -sV host",
+  "kind": "chat",
+  "content": "nmap -sV host",
+  "raw_set": true
+ },
+ {
+  "in": "bilinmeyenkomut arg",
+  "kind": "chat",
+  "content": "bilinmeyenkomut arg",
+  "raw_set": true
+ },
+ {
+  "in": "KOMUT\nls -la",
+  "kind": "command",
+  "content": "ls -la",
+  "raw_set": true
+ },
+ {
+  "in": "COMMAND:\npwd",
+  "kind": "command",
+  "content": "pwd",
+  "raw_set": true
+ },
+ {
+  "in": "Bash\ncat x",
+  "kind": "command",
+  "content": "cat x",
+  "raw_set": true
+ },
+ {
+  "in": "BASH:\n\nls",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "KOMUT\nmerhaba dunya",
+  "kind": "chat",
+  "content": "KOMUT\nmerhaba dunya",
+  "raw_set": true
+ },
+ {
+  "in": "ls -la\npwd",
+  "kind": "command",
+  "content": "ls -la\npwd",
+  "raw_set": true
+ },
+ {
+  "in": "cd /tmp\nls\npwd",
+  "kind": "command",
+  "content": "cd /tmp\nls\npwd",
+  "raw_set": true
+ },
+ {
+  "in": "A=1 ls\nB=2 pwd",
+  "kind": "command",
+  "content": "A=1 ls\nB=2 pwd",
+  "raw_set": true
+ },
+ {
+  "in": "ls\nbu bir cumle",
+  "kind": "chat",
+  "content": "ls\nbu bir cumle",
+  "raw_set": true
+ },
+ {
+  "in": "merhaba\nnasilsin",
+  "kind": "chat",
+  "content": "merhaba\nnasilsin",
+  "raw_set": true
+ },
+ {
+  "in": "Merhaba! Nasılsın?",
+  "kind": "chat",
+  "content": "Merhaba! Nasılsın?",
+  "raw_set": true
+ },
+ {
+  "in": "Bu bir sohbet mesajıdır.",
+  "kind": "chat",
+  "content": "Bu bir sohbet mesajıdır.",
+  "raw_set": true
+ },
+ {
+  "in": "Selam, bugün hava güzel.",
+  "kind": "chat",
+  "content": "Selam, bugün hava güzel.",
+  "raw_set": true
+ },
+ {
+  "in": "Tamamlandı. [FINISHED]",
+  "kind": "chat",
+  "content": "Tamamlandı.",
+  "raw_set": true
+ },
+ {
+  "in": "önce\n```bash\nls\n```\nsonra\nMEMORY: x",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "<run_command>ls</run_command>\nDONE",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "TOOL: a({\"b\": 1})\nKOMUT: ls",
+  "kind": "command",
+  "content": "ls",
+  "raw_set": true
+ },
+ {
+  "in": "<self_edit>{\"file\": \"a.py\", \"old\": \"x\", \"new\": \"y\"}</self_edit>",
+  "kind": "self_edit",
+  "content": "{\"file\": \"a.py\", \"old\": \"x\", \"new\": \"y\"}",
+  "raw_set": true
+ },
+ {
+  "in": "<self_edit_file>{\"file\": \"b.py\", \"content\": \"z\"}</self_edit_file>",
+  "kind": "self_edit",
+  "content": "{\"file\": \"b.py\", \"content\": \"z\"}",
+  "raw_set": true
+ },
+ {
+  "in": "once <self_edit>{\"f\": 1}</self_edit> sonra\nDONE",
+  "kind": "self_edit",
+  "content": "{\"f\": 1}",
+  "raw_set": true
+ },
+ {
+  "in": "<read_range>{\"file\": \"a.py\", \"start\": 1, \"end\": 5}</read_range>",
+  "kind": "read_range",
+  "content": "{\"file\": \"a.py\", \"start\": 1, \"end\": 5}",
+  "raw_set": true
+ },
+ {
+  "in": "<read_range>{\"file\": \"a.py\"}</read_range>\n```bash\nls\n```",
+  "kind": "read_range",
+  "content": "{\"file\": \"a.py\"}",
+  "raw_set": true
+ },
+ {
+  "in": "<self_read>a.py</self_read>\nMEMORY: x",
+  "kind": "self_read",
+  "content": "a.py",
+  "raw_set": true
+ },
+ {
+  "in": "<self_edit>{bozuk</self_edit>",
+  "kind": "chat",
+  "content": "<self_edit>{bozuk</self_edit>",
+  "raw_set": true
+ }
+]

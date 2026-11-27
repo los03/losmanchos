@@ -47,7 +47,8 @@ def run_full_suite(base_dir: Path = None, timeout: int = 180) -> tuple:
     base_dir = base_dir or CONFIG.base_dir
     try:
         r = subprocess.run(
-            ["python", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"],
+            ["python", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider",
+             "-p", "no:debugging"],
             cwd=str(base_dir), capture_output=True, text=True, timeout=timeout,
         )
     except FileNotFoundError:

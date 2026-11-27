@@ -32,16 +32,16 @@ def test_preflight_parcalari_okur():
     assert out == [], [s.__dict__ for s in out]
 
 
-def test_legacy_build_plan_cikarildi():
-    """_legacy_task_loop kurulum fazı _legacy_build_plan'a çıkarıldı;
+def test_legacy_setup_cikarildi():
+    """_legacy_task_loop kurulum fazı _legacy_setup'a çıkarıldı;
     seam = (state, project, _task_target). Davranış birebir, sadece ayrıştırma."""
     import inspect
     from agent.loop import AgentLoop
-    assert callable(getattr(AgentLoop, "_legacy_build_plan", None))
+    assert callable(getattr(AgentLoop, "_legacy_setup", None))
     body = inspect.getsource(AgentLoop._legacy_task_loop)
-    helper = inspect.getsource(AgentLoop._legacy_build_plan)
+    helper = inspect.getsource(AgentLoop._legacy_setup)
     # _legacy_task_loop artık yardımcıyı çağırıyor
-    assert "self._legacy_build_plan(user_message, report)" in body
+    assert "self._legacy_setup(user_message, report)" in body
     # yardımcı 3'lü seam döndürüyor
     assert "return state, project, _task_target" in helper
     # kurulum gövdesi tek yerde (ana döngüde tekrar yok)

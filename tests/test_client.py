@@ -134,3 +134,48 @@ def test_complete_ag_gelmezse_deepseek_error(monkeypatch):
         assert False, "DeepSeekError bekleniyordu"
     except DeepSeekError:
         pass
+
+
+def test_create_session_invalid_token(monkeypatch):
+    """API 200 + code=40003 INVALID_TOKEN → net DeepSeekError, KeyError değil."""
+    import agent.client as C
+    import httpx
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+        def json(self):
+            return {"code": 40003, "msg": "INVALID_TOKEN", "data": None}
+
+    c = DeepSeekClient.__new__(DeepSeekClient)
+    c.headers = {"Authorization": "Bearer bad"}
+    c.session_file = type("P", (), {"write_text": lambda self, x: None})()
+    monkeypatch.setattr(C.httpx, "post", lambda *a, **k: FakeResp())
+
+    try:
+        c.create_session()
+        assert False, "DeepSeekError bekleniyordu"
+    except DeepSeekError as e:
+        assert "INVALID_TOKEN" in str(e) or "token" in str(e).lower()
+
+
+def test_create_session_missing_biz_data(monkeypatch):
+    """data=null veya biz_data yok → KeyError yerine DeepSeekError."""
+    import agent.client as C
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+        def json(self):
+            return {"code": 0, "data": None}
+
+    c = DeepSeekClient.__new__(DeepSeekClient)
+    c.headers = {}
+    c.session_file = type("P", (), {"write_text": lambda self, x: None})()
+    monkeypatch.setattr(C.httpx, "post", lambda *a, **k: FakeResp())
+
+    try:
+        c.create_session()
+        assert False, "DeepSeekError bekleniyordu"
+    except DeepSeekError as e:
+        assert "id" in str(e).lower() or "alınamadı" in str(e).lower()

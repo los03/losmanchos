@@ -40,7 +40,7 @@ def inventory() -> dict:
         pass
     try:
         from tools.registry import get_registry
-        inv["tools"] = sorted(t["name"] for t in get_registry().list_tools())
+        inv["tools"] = sorted(t["name"] for t in get_registry().list_tools(respect_toolsets=False))
     except Exception:
         pass
     return inv
@@ -97,7 +97,7 @@ def selfcheck() -> list:
 
     try:
         from tools.registry import get_registry
-        names = {t["name"] for t in get_registry().list_tools()}
+        names = {t["name"] for t in get_registry().list_tools(respect_toolsets=False)}
         need = {"load_skill", "save_skill", "list_skills", "search_memory"}
         add("araclar_kayitli", need <= names, "eksik: " + ", ".join(sorted(need - names)) if need - names else "load/save/list_skills + search_memory")
     except Exception as e:

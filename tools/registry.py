@@ -67,13 +67,31 @@ class ToolRegistry:
             }
         self._save_index()
 
-    def list_tools(self) -> List[dict]:
-        return list(self.tools.values())
+    @staticmethod
+    def _active_names():
+        """LOS_TOOLSETS süzgeci: None = kısıtsız. Bozuk değer -> boş küme (fail-closed:
+        yanlış yazım kısıtı sessizce kaldırmasın; doctor hatayı gösterir)."""
+        from agent import toolsets
+        try:
+            return toolsets.active_names()
+        except toolsets.ToolsetError:
+            return set()
+
+    def list_tools(self, respect_toolsets: bool = True) -> List[dict]:
+        tools = list(self.tools.values())
+        if respect_toolsets:
+            active = self._active_names()
+            if active is not None:
+                tools = [t for t in tools if t["name"] in active]
+        return tools
 
     def call(self, _tool: str, **kwargs) -> str:
         # _tool: araç ADI (kwargs'ta 'name' olan araçlarla çakışmasın diye _tool)
         if _tool not in self.tools:
             return f"Tool yok: {_tool}"
+        active = self._active_names()
+        if active is not None and _tool not in active:
+            return f"Araç bu toolset'te kapalı: {_tool} (LOS_TOOLSETS)"
         info = self.tools[_tool]
         path = TOOLS_DIR / info["file"]
         if not path.exists():

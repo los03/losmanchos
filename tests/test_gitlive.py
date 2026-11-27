@@ -64,9 +64,9 @@ def _gate_env(tmp_path, body):
     d = _clone(tmp_path, remote, "G")
     (d / "tests").mkdir()
     (d / "tests" / "test_g.py").write_text(body)
-    (d / "code.py").write_text("x=1")
+    (d / "kodmod.py").write_text("x=1")
     env = dict(os.environ, GITLIVE_REMOTE=str(remote))
-    r = subprocess.run(["bash", "scripts/gitlive.sh", "kod", "code.py", "tests/test_g.py"],
+    r = subprocess.run(["bash", "scripts/gitlive.sh", "kod", "kodmod.py", "tests/test_g.py"],
                        cwd=d, env=env, capture_output=True, text=True)
     head = sh("git rev-parse main", remote).stdout.strip()
     return r, head, d
@@ -75,7 +75,7 @@ def _gate_env(tmp_path, body):
 def test_gate_red_blocks_push(tmp_path):
     r, head, d = _gate_env(tmp_path, "def test_x():\n    assert False\n")
     assert r.returncode == 4, r.stdout + r.stderr
-    assert (d / "code.py").exists()  # değişiklik çalışma ağacında kaldı
+    assert (d / "kodmod.py").exists()  # değişiklik çalışma ağacında kaldı
     assert sh("git log --oneline", d).stdout.count("\n") == 1  # yalnız init commit'i
 
 
