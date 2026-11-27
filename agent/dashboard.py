@@ -128,13 +128,16 @@ line{stroke:var(--mut);stroke-opacity:.5}line.claim{stroke:var(--agent)}line.yen
 const C=s=>getComputedStyle(document.documentElement).getPropertyValue('--'+s).trim()||'#888';
 let pos={};
 function layout(d,W,H){const cols={agent:[],task:[],commit:[]};d.nodes.forEach(n=>cols[n.kind].push(n));
- const xs={agent:W*.12,task:W*.5,commit:W*.88};
+ const xs={agent:W*.1,task:W*.34,commit:W*.9};
  for(const k in cols){const a=cols[k];a.forEach((n,i)=>{pos[n.id]={x:xs[k],y:30+(i+.5)*(H-60)/Math.max(a.length,1)}})}}
 function esc(s){return String(s==null?'':s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-function draw(d){const g=document.getElementById('g'),W=g.clientWidth,H=Math.max(g.clientHeight,d.nodes.length*14);
+function draw(d){const g=document.getElementById('g'),W=g.clientWidth,H=Math.max(g.clientHeight,d.nodes.length*22);
  g.setAttribute('viewBox','0 0 '+W+' '+H);layout(d,W,H);let h='';
  d.edges.forEach(e=>{const a=pos[e.from],b=pos[e.to];if(a&&b)h+=`<line class="${e.kind}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`});
- d.nodes.forEach((n,i)=>{const p=pos[n.id];h+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="13" fill="${C(n.status)}"/><text class="mk" x="${p.x}" y="${p.y+5}" text-anchor="middle">${esc(n.mark)}</text><text x="${p.x}" y="${p.y+26}" text-anchor="middle">${esc(n.label)}</text></g>`});
+ d.nodes.forEach((n,i)=>{const p=pos[n.id];
+  const lab=n.kind==='task'?esc(n.label.slice(0,24)):n.kind==='agent'?esc(n.label.replace(/^termux-localhost-?/,'tx-').slice(0,12)):esc(n.label);
+  const lx=n.kind==='task'?p.x+18:p.x, ly=n.kind==='task'?p.y+4:p.y+24, an=n.kind==='task'?'start':'middle';
+  h+=`<g data-i="${i}" style="cursor:pointer"><circle cx="${p.x}" cy="${p.y}" r="11" fill="${C(n.status)}"/><text class="mk" x="${p.x}" y="${p.y+5}" text-anchor="middle">${esc(n.mark)}</text><text x="${lx}" y="${ly}" text-anchor="${an}">${lab}</text></g>`});
  g.innerHTML=h;g.querySelectorAll('g').forEach(el=>el.onclick=()=>{const n=d.nodes[el.dataset.i];
   document.getElementById('info').innerHTML=`<b>${esc(n.mark)} ${esc(n.kind)} · ${esc(n.status)}</b><br>${esc(n.text||n.label)}`+(n.owner?`<br>sahip: ${esc(n.owner)}`:'')+(n.note?`<br>not: ${esc(n.note)}`:'')})}
 async function tick(){try{const d=await (await fetch('/data.json')).json();draw(d);
