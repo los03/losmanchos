@@ -195,7 +195,7 @@ def claim_next(who: str = None, sync: bool = True):
 # ── boşluk keşfi + test kapısı ────────────────────────────────────────────
 def default_gate():
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider",
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-p", "no:debugging",
                             "-p", "no:debugging"],
                            cwd=str(_root()), capture_output=True, text=True, timeout=GATE_TIMEOUT)
     except subprocess.TimeoutExpired:
@@ -207,7 +207,7 @@ def default_gate():
 def failing_tests() -> set:
     """Tam test setini koş, kırık test kimlikleri kümesini ver (cihaza özgü kırıklar da görünür)."""
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:debugging",
                             "-rfE", "--tb=no"], cwd=str(_root()), capture_output=True,
                            text=True, timeout=GATE_TIMEOUT)
     except subprocess.TimeoutExpired:
