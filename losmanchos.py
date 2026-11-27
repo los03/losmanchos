@@ -429,17 +429,8 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main():
-    parser = build_parser()
-    args = parser.parse_args()
-
-    # AÇILIŞTA OTOMATİK GÜNCELLEME: GitHub'dan en güncel kodu çek, gelirse yeniden
-    # başlat (kullanıcı artık dal/pull ile uğraşmaz). LOS_AUTOUPDATE=0 ile kapanır.
-    if not getattr(args, "no_update", False):
-        _self_update()
-
-    setup_logging()
-
+def _connect_client():
+    """Istemciyi kur; bilinen saglayici hatalarinda net mesaj + exit 1; oturum yoksa ac."""
     try:
         client = make_client()
     except DeepSeekError as e:
@@ -462,20 +453,26 @@ def main():
         except DeepSeekError as e:
             render.error(f"Oturum açılamadı: {e}")
             sys.exit(1)
+    return client
 
+
+def _make_loop(client):
+    """AgentLoop + split. (split, loop'tan sonra kurulur; geri cagrilar tembel okur.)"""
+    holder = []
     loop = AgentLoop(
         client,
         on_token=lambda t: None,
-        on_info=lambda t: split.status(t),
-        on_command=lambda c: split.cmd(c),
-        on_output=lambda o, ok: split.output(o, ok),
+        on_info=lambda t: holder[0].status(t),
+        on_command=lambda c: holder[0].cmd(c),
+        on_output=lambda o, ok: holder[0].output(o, ok),
     )
-    split = get_split()
-    agent_state = {"tokens": 0, "steps": 0}
+    holder.append(get_split())
+    return loop, holder[0]
 
-    render.banner(session_id=getattr(client, "session_id", "") or "", work_dir=str(CONFIG.work_dir), token_budget=getattr(CONFIG, "token_budget", 0))
 
-    # Bozuk edinilen ext_ modüllerini preflight'tan ÖNCE temizle (sağlık doğru ölçülsün)
+def _startup_checks(loop):
+    """Acilis: bozuk ext temizligi -> preflight (+otomatik upgrade) -> gecmis oturum hatirlama."""
+    # Bozuk edinilen ext_ modullerini preflight'tan ONCE temizle (saglik dogru olculsun)
     try:
         from agent import ext_loader as _exth0
         _hc0 = _exth0.health_check(log=lambda m: print("  " + m, flush=True))
@@ -506,58 +503,78 @@ def main():
         print()
     except Exception as _e:
         print(f"  ⚠ Preflight atlandi: {_e}", flush=True)
-    # Oturumlar arası hatırlama: son günlükleri yükle
+    # Oturumlar arasi hatirlama: son gunlukleri yukle
     try:
         from agent import diary as _diary
         _br = _diary.boot_recall(loop.memory)
         if _br:
             print("  🧠 Geçmiş oturumdan hatırlananlar yüklendi", flush=True)
-        _pruned = loop.memory.prune()   # hafıza hijyeni: düşük değerli notları buda
+        _pruned = loop.memory.prune()   # hafiza hijyeni: dusuk degerli notlari buda
         if _pruned:
             print(f"  🧹 Hafıza temizlendi ({_pruned} eski not budandı)", flush=True)
     except Exception:
         pass
 
-    render.menu()
 
-    if args.command:
-        import time as _tc
-        _t0c = _tc.perf_counter()
+def _run_task(loop, text, label, interrupt_ok=False):
+    """Tek gorevi calistir, sonucu bas, bitis cizgisini goster (-c ve REPL ortak govdesi)."""
+    import time as _t
+    t0 = _t.perf_counter()
+    try:
+        loop._chat_printed = False
+        with heartbeat.working(label):
+            r = loop.run(text)
+        if r and not loop._chat_printed:
+            print(r, flush=True)
+        render.done_divider(ok=True, elapsed=_t.perf_counter() - t0)
+    except KeyboardInterrupt:
+        if not interrupt_ok:
+            raise
+        render.done_divider(ok=False, elapsed=_t.perf_counter() - t0, note="iptal edildi")
+    except Exception as e:
+        if interrupt_ok and isinstance(e, DeepSeekError):
+            render.error(str(e))
+            note = "LLM hatası"
+        elif interrupt_ok:
+            render.error(f"Beklenmeyen hata: {e}")
+            logging.exception("main loop hatası")
+            note = "hata"
+        else:
+            render.error(f"Hata: {e}")
+            note = "hata"
+        render.done_divider(ok=False, elapsed=_t.perf_counter() - t0, note=note)
+
+
+def _read_command(client, loop):
+    """Istemden bir satir oku. EOF/Ctrl-C -> gunlugu yaz, None dondur (cikis)."""
+    try:
+        heartbeat.idle("prompt")
         try:
-            loop._chat_printed = False
-            with heartbeat.working("run -c"):
-                _r = loop.run(args.command)
-            if _r and not loop._chat_printed:
-                print(_r, flush=True)
-            render.done_divider(ok=True, elapsed=_tc.perf_counter() - _t0c)
-        except Exception as e:
-            render.error(f'Hata: {e}')
-            render.done_divider(ok=False, elapsed=_tc.perf_counter() - _t0c, note="hata")
-        return
+            from ui.code_display import stop_all_activities
+            stop_all_activities()   # arka planda sayac kalip yazdigini silmesin
+        except Exception:
+            pass
+        _restore_tty()
+        # Renk/bicimi AYRI yaz (readline istemin icindeki ANSI'yi yanlis
+        # sayip yazdigini bozmasin); istem metni DUZ olsun.
+        sys.stdout.write("\n\033[0m")
+        sys.stdout.flush()
+        return input("❯ ")
+    except (EOFError, KeyboardInterrupt):
+        try:
+            from agent import diary as _diary
+            _diary.write_session_summary(client, loop._get_history())
+        except Exception:
+            pass
+        render.info("Görüşürüz!")
+        return None
 
+
+def _repl(client, loop, split, agent_state):
     while True:
-        try:
-            heartbeat.idle("prompt")
-            try:
-                from ui.code_display import stop_all_activities
-                stop_all_activities()   # arka planda sayaç kalıp yazdığını silmesin
-            except Exception:
-                pass
-            _restore_tty()
-            # Renk/biçimi AYRI yaz (readline istemin içindeki ANSI'yi yanlış
-            # sayıp yazdığını bozmasın); istem metni DÜZ olsun.
-            sys.stdout.write("\n\033[0m")
-            sys.stdout.flush()
-            raw = input("❯ ")
-        except (EOFError, KeyboardInterrupt):
-            try:
-                from agent import diary as _diary
-                _diary.write_session_summary(client, loop._get_history())
-            except Exception:
-                pass
-            render.info("Görüşürüz!")
+        raw = _read_command(client, loop)
+        if raw is None:
             break
-
         cmd = raw.strip()
         if not cmd:
             continue
@@ -577,24 +594,31 @@ def main():
                 cmd = pasted
                 render.info(f"Pano eklendi ({len(pasted)} karakter)")
 
-        import time as _t
-        _t0 = _t.perf_counter()
-        try:
-            loop._chat_printed = False
-            with heartbeat.working("run: " + cmd[:60]):
-                _r = loop.run(cmd)
-            if _r and not loop._chat_printed:
-                print(_r, flush=True)
-            render.done_divider(ok=True, elapsed=_t.perf_counter() - _t0)
-        except KeyboardInterrupt:
-            render.done_divider(ok=False, elapsed=_t.perf_counter() - _t0, note="iptal edildi")
-        except DeepSeekError as e:
-            render.error(str(e))
-            render.done_divider(ok=False, elapsed=_t.perf_counter() - _t0, note="LLM hatası")
-        except Exception as e:
-            render.error(f"Beklenmeyen hata: {e}")
-            logging.exception("main loop hatası")
-            render.done_divider(ok=False, elapsed=_t.perf_counter() - _t0, note="hata")
+        _run_task(loop, cmd, "run: " + cmd[:60], interrupt_ok=True)
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+
+    # ACILISTA OTOMATIK GUNCELLEME: GitHub'dan en guncel kodu cek, gelirse yeniden
+    # baslat (kullanici artik dal/pull ile ugrasmaz). LOS_AUTOUPDATE=0 ile kapanir.
+    if not getattr(args, "no_update", False):
+        _self_update()
+
+    setup_logging()
+    client = _connect_client()
+    loop, split = _make_loop(client)
+    agent_state = {"tokens": 0, "steps": 0}
+
+    render.banner(session_id=getattr(client, "session_id", "") or "", work_dir=str(CONFIG.work_dir), token_budget=getattr(CONFIG, "token_budget", 0))
+    _startup_checks(loop)
+    render.menu()
+
+    if args.command:
+        _run_task(loop, args.command, "run -c")
+        return
+    _repl(client, loop, split, agent_state)
 
 
 if __name__ == "__main__":
