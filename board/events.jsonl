@@ -89,3 +89,5 @@
 {"ts": "2026-11-27T17:06:59+00:00", "ev": "claim", "id": "7faa24", "who": "claude-20261127"}
 {"ts": "2026-11-27T17:09:25+00:00", "ev": "done", "id": "7faa24", "who": "claude-20261127", "note": "status --kisa + reports/son.md + 5 test; tam suit yesil (1743)"}
 {"ts": "2026-11-27T17:09:34+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261127"}
+{"ts": "2026-11-27T20:15:33+00:00", "ev": "claim", "id": "3af4f7", "who": "actions"}
+{"ts": "2026-11-27T20:23:05+00:00", "ev": "fail", "id": "3af4f7", "who": "actions", "note": "değişiklik yok (koşucu çıktısı:  BİTTİ  ·  22.4s ──────────────────────────────────────────────────   \u001b[0m❯   ⛔ DeepSeek: Mesajlar çok sık. Daha sonra tekrar deneyin.   ℹ  Görüşürüz!)"}
