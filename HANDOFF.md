@@ -8,13 +8,13 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **Görev:** Tek main + kod grafı devam; büyük metot refaktörü + client sağlamlığı
 **Dal:** `claude/continue` (TEK aktif; main yalnız birleşmeyle ilerler; force-push/filter-repo/dal silme YOK)
 **Başladı / güncel:** 2026-11-26 / 2026-11-27
-**Durum:** YARIM (küçük kuyruk) — pytest yeşil; EVREN + DeepSeek canlı (Actions) çalışıyor; otopilot Actions'ta (Termux servisi KAPALI)
+**Durum:** YARIM (küçük kuyruk) — pytest 1747 yeşil (2026-11-27 ~20:22 UTC, main); DeepSeek token YENİLENDİ ve CANLI DOĞRULANDI (gerçek yanıt: "Merhaba! 😊"); büyük metot refaktörleri TAMAMLANDI; Kaggle APK tam analizi hâlâ YARIM (aşağıya bak); otopilot Actions'ta (Termux servisi KAPALI)
 **Sonraki ajan girişi:** `python -m agent.durum` (tek komut özet); clone+checkout claude/continue; pip install; pytest yeşil tut; canlı işler Actions'ta (sandbox dış API'ye çıkamaz)
 
 **AÇIK (öncelik):**
-1. DeepSeek token yenilenmeli (`INVALID_TOKEN`).
-2. Kaggle APK (3b): `_upload_dataset` wait 600→1200s canlıda doğrulanmadı → `live` dispatch (kaggle=true), sonucu commit yorumundan oku.
-3. Büyük metotlar (önce karakterizasyon testi): method._exec_http 156, client._complete_raw 144.
+1. ~~DeepSeek token yenilenmeli~~ → 2026-11-27 20:22 UTC'de ÇÖZÜLDÜ: yeni token GEÇERLİ, canlı yanıt alındı.
+2. **Kaggle APK tam analizi (YENİ KÖK SEBEP, eski "600→1200s" teşhisi YANLIŞTI):** `_upload_dataset` zaten 1200s (20dk) bekliyor ve HÂLÂ başarısız — `KaggleError: dataset ahmetgndoan/losmanchos-apk-data hazır olmadı (dosyalar listede yok: [...])`, 20 dk sonunda YÜKLENEN HİÇBİR DOSYA listede görünmüyor (kısmi değil, sıfır). Yani sorun bekleme süresi değil: `kaggle datasets create/version` komutu (agent/kaggle_job.py `_upload_dataset`) ya sessizce başarısız oluyor ya da `_has_files`'ın baktığı ref/listeleme yanlış. SONRAKİ ADIM: `_upload_dataset` içine teşhis logu ekle (create/version komutunun ham çıktısını ve `kaggle datasets files` çıktısının TAMAMINI logla — şu an yalnız `names[:5]` basılıyor, komutun kendi çıktısı hiç loglanmıyor), sonra `live` tetikle (commit mesajına `[kaggle]` yaz, `.github/live-trigger` dosyasını güncelle) ve `reports/live-last.md`'deki `kapk` bölümünden oku.
+3. ~~Büyük metotlar~~ → TAMAMLANDI (bkz. aşağıdaki geçmiş notları, hepsi [x]).
 4. Pano: `python -m agent.autopilot status`. Hakem dosyaları değiştirilmedi.
 
 **Tuzaklar:** `delete_branch_on_merge` AÇIK → merge sonrası `claude/continue` silinebilir, kontrol et. `state/` gitignore'lu (clone sonrası sıfırlanır).
@@ -32,6 +32,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 - [05:55] [x] REFAKTOR) loop_evolution._run_evolution 146 -> 68 satir: build_evo_prompt (saf fonksiyon, tests/golden/evo_prompt.txt ile BIREBIR kilitli) + _evo_dispatch; +3 test. Istem bilerek degisirse UPDATE_GOLDEN=1. Siradaki: method._exec_http 156 + client._complete_raw 144 (once karakterizasyon testi yaz)
 - [14:23] [x] REFAKTOR) method._exec_http 156 -> 66 satir: _http_default_headers/_http_fallback_data/_clean_body/_body_excerpt/_detect_reflection/_detect_sql_error/_classify_connection_error; +24 karakterizasyon testi (tests/test_exec_http.py, requests tam mocklu). Siradaki/son: —
 - [14:25] [x] REFAKTOR) client._complete_raw 144 -> 55 satir: _refresh_session_if_invalid/_should_skip_sse_event/_sse_fragments/_stream_once (generator)/_recover_from_network_error; +25 karakterizasyon testi (tests/test_complete_raw_flow.py, httpx tam mocklu). HANDOFF'taki tum 'buyuk metot' listesi (A-E + method.run/_exec_http/main/_run_evolution/_iterative_improve/_complete_raw) TAMAMLANDI. Sirada: canli meter.jsonl olcumu, Kaggle/DeepSeek token yenileme (kullanicidan bekleniyor)
+- [2026-11-27 20:22 UTC] [x] PR #21 (claude/continue->main, 30 commit) merge edildi: tum buyuk metot refaktorleri + 'beyin' canli panel (tools/beyin_graph.py, beyin.yml, /ask+/task) main'de. delete_branch_on_merge yine claude/continue'u sildi, GitHub API ile yeniden olusturuldu (bilinen tuzak). Ardindan DEEPSEEK_TOKEN secret kullanici tarafindan yenilendi; kota sifirlanma anina (20:00 UTC) denk getirilip `.github/live-trigger` [kaggle] etiketiyle push edildi: pytest 1747 yesil, offline 15/15, caps temiz, **llm: gercek "Merhaba! :)" yaniti** (token dogrulandi), kaggle ping ok, ama kapk (tam APK analizi) basarisiz oldu -> yukaridaki madde 2'ye bak (yeni kok sebep).
 <!-- OPEN:END -->
 
 ## Geçmiş
