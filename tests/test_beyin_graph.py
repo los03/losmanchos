@@ -99,3 +99,40 @@ def test_serve_ask_task_ve_guvenlik(monkeypatch):
     assert req("POST", "/ask", {"q": " "})[0] == 400
     assert req("GET", "/data.json")[0] == 200
     s.shutdown()
+
+
+def _board(tmp_path, monkeypatch, evs):
+    (tmp_path / "board").mkdir()
+    (tmp_path / "board" / "events.jsonl").write_text("\n".join(json.dumps(e) for e in evs) + "\n", encoding="utf-8")
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+
+
+def test_agents_kim_ne_yapiyor(tmp_path, monkeypatch):
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    ts = lambda m: (now - dt.timedelta(minutes=m)).isoformat()
+    _board(tmp_path, monkeypatch, [
+        {"ts": ts(50), "ev": "add", "id": "t1", "who": "x", "text": "bir"},
+        {"ts": ts(49), "ev": "claim", "id": "t1", "who": "termux-h-1"},       # 45 dk'dan eski -> düşer
+        {"ts": ts(9), "ev": "add", "id": "t2", "who": "x", "text": "iki " * 40},
+        {"ts": ts(8), "ev": "claim", "id": "t2", "who": "actions-7"},          # sürüyor
+        {"ts": ts(7), "ev": "add", "id": "t3", "who": "x", "text": "uc"},
+        {"ts": ts(6), "ev": "claim", "id": "t3", "who": "claude-1"},
+        {"ts": ts(5), "ev": "done", "id": "t3", "who": "claude-1"},            # bitti -> boşta
+    ])
+    a = bg._agents()
+    assert set(a) == {"actions"} and a["actions"]["id"] == "t2" and len(a["actions"]["text"]) <= 60
+
+
+def test_build_ajan_dugumleri_ve_json_serilesir(tmp_path):
+    d = bg.build(prev_path=tmp_path / "yok.json")
+    ids = {n["id"] for n in d["nodes"]}
+    assert {"ajan:actions", "ajan:termux", "ajan:claude"} <= ids
+    assert any(e["s"] == "ajan:actions" and e["t"] == "agent.autopilot" for e in d["edges"])
+    assert isinstance(d["agents"], dict) and json.dumps(d)
+
+
+def test_sayfada_noron_ve_akis_var():
+    html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"}, live=True)
+    for k in ("function fire(", "function arrive(", 'id="feed"', "dinlenme", "onData(d,first)"):
+        assert k in html

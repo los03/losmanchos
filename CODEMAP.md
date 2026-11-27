@@ -55,7 +55,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - hizli.py (137) ←0 Token tasarrufu: mekanik işi script yapsın, LLM yalnız özeti görsün
 - intent.py (617) ←2 LLM tabanli niyet siniflandirici. Kalip yok, ezber yok
 - kaggle_apk.py (153) ←1 Ağır APK statik analizini Kaggle'a devret (androguard; telefonda ADB/r
-- kaggle_job.py (193) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
+- kaggle_job.py (208) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
@@ -113,8 +113,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
 - beyin_events.py⚡ (45) ←2 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (274) ←0 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
-- board_graph.py⚡ (88) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
+- beyin_graph.py⚡ (317) ←0 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - cron_tools.py⚡ (22) ←0 Zamanlanmış görev aracı (agent/cron.py). Ajanın oluşturduğu işler KAPA
 - curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
@@ -149,4 +149,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 139 kaynak, 187 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 139 kaynak, 188 test.

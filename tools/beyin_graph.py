@@ -110,6 +110,43 @@ def read_board(limit=30):
     return ev
 
 
+def _agent_of(w):
+    w = str(w)
+    return "actions" if w.startswith("actions") else ("claude" if w.startswith("claude") else "termux")
+
+
+def _agents(max_age_min=45):
+    """Panodan {ajan: {id, text, ts}} = ajanın ŞU AN sahiplendiği görev (kim ne yapıyor). Metin <=60 kr; 45 dk'dan eski claim düşer."""
+    p = ROOT / "board" / "events.jsonl"
+    if not p.exists():
+        return {}
+    T, last = {}, {}
+    for l in p.read_text(encoding="utf-8").splitlines():
+        try:
+            e = json.loads(l)
+        except ValueError:
+            continue
+        i, k = e.get("id"), e.get("ev")
+        t = T.setdefault(i, {"st": "open"})
+        if k == "add":
+            t["text"] = str(e.get("text", ""))[:60]
+        elif k == "claim":
+            t["st"] = "claimed"
+            last[_agent_of(e.get("who", ""))] = {"id": i, "ts": e.get("ts")}
+        elif k in ("done", "fail", "release", "cancel"):
+            t["st"] = "closed"
+    out, now = {}, dt.datetime.now(dt.timezone.utc)
+    for a, c in last.items():
+        t = T.get(c["id"], {})
+        try:
+            age = (now - dt.datetime.fromisoformat(str(c["ts"]))).total_seconds() / 60
+        except (ValueError, TypeError):
+            age = 0
+        if t.get("st") == "claimed" and age <= max_age_min:
+            out[a] = {"id": c["id"], "text": t.get("text", ""), "ts": c["ts"]}
+    return out
+
+
 def _events():
     try:
         from tools.beyin_events import read
@@ -152,6 +189,12 @@ def build(prev_path=None):
             edges.append({"s": m, "t": "ext:LLM", "k": "llm"})
     if "agent.loop" in known:
         edges.append({"s": "ext:KULLANICI", "t": "losmanchos" if "losmanchos" in known else "agent.loop", "k": "usr"})
+    agents = _agents()
+    for a in ("actions", "termux", "claude"):
+        doc = ("şu an: #%s %s" % (agents[a]["id"], agents[a]["text"])) if a in agents else "boşta"
+        nodes.append({"id": "ajan:" + a, "kind": "ext", "reg": "dis", "lines": 25, "doc": doc})
+        if "agent.autopilot" in known:
+            edges.append({"s": "ajan:" + a, "t": "agent.autopilot", "k": "usr"})
     cutoff = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%dT%H:%M:%SZ")
     for n in nodes:
         old = pn.get(n["id"])
@@ -163,7 +206,7 @@ def build(prev_path=None):
         b = (old or {}).get("born") or (None if (first or old) else now)
         if b and b >= cutoff:
             e["born"] = b
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(), "agents": agents,
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
