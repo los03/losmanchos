@@ -1,4 +1,4 @@
-### live sonuç (2026-11-27T03:39:03Z, sha 5482d9a)
+### live sonuç (2026-11-27T03:43:34Z, sha baeb8f0)
 **pytest**
 ```
 ........................................................................ [  4%]
@@ -19,12 +19,12 @@
 ........................................................................ [ 72%]
 ........................................................................ [ 76%]
 ........................................................................ [ 81%]
-........................................................................ [ 86%]
+........................................................................ [ 85%]
 ........................................................................ [ 90%]
-........................................................................ [ 95%]
+........................................................................ [ 94%]
 ........................................................................ [ 99%]
-......                                                                   [100%]
-1590 passed in 48.90s
+........                                                                 [100%]
+1592 passed in 50.47s
 ```
 **offline**
 ```
@@ -76,28 +76,16 @@
 **llm**
 ```
 Traceback (most recent call last):
-  File "/home/runner/work/losmanchos/losmanchos/agent/client.py", line 109, in _solve_wasm
-    from deepseek_pow import Challenge
-ModuleNotFoundError: No module named 'deepseek_pow'
-
-During handling of the above exception, another exception occurred:
-
-Traceback (most recent call last):
   File "<string>", line 1, in <module>
   File "/home/runner/work/losmanchos/losmanchos/agent/client.py", line 279, in complete
     for chunk in self._complete_raw(prompt, eff_system, parent_id, task_type):
                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/losmanchos/losmanchos/agent/client.py", line 343, in _complete_raw
-    pow_resp = self._solve_pow(ch)
-               ^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/losmanchos/losmanchos/agent/client.py", line 134, in _solve_pow
-    nonce = self._solve_wasm(ch)
-            ^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/losmanchos/losmanchos/agent/client.py", line 112, in _solve_wasm
-    raise DeepSeekError("pow_native çalışmıyor ve deepseek-pow kurulu değil: pip install deepseek-pow")
-agent.client.DeepSeekError: pow_native çalışmıyor ve deepseek-pow kurulu değil: pip install deepseek-pow
+  File "/home/runner/work/losmanchos/losmanchos/agent/client.py", line 366, in _complete_raw
+    raise QuotaExceeded(_m)
+agent.client.QuotaExceeded: Sunucu meşgul. Kullanım sınırına ulaşıldı. Sınırınız 2026-11-27 20:00 tarihinde sıfırlanacak.
   ℹ  Yeni oturum açılacak...
-  ✅ Yeni oturum kaydedildi: 4c724263...
+  ✅ Yeni oturum kaydedildi: 1466ea30...
+  ⛔ DeepSeek: Sunucu meşgul. Kullanım sınırına ulaşıldı. Sınırınız 2026-11-27 20:00 tarihinde sıfırlanacak.
 ```
 **kaggle**
 ```
