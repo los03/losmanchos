@@ -71,10 +71,12 @@ def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: 
         (Path(td) / "dataset-metadata.json").write_text(json.dumps(
             {"title": name, "id": ref, "licenses": [{"name": "CC0-1.0"}]}), encoding="utf-8")
         try:
-            _cli(["datasets", "create", "-p", td], env, timeout=900)
+            create_out = _cli(["datasets", "create", "-p", td], env, timeout=900)
+            print(f"[kaggle] datasets create -> {create_out.strip()[:500]}", file=sys.stderr)
         except KaggleError as e:
             if "exist" in str(e).lower() or "409" in str(e):
-                _cli(["datasets", "version", "-p", td, "-m", "guncelleme"], env, timeout=900)
+                create_out = _cli(["datasets", "version", "-p", td, "-m", "guncelleme"], env, timeout=900)
+                print(f"[kaggle] datasets version -> {create_out.strip()[:500]}", file=sys.stderr)
             else:
                 raise
     deadline = time.time() + wait
@@ -87,7 +89,20 @@ def _upload_dataset(env: dict, name: str, files: list, _sleep=time.sleep, wait: 
         if "ready" in out and _has_files(ref, names, env):
             return ref
         _sleep(poll)
-    raise KaggleError(f"dataset {ref} hazır olmadı (dosyalar listede yok: {names[:5]})")
+    # TEŞHİS: 20dk sonunda neden gerçekte başarısız olduğunu gör (önceden yalnız names[:5] basılıyordu)
+    try:
+        last_status = _cli(["datasets", "status", ref], env)
+    except KaggleError as e:
+        last_status = f"(status hatası: {e})"
+    try:
+        last_listing = _cli(["datasets", "files", "--page-size", "200", ref], env)
+    except KaggleError as e:
+        last_listing = f"(files hatası: {e})"
+    raise KaggleError(
+        f"dataset {ref} hazır olmadı (dosyalar listede yok: {names[:5]})\n"
+        f"son status: {last_status.strip()[:300]}\n"
+        f"son dosya listesi: {last_listing.strip()[:600]}"
+    )
 
 
 def _has_files(ref: str, names: list, env: dict) -> bool:
