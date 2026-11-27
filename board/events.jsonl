@@ -52,3 +52,4 @@
 {"ts": "2026-11-27T00:16:42+00:00", "ev": "done", "id": "ab8fe1", "who": "termux-localhost-23342", "note": "tamam (değişiklik yok)"}
 {"ts": "2026-11-27T00:18:01+00:00", "ev": "add", "id": "504c47", "who": "termux-localhost-20513", "text": "agent/autopilot.py: her sync'ten (pull) sonra son görülen HEAD'den bu yana gelen commit'leri (yazar, mesaj, değişen dosyalar) board/events.jsonl'a 'change' olayı olarak yaz, son görülen hash'i state/ altında tut (state/ git'e girmesin); termux-notification varsa kısa bildirim gönder, yoksa sessizce geç; status çıktısına son 5 değişikliği ekle; kendi board: commit'lerini atla; test ekle; başka dosyaya dokunma"}
 {"ts": "2026-11-27T00:21:04+00:00", "ev": "claim", "id": "504c47", "who": "termux-localhost-25406"}
+{"ts": "2026-11-27T00:29:10+00:00", "ev": "done", "id": "504c47", "who": "termux-localhost-25406", "note": "tamam (değişiklik yok)"}
