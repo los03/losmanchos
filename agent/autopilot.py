@@ -439,6 +439,10 @@ def loop(interval: int = 600, **kw):
             print(f"  ▶ otopilot: {r['action']} {r.get('id', '')} {r.get('msg', '')}", flush=True)
             if r["action"] in ("done", "fail"):
                 stamps.append(now)
+            try:
+                record_changes()
+            except Exception:
+                pass
             if code_changed_since_head():
                 print("  ↻ agent/ veya config.py değişti (HEAD'e göre); servis yeniden başlatsın diye çıkılıyor", flush=True)
                 _pid_file().unlink(missing_ok=True)
