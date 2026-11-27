@@ -173,24 +173,84 @@ def render(data, live=False):
     return tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")).replace("/*LIVE*/false", "true" if live else "false")
 
 
+SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'beyin' sayfasındaki yardımcısın. "
+       "Kısa, Türkçe, somut cevap ver. Kod değiştirme; sadece açıkla ve öner.")
+_CLIENT = []
+
+
+def answer(q, hist=None):
+    """Ajanın kendi LLM istemcisiyle (make_client) cevap üret. Hata -> ValueError(mesaj)."""
+    sys.path.insert(0, str(ROOT))
+    from agent.client import make_client
+    if not _CLIENT:
+        _CLIENT.append(make_client())
+    ctx = "".join(f"{'Kullanıcı' if h.get('role') == 'user' else 'Asistan'}: {str(h.get('content', ''))[:600]}\n"
+                  for h in (hist or [])[-6:])
+    try:
+        return "".join(_CLIENT[0].complete(f"{ctx}Kullanıcı: {q}", SYS, task_type="chat")).strip()
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"LLM hatası: {str(e)[:200]}")
+
+
+def add_task(text):
+    sys.path.insert(0, str(ROOT))
+    from agent import autopilot
+    return autopilot.add_task(text, sync=False)
+
+
 def serve(port):
     from http.server import BaseHTTPRequestHandler, HTTPServer
+    import threading
+    lock = threading.Lock()
 
     class H(BaseHTTPRequestHandler):
-        def do_GET(self):
-            if self.path.startswith("/data.json"):
-                body, ct = json.dumps(build(), ensure_ascii=False).encode(), "application/json"
-            else:
-                body, ct = render(None, live=True).encode(), "text/html; charset=utf-8"
-            self.send_response(200)
+        def _host_ok(self):
+            h = (self.headers.get("Host") or "").split(":")[0]
+            o = self.headers.get("Origin")
+            return h in ("127.0.0.1", "localhost") and (not o or o.split("://")[-1].split(":")[0] in ("127.0.0.1", "localhost"))
+
+        def _send(self, code, body, ct="application/json"):
+            self.send_response(code)
             self.send_header("Content-Type", ct)
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode())
+
+        def do_GET(self):
+            if not self._host_ok():
+                return self._send(403, {"error": "yasak"})
+            if self.path.startswith("/data.json"):
+                return self._send(200, json.dumps(build(), ensure_ascii=False).encode())
+            self._send(200, render(None, live=True).encode(), "text/html; charset=utf-8")
+
+        def do_POST(self):
+            if not self._host_ok() or "json" not in (self.headers.get("Content-Type") or ""):
+                return self._send(403, {"error": "yasak"})
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 8192:
+                return self._send(413, {"error": "çok büyük"})
+            try:
+                d = json.loads(self.rfile.read(n) or b"{}")
+                if self.path == "/ask":
+                    q = str(d.get("q", "")).strip()[:2000]
+                    if not q:
+                        return self._send(400, {"error": "boş soru"})
+                    with lock:
+                        return self._send(200, {"text": answer(q, d.get("hist") if isinstance(d.get("hist"), list) else [])})
+                if self.path == "/task":
+                    t = str(d.get("text", "")).strip()[:500]
+                    if not t:
+                        return self._send(400, {"error": "boş görev"})
+                    return self._send(200, {"id": add_task(t)})
+                self._send(404, {"error": "yok"})
+            except ValueError as e:
+                self._send(200, {"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                self._send(500, {"error": str(e)[:200]})
 
         def log_message(self, *a):
             pass
-    print(f"beyin canlı: http://127.0.0.1:{port}")
+    print(f"beyin canlı: http://127.0.0.1:{port}  (sohbet: /ask, görev: /task)")
     HTTPServer(("127.0.0.1", port), H).serve_forever()
 
 

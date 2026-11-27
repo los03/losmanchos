@@ -55,3 +55,47 @@ def test_registry_cagri_olay_yazar(tmp_path, monkeypatch):
     name = next(t["name"] for t in r.list_tools(respect_toolsets=False) if t["name"] == "list_skills")
     r.call(name)
     assert any(e.get("name") == name for e in be.read())
+
+
+def _srv(monkeypatch):
+    import threading
+    from http.server import HTTPServer
+    import http.server
+    holder = {}
+    orig = HTTPServer
+
+    class S(orig):
+        def __init__(self, addr, h):
+            super().__init__(("127.0.0.1", 0), h)
+            holder["s"] = self
+    monkeypatch.setattr(http.server, "HTTPServer", S)
+    t = threading.Thread(target=bg.serve, args=(0,), daemon=True)
+    t.start()
+    import time
+    for _ in range(50):
+        if "s" in holder:
+            break
+        time.sleep(0.05)
+    return holder["s"]
+
+
+def test_serve_ask_task_ve_guvenlik(monkeypatch):
+    import http.client
+    monkeypatch.setattr(bg, "answer", lambda q, h=None: "yanit:" + q)
+    monkeypatch.setattr(bg, "add_task", lambda t: "abc123")
+    s = _srv(monkeypatch)
+    port = s.server_address[1]
+
+    def req(method, path, body=None, host="127.0.0.1", ct="application/json"):
+        c = http.client.HTTPConnection("127.0.0.1", port)
+        c.request(method, path, body=json.dumps(body) if body is not None else None,
+                  headers={"Host": host, "Content-Type": ct})
+        r = c.getresponse()
+        return r.status, r.read().decode()
+    assert req("POST", "/ask", {"q": "selam"}) == (200, json.dumps({"text": "yanit:selam"}, ensure_ascii=False))
+    assert json.loads(req("POST", "/task", {"text": "x"})[1]) == {"id": "abc123"}
+    assert req("POST", "/ask", {"q": "a"}, host="evil.com")[0] == 403
+    assert req("POST", "/ask", {"q": "a"}, ct="text/plain")[0] == 403
+    assert req("POST", "/ask", {"q": " "})[0] == 400
+    assert req("GET", "/data.json")[0] == 200
+    s.shutdown()

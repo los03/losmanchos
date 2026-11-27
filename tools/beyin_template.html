@@ -93,20 +93,22 @@ execute:async({id})=>{const n=byId[id]||byId["tool:"+id];if(!n)throw new Error("
 execute:async({set})=>{const r=N.filter(n=>n.kind==="tool"&&(!set||n.set===set));fx("list_tools",r.map(n=>n.id));return r.map(n=>({ad:n.id.slice(5),set:n.set}))}},
 {name:"shortest_path",description:"İki düğüm arasındaki en kısa sinaps yolu (ışık o yoldan geçer).",inputSchema:{type:"object",properties:{from:{type:"string"},to:{type:"string"}},required:["from","to"]},
 execute:async({from,to})=>{const p=bfs(from,to);if(!p.length)return"yol yok";pulse(p,"#30d158",4);grp(p);bubble("s","⚙ yol: "+p.join(" → "));return p}}]};
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function liveAsk(q){const j=await post('/ask',{q,hist:hist.slice(-6)});if(j.error)throw{code:'hata',text:j.error};return{text:j.text}}
 async function ask(q){bubble("u",q);const a=bubble("a","…");busy=true;$("go").disabled=true;
 const lp=llmPath("");pulse(lp,"#5ac8fa",5);light("ext:LLM",1e5);glow["ext:LLM"]=now()+1e6;
 const ctl=hist.slice(-6).concat([{role:"user",content:"Sen bir yazılım deposunun 'beyin' grafını inceleyen yardımcısın. Düğüm=modül/araç, kenar=import. Araçları kullanarak gerçek veriye dayan, kısa ve Türkçe cevap ver.\nDurum: "+DATA.stats.nodes+" düğüm, "+DATA.edges.length+" kenar, "+DATA.stats.tools+" araç.\n\nSoru: "+q}]);
-try{const r=await sample(ctl,{tools:tools(),cache:false,onText:({text})=>{a.textContent=text;$("msgs").scrollTop=1e9}});a.textContent=r.text||"(boş yanıt)";hist.push({role:"user",content:q},{role:"assistant",content:a.textContent})}
+try{const r=sample?await sample(ctl,{tools:tools(),cache:false,onText:({text})=>{a.textContent=text;$("msgs").scrollTop=1e9}}):await liveAsk(q);a.textContent=r.text||"(boş yanıt)";hist.push({role:"user",content:q},{role:"assistant",content:a.textContent})}
 catch(e){a.textContent=e.code==="not_granted"?"İzin verilmedi — sorular kapalı.":e.code==="rate_limited"?"Çok sık sordun, biraz bekle.":(e.text||"Yanıt alınamadı ("+(e.code||"hata")+")")}
 glow["ext:LLM"]=now()+1500;pulse(lp.slice().reverse(),"#bf5af2",5);busy=false;$("go").disabled=false}
-async function task(q){bubble("u","📌 "+q);if(!db){bubble("a","Görev kuyruğu bu görünümde yok (db). Sayfayı claude.ai'de aç.");return}
+async function task(q){bubble("u","📌 "+q);if(LIVE){try{const j=await post('/task',{text:q});if(j.error)throw 0;pulse(['ext:KULLANICI','losmanchos','agent.loop','agent.autopilot'].filter(i=>byId[i]),'#ffd60a',5);light('agent.autopilot',4000);bubble('a','Panoya eklendi: #'+j.id+' (otopilot alır).')}catch(e){bubble('a','Panoya eklenemedi.')}return}if(!db){bubble("a","Görev kuyruğu bu görünümde yok (db). Sayfayı claude.ai'de aç.");return}
 try{const id="g"+Date.now().toString(36);await db.collection("gorevler").doc(id).set({text:q,ts:new Date().toISOString(),durum:"yeni"});pulse(["ext:KULLANICI","losmanchos","agent.loop","agent.autopilot"].filter(i=>byId[i]),"#ffd60a",5);light("agent.autopilot",4000);bubble("a","Görev kuyruğa yazıldı (#"+id.slice(1)+"). Repoya geçmesi için Claude sohbetinde “kuyruktaki görevleri panoya al” de.")}catch(e){bubble("a","Kuyruğa yazılamadı: "+(e.code||"hata"))}}
-async function send(){const q=$("in").value.trim();if(!q||busy)return;$("in").value="";$("in").style.height="auto";if(mode==="task")return task(q);if(!sample){bubble("a","Sohbet bu görünümde yok (Claude erişimi gerekir). Sayfayı claude.ai'de aç.");return}ask(q)}
+async function send(){const q=$("in").value.trim();if(!q||busy)return;$("in").value="";$("in").style.height="auto";if(mode==="task")return task(q);if(!sample&&!LIVE){bubble("a","Sohbet bu görünümde yok (Claude erişimi gerekir). Sayfayı claude.ai'de aç.");return}ask(q)}
 $("go").onclick=send;$("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("in").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(90,e.target.scrollHeight)+"px"});
 async function poll(){try{const d=await (await fetch("/data.json",{cache:"no-store"})).json();const fresh=d.signals.filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>seen.add(s.ts+s.in+s.out));(d.events||[]).filter(e=>e.kind==='tool'&&!seen.has('e'+e.ts+e.name)).forEach(e=>{seen.add('e'+e.ts+e.name);if(!first)evq.push(e)});(first?fresh.slice(-6):fresh).forEach(s=>queue.push(s));first=false;load(d,true)}catch(e){}}
 load(DATA||{nodes:[],edges:[],signals:[],stats:{nodes:0,tools:0,born_nodes:0,born_edges:0},generated:"0000-00-00T00:00:00Z"});
 if(LIVE){poll();setInterval(poll,3000)}
 (async()=>{try{if(window.claude&&claude.use){sample=await claude.use("sample");db=await claude.use("db")}}catch(e){}if(!sample)$("in").placeholder="Sohbet için sayfayı claude.ai'de aç";
-bubble("s",sample?"Sor: beyne soru sor, ışıklar canlı yanar. Görev: ajan kuyruğuna görev bırak.":"Bu görünümde yalnızca grafı gezebilirsin.")})();
+bubble("s",LIVE?"Termux: sorular ajanın kendi LLM'ine gider, görevler doğrudan panoya yazılır.":sample?"Sor: beyne soru sor, ışıklar canlı yanar. Görev: ajan kuyruğuna görev bırak.":"Bu görünümde yalnızca grafı gezebilirsin.")})();
 setInterval(pump,1500);for(let i=0;i<260;i++)step();fit();requestAnimationFrame(draw);
 </script></body></html>
