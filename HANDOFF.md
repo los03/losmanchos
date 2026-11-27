@@ -21,6 +21,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **Ayrıntı/geçmiş:** `docs/HANDOFF_ARSIV.md`, `docs/MIMARI.md`, `docs/CANLI_TEST.md`.
 - [05:05] BEYIN PLANI (oturum yarim kalirsa buradan devam): A) --serve /ask (ajan istemcisi) B) /task -> autopilot.add_task C) tool cagrilari state/beyin_events.jsonl + sayfada gercek arac isigi D) autopilot cift code_changed_since_head temizligi E) test_toolsets kararsizligi bisect. Her adim ayri commit; biten maddeyi bu nota [x] ile isle.
 - [05:07] [x] C) arac cagrilari -> state/beyin_events.jsonl (tools/beyin_events.py, registry.call kancasi), sayfada gercek arac isigi
+- [05:26] [x] E) test_toolsets kararsizligi: tools/beyin_graph.py (answer/add_task) registry'ye arac olarak sizıyordu; beyin_graph.py ve beyin_events.py NON_TOOL_MODULES'e eklendi
 <!-- OPEN:END -->
 
 ## Geçmiş
