@@ -50,3 +50,4 @@
 - 2026-11-28T15:17:53Z oto-evrim: bos önerilecek iyileştirme yok
 - 2026-11-28T15:22:35Z oto-evrim: bos önerilecek iyileştirme yok
 - 2026-11-28T15:23:05Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T16:37:34Z oto-evrim: hata LLM yanıt vermedi: Claude şu an bağlı değil
