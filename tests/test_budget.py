@@ -38,3 +38,12 @@ def test_bad_lines_and_missing_file(tmp_path, monkeypatch):
     p.write_text("garbage\n[1]\n" + json.dumps({"ts": NOW, "est_tokens": 7}) + "\n")
     assert budget.used_today(p, NOW) == 7
     assert budget.used_today(tmp_path / "yok.jsonl", NOW) == 0
+
+
+def test_loop_run_refuses_when_exhausted(monkeypatch):
+    import types
+    from agent.loop import AgentLoop
+    monkeypatch.setattr(budget, "exhausted", lambda: True)
+    monkeypatch.setattr(budget, "status", lambda *a, **k: {"used": 10, "limit": 5})
+    out = AgentLoop.run(types.SimpleNamespace(), "merhaba")
+    assert out.startswith("⛔") and "10/5" in out

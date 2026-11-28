@@ -374,6 +374,16 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
     def run(self, user_message: str) -> str:
         self.stop_requested = False
+        # Gunluk token butcesi doldu (LOS_DAILY_TOKENS): LLM cagirmadan dur. Hata ajani bozmaz.
+        try:
+            from agent import budget as _bd
+            if _bd.exhausted():
+                b = _bd.status()
+                return (f"⛔ Gunluk token butcesi doldu ({b['used']}/{b['limit']}). "
+                        "Yeni gorev baslatilmadi. Limiti arttir: /tasarruf <sayi> "
+                        "ya da LOS_DAILY_TOKENS; butce gece 00:00 UTC'de sifirlanir.")
+        except Exception:
+            pass
         # Hızlı yol için ham/orijinal isteği sakla (prompt-engineer onu çok-satırlı
         # forma sokunca _try_oneshot guard'ları takılıyordu — orijinali kullan).
         self._original_message = (user_message or "").strip()
