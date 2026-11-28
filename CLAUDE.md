@@ -57,6 +57,8 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 `HANDOFF.md` güncelle (yapılan/AÇIK/checkpoint/branch), push et. Kullanıcıya: ne değişti
 (3-5 satır) + Termux'ta tek blokta `git pull`/test komutları + test edemediklerin.
 
+## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`.
+
 ## Beyin grafı (canlı sayfa)
 `python -m tools.beyin_graph` → reports/beyin.html (nöron=modül, sinaps=import, araçlar, LLM'e giden/gelen sinyaller, yeni sinaps=yeşil). Termux'ta gerçek canlı: `--serve` (127.0.0.1:8099). Actions: beyin.yml (artifact).
 **Sohbetle değişiklik (karar 2026-11-28: her şey git'te):** `--serve` sohbetinde LLM yanıt sonuna `@@BEYIN {json}` (nokta ekle/güncelle/sil → `reports/beyin_custom.json` + yalnız o dosyayı `claude/continue`'ya commit+push) veya `@@GOREV metin` (pano görevi, git) yazar; sunucu çalıştırır (`_apply_directives`). LLM 'yapamam' demez. Özel noktalar repodaki dosyadan gelir (db DEĞİL); claude.ai artifact'ındaki db noktaları geçicidir.

@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Web terminal — losmanchos.py REPL'inin aynısı tarayıcıda (Termux'ta çalışır).
+"""BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i TEK sayfada (Termux).
 
-  python -m agent.webterm [port]     → http://127.0.0.1:8100/?k=<TOKEN>   (URL açılışta basılır)
+  python -m agent.webterm [port=8100]   → açılışta basılan http://127.0.0.1:8100/?k=<TOKEN> adresini aç
 
-Aynı AgentLoop/handle_command: `/komut` ve serbest metin görev, losmanchos.py ile birebir.
-Güvenlik: yalnız 127.0.0.1; her istekte gizli token (X-K) + Host denetimi (DNS-rebinding/CSRF kapalı).
+Sayfa = tools/beyin_graph.py'nin canlı beyni; altta açılan çekmece = losmanchos.py'nin aynısı
+(`/komut` + serbest metin görev, AgentLoop/handle_command birebir). Beyin uçları (/data.json,
+/events.json, /ask, /task) aynı sunucuda. Güvenlik: yalnız 127.0.0.1; ilk açılışta ?k=TOKEN →
+HttpOnly+SameSite=Strict çerez (302 ile temiz URL); tüm uçlar çerez ya da X-K ister + Host denetimi.
 Çıktı yoklanır (/out?since=N): bağlantı kopsa da kaybolmaz. Tek seferde tek görev; Durdur = Ctrl+C."""
 import builtins
 import ctypes
@@ -13,7 +15,7 @@ import json
 import secrets
 import sys
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.cookies import SimpleCookie
 
 PORT = 8100
 MAX_BUF = 400_000           # karakter; eskiler atılır
@@ -141,113 +143,157 @@ def make_executor(client, loop, split, state):
     return execute
 
 
-PAGE = r"""<!doctype html><html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Los · terminal</title>
+DRAWER = r"""
 <style>
-:root{--bg:#fff;--fg:#14161c;--mut:#667;--card:#eef0f5;--acc:#3a6df0}
-@media(prefers-color-scheme:dark){:root{--bg:#0e1017;--fg:#e6e8ee;--mut:#8b90a0;--card:#1a1d28}}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
-body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
-#bar{display:flex;gap:6px;padding:6px 8px;overflow-x:auto;white-space:nowrap;font-size:12px;align-items:center}
-#bar button{font-size:12px;padding:5px 9px}#st{color:var(--mut);margin-left:auto}
-#out{flex:1;overflow:auto;margin:0;padding:8px 10px;font:12px/1.35 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;background:var(--card)}
-#in{display:flex;gap:6px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
-textarea{flex:1;min-height:42px;max-height:30vh;border-radius:8px;border:1px solid var(--mut);background:var(--bg);color:var(--fg);padding:8px;font:14px system-ui}
-button{border:0;border-radius:8px;background:var(--acc);color:#fff;padding:8px 14px;font-size:14px}
-button.s{background:#d6372c}button.g{background:var(--card);color:var(--fg)}
-</style></head><body>
-<div id="bar"><button class="g" data-c="/help">/help</button><button class="g" data-c="/durum">/durum</button><button class="g" data-c="/status">/status</button><button class="g" data-c="/doctor">/doctor</button><button class="g" data-c="/new">/new</button><span id="st">…</span></div>
-<pre id="out"></pre>
-<div id="in"><textarea id="t" rows="1" placeholder="komut veya görev (Gönder: düğme)"></textarea><button id="go">Gönder</button><button id="stop" class="s" style="display:none">Durdur</button></div>
-<script>
-const K=new URLSearchParams(location.search).get('k')||'';const H={'X-K':K,'Content-Type':'application/json'};
-const out=document.getElementById('out'),t=document.getElementById('t'),st=document.getElementById('st');
-let since=0,lines=[],cur='',sty={b:0,c:''};
-const COL=['#555','#e5534b','#3fb950','#d29922','#58a6ff','#bc8cff','#39c5cf','#ccc'];
+#wt-fab,#wt-sheet,#wt-sheet *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+#wt-fab{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9998;width:54px;height:54px;border-radius:50%;border:0;color:#fff;font:700 17px ui-monospace,Menlo,monospace;background:linear-gradient(135deg,#4f7cff,#8b5cf6);box-shadow:0 6px 22px rgba(79,124,255,.45);cursor:pointer;transition:transform .15s}
+#wt-fab:active{transform:scale(.92)}#wt-fab i{position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;background:#3fb950;border:2px solid #0e1017}
+#wt-fab.busy i{background:#f0a020;animation:wtp 1s infinite}@keyframes wtp{50%{transform:scale(1.35);opacity:.6}}
+#wt-sheet{position:fixed;left:0;right:0;bottom:0;z-index:9999;height:var(--wth,58vh);display:flex;flex-direction:column;color:#e6e8ee;background:rgba(14,16,23,.93);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-radius:20px 20px 0 0;border-top:1px solid rgba(255,255,255,.1);box-shadow:0 -10px 40px rgba(0,0,0,.5);transform:translateY(105%);transition:transform .25s ease,height .2s;padding-bottom:env(safe-area-inset-bottom)}
+#wt-sheet.open{transform:none}
+#wt-grip{width:42px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);margin:8px auto 2px;flex:none}
+#wt-hd{display:flex;align-items:center;gap:8px;padding:4px 12px 6px;flex:none}
+#wt-hd b{font-size:14px;letter-spacing:.3px}#wt-pill{font-size:11px;padding:2px 9px;border-radius:99px;background:rgba(63,185,80,.18);color:#5fd078}
+#wt-pill.busy{background:rgba(240,160,32,.18);color:#f0b040}#wt-pill.ask{background:rgba(139,92,246,.22);color:#b79cff}
+#wt-hd span.sp{flex:1}
+.wtb{border:0;border-radius:9px;background:rgba(255,255,255,.09);color:#e6e8ee;font-size:13px;padding:6px 10px;cursor:pointer}
+.wtb.stop{background:#d6372c;color:#fff;display:none}
+#wt-chips{display:flex;gap:6px;padding:0 12px 6px;overflow-x:auto;flex:none;scrollbar-width:none}
+#wt-chips button{white-space:nowrap;border:1px solid rgba(255,255,255,.14);background:transparent;color:#aeb4c6;border-radius:99px;font-size:12px;padding:4px 11px;cursor:pointer}
+#wt-out{flex:1;overflow:auto;margin:0 10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.35);font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
+#wt-in{display:flex;gap:8px;align-items:flex-end;padding:8px 10px 10px;flex:none}
+#wt-t{flex:1;resize:none;max-height:26vh;min-height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e6e8ee;padding:10px 12px;font:14px system-ui;outline:0}
+#wt-t:focus{border-color:#4f7cff}
+#wt-go{width:42px;height:42px;border-radius:50%;border:0;background:linear-gradient(135deg,#4f7cff,#8b5cf6);color:#fff;font-size:18px;cursor:pointer;flex:none}
+</style>
+<button id="wt-fab" aria-label="terminal">&gt;_<i></i></button>
+<div id="wt-sheet"><div id="wt-grip"></div>
+<div id="wt-hd"><b>Terminal</b><span id="wt-pill">hazır</span><span class="sp"></span><button class="wtb stop" id="wt-stop">■ Durdur</button><button class="wtb" id="wt-size">⤢</button><button class="wtb" id="wt-x">✕</button></div>
+<div id="wt-chips"><button data-c="/help">/help</button><button data-c="/durum">/durum</button><button data-c="/status">/status</button><button data-c="/doctor">/doctor</button><button data-c="/toolsets">/toolsets</button><button data-c="/new">/new</button></div>
+<pre id="wt-out"></pre>
+<div id="wt-in"><textarea id="wt-t" rows="1" placeholder="komut ya da görev yaz…"></textarea><button id="wt-go" aria-label="gönder">↑</button></div></div>
+<script>(function(){
+const $=id=>document.getElementById(id),sh=$('wt-sheet'),fab=$('wt-fab'),out=$('wt-out'),t=$('wt-t'),pill=$('wt-pill');
+const H={'Content-Type':'application/json'};let since=0,lines=[],cur='',sty={b:0,c:''},asking=false,big=false;
+const COL=['#6e7681','#ff7b72','#3fb950','#d29922','#58a6ff','#bc8cff','#39c5cf','#d0d4dc'];
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 function ansi(p){p=p.replace(/\x1b\[[0-9;?]*[A-Za-ln-z]/g,'');let r='';
  p.split(/\x1b\[([0-9;]*)m/).forEach((x,i)=>{if(i%2){(x===''?['0']:x.split(';')).forEach(c=>{c=+c;
-  if(c===0){sty={b:0,c:''}}else if(c===1){sty.b=1}else if(c>=30&&c<=37){sty.c=COL[c-30]}else if(c>=90&&c<=97){sty.c=COL[c-90]}else if(c===39){sty.c=''}})}
-  else if(x){r+=(sty.b||sty.c)?`<span style="${sty.c?'color:'+sty.c+';':''}${sty.b?'font-weight:700':''}">${esc(x)}</span>`:esc(x)}});return r}
-function feed(s){s.replace(/\r\n/g,'\n').split(/(\n|\r)/).forEach(p=>{if(p==='\n'){lines.push(cur);cur=''}else if(p==='\r'){cur=''}else if(p){cur+=ansi(p)}});
- if(lines.length>3000)lines=lines.slice(-2500)}
+  if(c===0)sty={b:0,c:''};else if(c===1)sty.b=1;else if(c>=30&&c<=37)sty.c=COL[c-30];else if(c>=90&&c<=97)sty.c=COL[c-90];else if(c===39)sty.c=''})}
+  else if(x){r+=(sty.b||sty.c)?'<span style="'+(sty.c?'color:'+sty.c+';':'')+(sty.b?'font-weight:700':'')+'">'+esc(x)+'</span>':esc(x)}});return r}
+function feed(s){s.replace(/\r\n/g,'\n').split(/(\n|\r)/).forEach(p=>{if(p==='\n'){lines.push(cur);cur=''}else if(p==='\r'){cur=''}else if(p){cur+=ansi(p)}});if(lines.length>3000)lines=lines.slice(-2500)}
 function paint(){const nb=out.scrollHeight-out.scrollTop-out.clientHeight<80;out.innerHTML=lines.join('\n')+(lines.length?'\n':'')+cur;if(nb)out.scrollTop=out.scrollHeight}
-async function api(p,b){const r=await fetch(p,{method:'POST',headers:H,body:JSON.stringify(b||{})});return r}
-async function poll(){try{const r=await fetch('/out?since='+since,{headers:H});if(r.status===403){st.textContent='token yanlış';return}
- const d=await r.json();d.chunks.forEach(c=>feed(c.t));if(d.chunks.length)paint();since=d.n;
- document.getElementById('stop').style.display=d.busy?'':'none';st.textContent=d.prompt?'↩ yanıt bekleniyor':(d.busy?'çalışıyor…':'hazır');
- t.placeholder=d.prompt?('yanıt: '+d.prompt.slice(0,40)):'komut veya görev (Gönder: düğme)';window._prompt=!!d.prompt}catch(e){st.textContent='bağlantı yok'}}
-async function send(txt){txt=(txt!==undefined?txt:t.value).trim();if(!txt)return;t.value='';
- if(window._prompt){await api('/answer',{text:txt})}else{feed('\x1b[1;34m❯ '+txt.split('\n')[0]+(txt.includes('\n')?' …':'')+'\x1b[0m\n');paint();
-  const r=await api('/run',{cmd:txt});if(r.status===409)feed('(meşgul — bitmesini bekle ya da Durdur)\n')}
- poll()}
-document.getElementById('go').onclick=()=>send();document.getElementById('stop').onclick=()=>api('/stop');
-document.querySelectorAll('#bar [data-c]').forEach(b=>b.onclick=()=>send(b.dataset.c));
-setInterval(poll,500);poll();
-</script></body></html>"""
+const api=(p,b)=>fetch(p,{method:'POST',headers:H,body:JSON.stringify(b||{})});
+function open_(v){sh.classList.toggle('open',v);try{sessionStorage.wt=v?'1':''}catch(e){}if(v)setTimeout(()=>{out.scrollTop=out.scrollHeight},260)}
+async function poll(){try{const r=await fetch('/out?since='+since,{cache:'no-store'});if(!r.ok){pill.textContent='yetki yok';return}
+ const d=await r.json();d.chunks.forEach(c=>feed(c.t));if(d.chunks.length)paint();since=d.n;asking=!!d.prompt;
+ fab.classList.toggle('busy',d.busy);$('wt-stop').style.display=d.busy?'block':'none';
+ pill.className=d.prompt?'ask':(d.busy?'busy':'');pill.id='wt-pill';pill.textContent=d.prompt?'yanıt bekliyor':(d.busy?'çalışıyor…':'hazır');
+ t.placeholder=d.prompt?('yanıt: '+d.prompt.slice(0,36)):'komut ya da görev yaz…'}catch(e){pill.textContent='bağlantı yok'}}
+async function send(x){x=(x!==undefined?x:t.value).trim();if(!x)return;t.value='';t.style.height='';
+ if(asking){await api('/answer',{text:x})}else{feed('\x1b[1;34m❯ '+x.split('\n')[0]+(x.includes('\n')?' …':'')+'\x1b[0m\n');paint();
+  const r=await api('/run',{cmd:x});if(r.status===409)feed('(meşgul — bitmesini bekle ya da Durdur)\n')}poll()}
+fab.onclick=()=>open_(!sh.classList.contains('open'));$('wt-x').onclick=()=>open_(false);
+$('wt-size').onclick=()=>{big=!big;sh.style.setProperty('--wth',big?'92vh':'58vh')};$('wt-grip').onclick=$('wt-size').onclick;
+$('wt-go').onclick=()=>send();$('wt-stop').onclick=()=>api('/stop');
+document.querySelectorAll('#wt-chips button').forEach(b=>b.onclick=()=>send(b.dataset.c));
+t.addEventListener('input',()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,window.innerHeight*.26)+'px'});
+t.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}});
+try{if(sessionStorage.wt)open_(true)}catch(e){}
+setInterval(poll,600);poll();})();</script>
+"""
+
+_DENIED = ("<!doctype html><meta name=viewport content='width=device-width'><body style='font:16px system-ui;"
+           "background:#0e1017;color:#e6e8ee;padding:24px'><h3>Yetki gerekli</h3>"
+           "<p>Termux'ta <code>python -m agent.webterm</code> açılışta basılan <b>?k=…</b> içeren adresi aç.</p>")
+
+
+def _page():
+    from tools import beyin_graph as B
+    html = B.render(None, live=True)
+    i = html.rfind("</body>")
+    return html[:i] + DRAWER + html[i:] if i >= 0 else html + DRAWER
 
 
 def make_handler(term, token):
-    class H(BaseHTTPRequestHandler):
-        def _send(self, code, body, ctype="application/json"):
-            b = body.encode("utf-8")
+    from tools import beyin_graph as B
+    _S, BH = B.handler_classes()
+
+    def _ok(v):
+        return bool(v) and hmac.compare_digest(v, token)
+
+    class H(BH):
+        def _authed(self):
+            if _ok(self.headers.get("X-K", "")):
+                return True
+            try:
+                c = SimpleCookie(self.headers.get("Cookie") or "")
+                return _ok(c["los_k"].value) if "los_k" in c else False
+            except Exception:
+                return False
+
+        def _html(self, code, html, extra=None):
+            b = html.encode("utf-8")
             self.send_response(code)
-            self.send_header("Content-Type", ctype + "; charset=utf-8")
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(b)))
             self.send_header("Cache-Control", "no-store")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
             self.end_headers()
             self.wfile.write(b)
 
-        def _host_ok(self):
-            port = self.server.server_address[1]
-            return (self.headers.get("Host") or "") in (f"127.0.0.1:{port}", f"localhost:{port}")
-
-        def _auth(self):
-            return hmac.compare_digest(self.headers.get("X-K", ""), token)
-
         def do_GET(self):
             if not self._host_ok():
-                return self._send(403, "{}")
+                return self._send(403, {"error": "yasak"})
             path, _, qs = self.path.partition("?")
-            if path in ("/", "/index.html"):
-                return self._send(200, PAGE, "text/html")
+            kv = dict(p.split("=", 1) for p in qs.split("&") if "=" in p)
+            if path == "/" and _ok(kv.get("k", "")):          # ilk açılış: çerez + temiz URL
+                self.send_response(302)
+                self.send_header("Set-Cookie", f"los_k={token}; Path=/; HttpOnly; SameSite=Strict")
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if not self._authed():
+                return self._html(403, _DENIED) if path == "/" else self._send(403, {"error": "yetki"})
             if path == "/out":
-                if not self._auth():
-                    return self._send(403, '{"error":"token"}')
                 try:
-                    since = int(dict(p.split("=", 1) for p in qs.split("&") if "=" in p).get("since", 0))
+                    since = int(kv.get("since", 0))
                 except ValueError:
                     since = 0
-                return self._send(200, json.dumps(term.read(since), ensure_ascii=False))
-            self._send(404, "{}")
+                return self._send(200, term.read(since))
+            if path == "/":
+                return self._html(200, _page())
+            return super().do_GET()
 
         def do_POST(self):
-            if not (self._host_ok() and self._auth()):
-                return self._send(403, '{"error":"token"}')
-            try:
-                n = min(int(self.headers.get("Content-Length") or 0), MAX_CMD * 4)
-                d = json.loads(self.rfile.read(n) or b"{}")
-            except (ValueError, OSError):
-                return self._send(400, "{}")
-            if self.path == "/run":
-                cmd = str(d.get("cmd", "")).strip()[:MAX_CMD]
-                if not cmd:
-                    return self._send(400, "{}")
-                ok = term.start(lambda t: self.server.execute(t, cmd))
-                return self._send(200 if ok else 409, json.dumps({"ok": ok}))
-            if self.path == "/answer":
-                return self._send(200, json.dumps({"ok": term.answer(str(d.get("text", ""))[:MAX_CMD])}))
-            if self.path == "/stop":
-                return self._send(200, json.dumps({"ok": term.stop()}))
-            self._send(404, "{}")
-
-        def log_message(self, *a):
-            pass
-    return H
+            if not self._host_ok():
+                return self._send(403, {"error": "yasak"})
+            if not self._authed():
+                return self._send(403, {"error": "yetki"})
+            if self.path in ("/run", "/answer", "/stop"):
+                try:
+                    n = min(int(self.headers.get("Content-Length") or 0), MAX_CMD * 4)
+                    d = json.loads(self.rfile.read(n) or b"{}")
+                except (ValueError, OSError):
+                    return self._send(400, {})
+                if self.path == "/run":
+                    cmd = str(d.get("cmd", "")).strip()[:MAX_CMD]
+                    if not cmd:
+                        return self._send(400, {})
+                    ok = term.start(lambda t: self.server.execute(t, cmd))
+                    return self._send(200 if ok else 409, {"ok": ok})
+                if self.path == "/answer":
+                    return self._send(200, {"ok": term.answer(str(d.get("text", ""))[:MAX_CMD])})
+                return self._send(200, {"ok": term.stop()})
+            return super().do_POST()
+    return _S, H
 
 
 def make_server(term, execute, token, port=PORT):
-    srv = ThreadingHTTPServer(("127.0.0.1", port), make_handler(term, token))
+    _S, H = make_handler(term, token)
+    srv = _S(("127.0.0.1", port), H)
     srv.execute = execute
     return srv
 
@@ -267,7 +313,7 @@ def main():
         state = {"tokens": 0, "steps": 0}
         holder["exec"] = make_executor(client, loop, split, state)
         L.render.banner(session_id=getattr(client, "session_id", "") or "", work_dir=str(L.CONFIG.work_dir),
-                      token_budget=getattr(L.CONFIG, "token_budget", 0))
+                        token_budget=getattr(L.CONFIG, "token_budget", 0))
         L._startup_checks(loop)
 
     term.start(boot)
@@ -279,7 +325,9 @@ def main():
         holder["exec"](t, cmd)
 
     srv = make_server(term, execute, token, port)
-    real_out.write(f"\nweb terminal: http://127.0.0.1:{port}/?k={token}\n(durdur: Ctrl+C)\n")
+    from tools import beyin_graph as B
+    B._start_fetcher()
+    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · durdur: Ctrl+C)\n")
     real_out.flush()
     try:
         srv.serve_forever()

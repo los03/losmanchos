@@ -1,9 +1,10 @@
-"""agent/webterm.py: tampon, Tee, token/Host denetimi, çalıştır/yanıt/durdur akışı."""
+"""agent/webterm.py: tampon, Tee, token/çerez/Host denetimi, çalıştır/yanıt/durdur, beyin+çekmece birleşimi."""
 import json
 import sys
 import threading
 import time
 import urllib.error
+import http.client
 import urllib.request
 
 import pytest
@@ -137,8 +138,57 @@ def test_hata_ve_exit_sunucuyu_dusurmez(srv):
     assert call("/run", {"cmd": "yine"})[0] == 200
 
 
-def test_sayfa_acilir(srv):
+def _raw(base, path, headers=None):
+    """Yönlendirme TAKİP ETMEYEN GET → (status, headers, body)."""
+    host, port = base.replace("http://", "").split(":")
+    c = http.client.HTTPConnection(host, int(port))
+    c.request("GET", path, headers=headers or {})
+    r = c.getresponse()
+    return r.status, dict(r.getheaders()), r.read().decode("utf-8", "replace")
+
+
+@pytest.fixture
+def fakepage(monkeypatch):
+    from tools import beyin_graph as B
+    monkeypatch.setattr(B, "render", lambda data, live=False: "<html><body><canvas id='beyin'></canvas></body></html>")
+    monkeypatch.setattr(B, "_events", lambda: [{"kind": "tool", "name": "x", "ts": 1}])
+    monkeypatch.setattr(B, "read_traces", lambda limit=40: [])
+
+
+def test_sayfa_yetkisiz_403_ilk_acilista_cerez_ve_302(srv, fakepage):
     _, call, _ = srv
-    r = urllib.request.urlopen(call.base + "/")
-    html = r.read().decode()
-    assert r.status == 200 and "/out?since=" in html and "X-K" in html and "prefers-color-scheme" in html
+    st, _, body = _raw(call.base, "/")
+    assert st == 403 and "Yetki gerekli" in body
+    st, hd, _ = _raw(call.base, "/?k=yanlis")
+    assert st == 403
+    st, hd, _ = _raw(call.base, "/?k=" + TOKEN)
+    assert st == 302 and hd["Location"] == "/"
+    ck = hd["Set-Cookie"]
+    assert "HttpOnly" in ck and "SameSite=Strict" in ck and TOKEN in ck
+
+
+def test_cerezle_beyin_sayfasi_ve_cekmece_birlikte(srv, fakepage):
+    _, call, _ = srv
+    cookie = {"Cookie": "los_k=" + TOKEN}
+    st, _, html = _raw(call.base, "/", cookie)
+    assert st == 200 and "id='beyin'" in html and 'id="wt-sheet"' in html and "/out?since=" in html
+    assert html.index("wt-sheet") < html.rindex("</body>")
+    st, _, js = _raw(call.base, "/events.json", cookie)           # beyin ucu aynı sunucuda
+    assert st == 200 and json.loads(js)["events"][0]["name"] == "x"
+    assert _raw(call.base, "/events.json")[0] == 403               # çerezsiz kapalı
+    assert _raw(call.base, "/events.json", {"Cookie": "los_k=bozuk"})[0] == 403
+    assert _raw(call.base, "/out?since=0", cookie)[0] == 200
+
+
+def test_cerezle_post_ve_hostsuz_yasak(srv):
+    term, call, _ = srv
+    req = urllib.request.Request(call.base + "/run", data=b'{"cmd":"c1"}',
+                                 headers={"Cookie": "los_k=" + TOKEN, "Content-Type": "application/json"})
+    assert urllib.request.urlopen(req).status == 200
+    assert _wait(lambda: not term.busy and term.read()["chunks"])
+    bad = urllib.request.Request(call.base + "/run", data=b'{"cmd":"c2"}',
+                                 headers={"Cookie": "los_k=" + TOKEN, "Content-Type": "application/json",
+                                          "Host": "evil.com"})
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(bad)
+    assert e.value.code == 403
