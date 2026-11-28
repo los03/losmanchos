@@ -268,3 +268,25 @@ def test_ask_ajana_gider_ndjson():
         assert any("selam!!" in l.get("t", "") for l in lines) and lines[-1]["done"] and "selam!!" in lines[-1]["clean"]
     finally:
         srv.shutdown()
+
+
+def test_chat_log_redakte_ve_sinirli(tmp_path):
+    import json
+    from agent import webterm as W
+    p = tmp_path / "chat.jsonl"
+    for i in range(5):
+        W.chat_log("soru %d ghp_abcdefghijklmnop1234" % i, "yanıt", path=p, keep=3)
+    rows = [json.loads(l) for l in p.read_text().splitlines()]
+    assert len(rows) == 3 and rows[-1]["q"].startswith("soru 4") and "ghp_abcdef" not in p.read_text()
+
+
+def test_say_kanali(tmp_path, monkeypatch):
+    import json
+    from tools import beyin_graph as B
+    (tmp_path / "reports").mkdir()
+    monkeypatch.setattr(B, "ROOT", tmp_path)
+    assert B._say() == []
+    (tmp_path / "reports" / "claude_say.json").write_text(json.dumps({"msgs": [
+        {"id": str(i), "ts": 1, "text": "m%d" % i, "focus": ["nokta:x"]} for i in range(7)]}))
+    s = B._say()
+    assert [m["id"] for m in s] == ["2", "3", "4", "5", "6"] and s[0]["focus"] == ["nokta:x"]

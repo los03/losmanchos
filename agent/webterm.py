@@ -167,6 +167,22 @@ _HINT = ("[beyin sohbeti; kısa yanıtla] %sGrafa nokta eklemek/silmek için: py
          "custom_set({'name':'ad','color':'mavi','shape':'circle|triangle|square|diamond|hex|star','glow':True,'links':['agent.loop']})\". İstek: ")
 
 
+def chat_log(q, a, path=None, keep=200):
+    """live/chat.jsonl: sohbet soru/yanıt günlüğü (redakte, git'e gider) — Claude (başka oturum) LLM çalışmadığında okuyup
+    reports/claude_say.json ile sayfaya yanıt bırakabilsin diye. Hata asla sızmaz."""
+    from pathlib import Path
+    try:
+        from agent import livesync as LS
+        p = Path(path) if path else LS._root() / "live" / "chat.jsonl"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        row = json.dumps({"ts": int(time.time()), "q": LS._redact(" ".join(str(q).split()))[:400],
+                          "a": LS._redact(" ".join(str(a).split()))[:600]}, ensure_ascii=False)
+        old = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
+        p.write_text("\n".join((old + [row])[-keep:]) + "\n", encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def agent_ask(term, execute, q, node=""):
     """Beyin sayfası sohbeti = losmanchos.py ile AYNI ajan (AgentLoop; araçlar, kabuk, dosya, git).
     Yield: ("s", kısa durum satırı) çalışırken, ("p", soru) ajan input() isterse, sonunda ("t", son yanıt).
@@ -388,6 +404,7 @@ def make_handler(term, token):
                     elif k == "p":
                         w({"prompt": t})
                     else:
+                        chat_log(q, t)
                         w({"t": t})
                         w({"done": True, "nodes": B._mentions(t, B.build()["nodes"]), "clean": t, "actions": []})
             except (BrokenPipeError, ConnectionResetError):

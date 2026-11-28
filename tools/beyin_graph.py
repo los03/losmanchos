@@ -199,6 +199,17 @@ CUSTOM_BRANCH = "claude/continue"
 _GIT_LOCK = __import__("threading").Lock()
 
 
+def _say():
+    """reports/claude_say.json: Claude'un (bu sohbetin dışından, git ile) sayfaya bıraktığı mesajlar -> son 5.
+    Her kayıt: {id, ts(epoch sn), text, focus:[düğüm id]}. Sayfa yeni kaydı sohbette gösterir + focus düğümünü seçer (diğerleri kararır)."""
+    try:
+        d = json.loads((ROOT / "reports" / "claude_say.json").read_text(encoding="utf-8"))
+        return [{"id": str(x.get("id")), "ts": x.get("ts"), "text": str(x.get("text", ""))[:600], "focus": [str(f) for f in (x.get("focus") or [])][:4]}
+                for x in d.get("msgs", [])][-5:]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
 def custom_path():
     return ROOT / "reports" / "beyin_custom.json"
 
@@ -521,7 +532,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
