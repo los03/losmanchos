@@ -507,17 +507,43 @@ def _fallback_factory():
     return build
 
 
+def _claude_tier():
+    """Claude Code CLI yedegi: `claude` kuruluysa (abonelik girisli) fabrika, yoksa None.
+    LOS_FALLBACK_CLAUDE=0 kapatir."""
+    import os
+    import shutil
+    if os.environ.get("LOS_FALLBACK_CLAUDE", "1") == "0" or not shutil.which("claude"):
+        return None
+
+    def build():
+        from agent.claude_client import ClaudeCodeClient
+        return ClaudeCodeClient()
+    return build
+
+
 def make_client(provider: str = None):
-    """_make_client_base + istege bagli yedek saglayici/devre kesici (LOS_FALLBACK_*).
-    Yedek tanimli degilse ya da local ise tum davranis eskisiyle ayni."""
+    """_make_client_base + istege bagli yedek zinciri: Claude (claude CLI varsa) -> EVREN (LOS_FALLBACK_*).
+    Zincir bossa ya da local ise tum davranis eskisiyle ayni."""
     import os
     client = _make_client_base(provider)
     prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
-    factory = _fallback_factory()
-    if factory is None or prov == "local":
+    if prov == "auto":      # _make_client_base ile ayni cozum: claude CLI varsa ana saglayici zaten Claude
+        import shutil
+        prov = "claude" if shutil.which("claude") else "deepseek"
+    if prov == "local":
+        return client
+    tiers = []
+    if prov != "claude":
+        ct = _claude_tier()
+        if ct:
+            tiers.append(("claude", ct))
+    ev = _fallback_factory()
+    if ev:
+        tiers.append(("evren", ev))
+    if not tiers:
         return client
     from agent.failover import FailoverClient
     return FailoverClient(
-        client, factory,
+        client, tiers,
         threshold=int(os.environ.get("LOS_FAILOVER_THRESHOLD", "3")),
         cooldown=float(os.environ.get("LOS_FAILOVER_COOLDOWN", "300")))

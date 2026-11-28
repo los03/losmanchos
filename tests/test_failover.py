@@ -72,3 +72,30 @@ def test_no_fallback_reraises():
 
 def test_attribute_passthrough():
     assert FailoverClient(Fake(), None).history_text() == "hist"
+
+
+def test_chain_order_first_fails_second_used():
+    p, a, b = Fake(err=RuntimeError("x")), Fake(err=RuntimeError("y")), Fake(("z",))
+    c = FailoverClient(p, [("claude", lambda: a), ("evren", lambda: b)])
+    assert run(c) == "z" and c.last_used == "evren" and a.calls == 1
+
+
+def test_chain_first_ok_second_untouched():
+    p, a, b = Fake(err=RuntimeError("x")), Fake(("c",)), Fake(("z",))
+    c = FailoverClient(p, [("claude", lambda: a), ("evren", lambda: b)])
+    assert run(c) == "c" and c.last_used == "claude" and b.calls == 0
+
+
+def test_chain_unbuildable_tier_skipped_forever():
+    def bad():
+        raise RuntimeError("claude yok")
+    p, b = Fake(err=RuntimeError("x")), Fake(("z",))
+    c = FailoverClient(p, [("claude", bad), ("evren", lambda: b)])
+    assert run(c) == "z" and run(c) == "z" and c._tiers[0]["dead"]
+
+
+def test_chain_all_fail_raises_last():
+    p, a = Fake(err=RuntimeError("x")), Fake(err=RuntimeError("son"))
+    c = FailoverClient(p, [("a", lambda: a)])
+    with pytest.raises(RuntimeError, match="son"):
+        run(c)
