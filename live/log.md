@@ -16,3 +16,4 @@
 - 2026-11-28T08:58:57Z oto-evrim: fail değişiklik yok (koşucu çıktısı:  ────────────────────────────────────────────────── ✓ İŞLEM BİTTİ  ·
 - 2026-11-28T09:06:10Z oto-evrim: done tamam
 - 2026-11-28T09:06:40Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T09:13:56Z oto-evrim: fail test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_bekle
