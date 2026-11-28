@@ -4,3 +4,4 @@
 - 2026-11-28 09:46:19 ✓ `Selam`
 - 2026-11-28 09:47:34 ✓ `Dizinde hangi dosyalar var`
 - 2026-11-28 09:54:02 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 09:57:35 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
