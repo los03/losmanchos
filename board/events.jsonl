@@ -129,3 +129,4 @@
 {"ts": "2026-11-28T11:34:49+00:00", "ev": "add", "id": "87ccd5", "who": "otopilot", "text": "Kırık testleri düzelt: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
 {"ts": "2026-11-28T11:34:52+00:00", "ev": "claim", "id": "87ccd5", "who": "termux-localhost-2107"}
 {"ts": "2026-11-28T11:39:44+00:00", "ev": "done", "id": "87ccd5", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T17:58:40+00:00", "ev": "add", "id": "b713f1", "who": "idle-evolve", "text": "[oto-evrim] `agent/handoff.py` dışında, testsiz kalmış bir yardımcı modül için (depo codemap'inden uygun olanı seçip) minimal pytest testi ekle."}
