@@ -1,6 +1,6 @@
 # Otopilot son tur
-- görev: #87ccd5 Kırık testleri düzelt: tests/test_parallel_recon.py::test_takilan_kaynak_digerle
+- görev: #b713f1 [oto-evrim] `agent/handoff.py` dışında, testsiz kalmış bir yardımcı modül için (
 - sonuç: done: tamam
-- süre: 290 sn
+- süre: 210 sn
 - değişen: live/chat.jsonl
-- ajan: termux-localhost-2107 · 2026-11-28T11:39:44+00:00
+- ajan: termux-localhost-11923 · 2026-11-28T18:05:38+00:00
