@@ -135,6 +135,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
     def _system_prompt(self, task_type: str = "full") -> str:
         lean = task_type == "chat"      # sohbet: yalin istem (kimlik oneki self_knowledge'i zaten tasir)
+        try:
+            from agent import budget as _bd
+            lean = lean or _bd.lean_active()
+        except Exception:
+            pass
         result = SYSTEM_LEAN if lean else SYSTEM_BASE
         result = result.replace('{name}', CONFIG.personality_name)
         result = result.replace('{tone}', CONFIG.personality_tone)
