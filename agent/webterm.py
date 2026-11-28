@@ -84,6 +84,7 @@ class Term:
         self._answer = None
         self._ans_ev = threading.Event()
         self._thread = None
+        self._kids = []         # görev iş parçacığının başlattığı alt süreçler (Durdur bunları öldürür)
         self.options = []       # ask_user kutusundan çıkarılan [{n,label}] (yalnız prompt varken)
         self.result = None      # AgentLoop.run dönüşü (sohbet paneli yalnız bunu gösterir)
 
@@ -158,6 +159,28 @@ class Term:
         self._thread.start()
         return True
 
+    def _track(self, proc):
+        """Yalnız GÖREV iş parçacığının açtığı alt süreçleri izler (izleyici/git iş parçacıkları hariç)."""
+        t = self._thread
+        if self.busy and t is not None and threading.get_ident() == t.ident:
+            self._kids = [k for k in self._kids if k.poll() is None][-50:] + [proc]
+
+    def _kill_kids(self):
+        kids, self._kids = self._kids, []
+        for k in kids:
+            try:
+                if k.poll() is not None:
+                    continue
+                try:
+                    g = os.getpgid(k.pid)
+                    own = g == k.pid and g != os.getpgid(0)     # kendi süreç grubunun lideri → tüm grubu
+                except OSError:
+                    own = False
+                (os.killpg if own else os.kill)(k.pid if not own else g, 15)
+                threading.Timer(2.0, lambda k=k: (k.poll() is None) and k.kill()).start()   # SIGTERM'i yutarsa SIGKILL
+            except (OSError, ProcessLookupError):
+                pass
+
     def _work(self, fn):
         real_input = builtins.input
         builtins.input = lambda prompt="": self.ask(str(prompt))
@@ -179,6 +202,7 @@ class Term:
         t = self._thread
         if not (self.busy and t and t.is_alive()):
             return False
+        self._kill_kids()           # C/engelleyici çağrıda (subprocess.run) bekleyen görevi serbest bırakır
         ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(t.ident), ctypes.py_object(KeyboardInterrupt))
         self._ans_ev.set()
         return True
@@ -228,6 +252,34 @@ class _Tee:
 
     def __getattr__(self, name):
         return getattr(self._r, name)
+
+
+_TRACKED = {}
+
+
+def install_child_tracking(term):
+    """subprocess.Popen'u, görev iş parçacığındaki çocukları term'e bildiren alt sınıfla değiştirir
+    (subprocess.run/check_output dahil). Idempotent; yalnız main() çağırır, testler doğrudan kullanır."""
+    import subprocess
+    base = _TRACKED.get("base") or subprocess.Popen
+
+    class _P(base):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            try:
+                _TRACKED["term"]._track(self)
+            except Exception:  # noqa: BLE001 — izleme asla çalıştırmayı bozmasın
+                pass
+
+    _TRACKED["base"], _TRACKED["term"] = base, term
+    subprocess.Popen = _P
+
+
+def uninstall_child_tracking():
+    import subprocess
+    if _TRACKED.get("base"):
+        subprocess.Popen = _TRACKED["base"]
+    _TRACKED.clear()
 
 
 def load_token(path=None):
@@ -601,6 +653,7 @@ def main():
                         token_budget=getattr(L.CONFIG, "token_budget", 0))
         L._startup_checks(loop)
 
+    install_child_tracking(term)        # Durdur: görevin alt süreçlerini de öldürür
     term.start(boot)
 
     def inner(t, cmd):

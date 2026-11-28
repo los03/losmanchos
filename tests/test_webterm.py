@@ -394,3 +394,38 @@ def test_ask_secenek_olmayan_prompt_duz_kalir():
     assert t.read(0)["options"] == []
     t.answer("x")
     assert _wait(lambda: not t.busy)
+
+
+def test_durdur_engelleyici_alt_sureci_oldurur():
+    import subprocess
+    t = w.Term()
+    w.install_child_tracking(t)
+    try:
+        t.start(lambda term: subprocess.run(["sleep", "30"]))
+        assert _wait(lambda: len(t._kids) == 1)
+        t0 = time.time()
+        assert t.stop()
+        assert _wait(lambda: not t.busy, 5)
+        assert time.time() - t0 < 5                         # 30 sn beklemedi
+        assert "iptal" in "".join(c["t"] for c in t.read(0)["chunks"])
+    finally:
+        w.uninstall_child_tracking()
+
+
+def test_cocuk_izleme_baska_is_parcacigini_izlemez():
+    import subprocess
+    t = w.Term()
+    w.install_child_tracking(t)
+    try:
+        ev = threading.Event()
+        t.start(lambda term: ev.wait(3))
+        assert _wait(lambda: t.busy)
+        p = subprocess.Popen(["sleep", "1"])               # ana iş parçacığı = izleyici gibi → izlenmez
+        assert t._kids == []
+        p.wait()
+        ev.set()
+        assert _wait(lambda: not t.busy)
+    finally:
+        w.uninstall_child_tracking()
+    import subprocess as sp
+    assert sp.Popen.__name__ == "Popen"                    # geri yüklendi
