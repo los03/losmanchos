@@ -276,3 +276,41 @@ def delete(name: str) -> tuple:
     except OSError as e:
         return False, f"silme hatası: {e}"
     return True, f"skill silindi: {name} (geri almak için git checkout)"
+
+
+# ── skills/README.md indeksi (popüler skill repolarındaki gibi, tekrarlanabilir) ──
+def readme() -> str:
+    """skills/README.md içeriği: başlık + her skill için ad/açıklama/etiket satırı.
+    agentskills.io/Anthropic 'Agent Skills' biçimine uygun; _usable() (oto-çöp hariç)."""
+    sk = _usable()
+    out = [
+        "# Skills", "",
+        "Tembel yüklenen yetenekler. Her biri `skills/<ad>/SKILL.md`: YAML frontmatter",
+        "(`name`, `description`, `tags`) + talimat gövdesi. [Agent Skills] biçimiyle uyumlu",
+        "(ad: küçük harf/tire, ≤64; description ≤1024). Ajan ilgili skill'i `load_skill(ad)`",
+        "ile talep üzerine yükler — hepsi aynı anda prompt'a girmez.", "",
+        f"Toplam: **{len(sk)}** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.", "",
+        "| Skill | Ne işe yarar | Etiketler |", "|---|---|---|",
+    ]
+    for m in sk:
+        name = m.get("name", "")
+        desc = (m.get("description") or "").replace("|", "\\|")
+        tags = (m.get("tags") or "").replace("|", "\\|")
+        out.append(f"| [`{name}`](./{name}/SKILL.md) | {desc} | {tags} |")
+    out += ["", "[Agent Skills]: https://docs.claude.com/en/docs/agents-and-tools/agent-skills"]
+    return "\n".join(out) + "\n"
+
+
+def write_readme() -> Path:
+    """skills/README.md'yi diske yaz; yolu döndür."""
+    p = _dir() / "README.md"
+    p.write_text(readme(), encoding="utf-8")
+    return p
+
+
+if __name__ == "__main__":  # pragma: no cover
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "readme":
+        print("yazıldı:", write_readme())
+    else:
+        print(index() or "(skill yok)")

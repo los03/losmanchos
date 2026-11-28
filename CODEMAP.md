@@ -99,7 +99,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - selftrain.py (481) ←1 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
-- skillbook.py (279) ←11 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- skillbook.py (317) ←11 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
 - strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
