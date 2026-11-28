@@ -232,10 +232,10 @@ def _git_commit(path, msg):
         if br != CUSTOM_BRANCH:
             r["note"] = "dal %s (yalnız %s'e commit atılır): dosya yazıldı, commit YOK" % (br or "?", CUSTOM_BRANCH)
             return r
-        rel = str(Path(path).relative_to(ROOT))
-        _git("add", "--", rel)
+        rels = [str(Path(x).relative_to(ROOT)) if Path(x).is_absolute() else str(x) for x in (path if isinstance(path, (list, tuple)) else [path])]
+        _git("add", "--", *rels)
         ident = [] if _git("config", "user.email").strip() else ["-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com"]
-        cp = subprocess.run(["git", *ident, "commit", "-q", "-m", msg, "--", rel], cwd=str(ROOT), capture_output=True, text=True, timeout=30)
+        cp = subprocess.run(["git", *ident, "commit", "-q", "-m", msg, "--", *rels], cwd=str(ROOT), capture_output=True, text=True, timeout=30)
         if cp.returncode != 0:
             r["note"] = ("değişiklik yok" if "nothing" in (cp.stdout + cp.stderr) else (cp.stderr or cp.stdout)[:120])
             return r
@@ -314,19 +314,106 @@ def _git_txt(g):
     return "commit yok: " + (g.get("note") or "?")
 
 
+_DENY = [
+    (r"\bsudo\b|\bsu\s+-|\bmkfs|\bdd\s+if=|\bshutdown\b|\breboot\b|\bchmod\s+-R\s+7|\bchown\b", "sistem komutu yasak"),
+    (r"\brm\s+(-\w*[rf]\w*\s+)+(/|~|\*|\.|\.\.|\$HOME)(\s|$)", "tehlikeli silme"),
+    (r"git\s+push\b.*(--force|-f\b|--delete|:refs|\bmain\b|\bmaster\b)", "force/main/silme push yasak"),
+    (r"filter-repo|filter-branch|git\s+branch\s+-D|git\s+push\s+\S+\s+:", "geçmiş/dal silme yasak"),
+    (r"git\s+checkout\s+-b|git\s+switch\s+-c|git\s+branch\s+\S", "yeni dal açılmaz (tek dal: claude/continue)"),
+    (r"(curl|wget)\b.*\|\s*(ba)?sh", "indirip çalıştırma yasak"),
+    (r"gh_token|GH_TOKEN|GITHUB_TOKEN|DEEPSEEK|\bprintenv\b|(^|[;&|\s])env(\s|$)|\.env\b|state/token|/proc/", "sır/ortam erişimi yasak"),
+]
+_READONLY = {"cat", "ls", "head", "tail", "grep", "rg", "find", "wc", "git", "pwd", "stat", "tree", "diff", "sed", "awk", "echo", "python", "python3"}
+
+
+def _protected_paths():
+    base = ["guard.py", "download/", "download_denizli/", ".git/"]
+    try:
+        sys.path.insert(0, str(ROOT))
+        from config import CONFIG
+        base += list(getattr(CONFIG, "judge_files", ()))
+    except Exception:  # noqa: BLE001
+        pass
+    return base
+
+
+def _cmd_blocked(cmd):
+    """Komut çalıştırılmamalıysa sebep, yoksa ''. Hakem/korumalı dosyaya yazma, sır, force-push, dal açma vb. engellenir."""
+    import re
+    c = str(cmd or "").strip()
+    if not c or len(c) > 600:
+        return "boş/çok uzun komut"
+    for rx, why in _DENY:
+        if re.search(rx, c):
+            return why
+    if any(pp in c for pp in _protected_paths()):
+        first = re.split(r"[\s;&|]+", c, 1)[0]
+        if first not in ("cat", "ls", "head", "tail", "grep", "rg", "wc", "stat", "diff") and not re.match(r"^git\s+(log|diff|show|status)\b", c):
+            return "korumalı/hakem dosyaya yalnız okuma serbest"
+    return ""
+
+
+def _redact(t):
+    import re
+    return re.sub(r"(ghp_|github_pat_|sk-|ds-)[A-Za-z0-9_\-]{8,}", "***", str(t))
+
+
+def _run_cmd(cmd, timeout=60):
+    """LLM'in yazdığı komutu depo kökünde çalıştırır (127.0.0.1 sunucusu; LOS_BEYIN_EXEC=0 kapatır).
+    -> {ok, out, blocked}. Sonra korumalı dosya değişmişse GERİ ALINIR, kalan değişiklik claude/continue'a commit+push edilir."""
+    import os
+    if os.environ.get("LOS_BEYIN_EXEC", "1") == "0":
+        return {"ok": False, "out": "komut çalıştırma kapalı (LOS_BEYIN_EXEC=0)", "blocked": True}
+    why = _cmd_blocked(cmd)
+    if why:
+        return {"ok": False, "out": "engellendi: " + why, "blocked": True}
+    env = {k: v for k, v in os.environ.items() if not any(x in k.upper() for x in ("TOKEN", "KEY", "SECRET", "PASS"))}
+    try:
+        cp = subprocess.run(cmd, shell=True, cwd=str(ROOT), capture_output=True, text=True, timeout=timeout, env=env)
+        out, ok = (cp.stdout or "") + (cp.stderr or ""), cp.returncode == 0
+    except subprocess.TimeoutExpired:
+        out, ok = "zaman aşımı (%ds)" % timeout, False
+    out = _redact(out).strip()
+    if len(out) > 2500:
+        out = out[:900] + "\n…(kırpıldı)…\n" + out[-1400:]
+    note = _commit_changes(cmd)
+    return {"ok": ok, "out": (out + ("\n" + note if note else "")).strip() or "(çıktı yok)", "blocked": False}
+
+
+def _commit_changes(cmd):
+    """Komut sonrası: korumalı dosya değişikliklerini geri al, kalanını commit+push et. -> kısa not ('' değişiklik yoksa)."""
+    st = _git("status", "--porcelain").splitlines()
+    if not st:
+        return ""
+    paths = [l[3:].strip().strip('"').split(" -> ")[-1] for l in st]
+    prot = _protected_paths()
+    bad = [x for x in paths if any(x == q or x.startswith(q) for q in prot if q != ".git/")]
+    for x in bad:
+        _git("checkout", "--", x)
+    good = [x for x in paths if x not in bad]
+    msg = ("⚠ korumalı dosya değişikliği geri alındı: " + ", ".join(bad) + "\n") if bad else ""
+    if good:
+        g = _git_commit([ROOT / x for x in good], "beyin komut: " + str(cmd)[:60].replace("\n", " "))
+        msg += "git: " + _git_txt(g)
+    return msg.strip()
+
+
 def _apply_directives(text):
     """Yanıt sonundaki '@@BEYIN {json}' / '@@GOREV metin' satırlarını çalıştırır -> (temiz_metin, [{kind,ok,text}]).
     LLM 'yapamam' demek yerine bu iki yoldan iş yapar: nokta düzenleme (git commit) veya ajana kod görevi (pano, git)."""
     import re
     acts, keep = [], []
     for line in str(text or "").splitlines():
-        m = re.match(r"^\s*@@(BEYIN|GOREV)\s+(.+?)\s*$", line)
+        m = re.match(r"^\s*@@(BEYIN|GOREV|KOMUT)\s+(.+?)\s*$", line)
         if not m or len(acts) >= 5:
             keep.append(line)
             continue
         kind, arg = m.groups()
         try:
-            if kind == "GOREV":
+            if kind == "KOMUT":
+                r = _run_cmd(arg)
+                acts.append({"kind": "komut", "ok": r["ok"], "text": ("$ %s\n%s" % (arg[:80], r["out"][:600])), "out": r["out"]})
+            elif kind == "GOREV":
                 acts.append({"kind": "gorev", "ok": True, "text": "📌 görev #%s ajana verildi (pano → git)" % add_task(arg[:500])})
             else:
                 spec = json.loads(arg)
@@ -536,6 +623,7 @@ SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'bey
        '@@BEYIN {"op":"set","name":"ad","color":"mavi|#hex","shape":"circle|triangle|square|diamond|hex|star","glow":true,"anim":"blink|rainbow","colors":["#ff2dff","#0a84ff"],"links":["agent.loop"],"note":"kısa"}  '
        "-> grafa nokta ekler/günceller (aynı isimde yalnız yazdığın alanlar değişir). Silmek: @@BEYIN {\"op\":\"remove\",\"name\":\"ad\"}\n"
        "@@GOREV <ajanın yapacağı kod/özellik işi, net ve kısa>  -> nokta komutuyla olmayan HER değişiklik (yeni özellik, davranış, dosya) ajana görev olarak verilir; ajan kodu yazar, test eder, commit eder.\n"
+       "@@KOMUT <tek satır kabuk komutu>  -> depo kökünde ÇALIŞIR (ls, cat, grep, git status/log, python -m pytest, dosya düzenleme...); çıktıyı sonraki turda SEN görürsün; değişen dosyalar claude/continue'a commit+push edilir. Hakem dosyaları/guard.py/download*, sırlar, force-push, main, yeni dal YASAK (engellenir). Dosya görmek için önce KOMUT ile oku, tahmin etme.\n"
        "Yalnız kullanıcı gerçekten değişiklik istediğinde komut yaz; soru/sohbette yazma. Komutu yazdığını yanıtta kısaca söyle.")
 _CLIENT = []
 
@@ -608,6 +696,14 @@ def answer_stream(q, hist=None, node=None):
         raise ValueError(f"LLM hatası: {str(e)[:200]}")
 
 
+def _more_stream(prompt):
+    try:
+        for ch in _client().complete(prompt, SYS, task_type="chat"):
+            yield ch
+    except Exception as e:  # noqa: BLE001
+        raise ValueError(f"LLM hatası: {str(e)[:200]}")
+
+
 def answer(q, hist=None, node=None):
     """Ajanın kendi LLM istemcisiyle (make_client) cevap üret. Hata -> ValueError(mesaj)."""
     return "".join(answer_stream(q, hist, node)).strip()
@@ -660,14 +756,26 @@ def handler_classes():
             def w(o):
                 self.wfile.write((json.dumps(o, ensure_ascii=False) + "\n").encode())
                 self.wfile.flush()
-            got = []
             try:
                 with lock:
-                    for ch in answer_stream(q, hist, node):
-                        got.append(ch)
-                        w({"t": ch})
-                clean, acts = _apply_directives("".join(got))
-                w({"done": True, "nodes": _mentions(clean, build()["nodes"]), "clean": clean, "actions": acts})
+                    cleans, allacts, prompt = [], [], _prompt(q, hist, node)
+                    for rnd in range(3):  # komut çıktısını LLM görsün: en fazla 2 devam turu
+                        got = []
+                        gen = answer_stream(q, hist, node) if rnd == 0 else _more_stream(prompt)
+                        for ch in gen:
+                            got.append(ch)
+                            w({"t": ch})
+                        clean, acts = _apply_directives("".join(got))
+                        cleans.append(clean)
+                        allacts += acts
+                        outs = [a for a in acts if a["kind"] == "komut"]
+                        if not outs or rnd == 2:
+                            break
+                        prompt += "\n\nSen: %s\n\nKomut çıktıları:\n%s\n\nÇıktıya göre kısaca yanıtla; işin sürüyorsa yeni @@KOMUT yaz, bittiyse yazma." % (
+                            clean, "\n".join("$ %s -> %s" % (a["text"].split("\n")[0][2:], a["out"]) for a in outs))
+                        w({"t": "\n\n"})
+                clean = "\n\n".join(c for c in cleans if c)
+                w({"done": True, "nodes": _mentions(clean, build()["nodes"]), "clean": clean, "actions": [{k: v for k, v in a.items() if k != "out"} for a in allacts]})
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except ValueError as e:
