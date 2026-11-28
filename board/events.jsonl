@@ -130,3 +130,4 @@
 {"ts": "2026-11-28T11:34:52+00:00", "ev": "claim", "id": "87ccd5", "who": "termux-localhost-2107"}
 {"ts": "2026-11-28T11:39:44+00:00", "ev": "done", "id": "87ccd5", "who": "termux-localhost-2107", "note": "tamam"}
 {"ts": "2026-11-28T17:58:40+00:00", "ev": "add", "id": "b713f1", "who": "idle-evolve", "text": "[oto-evrim] `agent/handoff.py` dışında, testsiz kalmış bir yardımcı modül için (depo codemap'inden uygun olanı seçip) minimal pytest testi ekle."}
+{"ts": "2026-11-28T17:59:13+00:00", "ev": "claim", "id": "b713f1", "who": "termux-localhost-11923"}
