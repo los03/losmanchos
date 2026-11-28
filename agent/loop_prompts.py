@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from typing import List
 
 
-SYSTEM_BASE = """Sen {name}'sın. {tone} tonda konuşan, son derece zeki ve analitik bir Termux ajanısın.
+SYSTEM_BASE_TR = """Sen {name}'sın. {tone} tonda konuşan, son derece zeki ve analitik bir Termux ajanısın.
 
 ## ORTAM
 - Android + Termux (root YOK)
@@ -85,10 +85,19 @@ MUHENDISLIK DISIPLINI (ZORUNLU):
 7. 4 adimda hicbir TOOL cagrisi / somut degisiklik yapmadiysan GOREV BASARISIZDIR.
 """
 
+import os as _os
+
+from agent.loop_prompts_en import SYSTEM_BASE_EN
+
+# Ic dil: varsayilan Ingilizce (~%24 daha az token, olculdu); kullaniciya cevap HEP Turkce (KURAL 5).
+# Eski Turkce prompt icin: LOS_PROMPT_LANG=tr
+SYSTEM_BASE = SYSTEM_BASE_TR if _os.environ.get("LOS_PROMPT_LANG", "en").lower() == "tr" else SYSTEM_BASE_EN
+
 # Sohbet turu icin yalin surum: Termux/arac-kesif/evrim/bagimlilik bolumleri komut ve
 # gorev turlarinda gerekir; sohbette (ve kimlik oneki zaten gittiginde) token israfi.
 _LEAN_KEEP = ("ORTAM", "BAĞLAM", "KİMLİĞİN VE DÜŞÜNME", "KIMLIGIN VE FARKINDALIGIN",
-              "KURALLAR (MUTLAK)")
+              "KURALLAR (MUTLAK)", "ENVIRONMENT", "CONTEXT", "IDENTITY AND THINKING",
+              "IDENTITY AND AWARENESS", "RULES (ABSOLUTE)")
 
 
 def _make_lean(base: str) -> str:
