@@ -429,3 +429,39 @@ def test_cocuk_izleme_baska_is_parcacigini_izlemez():
         w.uninstall_child_tracking()
     import subprocess as sp
     assert sp.Popen.__name__ == "Popen"                    # geri yüklendi
+
+
+def test_ask_soru_cekmecede_gorunur_ve_secenekler_akar():
+    """Sohbetten gelen soru terminal tamponuna '💬' satırı olarak düşer; seçenekli ask_user NDJSON'a 'options' olarak akar."""
+    import builtins
+    from agent import webterm as W
+    term = W.Term()
+
+    def execute(t, cmd):
+        t.write(_BOX)
+        t.result = builtins.input("Seçim (sayı veya serbest metin): ")
+    out, got = [], {}
+
+    def run():
+        for k, v in W.agent_ask(term, execute, "merhaba dunya"):
+            out.append((k, v))
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    assert _wait(lambda: any(k == "o" for k, _ in out))
+    assert [o["n"] for o in dict(out)["o"]] == [1, 2, 3]
+    assert term.answer("3")
+    th.join(5)
+    assert out[-1] == ("t", "3")
+    assert "💬 merhaba dunya" in "".join(c["t"] for c in term.read(0)["chunks"])
+
+
+def test_ask_mesgulken_soruyu_tampona_yazmaz():
+    from agent import webterm as W
+    term = W.Term()
+    ev = threading.Event()
+    term.start(lambda t: ev.wait(3))
+    assert _wait(lambda: term.busy)
+    with pytest.raises(ValueError):
+        next(W.agent_ask(term, lambda t, c: None, "x"))
+    assert "💬" not in "".join(c["t"] for c in term.read(0)["chunks"])
+    ev.set()

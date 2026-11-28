@@ -334,7 +334,8 @@ def chat_log(q, a, path=None, keep=200):
 
 def agent_ask(term, execute, q, node=""):
     """Beyin sayfası sohbeti = losmanchos.py ile AYNI ajan (AgentLoop; araçlar, kabuk, dosya, git).
-    Yield: ("s", kısa durum satırı) çalışırken, ("p", soru) ajan input() isterse, sonunda ("t", son yanıt).
+    Yield: ("s", kısa durum satırı) çalışırken, ("p", soru) ajan input() isterse (+ ("o", [{n,label}]) seçenekliyse),
+    sonunda ("t", son yanıt).
     Tam döküm (araç çıktıları) terminal çekmecesi/konsolda; sohbet balonu yalnız sonucu gösterir."""
     from tools import beyin_graph as B
     try:
@@ -342,6 +343,10 @@ def agent_ask(term, execute, q, node=""):
     except Exception:  # noqa: BLE001
         ctx = ""
     text = q if q.startswith("/") else _HINT % ((ctx + " ") if ctx else "") + q
+    if term.busy:
+        raise ValueError("ajan meşgul — bitmesini bekle ya da çekmecedeki Durdur'u kullan")
+    first = " ".join(q.split())[:200]
+    term.write("\x1b[1;35m💬 " + first + "\x1b[0m\n")          # sohbetten gelen soru çekmecede de görünür (tek akış)
     since = term.read()["n"]
     term.result = None
     if not term.start(lambda t: execute(t, text)):
@@ -361,6 +366,8 @@ def agent_ask(term, execute, q, node=""):
         if d["prompt"] and d["prompt"] != asked:
             asked = d["prompt"]
             yield "p", _plain(asked).strip()[:300]
+            if d.get("options"):
+                yield "o", d["options"]
         if not d["busy"] and not d["chunks"]:
             break
         time.sleep(0.25)
@@ -461,7 +468,7 @@ async function health(){const el=$('wt-health');try{const r=await fetch('/health
  el.className='';el.innerHTML='<b>'+esc(d.branch||'?')+'</b> · '+esc(d.head||'?')+' · '+dur(d.uptime_s)+(d.busy?' · meşgul':'')}
  catch(e){el.className='off';el.textContent='sunucu yanıt vermiyor'}}
 try{if(sessionStorage.wt)open_(true)}catch(e){}
-setInterval(poll,600);poll();setInterval(health,10000);health();})();</script>
+(function tick(){poll().finally(()=>setTimeout(tick,(sh.classList.contains('open')||asking||fab.classList.contains('busy'))?600:2500))})();setInterval(health,10000);health();})();</script>
 """
 
 _DENIED = ("<!doctype html><meta name=viewport content='width=device-width'><body style='font:16px system-ui;"
@@ -567,6 +574,8 @@ def make_handler(term, token):
                         w({"s": t})
                     elif k == "p":
                         w({"prompt": t})
+                    elif k == "o":
+                        w({"options": t})
                     else:
                         chat_log(q, t)
                         w({"t": t})
