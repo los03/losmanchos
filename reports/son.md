@@ -1,6 +1,6 @@
 # Otopilot son tur
-- görev: #ca294f HANDOFF'taki yarım işi tamamla: Tek main + kod grafı devam; büyük metot refaktör
+- görev: #87ccd5 Kırık testleri düzelt: tests/test_parallel_recon.py::test_takilan_kaynak_digerle
 - sonuç: done: tamam
-- süre: 114 sn
+- süre: 290 sn
 - değişen: live/chat.jsonl
-- ajan: actions · 2026-11-28T11:00:21+00:00
+- ajan: termux-localhost-2107 · 2026-11-28T11:39:44+00:00
