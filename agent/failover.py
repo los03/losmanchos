@@ -70,6 +70,7 @@ class FailoverClient:
 
     def complete(self, *args, **kwargs):
         err = None
+        perr = None             # ana saglayicinin hatasi (zincir tukenince gercek sebep gorunsun)
         if not self.circuit_open():
             started = False
             try:
@@ -83,7 +84,7 @@ class FailoverClient:
                 self._primary_failed(e)
                 if started:
                     raise
-                err = e
+                err = perr = e
         for t in self._tiers:
             if t["dead"] or self._clock() < t["open_until"]:
                 continue
@@ -105,5 +106,11 @@ class FailoverClient:
                 if started:
                     raise
         if err is not None:
+            if perr is not None and err is not perr:
+                # Son yedegin hatasi (ornek: "Claude su an bagli degil") ANA hatayi gizlemesin; tur ayni kalir.
+                try:
+                    err.args = ("ana: %s | yedek: %s" % (perr, err),) + tuple(err.args[1:])
+                except Exception:  # noqa: BLE001
+                    pass
             raise err
         raise RuntimeError("devre acik ve yedek saglayici yok")

@@ -121,3 +121,24 @@ def test_gercek_yok_yaniti_bos_kalir(monkeypatch):
     monkeypatch.setattr(IE, "record", lambda r, idea=None: None)
     r = IE.tick()
     assert r["action"] == "bos" and "iyileştirme" in r["msg"]
+
+
+def test_tick_llm_hatasi_ana_sebebi_ledgera_yazar(tmp_path, monkeypatch):
+    """Evrim turu: pano bos + LLM zinciri tukendi -> action=hata, mesajda ANA saglayici hatasi (yalniz 'Claude bagli degil' degil)."""
+    from agent import idle_evolve as E
+    from agent.failover import FailoverClient
+
+    class Bad:
+        def __init__(self, m):
+            self.m = m
+
+        def complete(self, *a, **k):
+            raise RuntimeError(self.m)
+            yield  # noqa: B901 — jeneratör
+
+    c = FailoverClient(Bad("deepseek 401 token"), [("claude", lambda: Bad("Claude bagli degil"))])
+    monkeypatch.setattr(E, "_ledger_path", lambda: tmp_path / "evrim.jsonl")
+    monkeypatch.setattr("agent.autopilot.run_once", lambda runner=None: {"action": "bos"})
+    r = E.tick(propose_fn=lambda: E.propose(client=c))
+    assert r["action"] == "hata" and "deepseek 401" in r["msg"]
+    assert "deepseek 401" in E.ledger()[-1]["msg"]

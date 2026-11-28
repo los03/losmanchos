@@ -99,3 +99,21 @@ def test_chain_all_fail_raises_last():
     c = FailoverClient(p, [("a", lambda: a)])
     with pytest.raises(RuntimeError, match="son"):
         run(c)
+
+
+def test_chain_all_fail_ana_hata_mesajda_gorunur():
+    """Son yedegin hatasi (claude kopru 'bagli degil') ana saglayici hatasini gizlemesin; istisna turu ayni kalir."""
+    p, a = Fake(err=RuntimeError("deepseek 401 token gecersiz")), Fake(err=RuntimeError("Claude su an bagli degil"))
+    c = FailoverClient(p, [("a", lambda: a)])
+    with pytest.raises(RuntimeError) as ei:
+        run(c)
+    m = str(ei.value)
+    assert "deepseek 401" in m and "Claude su an bagli degil" in m and m.index("ana:") < m.index("yedek:")
+
+
+def test_chain_ana_hata_yedek_yoksa_degismez():
+    p = Fake(err=RuntimeError("tek hata"))
+    c = FailoverClient(p, [])
+    with pytest.raises(RuntimeError) as ei:
+        run(c)
+    assert str(ei.value) == "tek hata"
