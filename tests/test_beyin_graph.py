@@ -344,3 +344,39 @@ def test_sys_yapamam_demez_ve_komut_ogretir():
 def test_sayfada_komut_sonucu():
     h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
     assert "actFx" in h and "j.actions" in h and "j.clean" in h
+
+
+# ---------- v6: kaynak etiketi, kullanım sıklığı, token'lı fetch ----------
+def test_commit_kaynak_etiketi():
+    from tools import beyin_graph as B
+    assert B._src_of("live: 3 dosya") == "ajan" and B._src_of("evrim: agent/client.py") == "evrim"
+    assert B._src_of("autopilot(#ab): x") == "otopilot" and B._src_of("beyin: nokta") == "claude"
+
+
+def test_usage_arac_cagrisi_ve_git_dokunusu(monkeypatch):
+    from tools import beyin_graph as B
+    from tools import beyin_events as BE
+    monkeypatch.setattr(BE, "read", lambda limit=40: [{"kind": "tool", "name": "x"}] * 3 + [{"kind": "llm"}])
+    monkeypatch.setattr(B, "tools_info", lambda: [{"name": "x", "file": "tools/foo.py", "set": "s", "doc": ""}])
+    monkeypatch.setattr(B, "_git", lambda *a: "agent/loop.py\nagent/loop.py\ntools/foo.py\nREADME.md\n")
+    u = B._usage()
+    assert u["tool:x"] == 3 and u["tools.foo"] == 3 + 1 and u["agent.loop"] == 2 and "README" not in u
+
+
+def test_fetcher_token_varsa_authli_git_kullanir(monkeypatch):
+    import threading
+    from agent import livesync
+    from tools import beyin_graph as B
+    calls = []
+    monkeypatch.setattr(livesync, "token", lambda: "ghp_x")
+    monkeypatch.setattr(livesync, "_git", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setattr("time.sleep", lambda s: (_ for _ in ()).throw(SystemExit))
+    monkeypatch.delenv("LOS_BEYIN_FETCH", raising=False)
+    ths = []
+    monkeypatch.setattr(threading.Thread, "start", lambda self: ths.append(self))
+    B._start_fetcher(every=1)
+    try:
+        ths[0].run()
+    except SystemExit:
+        pass
+    assert calls and calls[0][0][:3] == ("fetch", "-q", "origin") and calls[0][1].get("auth") is True

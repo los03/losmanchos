@@ -121,6 +121,39 @@ def _numstat(lines):
     return out
 
 
+def _src_of(subject):
+    """Commit kaynağı etiketi: live: = Termux ajanı (livesync), evrim: = kendini geliştirme, autopilot = otopilot, kalan = Claude/oturum."""
+    s = (subject or "").lower()
+    if s.startswith("live:"):
+        return "ajan"
+    if s.startswith(("evrim", "evolution")):
+        return "evrim"
+    if s.startswith(("autopilot", "ci(", "ci:")):
+        return "otopilot"
+    return "claude"
+
+
+def _usage():
+    """Düğüm kullanım sıklığı {id: sayı}: araç çağrıları (events) + son commit'lerde dokunulan modüller. Önem hesabı için."""
+    out = {}
+    try:
+        from tools.beyin_events import read
+        files = {t["name"]: "tools." + Path(t["file"]).stem for t in tools_info()}
+        for e in read(400):
+            if e.get("kind") == "tool" and e.get("name"):
+                out["tool:" + e["name"]] = out.get("tool:" + e["name"], 0) + 1
+                m = files.get(e["name"])
+                if m:
+                    out[m] = out.get(m, 0) + 1
+    except Exception:  # noqa: BLE001
+        pass
+    for f in _git("log", "-80", "--no-renames", "--name-only", "--format=").splitlines():
+        m = _mod_of(f.strip()) if f.strip() else None
+        if m:
+            out[m] = out.get(m, 0) + 1
+    return out
+
+
 def _changes(n_commits=10, max_files=40):
     """Canlı değişiklik akışı: commit edilmemiş dosyalar (+/- satır) ve son commitler (+ HEAD'e henüz çekilmemiş origin commitleri).
     YALNIZ yol, satır sayısı ve commit başlığı çıkar; dosya içeriği ASLA."""
@@ -142,7 +175,7 @@ def _changes(n_commits=10, max_files=40):
     for l in raw.splitlines():
         if l.startswith("@"):
             H, h, ts, sub = l[1:].split("|", 3)
-            cur = None if sub.startswith("board:") else {"h": h, "ts": ts, "s": sub[:70], "r": H in remote, "files": []}
+            cur = None if sub.startswith("board:") else {"h": h, "ts": ts, "s": sub[:70], "r": H in remote, "src": _src_of(sub), "files": []}
             if cur:
                 commits.append(cur)
         elif cur is not None and l.strip():
@@ -442,7 +475,7 @@ def build(prev_path=None):
         b = (old or {}).get("born") or (None if (first or old) else now)
         if b and b >= cutoff:
             e["born"] = b
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(), "agents": agents, "changes": _changes(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(), "agents": agents, "changes": _changes(), "usage": _usage(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
@@ -635,8 +668,9 @@ def serve(port):
     _S(("127.0.0.1", port), H).serve_forever()
 
 
-def _start_fetcher(every=30):
-    """--serve: 30 sn'de bir sessiz 'git fetch' -> başka oturumun push'ladığı commitler sayfada canlı görünür. LOS_BEYIN_FETCH=0 kapatır."""
+def _start_fetcher(every=10):
+    """--serve: 10 sn'de bir sessiz 'git fetch' -> başka oturumun (Claude/Termux) push'ladığı commitler sayfada canlı görünür.
+    Özel repoda token gerekir: livesync.token() (GH_TOKEN/state/gh_token) varsa extraHeader ile. LOS_BEYIN_FETCH=0 kapatır."""
     import os
     import threading
     import time
@@ -646,7 +680,11 @@ def _start_fetcher(every=30):
     def loop():
         while True:
             try:
-                subprocess.run(["git", "fetch", "-q", "origin"], cwd=str(ROOT), capture_output=True, timeout=25)
+                from agent import livesync
+                if livesync.token():
+                    livesync._git("fetch", "-q", "origin", auth=True, timeout=25)
+                else:
+                    subprocess.run(["git", "fetch", "-q", "origin"], cwd=str(ROOT), capture_output=True, timeout=25)
             except Exception:  # noqa: BLE001
                 pass
             time.sleep(every)
