@@ -8,3 +8,4 @@
 - 2026-11-28 09:58:46 ✓ `[beyin sohbeti; kısa yanıtla] Sayfada seçili düğüm: nokta:claude-test (ozel, 40 satır). Gelen: yok. Giden: agent.loop, losmanchos. Açıklama:`
 - 2026-11-28 10:07:01 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
 - 2026-11-28 11:46:37 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 11:48:26 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
