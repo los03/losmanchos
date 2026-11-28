@@ -30,9 +30,17 @@ def match_score(task: str, past_task: str) -> float:
     return len(tw & pw) / len(tw)
 
 
+def _needs_tool_path(task: str) -> bool:
+    """MCP/registry aracı isteyen görev kabuk komutu olarak ezberlenip tekrarlanamaz
+    (geçmiş kabuk çözümü 'araç yok' yazıp exit 0 verebilir) -> öğrenilen katmanı atla."""
+    return bool(re.search(r"\bmcp[_\s]|\bmcp\b|/mcp\b", (task or "").lower()))
+
+
 def find_learned_solution(task: str, min_score: float = 0.7):
     """Görev yüksek güvenle (>=min_score) geçmiş bir stratejiyle eşleşiyorsa
     {commands, past_task, score, uses} döndür; yoksa None (→ LLM yoluna git)."""
+    if _needs_tool_path(task):
+        return None
     try:
         from agent.strategy_memory import get_strategy
         strategies = get_strategy().data.get("strategies", [])
