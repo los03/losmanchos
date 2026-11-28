@@ -9,7 +9,7 @@ html[data-theme=light]{--bg:#f4f5f8;--fg:#14171f;--mut:#5a6275;--bar:#fffffff0;-
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 4px) 10px 4px;background:var(--bar);backdrop-filter:blur(8px);border-bottom:1px solid var(--ln)}
 .r1{display:flex;align-items:center;gap:8px}.r1 b{font-size:15px}.chip{font-size:11px;color:var(--mut);border:1px solid var(--ln);border-radius:10px;padding:2px 8px;white-space:nowrap}
-.live{color:var(--acc);border-color:var(--acc)}.sp{flex:1}
+.live{color:var(--acc);border-color:var(--acc)}.warn{color:#ff6b60;border-color:#ff6b60}.sp{flex:1}
 .r2{display:none;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:2px;scrollbar-width:none}
 button{font:inherit;color:var(--fg);background:none;border:1px solid var(--ln);border-radius:14px;padding:4px 11px;white-space:nowrap}
 button.on{background:color-mix(in srgb,var(--acc) 22%,transparent);border-color:var(--acc)}
@@ -35,7 +35,7 @@ textarea{flex:1;resize:none;font:inherit;color:var(--fg);background:var(--bg);bo
 #palr{margin-top:7px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:none}
 .pi{padding:7px 9px;border-radius:9px;cursor:pointer;font-size:13px;display:flex;gap:8px;align-items:center;white-space:nowrap}.pi.sel{background:color-mix(in srgb,var(--me) 28%,transparent)}.pi small{color:var(--mut);margin-left:auto;font-size:11px}</style></head><body>
 <canvas id="c"></canvas>
-<div class="top" id="top"><div class="r1"><b>🧠</b><span class="chip" id="lv"></span><span class="sp"></span><span class="chip" id="st"></span><button id="pk" aria-label="Ara">🔍</button><button id="th" aria-label="Tema">🌓</button><button id="bt" aria-label="Filtreler">⚙</button></div>
+<div class="top" id="top"><div class="r1"><b>🧠</b><span class="chip" id="lv"></span><span class="chip" id="hp" title="kararlılık = son çağrıların başarı oranı"></span><span class="sp"></span><span class="chip" id="st"></span><button id="pk" aria-label="Ara">🔍</button><button id="th" aria-label="Tema">🌓</button><button id="bt" aria-label="Filtreler">⚙</button></div>
 <div class="r2" id="chips"></div></div>
 <div class="feed" id="feed"></div>
 <div id="pal" hidden><input id="palq" placeholder="Düğüm ara…  ( / aç · ↑↓ gez · ⏎ git · esc kapat )" autocomplete="off"><div id="palr"></div></div>
@@ -254,6 +254,10 @@ function palGo(n){palOpen(false);focusNode(n.id);info(byId[n.id])}
 $("palq").addEventListener("input",e=>palRender(e.target.value));
 $("palq").addEventListener("keydown",e=>{if(e.key==="Escape"){palOpen(false)}else if(e.key==="ArrowDown"){e.preventDefault();palSel=Math.min(palList.length-1,palSel+1);palMark()}else if(e.key==="ArrowUp"){e.preventDefault();palSel=Math.max(0,palSel-1);palMark()}else if(e.key==="Enter"){e.preventDefault();if(palList[palSel])palGo(palList[palSel])}});
 $("pk").onclick=()=>palOpen(true);
+const dur=s=>{s=s|0;const d=s/86400|0,h=s/3600%24|0,m=s/60%60|0;return d?d+"g":h?h+"s":m?m+"d":s+"sn"};
+function stability(){const s=(DATA&&DATA.signals||[]).slice(-20);if(!s.length)return null;return s.filter(x=>x.ok!==false).length/s.length}
+async function healthChip(){const el=$("hp");if(!el)return;let txt="",cls="chip",st=stability();if(st!=null){txt="⟡ %"+Math.round(st*100);cls+=st>=.7?" live":st<.4?" warn":""}if(LIVE){try{const r=await fetch("/health",{cache:"no-store"});if(r.ok){const d=await r.json();if(d&&d.uptime_s!=null){txt=(txt?txt+" · ":"")+"⏱ "+dur(d.uptime_s)+(d.busy?" · ●":"");if(d.branch)el.title=d.branch+" @ "+d.head+" · kararlılık = son çağrı başarı oranı"}}}catch(e){}}if(!txt)return;el.className=cls;el.textContent=txt}
+healthChip();setInterval(healthChip,10000);
 addEventListener("keydown",e=>{if((e.key==="/"||((e.ctrlKey||e.metaKey)&&e.key==="k"))&&!/^(INPUT|TEXTAREA)$/.test((e.target&&e.target.tagName)||"")){e.preventDefault();palOpen(true)}else if(e.key==="Escape"&&!$("pal").hidden)palOpen(false)});
 setInterval(()=>{for(const n of N)if(n.on)n.act=Math.max(n.act||0,.55)},1400);setInterval(pump,LIVE?600:1500);for(let i=0;i<260;i++)step();fit();requestAnimationFrame(draw);
 </script></body></html>

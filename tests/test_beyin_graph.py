@@ -280,6 +280,14 @@ def test_template_zaman_tuneli_replay():
     assert "tekrar oynat" in h
 
 
+def test_template_saglik_kararlilik():
+    """E: header'da kararlılık skoru (son çağrı başarı oranı) + LIVE'da /health uptime."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="hp"' in h and "function stability" in h and "function healthChip" in h
+    assert "/health" in h and "uptime_s" in h
+    assert ".warn{" in h                                    # düşük kararlılıkta kırmızı
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

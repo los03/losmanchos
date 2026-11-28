@@ -169,7 +169,9 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "emit:typeof emit==='function'?emit:null," +
   "toolEv:typeof toolEv==='function'?toolEv:null," +
   "renderTL:typeof renderTL==='function'?renderTL:null," +
-  "replay:typeof replay==='function'?replay:null};}catch(_){}";
+  "replay:typeof replay==='function'?replay:null," +
+  "healthChip:typeof healthChip==='function'?healthChip:null," +
+  "stability:typeof stability==='function'?stability:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -192,6 +194,8 @@ try {
   elements["tl"].hidden = false;
   if (ex.renderTL) ex.renderTL();
   if (ex.replay) ex.replay();
+  if (ex.healthChip) Promise.resolve(ex.healthChip()).catch(() => {});
+  if (ex.stability) { const st = ex.stability(); if (st != null && (st < 0 || st > 1)) throw new Error("stability aralık dışı: " + st); }
   for (let f = 0; f < 60; f++) { rafCb(ts); ts += 16; }
   if (sandbox.__draw && sandbox.__draw.err) throw new Error("etkileşim sonrası çizim hatası");
   if (ex.setComm) ex.setComm(false);
