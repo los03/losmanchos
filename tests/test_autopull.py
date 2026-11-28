@@ -141,10 +141,15 @@ def test_agent_ask_soru_ve_yanit_yolu():
     out = []
     th = threading.Thread(target=lambda: out.extend(W.agent_ask(term, execute, "x")))
     th.start()
-    for _ in range(40):
-        if term.prompt:
+    # Önce jeneratör promptu ('p') YÜZEYE çıkarsın (UI soruyu gösterir), SONRA yanıtla.
+    # (Anında yanıtlamak yarışa girer: prompt poll'dan önce temizlenirse 'p' olayı kaçardı —
+    #  gerçek kullanımda insan <250ms'de yanıtlamaz; burada beklemek sözleşmeyi doğru test eder.)
+    for _ in range(150):
+        if ("p", "Devam mı?") in out:
             break
         time.sleep(0.1)
+    assert ("p", "Devam mı?") in out           # soru UI'a iletildi
     assert term.answer("evet")
-    th.join(5)
-    assert ("p", "Devam mı?") in out and out[-1] == ("t", "yanıt: evet")
+    th.join(15)                                # jeneratörün son ('t') yield'ini bekle
+    assert not th.is_alive()                   # join timeout'u maskelemesin: iş gerçekten bitti
+    assert out[-1] == ("t", "yanıt: evet")
