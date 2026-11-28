@@ -142,3 +142,13 @@ def test_tick_llm_hatasi_ana_sebebi_ledgera_yazar(tmp_path, monkeypatch):
     r = E.tick(propose_fn=lambda: E.propose(client=c))
     assert r["action"] == "hata" and "deepseek 401" in r["msg"]
     assert "deepseek 401" in E.ledger()[-1]["msg"]
+
+
+def test_context_kanit_icerir_ve_teshis_hatasi_dusurmez(monkeypatch):
+    from agent import idle_evolve as IE
+    monkeypatch.setattr(IE, "ledger", lambda limit=60: [{"action": "revert", "idea": "agent/x.py test ekle", "msg": "test kırıldı"}])
+    c = IE._context()
+    assert "SON DENEMELER" in c and "agent/x.py test ekle" in c
+    import agent.evolve_diag as D
+    monkeypatch.setattr(D, "diagnose", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
+    assert isinstance(IE._context(), str)                    # teşhis patlasa da bağlam döner

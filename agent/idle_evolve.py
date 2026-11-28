@@ -29,9 +29,11 @@ Kurallar:
 - Tek dosya/az satır; büyük refactor + yeni özellik aynı anda OLMAZ.
 - Hakem dosyalarına dokunma: guard.py, selfheal.py, agent/handoff.py, self_test.py, test_runner.py, evolution_gate.py, self_tools.py.
 - Test eklenebilir/güncellenebilir olmalı. Sır/belge-sadece iş önerme.
-- İyi adaylar: testsiz bir modüle test, 150+ satır metodu küçük yardımcılara bölme, ölü kod temizliği, küçük sağlamlık/kenar-durum düzeltmesi.
+- İyi adaylar: testsiz bir modüle test, 100+ satır fonksiyonu küçük yardımcılara bölme, ölü kod temizliği, küçük sağlamlık/kenar-durum düzeltmesi.
+- Görev cümlesi KANIT'taki SOMUT bir dosya/fonksiyon adını içersin (genel "bir modüle test ekle" YASAK).
+- "SON DENEMELER"de görünen fikri (özellikle geri alınanı) AYNEN tekrarlama; farklı dosya ya da farklı yaklaşım seç.
 
-Depo durumu: {ctx}
+Depo durumu ve KANIT: {ctx}
 
 SADECE tek satır görev cümlesi yaz (başka açıklama yok). Önerecek anlamlı bir şey yoksa sadece: YOK"""
 
@@ -71,6 +73,14 @@ def _context():
         if cm.exists():
             parts.append(cm.read_text(encoding="utf-8").strip().splitlines()[0][:120])
     except Exception:
+        pass
+    try:                                # KANIT: ders defteri + testsiz modül + uzun fonksiyon (LLM'siz, ucuz)
+        from agent import evolve_diag
+        from config import CONFIG
+        d = evolve_diag.diagnose(CONFIG.base_dir, ledger())
+        if d:
+            parts.append(d)
+    except Exception:  # noqa: BLE001 — teşhis hatası evrimi düşürmez
         pass
     return " | ".join(parts) or "bilinmiyor"
 
