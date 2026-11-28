@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (159) ←62
+- config.py (159) ←63
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (626) ←1
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -59,6 +59,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - kaggle_job.py (208) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
 - lang.py (41) ←0
 - learned_router.py (142) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
+- livesync.py (209) ←1 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
 - loop.py (1471) ←2
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
@@ -102,7 +103,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←2
 - toolsets.py (167) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (340) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (373) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il
@@ -122,7 +123,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
-- distill.py🔒⚡ (363) ←6 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- distill.py🔒⚡ (363) ←7 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
 - ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
 - fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
 - file_map_tool.py⚡ (13) ←0 Buyuk dosya haritasi — LLM'e dosyanin yapisal ozetini verir
@@ -151,4 +152,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 141 kaynak, 191 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 142 kaynak, 192 test.

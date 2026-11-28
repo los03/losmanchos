@@ -57,7 +57,7 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 `HANDOFF.md` güncelle (yapılan/AÇIK/checkpoint/branch), push et. Kullanıcıya: ne değişti
 (3-5 satır) + Termux'ta tek blokta `git pull`/test komutları + test edemediklerin.
 
-## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`.
+## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. CANLI GİT: görev bitince `agent/livesync.py` değişiklikleri claude/continue'ya iter (hakem dosyaları/sırlar hariç, kod için sözdizimi+hızlı test kapısı); özet `live/log.md`. İlk kez: `GH_TOKEN=... python -m agent.webterm`. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`.
 
 ## Beyin grafı (canlı sayfa)
 `python -m tools.beyin_graph` → reports/beyin.html (nöron=modül, sinaps=import, araçlar, LLM'e giden/gelen sinyaller, yeni sinaps=yeşil). Termux'ta gerçek canlı: `--serve` (127.0.0.1:8099). Actions: beyin.yml (artifact).
