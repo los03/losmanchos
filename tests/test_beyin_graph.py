@@ -264,6 +264,14 @@ def test_template_komut_paleti():
     assert "ArrowDown" in h and "ArrowUp" in h and "palGo(palList[palSel])" in h
 
 
+def test_template_topluluk_kumeleme():
+    """A: etiket-yayılımı ile veri-güdümlü topluluklar + ⚙ topluluk toggle (haleler)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "function computeComm" in h and "n.comm" in h
+    assert "commMode" in h and "◉ topluluk" in h
+    assert "commColor" in h and "küme " in h               # topluluk modunda hale rengi/etiketi
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

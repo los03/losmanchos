@@ -164,7 +164,8 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "palRender:typeof palRender==='function'?palRender:null," +
   "focusNode:typeof focusNode==='function'?focusNode:null," +
   "info:typeof info==='function'?info:null," +
-  "showCmd:typeof showCmd==='function'?showCmd:null};}catch(_){}";
+  "showCmd:typeof showCmd==='function'?showCmd:null," +
+  "setComm:(v)=>{commMode=v}};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -180,8 +181,10 @@ try {
   if (ex.palRender) { ex.palRender("loop"); ex.palRender("agent"); ex.palRender(""); }
   if (ex.focusNode) ex.focusNode("agent.loop");
   if (ex.showCmd) Promise.resolve(ex.showCmd("agent.loop göster")).catch(() => {});
+  if (ex.setComm) ex.setComm(true);                     // topluluk modu halolarını çizdir
   for (let f = 0; f < 60; f++) { rafCb(ts); ts += 16; }
   if (sandbox.__draw && sandbox.__draw.err) throw new Error("etkileşim sonrası çizim hatası");
+  if (ex.setComm) ex.setComm(false);
   console.log(`SMOKE OK · ${n} düğüm · ${FRAMES} kare · çizim hatasız`);
   process.exit(0);
 } catch (e) {
