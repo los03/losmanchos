@@ -398,6 +398,15 @@ def _evrim(limit=40):
         return {"gen": 0, "steps": []}
 
 
+def _ortam():
+    """Canlı ortam/yetenek sondası (agent.ortam) -> sayfada 'nerede/ne yapabiliyorum'. Sır DEĞERİ yok."""
+    try:
+        from agent import ortam
+        return ortam.probe()
+    except Exception:  # noqa: BLE001
+        return {"venue": "?"}
+
+
 def _agents(max_age_min=45):
     """Panodan {ajan: {id, text, ts}} = ajanın ŞU AN sahiplendiği görev (kim ne yapıyor). Metin <=60 kr; 45 dk'dan eski claim düşer."""
     p = ROOT / "board" / "events.jsonl"
@@ -543,7 +552,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 

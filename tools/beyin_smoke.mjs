@@ -157,6 +157,9 @@ const DATA = {
     { ts: "2026-11-28T11:50:00Z", action: "fail", msg: "test kapısı kırmızı", id: "g2", idea: "x refactor", gen: 1 },
     { ts: "2026-11-28T11:55:00Z", action: "done", msg: "", id: "g3", idea: "ölü kod temizliği", gen: 2 },
   ] },
+  ortam: { venue: "termux", bins: ["git", "python", "node"], termux: { notification: true, torch: true, "camera-info": true },
+    aygitlar: { kamera: ["/dev/video0"], ses: true }, ag: { proxy: false, beklenen_erisim: "açık (telefon ağı)" },
+    yetki: { sir_env_var: ["GH_TOKEN", "DEEPSEEK_TOKEN"], yazilabilir_kok: true }, ts: "2026-11-28T12:00:00Z" },
 };
 
 // --- script'i şablondan çıkar, DATA/LIVE enjekte et, çalıştır ---
@@ -178,7 +181,9 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "healthChip:typeof healthChip==='function'?healthChip:null," +
   "stability:typeof stability==='function'?stability:null," +
   "renderEvrim:typeof renderEvrim==='function'?renderEvrim:null," +
-  "updateEv:typeof updateEv==='function'?updateEv:null};}catch(_){}";
+  "updateEv:typeof updateEv==='function'?updateEv:null," +
+  "renderOrtam:typeof renderOrtam==='function'?renderOrtam:null," +
+  "updateOrt:typeof updateOrt==='function'?updateOrt:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -203,6 +208,9 @@ try {
   elements["evp"].hidden = false;
   if (ex.updateEv) ex.updateEv();
   if (ex.renderEvrim) ex.renderEvrim();
+  elements["ortp"].hidden = false;
+  if (ex.updateOrt) ex.updateOrt();
+  if (ex.renderOrtam) ex.renderOrtam();
   if (ex.replay) ex.replay();
   if (ex.healthChip) Promise.resolve(ex.healthChip()).catch(() => {});
   if (ex.stability) { const st = ex.stability(); if (st != null && (st < 0 || st > 1)) throw new Error("stability aralık dışı: " + st); }

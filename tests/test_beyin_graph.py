@@ -315,6 +315,22 @@ def test_build_evrim_anahtari(monkeypatch, tmp_path):
     assert "gen" in e and "steps" in e and e["gen"] == 0
 
 
+def test_template_ortam_paneli_ve_esc():
+    """Ortam/yetenek paneli (nerede/ne yapabilirim) + esc() HTML-escape tanımlı (gizli bug fix)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="ort"' in h and 'id="ortp"' in h and 'id="bort"' in h
+    assert "function renderOrtam" in h and "function updateOrt" in h
+    assert "DATA.ortam" in h and "kamera = görme" in h          # kamera->görme ibaresi
+    assert "const esc=" in h                                     # esc artık tanımlı
+
+
+def test_build_ortam_anahtari():
+    """build() 'ortam' (canlı sonda) içerir; venue dolu."""
+    from tools import beyin_graph as B
+    o = B._ortam()
+    assert "venue" in o
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)
