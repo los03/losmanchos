@@ -272,6 +272,14 @@ def test_template_topluluk_kumeleme():
     assert "commColor" in h and "küme " in h               # topluluk modunda hale rengi/etiketi
 
 
+def test_template_zaman_tuneli_replay():
+    """D: kalıcı zaman tüneli (HIST) + son olayları tekrar oynatma (REC/replay)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "HIST.push" in h and "function renderTL" in h and 'id="tl"' in h and 'id="btl"' in h
+    assert "function replay" in h and "REC.push" in h and "replaying" in h
+    assert "tekrar oynat" in h
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

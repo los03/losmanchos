@@ -165,7 +165,11 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "focusNode:typeof focusNode==='function'?focusNode:null," +
   "info:typeof info==='function'?info:null," +
   "showCmd:typeof showCmd==='function'?showCmd:null," +
-  "setComm:(v)=>{commMode=v}};}catch(_){}";
+  "setComm:(v)=>{commMode=v}," +
+  "emit:typeof emit==='function'?emit:null," +
+  "toolEv:typeof toolEv==='function'?toolEv:null," +
+  "renderTL:typeof renderTL==='function'?renderTL:null," +
+  "replay:typeof replay==='function'?replay:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -182,6 +186,12 @@ try {
   if (ex.focusNode) ex.focusNode("agent.loop");
   if (ex.showCmd) Promise.resolve(ex.showCmd("agent.loop göster")).catch(() => {});
   if (ex.setComm) ex.setComm(true);                     // topluluk modu halolarını çizdir
+  // zaman tüneli + replay: olay kaydı + panel render + oynat
+  if (ex.emit) { ex.emit({ in: 900, out: 300, ok: true, purpose: "plan", model: "deepseek" }); ex.emit({ in: 200, out: 50, ok: false, purpose: "x" }); }
+  if (ex.toolEv) ex.toolEv({ name: "find_nodes", ok: true, secs: 0.2 });
+  elements["tl"].hidden = false;
+  if (ex.renderTL) ex.renderTL();
+  if (ex.replay) ex.replay();
   for (let f = 0; f < 60; f++) { rafCb(ts); ts += 16; }
   if (sandbox.__draw && sandbox.__draw.err) throw new Error("etkileşim sonrası çizim hatası");
   if (ex.setComm) ex.setComm(false);
