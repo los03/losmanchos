@@ -31,6 +31,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(CONFIG, "state_dir", tmp_path / "state")
     monkeypatch.setattr(CONFIG, "work_dir", tmp_path / "work")
     monkeypatch.setenv("GH_TOKEN", TOK)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)  # token() yedeği; host env sızmasın
     return r, bare
 
 

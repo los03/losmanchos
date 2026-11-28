@@ -239,11 +239,42 @@ def test_main_env_tokeni_dosyaya_yazar_ve_envden_siler(tmp_path, monkeypatch):
     from config import CONFIG
     monkeypatch.setattr(CONFIG, "state_dir", tmp_path / "state")
     monkeypatch.setenv("GH_TOKEN", "ghp_" + "B" * 36)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)  # token() yedeği; host env sızmasın
     env_tok = os.environ.get("GH_TOKEN")
     if env_tok:                                    # main()'deki blokla aynı mantık
         LS.save_token(env_tok)
     os.environ.pop("GH_TOKEN", None)
     assert LS.token() == "ghp_" + "B" * 36         # env yok, dosyadan geliyor
+
+
+def test_health_yetkisiz_acik(srv):
+    """/health token olmadan 200 döner (supervisor/izleyici); sır içermez."""
+    term, call, _ = srv
+    req = urllib.request.Request(call.base + "/health", method="GET")  # X-K YOK
+    with urllib.request.urlopen(req) as r:
+        assert r.status == 200
+        d = json.loads(r.read())
+    assert d["ok"] is True and d["busy"] is False and "uptime_s" in d
+    assert d["prompt"] is False
+    assert not any(k in json.dumps(d).lower() for k in ("token", "secret", "ghp_"))
+
+
+def test_health_mesgulken_busy(srv):
+    """Görev çalışırken /health busy=true gösterir."""
+    term, call, _ = srv
+    call("/run", {"cmd": "bekle"})
+    assert _wait(lambda: term.busy)
+    req = urllib.request.Request(call.base + "/health", method="GET")
+    with urllib.request.urlopen(req) as r:
+        d = json.loads(r.read())
+    assert d["busy"] is True
+
+
+def test_health_fonksiyonu_dogrudan():
+    """health() sır sızdırmaz, anahtarlar sabit."""
+    d = w.health(w.Term())
+    assert set(d) >= {"ok", "busy", "prompt", "branch", "head", "uptime_s"}
+    assert d["ok"] is True and isinstance(d["uptime_s"], int)
 
 
 def test_ask_ajana_gider_ndjson():
