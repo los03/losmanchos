@@ -354,3 +354,23 @@ def test_oneshot_orijinal_mesaj_kullanir(loop, monkeypatch):
     # _run_task'a GELEN mesaj çok satırlı (refine edilmiş) olsa bile hızlı yol orijinalle çalışır
     out = loop._run_task("İşte komut:\n```bash\necho x\n```\nAçıklama satırı.", report=None)
     assert "orig_ok" in out and called["method"] is False
+
+
+def test_oneshot_exit0_ama_hata_ciktisi_basari_sayilmaz(loop, monkeypatch):
+    # `find yok | wc -l` pipe nedeniyle exit 0 verir ama stderr hata basar -> motora düş, strateji KAYDEDİLMEZ
+    import agent.strategy_memory as SM
+    kayit = []
+    monkeypatch.setattr(SM, "get_strategy", lambda: type("S", (), {"record": lambda self, *a, **k: kayit.append(a)})())
+    loop.client = FakeClient("```bash\nfind yok_dizin_xyz -name '*.py' | wc -l\n```")
+    assert loop._try_oneshot("py dosyalarını listele") is None
+    assert kayit == []
+
+
+def test_ogrenilen_katman_hata_ciktisini_basari_saymaz(loop, monkeypatch):
+    import agent.learned_router as LR
+    monkeypatch.setattr(LR, "find_learned_solution", lambda m, min_score=0.7: {
+        "commands": ["find yok_dizin_xyz -name '*.py' | wc -l"], "past_task": "gecmis", "score": 1.0, "uses": 1})
+    sonuc = []
+    monkeypatch.setattr(LR, "record_outcome", lambda past, ok: sonuc.append(ok))
+    assert loop._try_learned_layer("py say") is None      # LLM yoluna düşer
+    assert sonuc == [False]                                # fails++ -> 2'de güvenilmez olur

@@ -533,7 +533,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             o = (r.output or "")[:600]
             self.on_output(o, r.ok)
             outs.append(f"$ {cmd}\n{o}")
-            ok_any = ok_any or r.ok
+            from agent.learned_router import _output_looks_failed as _lf
+            ok_any = ok_any or (r.ok and not _lf(o))
             if not r.ok and ("block" in (r.skipped or "") or "Yasak" in o):
                 break
         if not ok_any:
@@ -618,8 +619,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             outs.append(f"$ {cmd}\n{o}")
             if r.skipped and ("block" in (r.skipped or "") or "yasak" in (r.skipped or "").lower()):
                 return None   # güvenlik engeli -> motora bırak
-            if not r.ok:
-                return None   # tek-atışta olmadı -> tam motora düş (güvenli fallback)
+            from agent.learned_router import _output_looks_failed as _lf
+            if not r.ok or _lf(o):
+                return None   # tek-atışta olmadı (çıkış kodu ya da çıktıdaki net hata) -> tam motora düş
             ran.append(cmd)
         # Öğren: bir dahaki sefere LLM'siz (learned_router replay'i yakalasın)
         try:

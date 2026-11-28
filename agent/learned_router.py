@@ -30,6 +30,18 @@ def match_score(task: str, past_task: str) -> float:
     return len(tw & pw) / len(tw)
 
 
+_ERR_SIG = re.compile(
+    r"(: No such file or directory|: command not found|: Permission denied|"
+    r"^Traceback \(most recent call last\):)", re.M)
+
+
+def _output_looks_failed(output: str) -> bool:
+    """Çıkış kodu 0 olsa bile çıktı açık bir kabuk hatası basıyorsa True
+    (örn. `find yok | wc -l` -> 'No such file or directory' + '0', exit 0).
+    Yalnız net imzalar; True -> öğrenme/tek-atış bunu BAŞARI saymaz."""
+    return bool(_ERR_SIG.search(output or ""))
+
+
 def _needs_tool_path(task: str) -> bool:
     """MCP/registry aracı isteyen görev kabuk komutu olarak ezberlenip tekrarlanamaz
     (geçmiş kabuk çözümü 'araç yok' yazıp exit 0 verebilir) -> öğrenilen katmanı atla."""
