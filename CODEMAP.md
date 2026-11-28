@@ -4,9 +4,9 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (159) ←63
+- config.py (159) ←64
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
-- losmanchos.py (643) ←1
+- losmanchos.py (670) ←1
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
 - setup.py (4) ←0
 
@@ -20,11 +20,13 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - async_exec.py (58) ←0 Async executor — paralel komut
 - autopilot.py (564) ←4 Otopilot + ortak görev panosu — GİT = SUNUCU
 - autopull.py (109) ←1 OTO-ÇEKME — Termux, git'teki (claude/continue) değişiklikleri kendiliğ
+- budget.py (79) ←3 Gunluk token butcesi: state/meter.jsonl toplamindan TASARRUF/DUR durum
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (171) ←2 Canlı yetenek envanteri + öz-denetim
+- claude_bridge.py (117) ←2 Claude köprüsü: ajan, LLM hatasında git üzerinden Claude'a (sohbetteki
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - claude_pulse.py (42) ←0 Claude'un o an ne yaptığını beyin sayfasına bildirir: boş 'pulse: ...'
-- client.py (480) ←14
+- client.py (566) ←16
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (395) ←3 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (29) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
@@ -36,7 +38,6 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - cron.py (350) ←3 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - curated_memory.py (173) ←6 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
-- dashboard.py (185) ←0 Canlı GRAF panosu — yalnız stdlib. `python -m agent.dashboard [port]`
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
@@ -50,20 +51,22 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - executor.py (550) ←6
 - expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
 - ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
+- failover.py (110) ←1 Yedek saglayici zinciri + devre kesici: ana istemci hata verirse sirad
 - feature_transplant.py (263) ←3 Yatay gen aktarımı: GitHub deposundan TEK, kendi kendine yeten fonksiy
 - file_map.py (95) ←2 Buyuk dosyalar icin otomatik harita: fonksiyonlar, siniflar, araliklar
 - git_analyzer.py (109) ←1 Git gecmisi ve kod tabani analizi — ajanin kendini gelistirmesi icin
 - handoff.py🔒 (175) ←2 Oturumlar arası devir notu: HANDOFF.md git'e yazılır
 - heartbeat.py (81) ←4 Kalp atışı: guard.py takılmayı (hang/sonsuz döngü) bununla anlar
 - hizli.py (137) ←0 Token tasarrufu: mekanik işi script yapsın, LLM yalnız özeti görsün
+- idle_evolve.py (218) ←2 Boşta otomatik öz-geliştirme
 - intent.py (617) ←2 LLM tabanli niyet siniflandirici. Kalip yok, ezber yok
 - kaggle_apk.py (153) ←1 Ağır APK statik analizini Kaggle'a devret (androguard; telefonda ADB/r
 - kaggle_job.py (208) ←2 Kaggle entegrasyonu: ağır işleri (APK analizi, GPU) Kaggle kernel'ine
 - lang.py (41) ←0
 - learned_router.py (150) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
-- livesync.py (209) ←3 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
+- livesync.py (209) ←6 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1475) ←2
+- loop.py (1490) ←2
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (880) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (190) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
@@ -109,7 +112,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←2
 - toolsets.py (172) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (556) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (558) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il
@@ -122,8 +125,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
 - beyin_events.py⚡ (45) ←2 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (772) ←1 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_graph.py⚡ (783) ←1 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
+- claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
 - cron_tools.py⚡ (22) ←0 Zamanlanmış görev aracı (agent/cron.py). Ajanın oluşturduğu işler KAPA
 - curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
@@ -139,7 +143,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - logs.py⚡ (48) ←0 Log rotation — 1MB üzeri otomatik yedekle
 - mcp_tools.py⚡ (58) ←1
 - memory_tools.py⚡ (26) ←0 Aranabilir hafıza araçları (kademeli erişim: önce ara, sonra detay çek
-- meter.py⚡ (140) ←1 Token/cagri sayaci: hangi degisiklik ne kadar tasarruf sagladi OLC
+- meter.py⚡ (140) ←2 Token/cagri sayaci: hangi degisiklik ne kadar tasarruf sagladi OLC
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
@@ -159,4 +163,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 150 kaynak, 196 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 154 kaynak, 201 test.
