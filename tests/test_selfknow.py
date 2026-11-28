@@ -27,6 +27,7 @@ def test_oz_bilgi_ortak_calisma_beyin_internet():
     assert "INTERNET" in t and "allowlist" in t             # internet ortama bağlı
     assert "BOSTA" in t                                     # boşta kendiliğinden evrim
     assert "bilinc degil" in t                              # abartı yok: görselleştirme, bilinç değil
+    assert "SU AN BURADA" in t and "yer=" in t              # canlı ortam/yetenek sondası
 
 
 def test_model_label_saglayicilar(monkeypatch):

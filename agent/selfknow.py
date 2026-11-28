@@ -20,6 +20,15 @@ def _git(*args, cwd=None) -> str:
         return ""
 
 
+def _ortam_ozet() -> str:
+    """Canlı ortam/yetenek özeti; sonda hatası öz-bilgiyi düşürmesin."""
+    try:
+        from agent import ortam
+        return ortam.summary()
+    except Exception:
+        return "bilinmiyor"
+
+
 def model_label() -> str:
     """'saglayici/model' — gerçekten kullanılan istemciye göre."""
     prov = (getattr(CONFIG, "provider", "auto") or "auto").lower()
@@ -59,6 +68,8 @@ def self_knowledge() -> str:
         "oz-harita/gorsellestirme, sihir ya da bilinc degil.\n"
         "- INTERNET: erisim ortama baglidir. Termux'ta aciktir (websearch, github_search, repo cekme). "
         "Bulut/sandbox kosumunda ag allowlist'lidir (genelde paket depolari + GitHub); izinsiz adrese cikamam.\n"
+        f"- SU AN BURADA (canli yetenek sondasi): {_ortam_ozet()}. Ortami otomatik tanirim; bir "
+        "yetenek (telefon API'si, kamera, sir) varsa ona gore davranirim, yoksa o araci kullanmam.\n"
         "- KENDINI GELISTIRME: kullanici 'kendini gelistir/evrimles' derse EVOLUTION modu: "
         "kodu oku (file_map/read_range) -> kucuk patch_file -> test -> basarisizsa otomatik geri al, "
         "basariliysa yerelde git commit. Ayrica BOSTA kaldigimda (webterm acikken) kendiligimden kucuk "
