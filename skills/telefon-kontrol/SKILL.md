@@ -17,6 +17,8 @@ araçlar nazikçe "yok" döner — zorlama, atla. Araçlar `tools/telefon.py`'de
 - `telefon_titret(ms)` — dikkat çek
 - `telefon_fener(ac)` — fener aç/kapa
 - `telefon_konum()` — yaklaşık enlem/boylam (izin gerekebilir)
+- `telefon_kameralar()` — hangi kameralar/özellikler (çekim öncesi bak)
+- `telefon_kamera('0')` — arka(0)/ön(1) kameradan foto çek; GİZLİLİK: telefona yerel kaydeder, yolu döner, repoya/bus'a YÜKLEMEZ. "görme" yeteneği budur.
 
 ## Ne zaman
 - Uzun bir iş (recon/analiz/evrim turu) bitince → `telefon_bildirim` ile haber ver.

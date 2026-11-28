@@ -82,3 +82,23 @@ def telefon_konum() -> str:
         return f"enlem {d.get('latitude','?')}, boylam {d.get('longitude','?')} (±{d.get('accuracy','?')}m)"
     except Exception:  # noqa: BLE001
         return out
+
+
+def telefon_kamera(kamera: str = "0", kayit: str = "") -> str:
+    """Kameradan foto cek (termux-camera-photo). kamera: '0' arka, '1' on.
+    GIZLILIK: goruntu YERELE kaydedilir ve dondurulen YOL verilir; repoya/bus'a YUKLENMEZ.
+    'camera-info' yetenegini gercek 'gorme'ye cevirir. Ornek: telefon_kamera('0')."""
+    import os
+    import time as _t
+    yol = kayit or os.path.expanduser(f"~/los_cam_{int(_t.time())}.jpg")
+    ok, out = _run(["termux-camera-photo", "-c", str(kamera), yol])
+    if not ok:
+        return out
+    sz = os.path.getsize(yol) if os.path.exists(yol) else 0
+    return f"foto cekildi: {yol} ({sz} bayt). Goruntu repoya YUKLENMEDI (gizlilik). Gormek icin ayrica iste."
+
+
+def telefon_kameralar() -> str:
+    """Hangi kameralar var ve ozellikleri (termux-camera-info) — cekim ONCESI bakmak icin."""
+    ok, out = _run(["termux-camera-info"])
+    return out if ok else out

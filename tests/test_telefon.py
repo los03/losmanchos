@@ -58,6 +58,20 @@ def test_fener_ac_kapa(monkeypatch):
     assert T.telefon_fener(False) == "fener kapandi" and calls["cmd"][-1] == "off"
 
 
+def test_kamera_cekim_dogru_komut_ve_gizlilik(monkeypatch):
+    which, run, calls = _fake("")
+    monkeypatch.setattr(T.shutil, "which", which)
+    monkeypatch.setattr(subprocess, "run", run)
+    out = T.telefon_kamera("1", kayit="/tmp/x.jpg")
+    assert "foto cekildi" in out and "YUKLENMEDI" in out            # gizlilik: repoya yüklenmez
+    assert calls["cmd"][0] == "termux-camera-photo" and "1" in calls["cmd"] and "/tmp/x.jpg" in calls["cmd"]
+
+
+def test_kamera_yoksa_nazik(monkeypatch):
+    monkeypatch.setattr(T.shutil, "which", lambda c: None)
+    assert "yok" in T.telefon_kamera("0")
+
+
 def test_komut_hatasinda_mesaj(monkeypatch):
     monkeypatch.setattr(T.shutil, "which", lambda c: "/x/" + c)
     monkeypatch.setattr(subprocess, "run",
