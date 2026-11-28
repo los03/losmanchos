@@ -358,3 +358,39 @@ def test_kalici_gecmis_kapaliyken_dosya_yazmaz(tmp_path):
     t = w.Term()
     t.write("x")
     assert not list(tmp_path.iterdir())
+
+
+_BOX = ("┌──────┐\n│ 🤔 Ne yapayım?                  │\n├──────┤\n"
+        "│ [1] Devam et  — hızlı           │\n│ [2] Bilgi ver                   │\n│ [3] Bitir                       │\n└──────┘\n")
+
+
+def test_parse_options_kutudan_etiket_ve_son_kutu():
+    assert w.parse_options(_BOX) == [{"n": 1, "label": "Devam et"}, {"n": 2, "label": "Bilgi ver"}, {"n": 3, "label": "Bitir"}]
+    eski = "│ [1] Eski a │\n│ [2] Eski b │\n│ [3] Eski c │\n"
+    assert [o["label"] for o in w.parse_options(eski + _BOX)] == ["Devam et", "Bilgi ver", "Bitir"]
+    assert w.parse_options("sıradan çıktı\n[x] değil\n") == []
+
+
+def test_ask_secenekleri_okumaya_koyar_ve_yanitta_temizler():
+    t = w.Term()
+
+    def fn(term):
+        term.write(_BOX)
+        term.result = __import__("builtins").input("Seçim (sayı veya serbest metin): ")
+    t.start(fn)
+    assert _wait(lambda: t.prompt is not None)
+    d = t.read(0)
+    assert [o["n"] for o in d["options"]] == [1, 2, 3]
+    assert t.answer("2")
+    assert _wait(lambda: not t.busy)
+    assert t.result == "2"
+    assert t.read(0)["options"] == []                      # prompt bitti → düğme yok
+
+
+def test_ask_secenek_olmayan_prompt_duz_kalir():
+    t = w.Term()
+    t.start(lambda term: __import__("builtins").input("Bilgi (tek satır): "))
+    assert _wait(lambda: t.prompt is not None)
+    assert t.read(0)["options"] == []
+    t.answer("x")
+    assert _wait(lambda: not t.busy)

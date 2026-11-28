@@ -48,6 +48,28 @@ def health(term):
             "uptime_s": int(now - START)}
 
 
+_OPT = None
+
+
+def parse_options(text, limit=8):
+    """agent/ask_user.py'nin çizdiği kutudaki '│ [n] etiket — ipucu │' satırlarından seçenekleri çıkarır
+    (dokunulabilir düğmeler için). Aynı numara tekrar ederse sonuncusu geçerli; son kutu esas."""
+    import re
+    global _OPT
+    _OPT = _OPT or re.compile(r"^[│\s]*\[(\d{1,2})\]\s+(.+?)\s*│?\s*$")
+    out = {}
+    for ln in _plain(text).splitlines():
+        m = _OPT.match(ln)
+        if m:
+            n = int(m.group(1))
+            if n == 1:
+                out = {}                    # yeni kutu başladı → eskiyi at
+            label = m.group(2).split("  — ")[0].strip()
+            if label:
+                out[n] = label[:60]
+    return [{"n": n, "label": out[n]} for n in sorted(out)][:limit]
+
+
 class Term:
     def __init__(self, path=None):
         self._lock = threading.Lock()
@@ -62,6 +84,7 @@ class Term:
         self._answer = None
         self._ans_ev = threading.Event()
         self._thread = None
+        self.options = []       # ask_user kutusundan çıkarılan [{n,label}] (yalnız prompt varken)
         self.result = None      # AgentLoop.run dönüşü (sohbet paneli yalnız bunu gösterir)
 
     # -- kalıcı geçmiş (state/, gitignore'lu; çıktı git'e gitmez) --
@@ -121,7 +144,8 @@ class Term:
     def read(self, since=0):
         with self._lock:
             out = [{"i": i, "t": t} for i, t in self._chunks if i > since]
-            return {"chunks": out, "n": self._next - 1, "busy": self.busy, "prompt": self.prompt}
+            return {"chunks": out, "n": self._next - 1, "busy": self.busy, "prompt": self.prompt,
+                    "options": list(self.options) if self.prompt is not None else []}
 
     # -- görev --
     def start(self, fn):
@@ -163,10 +187,13 @@ class Term:
     def ask(self, prompt):
         self._ans_ev.clear()
         self._answer = ""
+        with self._lock:
+            tail = "".join(t for _, t in self._chunks[-60:])[-4000:]
+        self.options = parse_options(tail) if "Seçim" in (prompt or "") else []
         self.prompt = prompt or "?"
         self.write(prompt)
         self._ans_ev.wait(900)
-        a, self.prompt = self._answer or "", None
+        a, self.prompt, self.options = self._answer or "", None, []
         self.write(a + "\n")
         return a
 
@@ -332,6 +359,9 @@ DRAWER = r"""
 .wtb.stop{background:#d6372c;color:#fff;display:none}
 #wt-chips{display:flex;gap:6px;padding:0 12px 6px;overflow-x:auto;flex:none;scrollbar-width:none}
 #wt-chips button{white-space:nowrap;border:1px solid rgba(255,255,255,.14);background:transparent;color:#aeb4c6;border-radius:99px;font-size:12px;padding:4px 11px;cursor:pointer}
+#wt-opts{display:none;flex-wrap:wrap;gap:6px;padding:0 12px 6px;flex:none}#wt-opts.on{display:flex}
+#wt-opts button{text-align:left;border:1px solid rgba(139,92,246,.55);background:rgba(139,92,246,.16);color:#d8cbff;border-radius:12px;font-size:13px;padding:7px 11px;cursor:pointer}
+#wt-opts button b{color:#fff;margin-right:6px}
 #wt-out{flex:1;overflow:auto;margin:0 10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.35);font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
 #wt-in{display:flex;gap:8px;align-items:flex-end;padding:8px 10px 10px;flex:none}
 #wt-t{flex:1;resize:none;max-height:26vh;min-height:42px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#e6e8ee;padding:10px 12px;font:14px system-ui;outline:0}
@@ -342,6 +372,7 @@ DRAWER = r"""
 <div id="wt-sheet"><div id="wt-grip"></div>
 <div id="wt-hd"><span id="wt-ttl"><b>Terminal</b><small id="wt-health">bağlanıyor…</small></span><span id="wt-pill">hazır</span><span class="sp"></span><button class="wtb stop" id="wt-stop">■ Durdur</button><button class="wtb" id="wt-size">⤢</button><button class="wtb" id="wt-x">✕</button></div>
 <div id="wt-chips"><button data-c="/help">/help</button><button data-c="/durum">/durum</button><button data-c="/status">/status</button><button data-c="/doctor">/doctor</button><button data-c="/toolsets">/toolsets</button><button data-c="/new">/new</button></div>
+<div id="wt-opts"></div>
 <pre id="wt-out"></pre>
 <div id="wt-in"><textarea id="wt-t" rows="1" placeholder="komut ya da görev yaz…"></textarea><button id="wt-go" aria-label="gönder">↑</button></div></div>
 <script>(function(){
@@ -357,8 +388,10 @@ function feed(s){s.replace(/\r\n/g,'\n').split(/(\n|\r)/).forEach(p=>{if(p==='\n
 function paint(){const nb=out.scrollHeight-out.scrollTop-out.clientHeight<80;out.innerHTML=lines.join('\n')+(lines.length?'\n':'')+cur;if(nb)out.scrollTop=out.scrollHeight}
 const api=(p,b)=>fetch(p,{method:'POST',headers:H,body:JSON.stringify(b||{})});
 function open_(v){sh.classList.toggle('open',v);try{sessionStorage.wt=v?'1':''}catch(e){}if(v)setTimeout(()=>{out.scrollTop=out.scrollHeight},260)}
+let okey='';function opts(o){const k=JSON.stringify(o);if(k===okey)return;okey=k;const b=$('wt-opts');b.innerHTML='';
+ o.forEach(x=>{const e=document.createElement('button');const n=document.createElement('b');n.textContent=x.n;e.appendChild(n);e.appendChild(document.createTextNode(x.label));e.onclick=()=>send(String(x.n));b.appendChild(e)});b.classList.toggle('on',o.length>0)}
 async function poll(){try{const r=await fetch('/out?since='+since,{cache:'no-store'});if(!r.ok){pill.textContent='yetki yok';return}
- const d=await r.json();d.chunks.forEach(c=>feed(c.t));if(d.chunks.length)paint();since=d.n;asking=!!d.prompt;
+ const d=await r.json();d.chunks.forEach(c=>feed(c.t));if(d.chunks.length)paint();since=d.n;asking=!!d.prompt;opts(d.options||[]);
  fab.classList.toggle('busy',d.busy);$('wt-stop').style.display=d.busy?'block':'none';
  pill.className=d.prompt?'ask':(d.busy?'busy':'');pill.id='wt-pill';pill.textContent=d.prompt?'yanıt bekliyor':(d.busy?'çalışıyor…':'hazır');
  t.placeholder=d.prompt?('yanıt: '+d.prompt.slice(0,36)):'komut ya da görev yaz…'}catch(e){pill.textContent='bağlantı yok'}}
