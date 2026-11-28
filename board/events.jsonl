@@ -112,3 +112,4 @@
 {"ts": "2026-11-28T08:59:28+00:00", "ev": "claim", "id": "a85b38", "who": "termux-localhost-2107"}
 {"ts": "2026-11-28T09:06:08+00:00", "ev": "done", "id": "a85b38", "who": "termux-localhost-2107", "note": "tamam"}
 {"ts": "2026-11-28T09:07:11+00:00", "ev": "claim", "id": "d49f4a", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T09:13:52+00:00", "ev": "fail", "id": "d49f4a", "who": "termux-localhost-2107", "note": "test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
