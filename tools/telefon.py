@@ -140,4 +140,11 @@ def telefon_kamera_yayinla(kamera: str = "0", en: str = "1024") -> str:
     except OSError:
         pass
     sz = final.stat().st_size if final.exists() else 0
+    if sz == 0:
+        try:
+            final.unlink()
+        except OSError:
+            pass
+        return ("foto BOS (0 bayt) — kamera kare uretmedi. Olasi: Termux:API kamera izni verilmemis, "
+                "kamera baska uygulamada acik/kilitli ya da ekran kapali. Izin ver + tekrar dene.")
     return f"yayinlandi: live/cam/{final.name} ({sz} bayt) — pull edilince gorulur"
