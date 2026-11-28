@@ -127,3 +127,4 @@
 {"ts": "2026-11-28T10:57:19+00:00", "ev": "claim", "id": "ca294f", "who": "actions"}
 {"ts": "2026-11-28T11:00:21+00:00", "ev": "done", "id": "ca294f", "who": "actions", "note": "tamam"}
 {"ts": "2026-11-28T11:34:49+00:00", "ev": "add", "id": "87ccd5", "who": "otopilot", "text": "Kırık testleri düzelt: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
+{"ts": "2026-11-28T11:34:52+00:00", "ev": "claim", "id": "87ccd5", "who": "termux-localhost-2107"}
