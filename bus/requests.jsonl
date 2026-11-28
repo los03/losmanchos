@@ -1,0 +1,2 @@
+{"id": "fb9b63f6", "ts": "2026-11-28T20:49:03Z", "kind": "tool", "payload": {"name": "telefon_bildirim", "args": {"baslik": "Los", "metin": "orgu testi: calisiyorum ✅"}}, "target": "termux", "who": "claude-sandbox", "status": "open"}
+{"id": "7f44bd54", "ts": "2026-11-28T20:49:03Z", "kind": "tool", "payload": {"name": "telefon_kameralar", "args": {}}, "target": "termux", "who": "claude-sandbox", "status": "open"}
