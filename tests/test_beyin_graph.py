@@ -255,6 +255,15 @@ def test_template_etiket_cakisma_ve_tema():
     assert "localStorage" in h and "applyTheme" in h
 
 
+def test_template_komut_paleti():
+    """C: klavye komut-paleti / hızlı düğüm arama (/ veya Ctrl-K, ↑↓/⏎, focusNode)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="pal"' in h and 'id="palq"' in h and 'id="pk"' in h
+    assert "function palRender" in h and "function palGo" in h
+    assert 'e.key==="/"' in h and 'e.key==="k"' in h          # / ve Ctrl/Cmd-K açar
+    assert "ArrowDown" in h and "ArrowUp" in h and "palGo(palList[palSel])" in h
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

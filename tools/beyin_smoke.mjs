@@ -57,7 +57,7 @@ function el(tag) {
     append(...cs) { for (const c of cs) this.children.push(c); },
     prepend(c) { this.children.unshift(c); return c; },
     removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
-    remove() {}, setPointerCapture: noop, releasePointerCapture: noop,
+    remove() {}, removeAttribute: noop, setAttribute: noop, setPointerCapture: noop, releasePointerCapture: noop,
     addEventListener: noop, removeEventListener: noop, focus: noop,
     setProperty(k, v) { this.style[k] = v; }, getContext() { return ctxStub(); },
     querySelector() { return el("div"); }, querySelectorAll() { return []; },
@@ -90,8 +90,9 @@ const sandbox = {
   TextDecoder: function TextDecoder() { return { decode: () => "" }; },
   fetch: () => Promise.resolve({ ok: false, status: 0, json: () => Promise.resolve({}), body: null }),
   sessionStorage: {}, location: { search: "" },
+  localStorage: { _d: {}, getItem(k) { return this._d[k] ?? null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } },
   document: {
-    getElementById: getEl, createElement: el, body: el("body"),
+    getElementById: getEl, createElement: el, body: el("body"), documentElement: el("html"),
     querySelector: () => (elements["tabs"] || (elements["tabs"] = el("div"))),
     querySelectorAll: () => [], addEventListener: noop, hidden: false,
     createDocumentFragment: () => el("frag"),
@@ -159,7 +160,11 @@ const i = html.indexOf("<script>"), j = html.lastIndexOf("</script>");
 if (i < 0 || j < 0) { console.error("script bulunamadı"); process.exit(1); }
 let code = html.slice(i + "<script>".length, j);
 code = code.replace("/*DATA*/null", JSON.stringify(DATA)).replace("/*LIVE*/false", "false");
-code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;}catch(_){}";
+code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
+  "palRender:typeof palRender==='function'?palRender:null," +
+  "focusNode:typeof focusNode==='function'?focusNode:null," +
+  "info:typeof info==='function'?info:null," +
+  "showCmd:typeof showCmd==='function'?showCmd:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -170,6 +175,13 @@ try {
   if (sandbox.__draw && sandbox.__draw.err) throw new Error("draw() çizim hatası yakalandı (donar)");
   const n = (sandbox.__N && sandbox.__N.length) || 0;
   if (!n) throw new Error("düğüm yüklenmedi (N boş) — veri/DOM stub sorunu");
+  // etkileşim denemesi: palet arama + odak + info (çalışma-anı hataları yakalansın)
+  const ex = sandbox.__ex || {};
+  if (ex.palRender) { ex.palRender("loop"); ex.palRender("agent"); ex.palRender(""); }
+  if (ex.focusNode) ex.focusNode("agent.loop");
+  if (ex.showCmd) Promise.resolve(ex.showCmd("agent.loop göster")).catch(() => {});
+  for (let f = 0; f < 60; f++) { rafCb(ts); ts += 16; }
+  if (sandbox.__draw && sandbox.__draw.err) throw new Error("etkileşim sonrası çizim hatası");
   console.log(`SMOKE OK · ${n} düğüm · ${FRAMES} kare · çizim hatasız`);
   process.exit(0);
 } catch (e) {
