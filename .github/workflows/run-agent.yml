@@ -48,6 +48,7 @@ jobs:
           LOS_OPENAI_API_KEY_HEADER: X-API-Key
           LOS_OPENAI_MODEL: auto
           LOS_AUTOUPDATE: "0"
+          LOS_WORK_DIR: ${{ github.workspace }}
         run: |
           { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
           mkdir -p state
