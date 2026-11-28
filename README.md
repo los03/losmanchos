@@ -1,106 +1,84 @@
 # Losmanchos
 
-Termux icin otonom DeepSeek ajani.
+Termux'ta çalışan **otonom LLM ajanı**. Mimari: *düşünen* LLM (varsayılan DeepSeek) +
+*eli-ayağı* Termux. Kullanıcı doğal dilde komut verir; ajan Termux'ta yapar: bug bounty
+recon, dosya/komut işleri, Termux ayarı ve **kendi kodunu geliştirme (evrim)**. Ağır/uzun
+işler GitHub Actions'a (ve istenirse Kaggle'a) devredilir.
 
-## Mimari: esas iş git'te, Termux yalnız bağlantı
+> Yeni oturum buradan değil, **`CLAUDE.md`**'den başlasın (mimari harita + oturum disiplini).
+> Tek komut özet: `python -m agent.durum`.
 
-Gerçek çalışma (test, analiz, canlı LLM doğrulama, APK analizi) **GitHub Actions**
-üzerinde (`.github/workflows/`) koşar. Termux'un tek görevi: depoyu güncel tutmak,
-dosya (ör. APK) yüklemek ve sonucu `git pull` ile geri çekmek. Komut satırında elle
-kod çalıştırmak, token yapıştırmak şart değil.
+## Tek arayüz
+```bash
+GH_TOKEN=<token> python -m agent.webterm      # ilk sefer; sonra sadece: python -m agent.webterm
+```
+Açılışta basılan `http://127.0.0.1:8100/?k=<token>` adresini aç: **beyin sayfası** (modüller
+= nöron, importlar = sinaps, canlı değişiklik akışı) + alttan açılan **terminal çekmecesi**
+(losmanchos REPL'i birebir) tek sayfada. Sohbet `/ask` düz LLM değil, aynı `AgentLoop`'a gider.
 
-**Tek seferlik kurulum** (bir daha tekrarlamaya gerek yok):
-```
-bash scripts/termux_kurulum.sh
-```
-Token'ı sorar, `~/.git-credentials`'a yazar (chmod 600) ve `git config --global
-credential.helper store` ayarlar. Bundan sonra `git pull` / `git push` ve
-`scripts/*.sh` komutlarında **token hiç yazılmaz** — git kendi deposundan okur.
+- Sağlık: `curl 127.0.0.1:8100/health` → `{ok,busy,branch,head,uptime_s}` (yetkisiz, sır yok).
+- Güvenlik: yalnız `127.0.0.1` + `?k=TOKEN` çerezi + Host denetimi.
+- Ayrı beyin grafı (sohbetsiz): `python -m tools.beyin_graph --serve 8099`.
 
-**Günlük kullanım (üç komut, hepsi dosya yolu/metin dışında bir şey istemez):**
+## 7/24 online (telefona/VPS'e bağımsız)
+```bash
+scripts/online.sh 8100            # webterm'i çökmede artan beklemeyle ayakta tutar
 ```
-git pull                         # depoyu güncelle, CI sonuçlarını çek
-bash scripts/apk_gonder.sh /sdcard/Download/x.apk   # APK'yı CI'a yolla, analiz ettir
-bash scripts/tetikle.sh          # testleri/canlı LLM'i CI'da çalıştır (["[kaggle]"] ile APK analizi de)
-```
-Sonuçlar `reports/` altında commit olarak döner; `git pull` sonrası `cat reports/...`.
+`live/log.md` + `state/logs/online.log`'a yazar, Termux `wake-lock` alır. VPS'te systemd:
+`scripts/losmanchos.service` (`Restart=always`). Mimari plan: **`docs/ONLINE.md`**.
+
+## Git = sunucu (pano + canlı senkron)
+- **Pano:** direktifler `board/events.jsonl`'de (append-only). `python -m agent.autopilot
+  status | add "görev" | claim <id> | done <id> | loop`. Termux/Actions/Claude aynı panodan.
+- **Canlı git:** `agent/livesync.py` görev çıktısını `claude/continue`'ya iter (hakem
+  dosyaları + sır kalıpları hariç, kod için test kapısı). `agent/autopull.py` 30 sn'de bir çeker.
+- **Dal politikası:** TEK aktif çalışma dalı `claude/continue`; `main` yalnız birleşmeyle
+  ilerler. Force-push / dal silme YOK.
 
 ## Dizin yapısı
 | Yol | Ne işe yarar |
 |---|---|
-| `agent/`   | Ajanın çekirdeği: `loop.py` orkestratör, `method.py` adım motoru, `client.py` DeepSeek, `kaggle_job.py`/`kaggle_apk.py` Kaggle devri |
-| `tools/`   | Ajanın çağırdığı araçlar (dosya, kod, apk, diff, backup...) |
-| `skills/`  | Öğrenilmiş/önceden yazılmış görev tarifleri (ör. `kaggle-is`) |
-| `ui/`      | Termux TUI render (rich tabanlı) |
-| `tests/`   | Her modül için `test_*.py`; `pytest -q` ile çalışır |
-| `scripts/` | Termux'tan çağrılan kısa kabuk betikleri: `termux_kurulum.sh` (tek seferlik), `gitlive.sh` (add→commit→pull→push, force yok), `apk_gonder.sh` (APK → `inbox/`), `tetikle.sh` (CI'ı tetikle) |
-| `inbox/`   | Termux'tan gönderilen APK'lar; push edilince `apk.yml` otomatik analiz eder |
-| `reports/` | CI'ın ürettiği raporlar (APK analizleri, canlı log'lar) — Termux buradan okur |
-| `state/`   | **git'e girmez**; token ve çalışma-anı verisi (CI'da secret'tan üretilir) |
-| `download/`, `download_denizli/` | Eski/yerel deneme kodları — HANDOFF'ta bilinçli ertelenmiş, dokunulmuyor |
-| `.github/workflows/` | `test.yml` (her push testleri), `live.yml` (push ile tetiklenen canlı doğrulama + Kaggle), `apk.yml` (`inbox/` push edilince APK analiz), `run-agent.yml` |
+| `agent/` | Çekirdek: `loop.py` orkestratör, `method.py` adım motoru, `client.py` DeepSeek, `webterm.py` arayüz, `livesync.py`/`autopull.py` canlı git, `autopilot.py` pano, `skillbook.py` skill'ler, `mcp_*.py` MCP, `kaggle_*.py` devir |
+| `tools/` | Ajanın çağırdığı araçlar (dosya, kod, diff, apk, `beyin_graph.py`, `mcp_tools.py`, `meter.py`...) |
+| `skills/` | Tembel yüklenen yetenekler — indeks: [`skills/README.md`](skills/README.md) |
+| `board/` | Ortak görev panosu (`events.jsonl`, append-only) |
+| `live/` | Canlı senkron çıktısı: `log.md`, `chat.jsonl`, `work/` |
+| `lineage/` | Evrim/koşu izleri |
+| `tests/` | Her modül için `test_*.py` — `pytest -q` (1800+ test) |
+| `scripts/` | Kabuk betikleri: `online.sh` (supervisor), `termux_kurulum.sh`, `gitlive.sh`, `apk_gonder.sh`, `tetikle.sh` |
+| `docs/` | `MIMARI.md`, `NASIL_CALISIR.md`, `ONLINE.md`, `CANLI_TEST.md`, `HANDOFF_ARSIV.md` |
+| `.github/workflows/` | `test.yml`, `live.yml`, `otopilot.yml`, `apk.yml`, `beyin.yml`, `run-agent.yml`... |
+| `state/` | **git'e girmez**: token (`gh_token`, `token`), çalışma-anı verisi |
+| `mcp.json` | Dış MCP sunucuları (allow listeli) |
 
-## Ozellikler
+> `download/`, `download_denizli/` eski yerel deneme çıktıları — HANDOFF'ta bilinçli ertelenmiş,
+> dokunulmuyor (arşiv).
 
-- Plan cikarma, yansima, self-critique
-- Otomatik yedek, diff takibi, oturum kurtarma
-- Modern rich TUI, Markdown render
-- Bash executor, kod sandbox, web aramasi
-- Kara liste, path denetimi, anonimlestirme
-- Bellek: semantik/epizodik/prosedurel
-- Model routing (chat/reasoner)
-
-## Kurulum
-
+## Kurulum (Termux)
+```bash
 pkg install -y python git termux-api
-git clone https://github.com/los03/losmanchos.git
-cd losmanchos
-pip install -r requirements.txt
+git clone https://github.com/los03/losmanchos.git && cd losmanchos
+pip install -r requirements.txt        # httpx şart
+mkdir -p state && echo 'DEEPSEEK_TOKEN' > state/token && chmod 600 state/token
+```
+DeepSeek token: chat.deepseek.com → F12 → Console →
+`JSON.parse(localStorage.getItem("userToken")).value` → `state/token`.
+GitHub token (canlı git için): `GH_TOKEN` env ile bir kez başlat; `state/gh_token`'a (0600)
+yazılır, sonraki oturumlarda env gerekmez. Token asla commit'lenmez/loglanmaz.
 
-mkdir -p state
-echo 'DEEPSEEK_TOKEN' > state/token
-chmod 600 state/token
+## Geliştirme
+```bash
+python -m pytest -q                    # tüm suite (push öncesi)
+python -m agent.codegraph build        # commit öncesi kod grafı + CODEMAP.md
+python -m agent.codegraph find <kelime>|show <dosya>|impact <dosya>
+```
+- Her değişikliğe test (`tests/test_<modul>.py`).
+- Hakem dosyaları (guard.py, selfheal.py, agent/handoff.py, self_test.py, test_runner.py,
+  evolution_gate.py, self_tools.py) ajan tarafından değiştirilmez.
+- Çökme koruması: `python guard.py` (alt süreçte çalıştırır, çökerse kurtarır/onarır).
 
-cp /path/to/pow_native .
-cp /path/to/librscrypto.so .
-chmod +x pow_native
-
-python guard.py
-
-Her kurulumda token: `/sdcard/Download/deepseek_token.txt` dosyasına koy; ilk çalışmada
-`state/token`'a kopyalanır. `state/` git'e girmez.
-
-## Çökme koruması (guard.py)
-
-`guard.py` programı alt süreçte çalıştırır. Çökerse: yeniden başlatır -> aynı hata tekrarlanırsa
-DeepSeek ile onarım dener (testler geçerse commit) -> olmazsa çöken sürümü `crashed/<zaman>`
-branch'ine saklayıp `los-good` etiketindeki son sağlam sürüme döner. Rapor: `state/crash/`.
-
-## Oturumlar arası devir (HANDOFF.md)
-
-İş yarıda kalırsa durum git'te durur. Yeni oturumda: `python -m agent.handoff status`
-Komutlar: `start "görev"` · `note "metin"` · `checkpoint "mesaj"` · `done "özet"`
-
-## Token Alma
-
-1. chat.deepseek.com ac, giris yap
-2. F12 > Console
-3. JSON.parse(localStorage.getItem("userToken")).value
-4. Cikani state/token dosyasina yaz
-
-## Komutlar
-
-/exit /new /status /files /memory /undo /paste
-/hatirla /model /ozet /stats /sessiz /sablonlar
-/gecmis /help
+## Oturumlar arası devir
+İş yarıda kalırsa durum git'te: `python -m agent.handoff status` (ya da `HANDOFF.md` "Açık oturum").
 
 ## Lisans
-
 MIT
-
-## Otopilot
-- `add`: yeni görev ekler
-- `status`: mevcut durumu gösterir
-- `loop`: otopilot döngüsünü başlatır
-- `stop`: döngüyü durdurur
-- log: tail -f ~/ap.log
