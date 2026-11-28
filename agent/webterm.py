@@ -49,11 +49,14 @@ def health(term):
 
 
 class Term:
-    def __init__(self):
+    def __init__(self, path=None):
         self._lock = threading.Lock()
         self._chunks = []       # (id, text)
         self._next = 1
         self._size = 0
+        self._path = path       # None = kalıcılık kapalı (testler); main() state/webterm_history.jsonl verir
+        self._disk = 0          # dosyaya yazılan yaklaşık karakter (döndürme eşiği için)
+        self._load()
         self.busy = False
         self.prompt = None
         self._answer = None
@@ -61,16 +64,59 @@ class Term:
         self._thread = None
         self.result = None      # AgentLoop.run dönüşü (sohbet paneli yalnız bunu gösterir)
 
+    # -- kalıcı geçmiş (state/, gitignore'lu; çıktı git'e gitmez) --
+    def _load(self):
+        if not self._path:
+            return
+        try:
+            with open(self._path, encoding="utf-8") as f:
+                for ln in f:
+                    try:
+                        r = json.loads(ln)
+                        i, t = int(r["i"]), str(r["t"])
+                    except (ValueError, KeyError, TypeError):
+                        continue            # bozuk satır geçmişi öldürmesin
+                    self._chunks.append((i, t))
+                    self._size += len(t)
+                    self._next = max(self._next, i + 1)
+            while self._size > MAX_BUF and len(self._chunks) > 1:
+                self._size -= len(self._chunks.pop(0)[1])
+            self._disk = self._size
+        except OSError:
+            pass
+
+    def _persist(self, i, text):
+        """Kilit altında çağrılır. Hata asla yazmayı bozmaz."""
+        if not self._path:
+            return
+        try:
+            if self._disk > 2 * MAX_BUF:    # dosya şişti → yalnız bellekteki son parçalarla yeniden yaz
+                body = "".join(json.dumps({"i": a, "t": b}, ensure_ascii=False) + "\n" for a, b in self._chunks)
+                tmp = self._path + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.write(body)
+                os.replace(tmp, self._path)
+                self._disk = self._size
+                return
+            os.makedirs(os.path.dirname(self._path) or ".", exist_ok=True)
+            with open(self._path, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"i": i, "t": text}, ensure_ascii=False) + "\n")
+            self._disk += len(text)
+        except OSError:
+            pass
+
     # -- çıktı --
     def write(self, text):
         if not text:
             return
         with self._lock:
-            self._chunks.append((self._next, text))
+            i = self._next
+            self._chunks.append((i, text))
             self._next += 1
             self._size += len(text)
             while self._size > MAX_BUF and len(self._chunks) > 1:
                 self._size -= len(self._chunks.pop(0)[1])
+            self._persist(i, text)
 
     def read(self, since=0):
         with self._lock:
@@ -508,7 +554,7 @@ def main():
     import losmanchos as L
     port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
     L.setup_logging()
-    term, token = Term(), load_token()
+    term, token = Term(path=str(L.CONFIG.base_dir / "state" / "webterm_history.jsonl")), load_token()
     real_out, real_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = _Tee(term, real_out), _Tee(term, real_err)
     holder = {}

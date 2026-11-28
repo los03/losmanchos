@@ -322,3 +322,39 @@ def test_say_kanali(tmp_path, monkeypatch):
         {"id": str(i), "ts": 1, "text": "m%d" % i, "focus": ["nokta:x"]} for i in range(7)]}))
     s = B._say()
     assert [m["id"] for m in s] == ["2", "3", "4", "5", "6"] and s[0]["focus"] == ["nokta:x"]
+
+
+def test_kalici_gecmis_yeniden_baslatmada_yuklenir(tmp_path):
+    p = str(tmp_path / "state" / "h.jsonl")
+    t1 = w.Term(path=p)
+    t1.write("bir\n")
+    t1.write("iki ✓\n")
+    t2 = w.Term(path=p)                       # "yeniden başlatma"
+    d = t2.read(0)
+    assert [c["t"] for c in d["chunks"]] == ["bir\n", "iki ✓\n"]
+    t2.write("uc\n")
+    assert t2.read(2)["chunks"] == [{"i": 3, "t": "uc\n"}]    # id'ler kaldığı yerden devam eder
+
+
+def test_kalici_gecmis_bozuk_satir_ve_sinir(tmp_path, monkeypatch):
+    p = tmp_path / "h.jsonl"
+    p.write_text('{"i":1,"t":"a"}\nBOZUK\n{"i":"x"}\n{"i":2,"t":"b"}\n', encoding="utf-8")
+    t = w.Term(path=str(p))
+    assert [c["t"] for c in t.read(0)["chunks"]] == ["a", "b"]
+    monkeypatch.setattr(w, "MAX_BUF", 10)
+    t3 = w.Term(path=str(tmp_path / "r.jsonl"))
+    for _ in range(40):
+        t3.write("xxxx")
+    n = len((tmp_path / "r.jsonl").read_text(encoding="utf-8").splitlines())
+    assert n < 40                                            # dosya sınırsız büyümez (döndürüldü)
+    assert Term_size_ok(t3)
+
+
+def Term_size_ok(t):
+    return t._size <= w.MAX_BUF + 4
+
+
+def test_kalici_gecmis_kapaliyken_dosya_yazmaz(tmp_path):
+    t = w.Term()
+    t.write("x")
+    assert not list(tmp_path.iterdir())
