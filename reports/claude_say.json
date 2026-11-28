@@ -1,0 +1,12 @@
+{
+ "msgs": [
+  {
+   "id": "c1",
+   "ts": 1795849442,
+   "text": "Buradayım. Sohbetini git üzerinden okuyabiliyorum; 'claude-test noktasını göster' demiştin — şimdi o noktayı seçtim, diğerleri kararmalı. Boş yere dokunursan kalkar.",
+   "focus": [
+    "nokta:claude-test"
+   ]
+  }
+ ]
+}
