@@ -10,6 +10,7 @@ Yeni oturum başlarken: önce **CLAUDE.md** oku (mimari harita), sonra bu dosyad
 **Başladı / güncel:** 2026-11-26 / 2026-11-27
 **Durum:** YARIM (küçük kuyruk; Kaggle BIRAKILDI) — pytest 1747 yeşil (2026-11-27 ~20:22 UTC, main); DeepSeek token YENİLENDİ ve CANLI DOĞRULANDI (gerçek yanıt: "Merhaba! 😊"); büyük metot refaktörleri TAMAMLANDI; Kaggle APK tam analizi hâlâ YARIM (aşağıya bak); otopilot Actions'ta (Termux servisi KAPALI)
 **Sonraki ajan girişi:** `python -m agent.durum` (tek komut özet); clone+checkout claude/continue; pip install; pytest yeşil tut; canlı işler Actions'ta (sandbox dış API'ye çıkamaz)
+**BEKLEYEN SORU (kullanıcıya soruldu, cevap bekleniyor — DOKUNMA):** download_denizli/ + download/ (c2m_* betikleri: oto-beğeni/takip, proxy/Tor ile engel aşma, kitlesel kayıt, anon_verify) ne amaçla var, ne izinle kullanılıyor? Kullanıcı "onlar dursun, başka oturumda devam edeceğim" dedi — bu klasörlere arşivleme dahil hiçbir işlem yapma, tekrar sorma, kullanıcı kendisi konuyu açmadıkça.
 
 **AÇIK (öncelik):**
 1. ~~DeepSeek token yenilenmeli~~ → 2026-11-27 20:22 UTC'de ÇÖZÜLDÜ: yeni token GEÇERLİ, canlı yanıt alındı.
