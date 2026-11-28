@@ -6,6 +6,7 @@ from agent.failover import FailoverClient
 
 def _env(monkeypatch, fallback):
     monkeypatch.setattr("shutil.which", lambda n: None)
+    monkeypatch.setenv("LOS_FALLBACK_BRIDGE", "0")
     monkeypatch.setenv("LOS_OPENAI_BASE_URL", "http://p.local/v1")
     monkeypatch.setenv("LOS_OPENAI_MODEL", "main-model")
     monkeypatch.delenv("LOS_FALLBACK_BASE_URL", raising=False)
@@ -57,3 +58,12 @@ def test_chain_only_claude_without_evren(monkeypatch):
     monkeypatch.setattr("shutil.which", lambda n: "/x/claude" if n == "claude" else None)
     c = cl.make_client("openai")
     assert isinstance(c, FailoverClient) and [t["name"] for t in c._tiers] == ["claude"]
+
+
+def test_bridge_tier_first_by_default(monkeypatch):
+    _env(monkeypatch, True)
+    monkeypatch.delenv("LOS_FALLBACK_BRIDGE")
+    monkeypatch.setattr("shutil.which", lambda n: "/x/claude" if n == "claude" else None)
+    monkeypatch.delenv("LOS_FALLBACK_CLAUDE", raising=False)
+    c = cl.make_client("openai")
+    assert [t["name"] for t in c._tiers] == ["claude-kopru", "claude", "evren"]

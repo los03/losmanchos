@@ -521,8 +521,21 @@ def _claude_tier():
     return build
 
 
+def _bridge_tier():
+    """Sohbetteki Claude'a git koprusu (agent/claude_bridge.py). Claude bagli degilse anında hata verir.
+    LOS_FALLBACK_BRIDGE=0 kapatir."""
+    import os
+    if os.environ.get("LOS_FALLBACK_BRIDGE", "1") == "0":
+        return None
+
+    def build():
+        from agent.claude_bridge import ClaudeBridgeClient
+        return ClaudeBridgeClient()
+    return build
+
+
 def make_client(provider: str = None):
-    """_make_client_base + istege bagli yedek zinciri: Claude (claude CLI varsa) -> EVREN (LOS_FALLBACK_*).
+    """_make_client_base + istege bagli yedek zinciri: Claude koprusu -> Claude CLI -> EVREN (LOS_FALLBACK_*).
     Zincir bossa ya da local ise tum davranis eskisiyle ayni."""
     import os
     client = _make_client_base(provider)
@@ -533,6 +546,9 @@ def make_client(provider: str = None):
     if prov == "local":
         return client
     tiers = []
+    bt = _bridge_tier()
+    if bt:
+        tiers.append(("claude-kopru", bt))
     if prov != "claude":
         ct = _claude_tier()
         if ct:

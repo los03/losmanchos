@@ -97,6 +97,7 @@ def test_claude_yoksa_hata(tmp_path, monkeypatch):
 
 
 def test_make_client_secimi(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOS_FALLBACK_BRIDGE", "0")
     _fake_claude(tmp_path, "import sys; sys.stdin.read()")
     monkeypatch.setenv("PATH", str(tmp_path) + os.pathsep + os.environ["PATH"])
     assert type(make_client("claude")).__name__ == "ClaudeCodeClient"

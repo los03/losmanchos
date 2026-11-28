@@ -25,3 +25,9 @@ def _skill_yazma_izolasyonu(tmp_path_factory, monkeypatch):
     for fn in ("save", "create", "patch", "delete"):
         monkeypatch.setattr(S, fn, sar(getattr(S, fn)))
     yield
+
+
+@pytest.fixture(autouse=True)
+def _kopru_kapali(monkeypatch):
+    """Claude git köprüsü testlerde varsayılan KAPALI (gerçek git/ağ'a gitmesin). Açan test delenv eder."""
+    monkeypatch.setenv("LOS_FALLBACK_BRIDGE", "0")
