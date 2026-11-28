@@ -116,3 +116,15 @@ def test_get_save_rules_roundtrip(tmp_path, monkeypatch):
     assert I.get_rules() == {}                 # yokken boş
     I.save_rules({"rules": ["x"]})
     assert I.get_rules() == {"rules": ["x"]}    # yazıldı + okundu
+
+
+def test_salt_okunur_istek_yol_anilinca_evrim_degil():
+    from agent import intent as I
+    assert not I._force_evolution("agent/mcp_servers/ ve tools/ klasörlerindeki en uzun 3 .py dosyasını satır sayısıyla listele (find ve wc -l ile)")
+    assert not I._force_evolution("tools/ klasöründe kaç dosya var, göster")
+    # değişiklik fiili varsa HÂLÂ evrim
+    assert I._force_evolution("agent/loop.py içindeki _try_oneshot fonksiyonunu refaktör et")
+    assert I._force_evolution("tools/distill.py dosyasını listele ve sonra düzelt")
+    assert I._force_evolution("agent/executor.py içine yeni bir kontrol ekle")
+    # ifade tetikleyicileri (kendini geliştir vb.) okuma fiiliyle bile geçerli
+    assert I._force_evolution("kendini iyileştir ve sonucu göster")

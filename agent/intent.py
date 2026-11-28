@@ -74,13 +74,31 @@ def _force_ui_command(message: str) -> bool:
     return False
 
 
+_READ_VERBS = re.compile(
+    r"\b(listele\w*|g[öo]ster\w*|say\w*|ka[çc]\s+(tane|adet|sat[ıi]r|dosya)|oku\w*|bak\w*|"
+    r"sat[ıi]r\s+say[ıi]s[ıi]\w*|list|show|count|cat|wc|find)\b", re.IGNORECASE)
+_CHANGE_VERBS = re.compile(
+    r"(de[ğg]i[şs]tir|d[üu]zelt|ekle\b|ekleyin|sil\b|g[üu]ncelle|geli[şs]tir|iyile[şs]tir|"
+    r"refakt[öo]r|kald[ıi]r|yeniden\s*yaz|d[üu]zenle|uygula|implement|refactor|\bfix\b|\bedit\b|"
+    r"\bchange\b|\bmodify\b|\bremove\b|\bdelete\b|\bpatch\b|optimi[sz]e|"
+    r"(dosya\w*|fonksiyon\w*|kod\w*)\s+yaz\b)", re.IGNORECASE)
+
+
+def _is_readonly_request(message: str) -> bool:
+    """Okuma/listeleme/sayma isteği mi (değişiklik fiili YOK)? True ise yol anıldı diye
+    kod tabanı EVRİMİ başlatılmaz (Actions bulgusu: 'agent/ ... listele' 10 turluk evrime düşüyordu)."""
+    return bool(_READ_VERBS.search(message or "")) and not _CHANGE_VERBS.search(message or "")
+
+
 def _force_evolution(message: str) -> bool:
     """Mesajda kendi kod tabanina isaret eden yol/dosya/ifade geciyorsa EVOLUTION."""
     # 1) Ifade tetikleyicileri (kendini guncelle, evrimles, vb.)
     for pat in _EVOLUTION_EXPRESSIONS:
         if re.search(pat, message, re.IGNORECASE):
             return True
-    # 2) Yol/dosya tetikleyicileri
+    # 2) Yol/dosya tetikleyicileri (salt-okunur istek + değişiklik fiili yok -> evrim DEĞİL)
+    if _is_readonly_request(message):
+        return False
     for pat in _EVOLUTION_PATHS:
         if re.search(pat, message, re.IGNORECASE):
             return True

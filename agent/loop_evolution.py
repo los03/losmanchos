@@ -91,6 +91,20 @@ def build_evo_prompt(user_message, context, mem_ctx, git_ctx, graph_ctx, web_ctx
     )
 
 
+def _read_or_list(path: str, reader) -> str:
+    """SELF_READ: yol bir DİZİNse 'Is a directory' çökmesi yerine içeriğini listele
+    (self_tools hakem dosyası; düzeltme burada), değilse reader(path) ile oku."""
+    try:
+        from config import CONFIG
+        p = CONFIG.base_dir / path
+        if p.is_dir():
+            names = sorted(x.name + ("/" if x.is_dir() else "") for x in p.iterdir() if not x.name.startswith("."))
+            return f"{path} bir DİZİN ({len(names)} öğe): " + ", ".join(names[:60])
+    except Exception:
+        pass
+    return reader(path, max_lines=500)
+
+
 class EvolutionMixin:
     def _git_head(self) -> str:
         import subprocess
@@ -554,10 +568,10 @@ class EvolutionMixin:
             from ui.code_display import activity
             _a = activity(f"okuyorum: {path}")
             _a.start()
-            content = self_read_file(path, max_lines=500)
+            content = _read_or_list(path, self_read_file)
             _a.stop()
         except Exception:
-            content = self_read_file(path, max_lines=500)
+            content = _read_or_list(path, self_read_file)
         history.append(f"OKUNAN DOSYA: {path}\n```\n{content[:3000]}\n```")
         read_count[path] = read_count.get(path, 0) + 1
         if read_count[path] >= 2:
