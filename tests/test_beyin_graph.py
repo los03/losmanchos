@@ -245,6 +245,16 @@ def test_sayfada_dogum_surukle_akis():
         assert k in h, k
 
 
+def test_template_etiket_cakisma_ve_tema():
+    """B: etiket çakışma önleme (öncelikli yerleştirme) + elle açık/koyu tema toggle."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "labelQ" in h and "labelQ.sort" in h          # etiketler öncelikle yerleştirilir
+    assert "L.pri<2)continue" in h                        # düşük öncelikli çakışan etiket atlanır
+    assert "data-theme" in h and 'id="th"' in h           # elle tema
+    assert "html[data-theme=light]" in h and "html[data-theme=dark]" in h
+    assert "localStorage" in h and "applyTheme" in h
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)
