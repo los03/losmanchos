@@ -52,8 +52,10 @@ TOOLSETS = {
         "includes": [],
     },
     "automation": {
-        "desc": "Zamanlayıcı, bildirim, uzantılar",
-        "tools": ["cron_manage", "notify", "vibrate", "use_ext", "list_ext_features"],
+        "desc": "Zamanlayıcı, bildirim, telefon (Termux API), uzantılar",
+        "tools": ["cron_manage", "notify", "vibrate", "use_ext", "list_ext_features",
+                  "telefon_bildirim", "telefon_sesli_soyle", "telefon_pil", "telefon_pano_oku",
+                  "telefon_pano_yaz", "telefon_titret", "telefon_fener", "telefon_konum"],
         "includes": [],
     },
     "mcp": {

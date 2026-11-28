@@ -5,7 +5,7 @@ Tembel yüklenen yetenekler. Her biri `skills/<ad>/SKILL.md`: YAML frontmatter
 (ad: küçük harf/tire, ≤64; description ≤1024). Ajan ilgili skill'i `load_skill(ad)`
 ile talep üzerine yükler — hepsi aynı anda prompt'a girmez.
 
-Toplam: **12** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
+Toplam: **13** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 
 | Skill | Ne işe yarar | Etiketler |
 |---|---|---|
@@ -18,6 +18,7 @@ Toplam: **12** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 | [`recon-pasif`](./recon-pasif/SKILL.md) | Pasif keşif — subdomain, arşiv URL, sertifika (hedefe dokunmadan) | recon, kesif, subdomain, wayback, crt.sh, pasif, bug bounty, osint |
 | [`sistem-bilgi`](./sistem-bilgi/SKILL.md) | Cihaz/sistem bilgisi — disk, bellek, CPU, paketler | sistem, bilgi, disk, bellek, ram, cpu, depolama, durum, cihaz |
 | [`skill-yaz`](./skill-yaz/SKILL.md) | Bu repoya yeni skill (skills/<ad>/SKILL.md) yazma rehberi — frontmatter name/description/tags, tetikleyici odaklı açıklama, kısa komut gövdesi, agentskills.io uyumu | skill, yetenek, skill.md, frontmatter, olustur, skillbook, agent skills, yaz, yeni skill |
+| [`telefon-kontrol`](./telefon-kontrol/SKILL.md) | Termux'ta telefonu kontrol et — bildirim, pano, pil, titreşim, sesli bildirim, fener, konum; ortam.probe telefon yeteneği görünce kullan | telefon, termux, termux-api, bildirim, notification, pano, clipboard, pil, battery, titresim, vibrate, tts, sesli, fener, torch, konum, location |
 | [`termux-api`](./termux-api/SKILL.md) | Termux:API araçları — bildirim, pil, konum, SMS, pano, titreşim | termux, bildirim, notification, pil, batarya, konum, sms, pano, clipboard, kamera, titreşim, api |
 | [`termux-tema`](./termux-tema/SKILL.md) | Termux arka plan/yazı rengini kalıcı değiştir (tema) | renk, tema, arka plan, background, color, termux ayar |
 | [`web-vuln`](./web-vuln/SKILL.md) | Web zafiyet testi ipuçları — SQLi, XSS, header, dizin | web, zafiyet, sqli, xss, header, güvenlik, bug bounty, test, dizin, lfi |
