@@ -175,7 +175,7 @@ def _sync(msg):
     """caps/ + bus/ degisikliklerini commit+push (livesync yardimcilari)."""
     try:
         from agent import livesync
-        livesync._git("add", "caps", "bus")
+        livesync._git("add", "caps", "bus", "live/cam")   # live/cam: kamera_yayinla görüntüleri
         livesync._git("commit", "-q", "-m", msg)
         return livesync._push()
     except Exception:  # noqa: BLE001

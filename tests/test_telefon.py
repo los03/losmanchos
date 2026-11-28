@@ -72,6 +72,21 @@ def test_kamera_yoksa_nazik(monkeypatch):
     assert "yok" in T.telefon_kamera("0")
 
 
+def test_kamera_yayinla_repoya_koyar(monkeypatch, tmp_path):
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+
+    def fake_run(cmd):                                     # termux-camera-photo -> ham dosyayı yaz
+        open(cmd[-1], "wb").write(b"JPEGDATA")
+        return True, ""
+    monkeypatch.setattr(T, "_run", fake_run)
+    monkeypatch.setattr(T.shutil, "which", lambda c: None)  # ffmpeg yok -> kopyala
+    out = T.telefon_kamera_yayinla("0")
+    assert "yayinlandi" in out and "live/cam/" in out
+    imgs = list((tmp_path / "live" / "cam").glob("los_*.jpg"))
+    assert len(imgs) == 1 and imgs[0].read_bytes() == b"JPEGDATA"
+
+
 def test_komut_hatasinda_mesaj(monkeypatch):
     monkeypatch.setattr(T.shutil, "which", lambda c: "/x/" + c)
     monkeypatch.setattr(subprocess, "run",
