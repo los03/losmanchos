@@ -412,3 +412,26 @@ def test_template_gradient_renkleri_gecerli():
     assert 'ca(o.c,"3a")' in s
     # cizim hatasi dongüyü öldürmemeli
     assert "function frame(ts)" in s and "try{frame(ts)}" in s
+
+
+def test_activity_ajan_commit_ve_llm_durumu():
+    import datetime as dt
+    import tools.beyin_graph as bg
+    now = dt.datetime(2026, 11, 28, 12, 0, tzinfo=dt.timezone.utc)
+    ch = {"commits": [
+        {"s": "pulse: beyin aralik aciliyor", "ts": "2026-11-28T11:55:00+00:00", "src": "claude"},
+        {"s": "live: gorev", "ts": "2026-11-28T09:00:00+00:00", "src": "ajan"},
+    ]}
+    sig = [{"ts": now.timestamp() - 30, "ok": False}]
+    a = bg._activity({}, ch, sig, now=now)
+    assert a["claude"]["on"] and a["claude"]["text"] == "beyin aralik aciliyor"
+    assert a["termux"]["on"] is False and a["termux"]["age"] > 100
+    assert a["LLM"]["on"] and a["LLM"]["ok"] is False
+    # claim (pano) her zaman aktif
+    b = bg._activity({"actions": {"id": "x1", "text": "is"}}, {"commits": []}, [], now=now)
+    assert b["actions"]["on"] and "x1" in b["actions"]["text"]
+
+
+def test_pulse_commit_claude_kaynagi():
+    import tools.beyin_graph as bg
+    assert bg._src_of("pulse: bir sey") == "claude"

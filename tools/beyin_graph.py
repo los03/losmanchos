@@ -124,6 +124,8 @@ def _numstat(lines):
 def _src_of(subject):
     """Commit kaynağı etiketi: live: = Termux ajanı (livesync), evrim: = kendini geliştirme, autopilot = otopilot, kalan = Claude/oturum."""
     s = (subject or "").lower()
+    if s.startswith("pulse:"):
+        return "claude"
     if s.startswith("live:"):
         return "ajan"
     if s.startswith(("evrim", "evolution")):
@@ -406,6 +408,49 @@ def _agents(max_age_min=45):
     return out
 
 
+_USER_TS = {"t": 0.0}
+_SRC_AGENT = {"claude": "claude", "ajan": "termux", "evrim": "termux", "otopilot": "actions"}
+
+
+def _touch_user():
+    _USER_TS["t"] = __import__("time").time()
+
+
+def _age_min(ts, now):
+    try:
+        return max(0.0, (now - dt.datetime.fromisoformat(str(ts))).total_seconds() / 60)
+    except (ValueError, TypeError):
+        return None
+
+
+def _activity(agents, changes, signals, now=None, window=12):
+    """Düğüm aktifliği {id: {on, text, age}}: ajanlar (claim YA DA son commit/pulse <= window dk), KULLANICI (son /ask|/task), LLM (son çağrı).
+    'pulse: ...' commit'i = Claude'un o an ne yaptığı (tools.claude_pulse). Sadece başlık/zaman, içerik YOK."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    out = {}
+    for c in (changes or {}).get("commits", []):  # yeniden eskiye
+        a = _SRC_AGENT.get(c.get("src"))
+        age = _age_min(c.get("ts"), now)
+        if not a or a in out or age is None:
+            continue
+        txt = c.get("s", "")
+        if txt.lower().startswith("pulse:"):
+            txt = txt[6:].strip()
+        out[a] = {"on": age <= window, "text": txt[:44], "age": round(age, 1)}
+    for a, c in (agents or {}).items():
+        out[a] = {"on": True, "text": ("#%s %s" % (c["id"], c.get("text", "")))[:44], "age": 0}
+    t = _USER_TS["t"]
+    if t:
+        age = (__import__("time").time() - t) / 60
+        out["KULLANICI"] = {"on": age <= 5, "text": "son istek", "age": round(age, 1)}
+    sig = (signals or [])[-1:] or [None]
+    if sig[0]:
+        age = (now.timestamp() - float(sig[0].get("ts") or 0)) / 60
+        ok = sig[0].get("ok", True)
+        out["LLM"] = {"on": age <= 2, "text": ("çağrı tamam" if ok else "çağrı BAŞARISIZ (token?)"), "age": round(age, 1), "ok": bool(ok)}
+    return out
+
+
 def _events():
     try:
         from tools.beyin_events import read
@@ -475,7 +520,8 @@ def build(prev_path=None):
         b = (old or {}).get("born") or (None if (first or old) else now)
         if b and b >= cutoff:
             e["born"] = b
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": read_traces(), "events": _events(), "board": read_board(), "agents": agents, "changes": _changes(), "usage": _usage(),
+    _ch, _sig = _changes(), read_traces()
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
@@ -637,6 +683,8 @@ def handler_classes():
                 return self._send(413, {"error": "çok büyük"})
             try:
                 d = json.loads(self.rfile.read(n) or b"{}")
+                if self.path in ("/ask", "/task"):
+                    _touch_user()
                 if self.path == "/ask":
                     q = str(d.get("q", "")).strip()[:2000]
                     if not q:
