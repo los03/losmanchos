@@ -67,3 +67,9 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 
 ## Canlı LLM testi
 Sandbox'tan DEĞİL, GitHub Actions'tan (live.yml / live-guard.yml). Ayrıntı: `docs/CANLI_TEST.md`.
+
+
+## MCP
+- agent/mcp_server.py: projeyi MCP sunucusu olarak açar (stdio/http, izin listeli).
+- agent/mcp_client.py: mcp.json'daki harici sunuculara bağlanır (McpManager.call('sunucu.arac', args)); allow listesi, zaman aşımı korumalı.
+- agent/mcp_hub.py: katalog + suggest(metin) + ensure(ad) + create_server(ad, aciklama) (agent/mcp_servers/<ad>.py şablonu).
