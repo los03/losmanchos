@@ -387,6 +387,15 @@ def _agent_of(w):
     return "actions" if w.startswith("actions") else ("claude" if w.startswith("claude") else "termux")
 
 
+def _evrim(limit=40):
+    """Boşta oto-evrim günlüğü (state/evrim.jsonl) -> {gen, steps}. Sayfada 'nesil' paneli izler."""
+    try:
+        from agent import idle_evolve as IE
+        return {"gen": IE.generation(), "steps": IE.ledger(limit)}
+    except Exception:  # noqa: BLE001
+        return {"gen": 0, "steps": []}
+
+
 def _agents(max_age_min=45):
     """Panodan {ajan: {id, text, ts}} = ajanın ŞU AN sahiplendiği görev (kim ne yapıyor). Metin <=60 kr; 45 dk'dan eski claim düşer."""
     p = ROOT / "board" / "events.jsonl"
@@ -532,7 +541,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 

@@ -288,6 +288,24 @@ def test_template_saglik_kararlilik():
     assert ".warn{" in h                                    # düşük kararlılıkta kırmızı
 
 
+def test_template_evrim_paneli():
+    """Evrim izleme: header 🧬 nesil rozeti + evrim paneli + canlı akışta yeni basamak."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="ev"' in h and 'id="evp"' in h and 'id="bev"' in h
+    assert "function renderEvrim" in h and "function updateEv" in h
+    assert "DATA.evrim" in h and "nesil " in h
+
+
+def test_build_evrim_anahtari(monkeypatch, tmp_path):
+    """build() 'evrim' (nesil + basamaklar) içerir; günlük yoksa gen=0."""
+    from tools import beyin_graph as B
+    monkeypatch.setattr(B, "ROOT", tmp_path)
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    e = B._evrim()
+    assert "gen" in e and "steps" in e and e["gen"] == 0
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

@@ -152,6 +152,11 @@ const DATA = {
     termux: { on: true, age: 1 },
   },
   say: [{ id: "agent.loop", ts: Math.floor(Date.now() / 1000), text: "merhaba", focus: ["agent.loop"] }],
+  evrim: { gen: 2, steps: [
+    { ts: "2026-11-28T11:40:00Z", action: "done", msg: "", id: "g1", idea: "testsiz modüle test ekle", gen: 1 },
+    { ts: "2026-11-28T11:50:00Z", action: "fail", msg: "test kapısı kırmızı", id: "g2", idea: "x refactor", gen: 1 },
+    { ts: "2026-11-28T11:55:00Z", action: "done", msg: "", id: "g3", idea: "ölü kod temizliği", gen: 2 },
+  ] },
 };
 
 // --- script'i şablondan çıkar, DATA/LIVE enjekte et, çalıştır ---
@@ -171,7 +176,9 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "renderTL:typeof renderTL==='function'?renderTL:null," +
   "replay:typeof replay==='function'?replay:null," +
   "healthChip:typeof healthChip==='function'?healthChip:null," +
-  "stability:typeof stability==='function'?stability:null};}catch(_){}";
+  "stability:typeof stability==='function'?stability:null," +
+  "renderEvrim:typeof renderEvrim==='function'?renderEvrim:null," +
+  "updateEv:typeof updateEv==='function'?updateEv:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -193,6 +200,9 @@ try {
   if (ex.toolEv) ex.toolEv({ name: "find_nodes", ok: true, secs: 0.2 });
   elements["tl"].hidden = false;
   if (ex.renderTL) ex.renderTL();
+  elements["evp"].hidden = false;
+  if (ex.updateEv) ex.updateEv();
+  if (ex.renderEvrim) ex.renderEvrim();
   if (ex.replay) ex.replay();
   if (ex.healthChip) Promise.resolve(ex.healthChip()).catch(() => {});
   if (ex.stability) { const st = ex.stability(); if (st != null && (st < 0 || st > 1)) throw new Error("stability aralık dışı: " + st); }

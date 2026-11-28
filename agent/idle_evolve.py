@@ -17,9 +17,10 @@ import time
 
 log = logging.getLogger("los.idle_evolve")
 
-PERIOD = 30          # sn: boşta kontrol sıklığı
-DEF_IDLE = 1200      # 20 dk
-DEF_MAXHR = 1        # saatte en çok 1 oto-evrim turu
+PERIOD = 15          # sn: boşta kontrol sıklığı
+DEF_IDLE = 120       # kullanıcı etkinliğinden sonra ilk tetik için boşta eşiği (2 dk)
+COOLDOWN = 25        # turlar arası kısa ara: açık olduğu sürece ~sürekli evrim
+DEF_MAXHR = 6        # saatlik güvenlik tavanı (her tur zaten dakikalar sürer)
 
 _PROMPT = """Sen bu deponun (Losmanchos, Termux'ta otonom LLM ajanı) kendini geliştiren tarafısın.
 Şu an boştasın ve testler yeşil. KÜÇÜK, net, TEK bir iyileştirme işi öner (sen yapacaksın).
@@ -41,7 +42,7 @@ def _enabled():
 
 def _idle_secs():
     try:
-        return max(300, int(os.environ.get("LOS_IDLE_SECS", DEF_IDLE)))
+        return max(30, int(os.environ.get("LOS_IDLE_SECS", DEF_IDLE)))
     except ValueError:
         return DEF_IDLE
 
@@ -89,17 +90,63 @@ def propose(client=None):
         return None
 
 
+def _ledger_path():
+    from config import CONFIG
+    from pathlib import Path
+    return Path(CONFIG.base_dir) / "state" / "evrim.jsonl"
+
+
+def record(r, idea=None):
+    """Bir evrim turunu state/evrim.jsonl'e yaz (nesil sayacı + sayfada izleme için). Sır YOK."""
+    import json
+    try:
+        p = _ledger_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        gen = generation() + (1 if r.get("action") == "done" else 0)
+        row = {"ts": time.strftime("%FT%TZ", time.gmtime()), "action": r.get("action"),
+               "msg": (r.get("msg") or "")[:160], "id": r.get("id"), "idea": (idea or "")[:160], "gen": gen}
+        with p.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    except Exception as e:  # noqa: BLE001
+        log.info("evrim günlüğü yazılamadı: %s", e)
+
+
+def ledger(limit=60):
+    """Son evrim turları (eskiden yeniye). Dosya yoksa []."""
+    import json
+    try:
+        lines = _ledger_path().read_text(encoding="utf-8").splitlines()[-limit:]
+        return [json.loads(x) for x in lines if x.strip()]
+    except OSError:
+        return []
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def generation():
+    """Başarılı (done) oto-evrim turu sayısı = nesil."""
+    import json
+    try:
+        return sum(1 for x in _ledger_path().read_text(encoding="utf-8").splitlines()
+                   if x.strip() and json.loads(x).get("action") == "done")
+    except Exception:  # noqa: BLE001
+        return 0
+
+
 def tick(runner=None, propose_fn=None):
     """Bir gated öz-geliştirme turu. Önce pano+discover; boşsa bir fikir öner, ekle, tekrar koş."""
     from agent import autopilot
+    idea = None
     r = autopilot.run_once(runner=runner)
-    if r.get("action") != "bos":
-        return r
-    idea = (propose_fn or propose)()
-    if not idea:
-        return {"action": "bos", "msg": "önerilecek iyileştirme yok"}
-    autopilot.add_task("[oto-evrim] " + idea, who="idle-evolve", sync=True)
-    return autopilot.run_once(runner=runner)
+    if r.get("action") == "bos":
+        idea = (propose_fn or propose)()
+        if not idea:
+            r = {"action": "bos", "msg": "önerilecek iyileştirme yok"}
+        else:
+            autopilot.add_task("[oto-evrim] " + idea, who="idle-evolve", sync=True)
+            r = autopilot.run_once(runner=runner)
+    record(r, idea)
+    return r
 
 
 def start(is_busy, write=None, runner=None):
@@ -125,7 +172,7 @@ def start(is_busy, write=None, runner=None):
                 w("🧬 boşta: bir iyileştirme deneniyor…\n")
                 r = tick(runner=runner)
                 stamps.append(time.time())
-                last = time.time()                 # bir sonraki tur için yeniden boşta beklesin
+                last = time.time() - max(0, idle_secs - COOLDOWN)  # açıkken ~sürekli: sonraki tur COOLDOWN sonra
                 w("🧬 oto-evrim: %s %s\n" % (r.get("action"), (r.get("msg") or "")[:120]))
                 try:
                     from agent import livesync

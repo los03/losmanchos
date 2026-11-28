@@ -58,3 +58,18 @@ def test_propose_llm_hatasinda_none(monkeypatch):
         def complete(self, *a, **k):
             raise RuntimeError("token yok")
     assert IE.propose(client=Boom()) is None
+
+
+def test_evrim_gunlugu_ve_nesil(monkeypatch, tmp_path):
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    from agent import autopilot
+    monkeypatch.setattr(autopilot, "run_once", lambda runner=None: {"action": "done", "id": "g1"})
+    IE.tick()
+    assert IE.generation() == 1                            # done -> nesil 1
+    monkeypatch.setattr(autopilot, "run_once", lambda runner=None: {"action": "bos"})
+    IE.tick(propose_fn=lambda: None)                       # öneri yok -> nesil değişmez
+    assert IE.generation() == 1
+    led = IE.ledger()
+    assert len(led) == 2 and led[0]["action"] == "done" and led[-1]["action"] == "bos"
+    assert led[0]["gen"] == 1
