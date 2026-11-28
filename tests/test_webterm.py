@@ -175,6 +175,7 @@ def test_cerezle_beyin_sayfasi_ve_cekmece_birlikte(srv, fakepage):
     st, _, html = _raw(call.base, "/?t=1", cookie)                # ?t=1: ham terminal çekmecesi de
     assert st == 200 and "id='beyin'" in html and 'id="wt-sheet"' in html and "/out?since=" in html
     assert html.index("wt-sheet") < html.rindex("</body>")
+    assert 'id="wt-health"' in html and "/health" in html         # çekmece header'ında canlı durum
     st, _, js = _raw(call.base, "/events.json", cookie)           # beyin ucu aynı sunucuda
     assert st == 200 and json.loads(js)["events"][0]["name"] == "x"
     assert _raw(call.base, "/events.json")[0] == 403               # çerezsiz kapalı

@@ -109,7 +109,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←2
 - toolsets.py (172) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (549) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (556) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il

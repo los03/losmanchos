@@ -276,7 +276,10 @@ DRAWER = r"""
 #wt-sheet.open{transform:none}
 #wt-grip{width:42px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);margin:8px auto 2px;flex:none}
 #wt-hd{display:flex;align-items:center;gap:8px;padding:4px 12px 6px;flex:none}
-#wt-hd b{font-size:14px;letter-spacing:.3px}#wt-pill{font-size:11px;padding:2px 9px;border-radius:99px;background:rgba(63,185,80,.18);color:#5fd078}
+#wt-hd b{font-size:14px;letter-spacing:.3px;line-height:1.15}#wt-ttl{display:flex;flex-direction:column}
+#wt-health{font:10px/1.3 ui-monospace,Menlo,monospace;color:#6b7280;letter-spacing:.2px}
+#wt-health b{font-weight:600;color:#8b93a7}#wt-health.off{color:#d6655c}
+#wt-pill{font-size:11px;padding:2px 9px;border-radius:99px;background:rgba(63,185,80,.18);color:#5fd078}
 #wt-pill.busy{background:rgba(240,160,32,.18);color:#f0b040}#wt-pill.ask{background:rgba(139,92,246,.22);color:#b79cff}
 #wt-hd span.sp{flex:1}
 .wtb{border:0;border-radius:9px;background:rgba(255,255,255,.09);color:#e6e8ee;font-size:13px;padding:6px 10px;cursor:pointer}
@@ -291,7 +294,7 @@ DRAWER = r"""
 </style>
 <button id="wt-fab" aria-label="terminal">&gt;_<i></i></button>
 <div id="wt-sheet"><div id="wt-grip"></div>
-<div id="wt-hd"><b>Terminal</b><span id="wt-pill">hazır</span><span class="sp"></span><button class="wtb stop" id="wt-stop">■ Durdur</button><button class="wtb" id="wt-size">⤢</button><button class="wtb" id="wt-x">✕</button></div>
+<div id="wt-hd"><span id="wt-ttl"><b>Terminal</b><small id="wt-health">bağlanıyor…</small></span><span id="wt-pill">hazır</span><span class="sp"></span><button class="wtb stop" id="wt-stop">■ Durdur</button><button class="wtb" id="wt-size">⤢</button><button class="wtb" id="wt-x">✕</button></div>
 <div id="wt-chips"><button data-c="/help">/help</button><button data-c="/durum">/durum</button><button data-c="/status">/status</button><button data-c="/doctor">/doctor</button><button data-c="/toolsets">/toolsets</button><button data-c="/new">/new</button></div>
 <pre id="wt-out"></pre>
 <div id="wt-in"><textarea id="wt-t" rows="1" placeholder="komut ya da görev yaz…"></textarea><button id="wt-go" aria-label="gönder">↑</button></div></div>
@@ -322,8 +325,12 @@ $('wt-go').onclick=()=>send();$('wt-stop').onclick=()=>api('/stop');
 document.querySelectorAll('#wt-chips button').forEach(b=>b.onclick=()=>send(b.dataset.c));
 t.addEventListener('input',()=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,window.innerHeight*.26)+'px'});
 t.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();send()}});
+function dur(s){s=s|0;const d=s/86400|0,h=s/3600%24|0,m=s/60%60|0;return d?d+'g '+h+'s':(h?h+'s '+m+'d':(m?m+'d':s+'sn'))}
+async function health(){const el=$('wt-health');try{const r=await fetch('/health',{cache:'no-store'});const d=await r.json();
+ el.className='';el.innerHTML='<b>'+esc(d.branch||'?')+'</b> · '+esc(d.head||'?')+' · '+dur(d.uptime_s)+(d.busy?' · meşgul':'')}
+ catch(e){el.className='off';el.textContent='sunucu yanıt vermiyor'}}
 try{if(sessionStorage.wt)open_(true)}catch(e){}
-setInterval(poll,600);poll();})();</script>
+setInterval(poll,600);poll();setInterval(health,10000);health();})();</script>
 """
 
 _DENIED = ("<!doctype html><meta name=viewport content='width=device-width'><body style='font:16px system-ui;"
