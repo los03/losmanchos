@@ -440,7 +440,7 @@ class DeepSeekClient:
 
 
 
-def make_client(provider: str = None):
+def _make_client_base(provider: str = None):
     """CONFIG.provider'a göre LLM istemcisi döndür (DeepSeek veya Claude Code).
 
     provider: "deepseek" | "claude" | "openai" | "local" | "auto" (None -> CONFIG.provider).
@@ -477,3 +477,47 @@ def make_client(provider: str = None):
             print(f"  ⚠ Claude Code kullanılamadı ({e}); DeepSeek'e düşülüyor.")
             return DeepSeekClient()
     return DeepSeekClient()
+
+
+def _fallback_factory():
+    """Yedek: LOS_FALLBACK_BASE_URL/MODEL/API_KEY/API_KEY_HEADER (OpenAI-uyumlu, orn. EVREN).
+    Yoksa None. OpenAIClient env'den okudugu icin LOS_OPENAI_* gecici degistirilir."""
+    import os
+    base = os.environ.get("LOS_FALLBACK_BASE_URL", "").strip()
+    model = os.environ.get("LOS_FALLBACK_MODEL", "").strip()
+    if not base or not model:
+        return None
+
+    def build():
+        from agent.openai_client import OpenAIClient
+        keys = {"LOS_OPENAI_BASE_URL": base, "LOS_OPENAI_MODEL": model,
+                "LOS_OPENAI_API_KEY": os.environ.get("LOS_FALLBACK_API_KEY", ""),
+                "LOS_OPENAI_API_KEY_HEADER":
+                    os.environ.get("LOS_FALLBACK_API_KEY_HEADER", "Authorization")}
+        old = {k: os.environ.get(k) for k in keys}
+        try:
+            os.environ.update(keys)
+            return OpenAIClient()
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+    return build
+
+
+def make_client(provider: str = None):
+    """_make_client_base + istege bagli yedek saglayici/devre kesici (LOS_FALLBACK_*).
+    Yedek tanimli degilse ya da local ise tum davranis eskisiyle ayni."""
+    import os
+    client = _make_client_base(provider)
+    prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
+    factory = _fallback_factory()
+    if factory is None or prov == "local":
+        return client
+    from agent.failover import FailoverClient
+    return FailoverClient(
+        client, factory,
+        threshold=int(os.environ.get("LOS_FAILOVER_THRESHOLD", "3")),
+        cooldown=float(os.environ.get("LOS_FAILOVER_COOLDOWN", "300")))
