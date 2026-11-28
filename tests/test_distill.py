@@ -272,3 +272,15 @@ def test_streak_yalniz_kosu_icindeki_ardisik_hatalar(ds):
     assert D.streak(since=time.time() + 100) == 0               # önceki koşunun hataları sayılmaz
     ds.record_call("chat", "", "p", "tekrar iyi cevap burada", 1.0, True)
     assert D.streak() == 0
+
+
+def test_stats_guncel_basarisiz_orani_eski_kesintiyi_saymaz(ds, monkeypatch):
+    monkeypatch.setattr(D, "RECENT_N", 4)
+    for _ in range(6):                       # eski kota kesintisi
+        ds.record_call("chat", "", "p", "", 1.0, False, err="QuotaExceeded: x")
+    for _ in range(4):                       # güncel: hepsi sağlam
+        ds.record_call("chat", "", "p", "yeterince uzun gecerli bir cevap", 1.0, True)
+    st = D.stats()
+    assert st["fail_rate"] == 0.6                                   # toplam hâlâ yüksek
+    assert st["recent_n"] == 4 and st["recent_failed"] == 0 and st["recent_fail_rate"] == 0.0
+    assert "guncel (son 4 cagri): 0 basarisiz (%0)" in D.progress()

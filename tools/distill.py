@@ -242,11 +242,16 @@ def stats(path=None) -> dict:
         k = c.get("purpose") or c["task"]
         by_task[k] = by_task.get(k, 0) + 1
         chars += len(c.get("prompt", "")) + len(c.get("response", ""))
+    son = calls[-RECENT_N:]           # güncel durum: eski kota kesintileri toplam oranı şişirir
+    son_failed = sum(1 for c in son if not c.get("ok") or not (c.get("response") or "").strip())
     return {"calls": len(calls), "by_label": by_label, "by_task": by_task,
             "est_tokens": chars // 3, "failed": failed,
-            "fail_rate": round(failed / len(calls), 3) if calls else 0.0}
+            "fail_rate": round(failed / len(calls), 3) if calls else 0.0,
+            "recent_n": len(son), "recent_failed": son_failed,
+            "recent_fail_rate": round(son_failed / len(son), 3) if son else 0.0}
 
 
+RECENT_N = 50   # stats(): 'güncel' başarısız oranı son bu kadar çağrıdan
 FAIL_KEEP_CHARS = 200   # başarısız çağrının prompt'undan saklanan kısım (tanı için)
 MAX_PER_PROMPT = 2   # ayni (system+prompt) icin en fazla bu kadar FARKLI cevap egitime girer
 
@@ -308,7 +313,8 @@ def progress(path=None, target: int = 200, width: int = 30) -> str:
             f"  toplam cagri {st['calls']} | good {st['by_label']['good']} | bad {st['by_label']['bad']} "
             f"| etiketsiz {st['by_label']['unknown']}\n"
             f"  basarisiz/bos cagri {st['failed']} (%{int(st['fail_rate'] * 100)})"
-            + ("  <- kota/hata: egitime girmez" if st["fail_rate"] >= 0.5 else ""))
+            + ("  <- kota/hata: egitime girmez" if st["fail_rate"] >= 0.5 else "")
+            + f"\n  guncel (son {st['recent_n']} cagri): {st['recent_failed']} basarisiz (%{int(st['recent_fail_rate'] * 100)})")
 
 
 def compact_file(path=None) -> tuple:
