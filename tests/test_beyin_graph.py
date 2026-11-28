@@ -435,3 +435,12 @@ def test_activity_ajan_commit_ve_llm_durumu():
 def test_pulse_commit_claude_kaynagi():
     import tools.beyin_graph as bg
     assert bg._src_of("pulse: bir sey") == "claude"
+
+
+def test_template_v9_bulut_ve_belirgin_dugumler():
+    import pathlib
+    s = (pathlib.Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert "function spr(c)" in s and "drawImage(spr(" in s   # grup bulutu (onbellekli sprite)
+    assert "function lab(" in s and "strokeText" in s          # konturlu okunur etiket
+    assert 'n.kind==="ext")n.r=' in s and 'n.id==="losmanchos")n.r=34' in s  # ajan/LLM/kullanici/cekirdek buyuk
+    assert "n.imp>.5||" not in s                               # etiket yalniz hub/ext/secili
