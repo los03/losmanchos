@@ -30,3 +30,5 @@
 - 2026-11-28T11:28:29Z oto-evrim: bos önerilecek iyileştirme yok
 - 2026-11-28T11:39:46Z oto-evrim: done tamam
 - 2026-11-28T12:08:12Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T12:13:14Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T12:13:44Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
