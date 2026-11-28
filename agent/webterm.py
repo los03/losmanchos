@@ -693,6 +693,8 @@ def main():
     autopull.start(lambda: term.busy, term.write)
     from agent import idle_evolve
     idle_evolve.start(lambda: term.busy, term.write)   # boşta: gated oto-evrim (LOS_IDLE_EVOLVE=0 kapatır)
+    from agent import kapasite_bus
+    kapasite_bus.start(lambda: term.busy, write=term.write)  # yetenek örgüsü: başka oturumların istekleri (LOS_BUS=0 kapatır)
     srv = make_server(term, execute, token, port)
     from tools import beyin_graph as B
     B._start_fetcher()

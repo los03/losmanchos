@@ -407,6 +407,18 @@ def _ortam():
         return {"venue": "?"}
 
 
+def _kapasite():
+    """Yetenek örgüsü: tüm yüzeylerin yetenekleri + son veri yolu sonuçları (başka oturumları gör)."""
+    try:
+        from agent import kapasite_bus as K
+        caps = {v: {"venue": p.get("venue"), "termux": sorted((p.get("termux") or {})),
+                    "aygitlar": sorted((p.get("aygitlar") or {})), "ag": (p.get("ag") or {}).get("beklenen_erisim")}
+                for v, p in K.capabilities().items()}
+        return {"venues": caps, "bus": K.results(10)}
+    except Exception:  # noqa: BLE001
+        return {"venues": {}, "bus": []}
+
+
 def _agents(max_age_min=45):
     """Panodan {ajan: {id, text, ts}} = ajanın ŞU AN sahiplendiği görev (kim ne yapıyor). Metin <=60 kr; 45 dk'dan eski claim düşer."""
     p = ROOT / "board" / "events.jsonl"
@@ -552,7 +564,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(), "kapasite": _kapasite(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 

@@ -331,6 +331,19 @@ def test_build_ortam_anahtari():
     assert "venue" in o
 
 
+def test_template_kapasite_orgu_paneli():
+    """Yetenek örgüsü UI: diğer yüzeyler + veri yolu son istekler (DATA.kapasite)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "DATA.kapasite" in h and "diğer yüzeyler" in h and "veri yolu" in h
+
+
+def test_build_kapasite_anahtari():
+    """build() 'kapasite' (örgü: venues + bus) içerir."""
+    from tools import beyin_graph as B
+    k = B._kapasite()
+    assert "venues" in k and "bus" in k
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

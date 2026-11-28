@@ -160,6 +160,14 @@ const DATA = {
   ortam: { venue: "termux", bins: ["git", "python", "node"], termux: { notification: true, torch: true, "camera-info": true },
     aygitlar: { kamera: ["/dev/video0"], ses: true }, ag: { proxy: false, beklenen_erisim: "açık (telefon ağı)" },
     yetki: { sir_env_var: ["GH_TOKEN", "DEEPSEEK_TOKEN"], yazilabilir_kok: true }, ts: "2026-11-28T12:00:00Z" },
+  kapasite: { venues: {
+      termux: { venue: "termux", termux: ["notification", "torch"], aygitlar: ["kamera"], ag: "açık (telefon ağı)" },
+      "github-actions": { venue: "github-actions", termux: [], aygitlar: [], ag: "açık (internet + sırlar)" },
+      sandbox: { venue: "sandbox", termux: [], aygitlar: [], ag: "allowlist (paket depoları + GitHub)" },
+    }, bus: [
+      { id: "a1", ts: "2026-11-28T12:01:00Z", venue: "termux", ok: true, out: "pil %87 · CHARGING", kind: "tool" },
+      { id: "a2", ts: "2026-11-28T12:02:00Z", venue: "termux", ok: false, out: "reddedildi: guard 'block'", kind: "shell" },
+    ] },
 };
 
 // --- script'i şablondan çıkar, DATA/LIVE enjekte et, çalıştır ---
