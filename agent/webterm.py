@@ -185,25 +185,35 @@ class Term:
         real_input = builtins.input
         builtins.input = lambda prompt="": self.ask(str(prompt))
         try:
-            fn(self)
-        except KeyboardInterrupt:
+            try:
+                fn(self)
+            except KeyboardInterrupt:
+                self.write("\n⛔ iptal edildi\n")
+            except SystemExit:
+                self.write("\n(çıkış isteği yok sayıldı — sunucuyu Termux'ta Ctrl+C ile durdur)\n")
+            except BaseException as e:      # noqa: BLE001 — sunucu asla düşmesin
+                self.write(f"\n❌ Hata: {e}\n")
+        except KeyboardInterrupt:           # stop()'un istisnası görev bittikten/handler içinde geç ulaştı
             self.write("\n⛔ iptal edildi\n")
-        except SystemExit:
-            self.write("\n(çıkış isteği yok sayıldı — sunucuyu Termux'ta Ctrl+C ile durdur)\n")
-        except BaseException as e:      # noqa: BLE001 — sunucu asla düşmesin
-            self.write(f"\n❌ Hata: {e}\n")
         finally:
-            builtins.input = real_input
-            self.prompt = None
-            self._ans_ev.set()
-            self.busy = False
+            for _ in range(3):              # cleanup'a düşen geç KeyboardInterrupt busy'yi takılı bırakmasın
+                try:
+                    builtins.input = real_input
+                    self.prompt = None
+                    self._ans_ev.set()
+                    self.busy = False
+                    break
+                except KeyboardInterrupt:
+                    continue
 
     def stop(self):
         t = self._thread
         if not (self.busy and t and t.is_alive()):
             return False
-        self._kill_kids()           # C/engelleyici çağrıda (subprocess.run) bekleyen görevi serbest bırakır
+        # SIRA ÖNEMLİ: önce istisna kuyruğa alınır, sonra çocuk öldürülür. Tersi olursa subprocess.run normal döner,
+        # görev biter ve KeyboardInterrupt hiç ulaşmaz (ya da cleanup içine düşer).
         ctypes.pythonapi.PyThreadState_SetAsyncExc(ctypes.c_ulong(t.ident), ctypes.py_object(KeyboardInterrupt))
+        self._kill_kids()           # C/engelleyici çağrıda (subprocess.run) bekleyen görevi serbest bırakır
         self._ans_ev.set()
         return True
 
