@@ -400,3 +400,15 @@ def test_template_v6_isaretleri_ve_js_sozdizimi(tmp_path):
         f.write_text(js, encoding="utf-8")
         r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
         assert r.returncode == 0, r.stderr[:300]
+
+
+def test_template_gradient_renkleri_gecerli():
+    """Regresyon: 3 haneli hex (#999) + alfa eki '#9993a' olur ve addColorStop
+    SyntaxError atip cizim dongusunu durdurur (ekran donar, dugum/sinaps gorunmez)."""
+    import pathlib
+    s = (pathlib.Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert '"#999"' not in s
+    assert 'o.c+"3a"' not in s and 'o.c+"00"' not in s
+    assert 'ca(o.c,"3a")' in s
+    # cizim hatasi dongüyü öldürmemeli
+    assert "function frame(ts)" in s and "try{frame(ts)}" in s
