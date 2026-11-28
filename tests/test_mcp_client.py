@@ -86,3 +86,19 @@ def test_manager_and_config(fake, tmp_path):
     finally:
         m.close()
     assert load_config(tmp_path / "olmayan.json") == {}
+
+
+def test_registry_tools(fake, tmp_path, monkeypatch):
+    import agent.mcp_client as mc
+    from tools.registry import ToolRegistry
+    mgr = McpManager({"s": {"command": sys.executable, "args": [fake], "allow": ["echo"]}})
+    monkeypatch.setattr(mc, "_MANAGER", mgr)
+    try:
+        r = ToolRegistry()
+        assert {"mcp_listele", "mcp_cagir", "mcp_oner", "mcp_sunucu_uret"} <= set(r.tools)
+        assert "s.echo" in r.call("mcp_listele")
+        assert r.call("mcp_cagir", arac="s.echo", argumanlar='{"a": 2}') == 'yankı:{"a": 2}'
+        assert r.call("mcp_cagir", arac="yok.x").startswith("MCP hatası")
+        assert "github" in r.call("mcp_oner", istek="github issue")
+    finally:
+        mgr.close()

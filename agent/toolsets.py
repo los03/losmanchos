@@ -56,6 +56,11 @@ TOOLSETS = {
         "tools": ["cron_manage", "notify", "vibrate", "use_ext", "list_ext_features"],
         "includes": [],
     },
+    "mcp": {
+        "desc": "MCP: harici sunucuları listele/çağır, uygun sunucu öner, yeni sunucu üret",
+        "tools": ["mcp_listele", "mcp_cagir", "mcp_oner", "mcp_sunucu_uret"],
+        "includes": [],
+    },
 }
 TOOLSETS["core"] = {
     "desc": "Günlük çekirdek: dosya + kod + bellek + skill",

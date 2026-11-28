@@ -142,3 +142,14 @@ class McpManager:
     def close(self):
         for c in self.clients.values():
             c.stop()
+
+
+_MANAGER = None
+
+
+def get_manager():
+    """Süreç boyunca tek McpManager (registry her çağrıda araç modülünü yeniden yüklediği için sunucular burada yaşar)."""
+    global _MANAGER
+    if _MANAGER is None:
+        _MANAGER = McpManager()
+    return _MANAGER
