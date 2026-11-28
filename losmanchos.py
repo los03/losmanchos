@@ -225,7 +225,9 @@ def _c_tokens(arg, cmd, client, loop, st, split):
 
 
 def _c_tasarruf(arg, cmd, client, loop, st, split):
-    """/tasarruf [limit]: gunluk token butcesi durumu; sayi verilirse bu oturum icin limit."""
+    """/tasarruf [limit]: gunluk token butcesi + gorev basi ortalama + bu turun baglam dokumu
+    (sistem/arac-semasi/gecmis/dosya bileseni basina tahmini karakter+token); sayi verilirse
+    bu oturum icin gunluk limit ayarlanir."""
     import os
     from agent import budget
     a = (arg or "").strip()
@@ -246,6 +248,15 @@ def _c_tasarruf(arg, cmd, client, loop, st, split):
         if ag.get("tasks"):
             split.status(f"Gorev basi ort ~{ag['avg_est_tokens']} token, "
                          f"{ag['avg_calls']} cagri ({ag['tasks']} gorev)")
+    except Exception:
+        pass
+    try:
+        from tools.meter import prompt_breakdown, CHARS_PER_TOKEN
+        bd = prompt_breakdown(loop)
+        if bd:
+            lines = [f"  {k}: ~{v // CHARS_PER_TOKEN}t ({v}kr)" for k, v in bd.items() if v]
+            if lines:
+                split.status("Bu tur baglam dokumu (tahmini):\n" + "\n".join(lines))
     except Exception:
         pass
     return True
