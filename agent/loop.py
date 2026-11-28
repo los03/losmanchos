@@ -556,9 +556,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             "- İçerik/metin/parametre LİTERALDİR; anlamlı bir kelime olsa bile onu "
             "görev/araştırma konusu sanma, aynen kullan.\n"
             f"- Çalışma dizini: {CONFIG.work_dir} (göreli yol kullan, /tmp YOK).\n"
+            f"- MCP isteniyorsa (ara/which YAPMA): cd {CONFIG.base_dir} && python -m tools.mcp_tools listele | oner <istek> | cagir <sunucu.arac> '<json>'\n"
             "- Cevabın SADECE tek ```bash ... ``` bloğu olsun; gerekirse birkaç komut.\n"
-            "- Birkaç komutla YAPILAMAZSA sadece: YAPILAMAZ\n\n"
-            "GÖREV: " + user_message
+            "- Birkaç komutla YAPILAMAZSA sadece: YAPILAMAZ\n" +
+            (f"- MCP işi: `cd {CONFIG.base_dir} && python -m tools.mcp_tools listele` | "
+             "`... oner <istek>` | `... cagir <sunucu.arac> '<json>'` kullan; "
+             "dosya/`which` ile mcp ARAMA.\n" if _re.search(r"\bmcp", low) else "") +
+            "\nGÖREV: " + user_message
         )
         try:
             raw = self._ask(prompt, task_type="command")
