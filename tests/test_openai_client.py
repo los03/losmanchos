@@ -100,9 +100,14 @@ def test_eksik_config_hata(monkeypatch):
 
 
 def test_make_client_openai_secer(cfg, monkeypatch):
-    from agent.client import make_client
+    from agent import client as C
     from agent.openai_client import OpenAIClient
-    c = make_client(provider="openai")
+    # Yedek zincirini nötrle: host'ta claude CLI/köprü/LOS_FALLBACK olsa da (ör. Claude Code
+    # sandbox'ı) make_client FailoverClient'a sarmasın; bu test salt sağlayıcı seçimini sınar.
+    monkeypatch.setattr(C, "_bridge_tier", lambda: None)
+    monkeypatch.setattr(C, "_claude_tier", lambda: None)
+    monkeypatch.setattr(C, "_fallback_factory", lambda: None)
+    c = C.make_client(provider="openai")
     assert isinstance(c, OpenAIClient)
 
 
