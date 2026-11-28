@@ -242,3 +242,27 @@ def test_main_env_tokeni_dosyaya_yazar_ve_envden_siler(tmp_path, monkeypatch):
         LS.save_token(env_tok)
     os.environ.pop("GH_TOKEN", None)
     assert LS.token() == "ghp_" + "B" * 36         # env yok, dosyadan geliyor
+
+
+def test_ask_ajana_gider_ndjson():
+    """Beyin sohbeti /ask -> ajan yürütücüsü; çıktı NDJSON akar, yetkisiz istek 403."""
+    import json, threading, urllib.request
+    from agent import webterm as W
+    term = W.Term()
+    srv = W.make_server(term, lambda t, cmd: t.write("ajan: " + cmd[-8:] + "\n"), "tok-0123456789abcdef", 0)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        def post(h):
+            rq = urllib.request.Request("http://127.0.0.1:%d/ask" % port, json.dumps({"q": "selam!!", "stream": True}).encode(),
+                                        dict({"Content-Type": "application/json"}, **h))
+            return urllib.request.urlopen(rq, timeout=10)
+        try:
+            post({})
+            assert False
+        except urllib.error.HTTPError as e:
+            assert e.code == 403
+        lines = [json.loads(l) for l in post({"X-K": "tok-0123456789abcdef"}).read().decode().splitlines() if l.strip()]
+        assert any("selam!!" in l.get("t", "") for l in lines) and lines[-1]["done"] and "selam!!" in lines[-1]["clean"]
+    finally:
+        srv.shutdown()

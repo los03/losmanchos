@@ -57,7 +57,7 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 `HANDOFF.md` güncelle (yapılan/AÇIK/checkpoint/branch), push et. Kullanıcıya: ne değişti
 (3-5 satır) + Termux'ta tek blokta `git pull`/test komutları + test edemediklerin.
 
-## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. CANLI GİT: görev bitince `agent/livesync.py` değişiklikleri claude/continue'ya iter (hakem dosyaları/sırlar hariç, kod için sözdizimi+hızlı test kapısı); özet `live/log.md`. İlk kez: `GH_TOKEN=... python -m agent.webterm`. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`.
+## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. CANLI GİT: görev bitince `agent/livesync.py` değişiklikleri claude/continue'ya iter (hakem dosyaları/sırlar hariç, kod için sözdizimi+hızlı test kapısı); özet `live/log.md`. İlk kez: `GH_TOKEN=... python -m agent.webterm`. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`. SOHBET: beyin sayfasındaki sohbet (/ask) webterm'de AgentLoop'a gider (agent_ask), düz LLM değil. OTO-ÇEKME: `agent/autopull.py` 30 sn'de claude/continue'yu çeker (ajan boştaysa, çatışmada yerel iş korunur); .py değiştiyse kod yüklenebiliyorsa sunucu kendini yeniden başlatır; token `state/webterm_token`'da kalıcı (LOS_AUTOPULL=0 kapatır).
 
 ## Beyin v6: düğüm boyutu/merkezlik = önem (bağlantı+kullanım sıklığı); sınıflar kümelenir (grp()); 🧾 paneli son commit'leri kaynak rozetiyle gösterir; fetch 10 sn token'lı (livesync.token). Şablon değişince: node --check + tests/test_beyin_graph.py.
 

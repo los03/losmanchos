@@ -16,6 +16,7 @@ import os
 import secrets
 import sys
 import threading
+import time
 from http.cookies import SimpleCookie
 
 PORT = 8100
@@ -129,6 +130,67 @@ class _Tee:
 
     def __getattr__(self, name):
         return getattr(self._r, name)
+
+
+def load_token(path=None):
+    """state/webterm_token (0600) — yeniden başlatmada aynı kalır, tarayıcı çerezi geçerliliğini korur."""
+    from pathlib import Path
+    p = Path(path) if path else Path(__file__).resolve().parent.parent / "state" / "webterm_token"
+    try:
+        t = p.read_text(encoding="utf-8").strip()
+        if len(t) >= 16:
+            return t
+    except OSError:
+        pass
+    t = secrets.token_urlsafe(18)
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(t, encoding="utf-8")
+        os.chmod(p, 0o600)
+    except OSError:
+        pass
+    return t
+
+
+_ANSI = None
+
+
+def _plain(s):
+    import re
+    global _ANSI
+    _ANSI = _ANSI or re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+    return _ANSI.sub("", s).replace("\r\n", "\n").replace("\r", "")
+
+
+_HINT = ("[beyin sohbeti; kısa yanıtla] %sGrafa nokta eklemek/silmek için: python -c \"from tools.beyin_graph import custom_set, custom_remove; "
+         "custom_set({'name':'ad','color':'mavi','shape':'circle|triangle|square|diamond|hex|star','glow':True,'links':['agent.loop']})\". İstek: ")
+
+
+def agent_ask(term, execute, q, node=""):
+    """Beyin sayfası sohbeti = losmanchos.py ile AYNI ajan (AgentLoop; araçlar, kabuk, dosya, git). Çıktı parça parça yield edilir."""
+    from tools import beyin_graph as B
+    try:
+        ctx = B._node_ctx(node) if node else ""
+    except Exception:  # noqa: BLE001
+        ctx = ""
+    text = q if q.startswith("/") else _HINT % ((ctx + " ") if ctx else "") + q
+    since = term.read()["n"]
+    if not term.start(lambda t: execute(t, text)):
+        raise ValueError("ajan meşgul — bitmesini bekle ya da çekmecedeki Durdur'u kullan")
+    warned = False
+    while True:
+        d = term.read(since)
+        for c in d["chunks"]:
+            since = c["i"]
+            t = _plain(c["t"])
+            if t:
+                yield t
+        if d["prompt"] and not warned:
+            warned = True
+            yield "\n(ajan soru soruyor — alttaki terminal çekmecesinden yanıtla)\n"
+        if not d["busy"] and not d["chunks"]:
+            return
+        time.sleep(0.25)
 
 
 def make_executor(client, loop, split, state):
@@ -268,11 +330,52 @@ def make_handler(term, token):
                 return self._html(200, _page())
             return super().do_GET()
 
+        def _ask_agent(self):
+            try:
+                n = min(int(self.headers.get("Content-Length") or 0), 8192)
+                d = json.loads(self.rfile.read(n) or b"{}")
+            except (ValueError, OSError):
+                return self._send(400, {})
+            q = str(d.get("q", "")).strip()[:MAX_CMD]
+            if not q:
+                return self._send(400, {"error": "boş"})
+            B._touch_user()
+            node = str(d.get("node", ""))[:80]
+            gen = agent_ask(term, self.server.execute, q, node)
+            if not d.get("stream"):
+                try:
+                    return self._send(200, {"text": "".join(gen).strip()})
+                except ValueError as e:
+                    return self._send(200, {"error": str(e)})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+
+            def w(o):
+                self.wfile.write((json.dumps(o, ensure_ascii=False) + "\n").encode())
+                self.wfile.flush()
+            got = []
+            try:
+                for ch in gen:
+                    got.append(ch)
+                    w({"t": ch})
+                clean = "".join(got).strip()
+                w({"done": True, "nodes": B._mentions(clean, B.build()["nodes"]), "clean": clean, "actions": []})
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except ValueError as e:
+                w({"error": str(e)})
+            except Exception as e:  # noqa: BLE001
+                w({"error": str(e)[:200]})
+
         def do_POST(self):
             if not self._host_ok():
                 return self._send(403, {"error": "yasak"})
             if not self._authed():
                 return self._send(403, {"error": "yetki"})
+            if self.path == "/ask":
+                return self._ask_agent()
             if self.path in ("/run", "/answer", "/stop"):
                 try:
                     n = min(int(self.headers.get("Content-Length") or 0), MAX_CMD * 4)
@@ -327,7 +430,7 @@ def main():
     import losmanchos as L
     port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
     L.setup_logging()
-    term, token = Term(), secrets.token_urlsafe(18)
+    term, token = Term(), load_token()
     real_out, real_err = sys.stdout, sys.stderr
     sys.stdout, sys.stderr = _Tee(term, real_out), _Tee(term, real_err)
     holder = {}
@@ -357,6 +460,8 @@ def main():
     os.environ.pop("GITHUB_TOKEN", None)                   # ajanın alt süreçlerine sızmasın
     execute = wrap_execute(inner)
     livesync.start_watcher(lambda: term.busy, term.write)
+    from agent import autopull
+    autopull.start(lambda: term.busy, term.write)
     srv = make_server(term, execute, token, port)
     from tools import beyin_graph as B
     B._start_fetcher()
