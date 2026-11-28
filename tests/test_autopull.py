@@ -108,17 +108,43 @@ def test_load_token_kalici(tmp_path):
     assert t1 == W.load_token(p) and len(t1) >= 16 and (p.stat().st_mode & 0o777) == 0o600
 
 
-def test_agent_ask_ciktiyi_akitir():
+def test_agent_ask_durum_ve_son_yanit():
+    import time
     from agent import webterm as W
     term = W.Term()
     seen = []
 
     def execute(t, cmd):
         seen.append(cmd)
-        t.write("\x1b[1mmerhaba\x1b[0m\r\nikinci\n")
-    out = "".join(W.agent_ask(term, execute, "dosyaları listele"))
-    assert "merhaba" in out and "\x1b" not in out and "ikinci" in out
+        t.write("\x1b[1m→ araç: ls\x1b[0m\r\n")
+        t.write("─────\n")
+        time.sleep(0.4)
+        t.write("çıktı…\n")
+        t.result = "Tamam, 3 dosya var."
+    ev = list(W.agent_ask(term, execute, "dosyaları listele"))
+    kinds = [k for k, _ in ev]
+    assert ev[-1] == ("t", "Tamam, 3 dosya var.") and kinds.count("t") == 1
+    assert ("s", "→ araç: ls") in ev and all("\x1b" not in t and "─" * 3 not in t for k, t in ev if k == "s")
     assert seen[0].startswith("[beyin sohbeti") and seen[0].endswith("dosyaları listele")
     seen.clear()
-    "".join(W.agent_ask(term, execute, "/durum"))
+    list(W.agent_ask(term, execute, "/durum"))
     assert seen == ["/durum"]            # slash komutu olduğu gibi gider
+
+
+def test_agent_ask_soru_ve_yanit_yolu():
+    import threading, time
+    from agent import webterm as W
+    term = W.Term()
+
+    def execute(t, cmd):
+        t.result = "yanıt: " + t.ask("Devam mı?")
+    out = []
+    th = threading.Thread(target=lambda: out.extend(W.agent_ask(term, execute, "x")))
+    th.start()
+    for _ in range(40):
+        if term.prompt:
+            break
+        time.sleep(0.1)
+    assert term.answer("evet")
+    th.join(5)
+    assert ("p", "Devam mı?") in out and out[-1] == ("t", "yanıt: evet")

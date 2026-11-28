@@ -170,7 +170,9 @@ def test_sayfa_yetkisiz_403_ilk_acilista_cerez_ve_302(srv, fakepage):
 def test_cerezle_beyin_sayfasi_ve_cekmece_birlikte(srv, fakepage):
     _, call, _ = srv
     cookie = {"Cookie": "los_k=" + TOKEN}
-    st, _, html = _raw(call.base, "/", cookie)
+    st, _, plain = _raw(call.base, "/", cookie)                   # varsayılan: eski sohbet paneli, çekmece YOK
+    assert st == 200 and "id='beyin'" in plain and 'id="wt-sheet"' not in plain
+    st, _, html = _raw(call.base, "/?t=1", cookie)                # ?t=1: ham terminal çekmecesi de
     assert st == 200 and "id='beyin'" in html and 'id="wt-sheet"' in html and "/out?since=" in html
     assert html.index("wt-sheet") < html.rindex("</body>")
     st, _, js = _raw(call.base, "/events.json", cookie)           # beyin ucu aynı sunucuda

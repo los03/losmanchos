@@ -35,6 +35,7 @@ class Term:
         self._answer = None
         self._ans_ev = threading.Event()
         self._thread = None
+        self.result = None      # AgentLoop.run dönüşü (sohbet paneli yalnız bunu gösterir)
 
     # -- çıktı --
     def write(self, text):
@@ -167,7 +168,9 @@ _HINT = ("[beyin sohbeti; kısa yanıtla] %sGrafa nokta eklemek/silmek için: py
 
 
 def agent_ask(term, execute, q, node=""):
-    """Beyin sayfası sohbeti = losmanchos.py ile AYNI ajan (AgentLoop; araçlar, kabuk, dosya, git). Çıktı parça parça yield edilir."""
+    """Beyin sayfası sohbeti = losmanchos.py ile AYNI ajan (AgentLoop; araçlar, kabuk, dosya, git).
+    Yield: ("s", kısa durum satırı) çalışırken, ("p", soru) ajan input() isterse, sonunda ("t", son yanıt).
+    Tam döküm (araç çıktıları) terminal çekmecesi/konsolda; sohbet balonu yalnız sonucu gösterir."""
     from tools import beyin_graph as B
     try:
         ctx = B._node_ctx(node) if node else ""
@@ -175,29 +178,46 @@ def agent_ask(term, execute, q, node=""):
         ctx = ""
     text = q if q.startswith("/") else _HINT % ((ctx + " ") if ctx else "") + q
     since = term.read()["n"]
+    term.result = None
     if not term.start(lambda t: execute(t, text)):
         raise ValueError("ajan meşgul — bitmesini bekle ya da çekmecedeki Durdur'u kullan")
-    warned = False
+    last, asked, tail = "", None, []
     while True:
         d = term.read(since)
         for c in d["chunks"]:
             since = c["i"]
             t = _plain(c["t"])
-            if t:
-                yield t
-        if d["prompt"] and not warned:
-            warned = True
-            yield "\n(ajan soru soruyor — alttaki terminal çekmecesinden yanıtla)\n"
+            tail.append(t)
+            for ln in reversed([x.strip() for x in t.splitlines() if x.strip()]):
+                if ln != last and not set(ln) <= set("─━═-=*•· "):
+                    last = ln
+                    yield "s", ln[:90]
+                    break
+        if d["prompt"] and d["prompt"] != asked:
+            asked = d["prompt"]
+            yield "p", _plain(asked).strip()[:300]
         if not d["busy"] and not d["chunks"]:
-            return
+            break
         time.sleep(0.25)
+    r = term.result
+    yield "t", (str(r).strip() if r else "".join(tail).strip()[-1500:] or "(yanıt yok)")
 
 
 def make_executor(client, loop, split, state):
     """losmanchos.py'nin _repl gövdesi: '/' → handle_command, yoksa görev."""
     import losmanchos as L
+    cur = {}
+    orig_run = loop.run
+
+    def run(text, *a, **k):
+        r = orig_run(text, *a, **k)
+        if cur.get("term") is not None:
+            cur["term"].result = r
+        return r
+    loop.run = run
 
     def execute(term, cmd):
+        cur["term"] = term
         if cmd.startswith("/"):
             if not L.handle_command(cmd, client, loop, state, split):
                 print(f"Bilinmeyen komut: {cmd}", flush=True)
@@ -271,9 +291,12 @@ _DENIED = ("<!doctype html><meta name=viewport content='width=device-width'><bod
            "<p>Termux'ta <code>python -m agent.webterm</code> açılışta basılan <b>?k=…</b> içeren adresi aç.</p>")
 
 
-def _page():
+def _page(drawer=False):
+    """Varsayılan: yalnız beyin sayfası + ESKİ sohbet paneli. Ham terminal çekmecesi: ?t=1 ya da LOS_DRAWER=1."""
     from tools import beyin_graph as B
     html = B.render(None, live=True)
+    if not (drawer or os.environ.get("LOS_DRAWER") == "1"):
+        return html
     i = html.rfind("</body>")
     return html[:i] + DRAWER + html[i:] if i >= 0 else html + DRAWER
 
@@ -327,7 +350,7 @@ def make_handler(term, token):
                     since = 0
                 return self._send(200, term.read(since))
             if path == "/":
-                return self._html(200, _page())
+                return self._html(200, _page(kv.get("t") == "1"))
             return super().do_GET()
 
         def _ask_agent(self):
@@ -340,11 +363,14 @@ def make_handler(term, token):
             if not q:
                 return self._send(400, {"error": "boş"})
             B._touch_user()
+            if term.prompt is not None:                       # ajan input() bekliyor -> bu mesaj onun yanıtı
+                ok = term.answer(q)
+                return self._send(200, {"text": "(yanıt ajana iletildi)" if ok else "(iletilemedi)"})
             node = str(d.get("node", ""))[:80]
             gen = agent_ask(term, self.server.execute, q, node)
             if not d.get("stream"):
                 try:
-                    return self._send(200, {"text": "".join(gen).strip()})
+                    return self._send(200, {"text": next((t for k, t in gen if k == "t"), "")})
                 except ValueError as e:
                     return self._send(200, {"error": str(e)})
             self.send_response(200)
@@ -355,13 +381,15 @@ def make_handler(term, token):
             def w(o):
                 self.wfile.write((json.dumps(o, ensure_ascii=False) + "\n").encode())
                 self.wfile.flush()
-            got = []
             try:
-                for ch in gen:
-                    got.append(ch)
-                    w({"t": ch})
-                clean = "".join(got).strip()
-                w({"done": True, "nodes": B._mentions(clean, B.build()["nodes"]), "clean": clean, "actions": []})
+                for k, t in gen:
+                    if k == "s":
+                        w({"s": t})
+                    elif k == "p":
+                        w({"prompt": t})
+                    else:
+                        w({"t": t})
+                        w({"done": True, "nodes": B._mentions(t, B.build()["nodes"]), "clean": t, "actions": []})
             except (BrokenPipeError, ConnectionResetError):
                 pass
             except ValueError as e:
