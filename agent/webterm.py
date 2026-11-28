@@ -22,6 +22,30 @@ from http.cookies import SimpleCookie
 PORT = 8100
 MAX_BUF = 400_000           # karakter; eskiler atılır
 MAX_CMD = 20_000
+START = time.time()         # /health uptime için
+
+_HEALTH_CACHE = {"t": 0.0, "branch": "", "head": ""}
+
+
+def _git_short(*a):
+    import subprocess
+    try:
+        return subprocess.run(["git", *a], capture_output=True, text=True, timeout=5,
+                              cwd=str(__import__("config").CONFIG.base_dir)).stdout.strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def health(term):
+    """Yetkisiz izleyici/supervisor için hafif durum (sır YOK). 5 sn git önbelleği."""
+    now = time.time()
+    if now - _HEALTH_CACHE["t"] > 5:
+        _HEALTH_CACHE.update(t=now,
+                             branch=_git_short("rev-parse", "--abbrev-ref", "HEAD"),
+                             head=_git_short("rev-parse", "--short", "HEAD"))
+    return {"ok": True, "busy": bool(term.busy), "prompt": term.prompt is not None,
+            "branch": _HEALTH_CACHE["branch"], "head": _HEALTH_CACHE["head"],
+            "uptime_s": int(now - START)}
 
 
 class Term:
@@ -350,6 +374,8 @@ def make_handler(term, token):
                 return self._send(403, {"error": "yasak"})
             path, _, qs = self.path.partition("?")
             kv = dict(p.split("=", 1) for p in qs.split("&") if "=" in p)
+            if path == "/health":                              # yetkisiz: supervisor/izleyici yoklar
+                return self._send(200, health(term))
             if path == "/" and _ok(kv.get("k", "")):          # ilk açılış: çerez + temiz URL
                 self.send_response(302)
                 self.send_header("Set-Cookie", f"los_k={token}; Path=/; HttpOnly; SameSite=Strict")
