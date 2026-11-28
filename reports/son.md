@@ -1,6 +1,6 @@
 # Otopilot son tur
-- görev: #a85b38 Evrimleş
-- sonuç: done: tamam
-- süre: 242 sn
+- görev: #d49f4a Ne yapıyorsun
+- sonuç: fail: test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez
+- süre: 240 sn
 - değişen: live/chat.jsonl
-- ajan: termux-localhost-2107 · 2026-11-28T09:06:08+00:00
+- ajan: termux-localhost-2107 · 2026-11-28T09:13:52+00:00
