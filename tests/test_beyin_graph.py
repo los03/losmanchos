@@ -423,6 +423,12 @@ def test_commit_kaynak_etiketi():
     assert B._src_of("autopilot(#ab): x") == "otopilot" and B._src_of("beyin: nokta") == "claude"
 
 
+def test_src_of_oto_evrim_gorevi():
+    """idle_evolve.tick görevi 'autopilot(#id): [oto-evrim] ...' olarak commit'lenir; 'otopilot' yerine 'evrim' sayılmalı."""
+    assert bg._src_of("autopilot(#7f3a): [oto-evrim] method.run icin test ekle") == "evrim"
+    assert bg._src_of("AUTOPILOT(#1): [OTO-EVRIM] kucuk iyilestirme") == "evrim"
+
+
 def test_usage_arac_cagrisi_ve_git_dokunusu(monkeypatch):
     from tools import beyin_graph as B
     from tools import beyin_events as BE

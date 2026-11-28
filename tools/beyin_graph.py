@@ -122,13 +122,15 @@ def _numstat(lines):
 
 
 def _src_of(subject):
-    """Commit kaynağı etiketi: live: = Termux ajanı (livesync), evrim: = kendini geliştirme, autopilot = otopilot, kalan = Claude/oturum."""
+    """Commit kaynağı etiketi: live: = Termux ajanı (livesync), evrim: veya [oto-evrim] etiketli
+    görev (idle_evolve.tick -> autopilot.add_task, "autopilot(#id): [oto-evrim] ..." olarak
+    commit'lenir) = kendini geliştirme, kalan autopilot = otopilot, kalan = Claude/oturum."""
     s = (subject or "").lower()
     if s.startswith("pulse:"):
         return "claude"
     if s.startswith("live:"):
         return "ajan"
-    if s.startswith(("evrim", "evolution")):
+    if s.startswith(("evrim", "evolution")) or "[oto-evrim]" in s:
         return "evrim"
     if s.startswith(("autopilot", "ci(", "ci:")):
         return "otopilot"
