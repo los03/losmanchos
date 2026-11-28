@@ -540,7 +540,8 @@ def add_task(text):
     return autopilot.add_task(text, sync=True)
 
 
-def serve(port):
+def handler_classes():
+    """(Server, Handler) — beyin sayfa/sohbet/görev sunucusu; başka sunucular alt-sınıflayabilir."""
     from http.server import BaseHTTPRequestHandler, HTTPServer
     from socketserver import ThreadingMixIn
     import threading
@@ -625,6 +626,11 @@ def serve(port):
 
         def log_message(self, *a):
             pass
+    return _S, H
+
+
+def serve(port):
+    _S, H = handler_classes()
     print(f"beyin canlı: http://127.0.0.1:{port}  (sohbet: /ask [akışlı], görev: /task)")
     _S(("127.0.0.1", port), H).serve_forever()
 
