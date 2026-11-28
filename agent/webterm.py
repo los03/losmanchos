@@ -12,6 +12,7 @@ import builtins
 import ctypes
 import hmac
 import json
+import os
 import secrets
 import sys
 import threading
@@ -291,6 +292,30 @@ def make_handler(term, token):
     return _S, H
 
 
+def wrap_execute(inner, sync=None, log=None):
+    """Görev bitince (başarı/hata/iptal fark etmez) günlük satırı + canlı git push; çıktı terminale düşer."""
+    from agent import livesync as LS
+    sync, log = sync or LS.sync, log or LS.log_line
+
+    def execute(term, cmd):
+        ok, note = True, ""
+        try:
+            inner(term, cmd)
+        except BaseException as e:      # noqa: BLE001 — önce senkronla, sonra aynı istisnayı ilet
+            ok, note = False, type(e).__name__
+            raise
+        finally:
+            try:
+                if not cmd.startswith("/"):
+                    log(cmd, ok, note)
+                r = sync(cmd[:60])
+                if r["action"] != "nochange":
+                    term.write(f"\n🔄 git: {r['msg']}\n")
+            except Exception as e:      # noqa: BLE001
+                term.write(f"\n🔄 git hata: {e}\n")
+    return execute
+
+
 def make_server(term, execute, token, port=PORT):
     _S, H = make_handler(term, token)
     srv = _S(("127.0.0.1", port), H)
@@ -318,16 +343,24 @@ def main():
 
     term.start(boot)
 
-    def execute(t, cmd):
+    def inner(t, cmd):
         if "exec" not in holder:
             t.write("Ajan hazır değil (başlatma hatası — yukarıdaki çıktıya bak).\n")
             return
         holder["exec"](t, cmd)
 
+    from agent import livesync
+    env_tok = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    if env_tok:
+        livesync.save_token(env_tok)                       # state/gh_token (0600); sonraki oturumlarda env gerekmez
+    os.environ.pop("GH_TOKEN", None)
+    os.environ.pop("GITHUB_TOKEN", None)                   # ajanın alt süreçlerine sızmasın
+    execute = wrap_execute(inner)
+    livesync.start_watcher(lambda: term.busy, term.write)
     srv = make_server(term, execute, token, port)
     from tools import beyin_graph as B
     B._start_fetcher()
-    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · durdur: Ctrl+C)\n")
+    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · canlı git: {'AÇIK' if livesync.token() else 'KAPALI — GH_TOKEN yok'} · durdur: Ctrl+C)\n")
     real_out.flush()
     try:
         srv.serve_forever()

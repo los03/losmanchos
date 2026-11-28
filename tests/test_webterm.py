@@ -192,3 +192,53 @@ def test_cerezle_post_ve_hostsuz_yasak(srv):
     with pytest.raises(urllib.error.HTTPError) as e:
         urllib.request.urlopen(bad)
     assert e.value.code == 403
+
+
+# ---------- canlı git bağlantısı ----------
+def test_wrap_execute_gorev_sonrasi_log_ve_sync():
+    t, logs, syncs = w.Term(), [], []
+    ex = w.wrap_execute(lambda tm, c: tm.write("iş\n"),
+                        sync=lambda m: syncs.append(m) or {"action": "pushed", "msg": "canlı: abc"},
+                        log=lambda c, ok, n="": logs.append((c, ok, n)))
+    ex(t, "bir görev")
+    txt = "".join(c["t"] for c in t.read()["chunks"])
+    assert logs == [("bir görev", True, "")] and syncs == ["bir görev"] and "🔄 git: canlı: abc" in txt
+
+
+def test_wrap_execute_hata_ve_iptalde_de_senkronlar_istisnayi_iletir():
+    t, logs, syncs = w.Term(), [], []
+
+    def boom(tm, c):
+        raise KeyboardInterrupt
+
+    ex = w.wrap_execute(boom, sync=lambda m: syncs.append(m) or {"action": "nochange", "msg": ""},
+                        log=lambda c, ok, n="": logs.append((ok, n)))
+    with pytest.raises(KeyboardInterrupt):
+        ex(t, "uzun is")
+    assert logs == [(False, "KeyboardInterrupt")] and syncs == ["uzun is"]
+    assert "🔄" not in "".join(c["t"] for c in t.read()["chunks"])      # nochange sessiz
+
+
+def test_wrap_execute_slash_komut_loglanmaz_sync_hatasi_dusurmez():
+    t, logs = w.Term(), []
+
+    def bad_sync(m):
+        raise RuntimeError("ağ yok")
+
+    ex = w.wrap_execute(lambda tm, c: None, sync=bad_sync, log=lambda *a: logs.append(a))
+    ex(t, "/durum")
+    assert logs == [] and "git hata: ağ yok" in "".join(c["t"] for c in t.read()["chunks"])
+
+
+def test_main_env_tokeni_dosyaya_yazar_ve_envden_siler(tmp_path, monkeypatch):
+    """Regresyon: token() env'den okununca 'zaten kayıtlı' sanılıp dosyaya yazılmıyordu."""
+    import os
+    from agent import livesync as LS
+    from config import CONFIG
+    monkeypatch.setattr(CONFIG, "state_dir", tmp_path / "state")
+    monkeypatch.setenv("GH_TOKEN", "ghp_" + "B" * 36)
+    env_tok = os.environ.get("GH_TOKEN")
+    if env_tok:                                    # main()'deki blokla aynı mantık
+        LS.save_token(env_tok)
+    os.environ.pop("GH_TOKEN", None)
+    assert LS.token() == "ghp_" + "B" * 36         # env yok, dosyadan geliyor
