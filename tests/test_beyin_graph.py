@@ -380,3 +380,23 @@ def test_fetcher_token_varsa_authli_git_kullanir(monkeypatch):
     except SystemExit:
         pass
     assert calls and calls[0][0][:3] == ("fetch", "-q", "origin") and calls[0][1].get("auth") is True
+
+
+def test_template_v6_isaretleri_ve_js_sozdizimi(tmp_path):
+    import re
+    import shutil
+    import subprocess
+    from tools import beyin_graph as B
+    html = B.render({"generated": "2026-11-28T00:00:00Z", "nodes": [], "edges": [], "signals": [], "events": [],
+                     "board": [], "agents": {}, "changes": {"dirty": [], "commits": []}, "usage": {},
+                     "stats": {"nodes": 0, "edges": 0, "tools": 0, "born_nodes": 0, "born_edges": 0}}, live=True)
+    for k in ("function recomputeImp", "function layoutGroups", "function grp(", "function renderChg",
+              'id="bc"', 'id="chg"', "const SRC=", "SUB=["):
+        assert k in html, k
+    node = shutil.which("node")
+    if node:
+        js = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+        f = tmp_path / "p.js"
+        f.write_text(js, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[:300]

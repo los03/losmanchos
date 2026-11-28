@@ -59,6 +59,8 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 
 ## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. CANLI GİT: görev bitince `agent/livesync.py` değişiklikleri claude/continue'ya iter (hakem dosyaları/sırlar hariç, kod için sözdizimi+hızlı test kapısı); özet `live/log.md`. İlk kez: `GH_TOKEN=... python -m agent.webterm`. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`.
 
+## Beyin v6: düğüm boyutu/merkezlik = önem (bağlantı+kullanım sıklığı); sınıflar kümelenir (grp()); 🧾 paneli son commit'leri kaynak rozetiyle gösterir; fetch 10 sn token'lı (livesync.token). Şablon değişince: node --check + tests/test_beyin_graph.py.
+
 ## Beyin grafı (canlı sayfa)
 `python -m tools.beyin_graph` → reports/beyin.html (nöron=modül, sinaps=import, araçlar, LLM'e giden/gelen sinyaller, yeni sinaps=yeşil). Termux'ta gerçek canlı: `--serve` (127.0.0.1:8099). Actions: beyin.yml (artifact).
 **Sohbetle değişiklik (karar 2026-11-28: her şey git'te):** `--serve` sohbetinde LLM yanıt sonuna `@@BEYIN {json}` (nokta ekle/güncelle/sil → `reports/beyin_custom.json` + yalnız o dosyayı `claude/continue`'ya commit+push) veya `@@GOREV metin` (pano görevi, git) yazar; sunucu çalıştırır (`_apply_directives`). LLM 'yapamam' demez. Özel noktalar repodaki dosyadan gelir (db DEĞİL); claude.ai artifact'ındaki db noktaları geçicidir.
