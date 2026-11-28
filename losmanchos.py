@@ -333,6 +333,22 @@ def _c_toolsets(arg, cmd, client, loop, st, split):
     return _safe_print(split, _t, "Toolset hatası: {e}")
 
 
+def _c_mcp(arg, cmd, client, loop, st, split):
+    """/mcp  |  /mcp oner <istek>  |  /mcp cagir <sunucu.arac> [json]  |  /mcp uret <ad> [aciklama]"""
+    def _t():
+        from tools import mcp_tools
+        parts = (arg or "").split(None, 2)
+        sub = parts[0] if parts else "listele"
+        if sub == "oner":
+            return mcp_tools.mcp_oner(" ".join(parts[1:]))
+        if sub == "cagir" and len(parts) >= 2:
+            return mcp_tools.mcp_cagir(parts[1], parts[2] if len(parts) > 2 else "{}")
+        if sub == "uret" and len(parts) >= 2:
+            return mcp_tools.mcp_sunucu_uret(parts[1], parts[2] if len(parts) > 2 else "")
+        return mcp_tools.mcp_listele()
+    return _safe_print(split, _t, "MCP hatası: {e}")
+
+
 def _c_caps(arg, cmd, client, loop, st, split):
     def _t():
         from agent.capabilities import selfcheck, format_report, awareness
@@ -392,6 +408,7 @@ _COMMANDS = {
     **dict.fromkeys(("/doktor", "/doctor"), _c_doctor),
     **dict.fromkeys(("/araclar", "/toolset", "/toolsets"), _c_toolsets),
     **dict.fromkeys(("/yetenek", "/yetenekler", "/caps"), _c_caps),
+    "/mcp": _c_mcp,
     "/durum": _c_durum, "/compact": _c_compact, "/version": _c_version,
     "/upgrade": _c_upgrade, "/preflight": _c_preflight,
 }

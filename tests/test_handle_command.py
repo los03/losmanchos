@@ -264,3 +264,15 @@ def test_edin_aliaslari(env, cmd, monkeypatch):
 def test_komut_adi_buyuk_kucuk_duyarli(env):
     ok, _, _ = _run("/TOKENS", env)
     assert ok is False
+
+
+def test_mcp_komutu(env, monkeypatch, capsys):
+    from tools import mcp_tools
+    monkeypatch.setattr(mcp_tools, "mcp_listele", lambda: "LISTE")
+    monkeypatch.setattr(mcp_tools, "mcp_oner", lambda t: "ONER:" + t)
+    monkeypatch.setattr(mcp_tools, "mcp_cagir", lambda a, g="{}": "CAGIR:%s:%s" % (a, g))
+    for c in ("/mcp", "/mcp oner github issue", "/mcp cagir s.echo {\"a\": 1}"):
+        ok, _, _ = _run(c, env)
+        assert ok is True
+    out = capsys.readouterr().out
+    assert "LISTE" in out and "ONER:github issue" in out and 'CAGIR:s.echo:{"a": 1}' in out
