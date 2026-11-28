@@ -75,17 +75,30 @@ def _context():
     return " | ".join(parts) or "bilinmiyor"
 
 
+# Son propose() LLM hatası/boş yanıt ise dolu (gerçek "fikir yok" ile karışmasın: kota/ağ hatası
+# "iyileştirme yok" diye kaydedilip nesil/günlük kirlenmesin).
+_last_error = None
+ERR_BACKOFF = 900   # LLM hatasından sonra bu kadar sn yeni tur deneme
+
+
 def propose(client=None):
-    """LLM'e boşta bir küçük iyileştirme fikri sordur. Dönen: tek satır görev metni ya da None."""
+    """LLM'e boşta bir küçük iyileştirme fikri sordur. Dönen: tek satır görev metni ya da None.
+    None + _last_error dolu = LLM hatası/boş yanıt; None + _last_error None = gerçekten fikir yok."""
+    global _last_error
+    _last_error = None
     try:
         from agent.client import make_client
         c = client or make_client()
         out = "".join(c.complete(_PROMPT.format(ctx=_context()), task_type="chat"))
         line = next((l.strip() for l in (out or "").splitlines() if l.strip()), "")
-        if not line or line.strip().lower().rstrip(".") in ("yok", "none", "-", "hayır"):
+        if not line:
+            _last_error = "boş yanıt"
+            return None
+        if line.strip().lower().rstrip(".") in ("yok", "none", "-", "hayır"):
             return None
         return line[:200]
     except Exception as e:  # noqa: BLE001
+        _last_error = str(e)[:120] or e.__class__.__name__
         log.info("öneri üretilemedi: %s", e)
         return None
 
@@ -139,8 +152,12 @@ def tick(runner=None, propose_fn=None):
     idea = None
     r = autopilot.run_once(runner=runner)
     if r.get("action") == "bos":
+        global _last_error
+        _last_error = None
         idea = (propose_fn or propose)()
-        if not idea:
+        if not idea and _last_error:
+            r = {"action": "hata", "msg": "LLM yanıt vermedi: " + _last_error}
+        elif not idea:
             r = {"action": "bos", "msg": "önerilecek iyileştirme yok"}
         else:
             autopilot.add_task("[oto-evrim] " + idea, who="idle-evolve", sync=True)
@@ -160,6 +177,7 @@ def start(is_busy, write=None, runner=None):
     def _loop():
         last = time.time()
         stamps = []
+        pause_until = 0.0
         while True:
             time.sleep(PERIOD)
             try:
@@ -167,11 +185,19 @@ def start(is_busy, write=None, runner=None):
                     last = time.time()
                     continue
                 now = time.time()
-                if not _should_run(now - last, stamps, now, idle_secs, maxhr):
+                if now < pause_until or not _should_run(now - last, stamps, now, idle_secs, maxhr):
                     continue
+                try:
+                    from agent import budget
+                    if budget.exhausted():      # günlük token bütçesi doldu: LLM'e gitme
+                        continue
+                except Exception:
+                    pass
                 w("🧬 boşta: bir iyileştirme deneniyor…\n")
                 r = tick(runner=runner)
                 stamps.append(time.time())
+                if r.get("action") == "hata":
+                    pause_until = time.time() + ERR_BACKOFF
                 last = time.time() - max(0, idle_secs - COOLDOWN)  # açıkken ~sürekli: sonraki tur COOLDOWN sonra
                 w("🧬 oto-evrim: %s %s\n" % (r.get("action"), (r.get("msg") or "")[:120]))
                 try:

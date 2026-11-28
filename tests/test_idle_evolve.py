@@ -73,3 +73,51 @@ def test_evrim_gunlugu_ve_nesil(monkeypatch, tmp_path):
     led = IE.ledger()
     assert len(led) == 2 and led[0]["action"] == "done" and led[-1]["action"] == "bos"
     assert led[0]["gen"] == 1
+
+
+def test_tick_llm_hatasi_bos_degil_hata(monkeypatch):
+    """Kota/ağ hatası 'önerilecek iyileştirme yok' diye kaydedilmez."""
+    from agent import autopilot
+
+    class Boom:
+        def complete(self, *a, **k):
+            raise RuntimeError("Kullanım sınırına ulaşıldı")
+    monkeypatch.setattr(autopilot, "run_once", lambda runner=None: {"action": "bos"})
+    monkeypatch.setattr(IE, "_PROMPT", "{ctx}")
+    monkeypatch.setattr(IE, "_context", lambda: "")
+    import agent.client as cl
+    monkeypatch.setattr(cl, "make_client", lambda *a, **k: Boom())
+    monkeypatch.setattr(IE, "record", lambda r, idea=None: None)
+    r = IE.tick()
+    assert r["action"] == "hata" and "Kullanım" in r["msg"]
+
+
+def test_tick_bos_yanit_hata_sayilir(monkeypatch):
+    from agent import autopilot
+
+    class Empty:
+        def complete(self, *a, **k):
+            return iter(())
+    monkeypatch.setattr(autopilot, "run_once", lambda runner=None: {"action": "bos"})
+    monkeypatch.setattr(IE, "_PROMPT", "{ctx}")
+    monkeypatch.setattr(IE, "_context", lambda: "")
+    import agent.client as cl
+    monkeypatch.setattr(cl, "make_client", lambda *a, **k: Empty())
+    monkeypatch.setattr(IE, "record", lambda r, idea=None: None)
+    assert IE.tick()["action"] == "hata"
+
+
+def test_gercek_yok_yaniti_bos_kalir(monkeypatch):
+    from agent import autopilot
+
+    class No:
+        def complete(self, *a, **k):
+            yield "yok"
+    monkeypatch.setattr(autopilot, "run_once", lambda runner=None: {"action": "bos"})
+    monkeypatch.setattr(IE, "_PROMPT", "{ctx}")
+    monkeypatch.setattr(IE, "_context", lambda: "")
+    import agent.client as cl
+    monkeypatch.setattr(cl, "make_client", lambda *a, **k: No())
+    monkeypatch.setattr(IE, "record", lambda r, idea=None: None)
+    r = IE.tick()
+    assert r["action"] == "bos" and "iyileştirme" in r["msg"]
