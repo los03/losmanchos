@@ -390,7 +390,7 @@ def test_template_v6_isaretleri_ve_js_sozdizimi(tmp_path):
     html = B.render({"generated": "2026-11-28T00:00:00Z", "nodes": [], "edges": [], "signals": [], "events": [],
                      "board": [], "agents": {}, "changes": {"dirty": [], "commits": []}, "usage": {},
                      "stats": {"nodes": 0, "edges": 0, "tools": 0, "born_nodes": 0, "born_edges": 0}}, live=True)
-    for k in ("function recomputeImp", "function layoutGroups", "function grp(", "function renderChg",
+    for k in ("function recomputeImp", "const RG=", "function tgt(", "function qcurve(", "function drawBrain(", "function grp(", "function renderChg",
               'id="bc"', 'id="chg"', "const SRC=", "SUB=["):
         assert k in html, k
     node = shutil.which("node")
