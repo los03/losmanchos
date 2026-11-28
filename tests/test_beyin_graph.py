@@ -296,6 +296,15 @@ def test_template_evrim_paneli():
     assert "DATA.evrim" in h and "nesil " in h
 
 
+def test_template_evrim_trend_ve_isik():
+    """BEYIN-V11: nesil trendi sparkline + yeşil-seri rozeti + her yeni basamakta ilgili düğüme ışık."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "function evrimSpark" in h and "function evrimStreak" in h
+    assert "🟢" in h                                         # yeşil-seri rozeti
+    assert 'fire("agent.idle_evolve"' in h                    # yeni evrim basamağı -> düğüm ışığı
+    assert 'bfs("agent.idle_evolve","agent.autopilot")' in h   # evrim -> otopilot akışına ışın
+
+
 def test_build_evrim_anahtari(monkeypatch, tmp_path):
     """build() 'evrim' (nesil + basamaklar) içerir; günlük yoksa gen=0."""
     from tools import beyin_graph as B
