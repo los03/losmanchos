@@ -22,3 +22,4 @@
 - 2026-11-28T10:07:48Z oto-evrim: done tamam
 - 2026-11-28T10:17:31Z oto-evrim: fail test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_bekle
 - 2026-11-28T10:25:21Z oto-evrim: done tamam
+- 2026-11-28T10:29:46Z oto-evrim: fail değişiklik yok (koşucu çıktısı:  ────────────────────────────────────────────────── ✓ İŞLEM BİTTİ  ·
