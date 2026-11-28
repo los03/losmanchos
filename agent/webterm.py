@@ -540,6 +540,8 @@ def main():
     livesync.start_watcher(lambda: term.busy, term.write)
     from agent import autopull
     autopull.start(lambda: term.busy, term.write)
+    from agent import idle_evolve
+    idle_evolve.start(lambda: term.busy, term.write)   # boşta: gated oto-evrim (LOS_IDLE_EVOLVE=0 kapatır)
     srv = make_server(term, execute, token, port)
     from tools import beyin_graph as B
     B._start_fetcher()
