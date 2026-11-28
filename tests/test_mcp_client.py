@@ -102,3 +102,10 @@ def test_registry_tools(fake, tmp_path, monkeypatch):
         assert "github" in r.call("mcp_oner", istek="github issue")
     finally:
         mgr.close()
+
+
+def test_repo_mcp_json_gecerli():
+    from agent.mcp_client import ROOT, load_config
+    cfg = load_config(ROOT / "mcp.json")
+    assert "losmanchos" in cfg
+    assert "gorev_ekle" not in cfg["losmanchos"].get("allow", [])   # yazan araç varsayılan kapalı
