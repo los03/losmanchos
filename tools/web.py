@@ -127,8 +127,27 @@ def web_baslik(url: str) -> str:
     return baslik + (("\n" + aciklama) if aciklama else "")
 
 
-def web_ac(url: str) -> str:
-    """URL'yi TELEFONUN tarayicisinda ac (Termux: termux-open-url). GUI yoksa nazikce bildirir.
+def _ozet(url: str) -> str:
+    """Acilan sayfanin kisa ozeti: baslik + ilk metin parcasi. Ajan 'ne actigini bilir'."""
+    ham, hata = _cek(url)
+    if hata:
+        return "(icerik okunamadi: " + hata + ")"
+    t = re.search(r"(?is)<title[^>]*>(.*?)</title>", ham)
+    baslik = html.unescape((t.group(1) if t else "").strip())[:160]
+    metin = _html2metin(ham)
+    ozet = metin[:400] + ("…" if len(metin) > 400 else "")
+    parts = []
+    if baslik:
+        parts.append("başlık: " + baslik)
+    if ozet:
+        parts.append("özet: " + ozet)
+    return "\n".join(parts) or "(içerik boş)"
+
+
+def web_ac(url: str, ozetle: bool = True) -> str:
+    """URL'yi TELEFONUN tarayicisinda ac (Termux: termux-open-url) VE ne actigini ozetle.
+    ozetle=True ise sayfayi cekip baslik + kisa ozet de dondur — boylece ajan actigi sayfayi
+    BILIR (web_ac sadece acar, icerigi gormez; ozet bu farki kapatir). GUI yoksa nazikce bildirir.
     Ornek: web_ac('https://github.com/los03/losmanchos')."""
     u, hata = _guard(url)
     if hata:
@@ -136,13 +155,17 @@ def web_ac(url: str) -> str:
     if shutil.which("termux-open-url"):
         try:
             subprocess.run(["termux-open-url", u], capture_output=True, timeout=15)
-            return f"telefon tarayicisinda acildi: {u}"
+            acildi = f"telefon tarayicisinda acildi: {u}"
         except Exception as e:  # noqa: BLE001
-            return "acilamadi: " + _redact(str(e))[:100]
-    if shutil.which("xdg-open"):
+            acildi = "acilamadi: " + _redact(str(e))[:100]
+    elif shutil.which("xdg-open"):
         try:
             subprocess.Popen(["xdg-open", u], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            return f"tarayicida acildi: {u}"
+            acildi = f"tarayicida acildi: {u}"
         except Exception as e:  # noqa: BLE001
-            return "acilamadi: " + _redact(str(e))[:100]
-    return "bu ortamda gui/tarayici yok — web_getir ile icerigi okuyabilirim"
+            acildi = "acilamadi: " + _redact(str(e))[:100]
+    else:
+        acildi = "bu ortamda gui/tarayici yok (acilamadi) — yine de icerigi okudum"
+    if not ozetle:
+        return acildi
+    return acildi + "\n" + _ozet(u)

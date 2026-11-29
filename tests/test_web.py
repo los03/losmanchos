@@ -94,17 +94,31 @@ def test_web_baslik(monkeypatch):
 
 
 # ------------------------------------------------------------------- web_ac
-def test_web_ac_termux(monkeypatch):
+def test_web_ac_termux_ozetli(monkeypatch):
     monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")
     monkeypatch.setattr(W.shutil, "which", lambda c: "/x/" + c if c == "termux-open-url" else None)
     calls = {}
     monkeypatch.setattr(subprocess, "run",
                         lambda cmd, **k: calls.update(cmd=cmd) or types.SimpleNamespace(returncode=0))
-    out = W.web_ac("https://example.com")
+    monkeypatch.setattr(W, "_cek", lambda u: ("<title>Los</title><p>oto ajan sayfasi</p>", None))
+    out = W.web_ac("https://example.com")                      # varsayılan: ozetle=True
     assert "telefon tarayicisinda acildi" in out and calls["cmd"][0] == "termux-open-url"
+    assert "başlık: Los" in out and "oto ajan sayfasi" in out  # ajan ne açtığını BİLİR
 
 
-def test_web_ac_gui_yok(monkeypatch):
+def test_web_ac_ozetsiz(monkeypatch):
+    monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")
+    monkeypatch.setattr(W.shutil, "which", lambda c: "/x/" + c if c == "termux-open-url" else None)
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **k: types.SimpleNamespace(returncode=0))
+    cek = {"n": 0}
+    monkeypatch.setattr(W, "_cek", lambda u: cek.update(n=cek["n"] + 1) or ("x", None))
+    out = W.web_ac("https://example.com", ozetle=False)
+    assert "acildi" in out and "özet" not in out and cek["n"] == 0  # ozetle=False -> çekme yok
+
+
+def test_web_ac_gui_yok_ama_okur(monkeypatch):
     monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")
     monkeypatch.setattr(W.shutil, "which", lambda c: None)
-    assert "gui" in W.web_ac("https://example.com")
+    monkeypatch.setattr(W, "_cek", lambda u: ("<title>T</title><p>icerik</p>", None))
+    out = W.web_ac("https://example.com")
+    assert "gui" in out and "icerik" in out                    # açamasa da içeriği okur
