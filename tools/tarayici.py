@@ -49,27 +49,59 @@ def _profil() -> str:
     return str(d)
 
 
+def _sistem_chromium():
+    """Sistemde kurulu bir chromium/chrome yolu (Termux: pkg install chromium)."""
+    import shutil
+    for b in ("chromium", "chromium-browser", "google-chrome", "chrome", "chrome-browser"):
+        p = shutil.which(b)
+        if p:
+            return p
+    return None
+
+
 def _ensure():
-    """Canli sayfayi dondur (gerekirse tarayiciyi baslat). (page, None) ya da (None, hata)."""
+    """Canli sayfayi dondur (gerekirse tarayiciyi baslat). (page, None) ya da (None, hata).
+    Termux uyumu: PLAYWRIGHT_NODEJS_PATH bos ise sistem node'unu, chromium indirilmemisse
+    sistem chromium'unu (pkg install chromium) kullanir."""
     if _S["page"] is not None:
         return _S["page"], None
+    import shutil
+    # Playwright surucusu node ister; pip wheel'i node getirmezse sistem node'unu goster
+    if not os.environ.get("PLAYWRIGHT_NODEJS_PATH"):
+        node = shutil.which("node") or shutil.which("nodejs")
+        if node:
+            os.environ["PLAYWRIGHT_NODEJS_PATH"] = node
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         return None, ("playwright yok — gercek tarayici gezintisi icin: "
-                      "pip install playwright && playwright install chromium "
-                      "(Termux'ta zor olabilir; GitHub Actions/masaustu/sandbox'ta kolay). "
-                      "Sayfa icerigini okumak icin web_getir kullanilabilir.")
+                      "pip install playwright && playwright install chromium. "
+                      "Termux (node+chromium): pkg install nodejs chromium && pip install playwright. "
+                      "GitHub Actions/masaustu/sandbox'ta kolaydir. Icerik okumak icin web_getir var.")
     headless = os.environ.get("LOS_BROWSER_HEADLESS", "1") != "0"
+    exe = _sistem_chromium()        # varsa Playwright'in indirdigi yerine sistem chromium'u
     try:
         pw = sync_playwright().start()
-        ctx = pw.chromium.launch_persistent_context(_profil(), headless=headless)
+    except Exception as e:  # noqa: BLE001
+        ek = " (Termux: pkg install nodejs; PLAYWRIGHT_NODEJS_PATH sistem node'una isaret etmeli)" \
+            if "node" in str(e).lower() else ""
+        return None, "playwright surucusu baslatilamadi: " + _redact(str(e))[:170] + ek
+    kw = {"headless": headless}
+    if exe:
+        kw["executable_path"] = exe
+    try:
+        ctx = pw.chromium.launch_persistent_context(_profil(), **kw)
         page = ctx.pages[0] if ctx.pages else ctx.new_page()
         _S.update(pw=pw, ctx=ctx, page=page)
         return page, None
     except Exception as e:  # noqa: BLE001
-        return None, ("tarayici baslatilamadi: " + _redact(str(e))[:180] +
-                      " (chromium kurulu mu? 'playwright install chromium')")
+        try:
+            pw.stop()
+        except Exception:  # noqa: BLE001
+            pass
+        oneri = "" if exe else (" (chromium indirilmemis olabilir: 'playwright install chromium' "
+                                "ya da Termux'ta 'pkg install chromium')")
+        return None, "tarayici baslatilamadi: " + _redact(str(e))[:170] + oneri
 
 
 def _durum(page) -> str:

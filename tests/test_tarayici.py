@@ -1,4 +1,5 @@
 """tools/tarayici.py: gerçek tarayıcı gezintisi. Playwright yoksa nazik; sahte sayfayla delege."""
+import os
 import types
 
 import pytest
@@ -130,6 +131,56 @@ def test_yaz_alan_yok():
     p = _Page()
     B._S["page"] = p
     assert "bulunamadi" in B.tarayici_yaz("Olmayan Alan", "x")
+
+
+def test_sistem_chromium_bulur(monkeypatch):
+    import shutil
+    monkeypatch.setattr(shutil, "which", lambda c: "/usr/bin/chromium" if c == "chromium" else None)
+    assert B._sistem_chromium() == "/usr/bin/chromium"
+
+
+def test_ensure_node_ve_chromium_kullanir(tmp_path, monkeypatch):
+    """PLAYWRIGHT_NODEJS_PATH boşsa sistem node'u atanır; sistem chromium executable_path olur."""
+    monkeypatch.delenv("PLAYWRIGHT_NODEJS_PATH", raising=False)
+    monkeypatch.setattr(B, "_profil", lambda: str(tmp_path))
+    import shutil
+    monkeypatch.setattr(shutil, "which",
+                        lambda c: {"node": "/usr/bin/node", "chromium": "/usr/bin/chromium"}.get(c))
+    kaydi = {}
+
+    class _Ctx:
+        pages = []
+        def new_page(self):
+            return _Page()
+
+    class _Chromium:
+        def launch_persistent_context(self, profil, **kw):
+            kaydi.update(profil=profil, kw=kw)
+            return _Ctx()
+
+    class _PW:
+        chromium = _Chromium()
+        def stop(self):
+            pass
+
+    class _SP:
+        def start(self):
+            return _PW()
+
+    import builtins
+    gercek = builtins.__import__
+
+    def sahte(name, *a, **k):
+        if name == "playwright.sync_api":
+            m = types.ModuleType("playwright.sync_api")
+            m.sync_playwright = lambda: _SP()
+            return m
+        return gercek(name, *a, **k)
+    monkeypatch.setattr(builtins, "__import__", sahte)
+    page, hata = B._ensure()
+    assert hata is None and page is not None
+    assert os.environ.get("PLAYWRIGHT_NODEJS_PATH") == "/usr/bin/node"
+    assert kaydi["kw"].get("executable_path") == "/usr/bin/chromium"
 
 
 def test_kapat():
