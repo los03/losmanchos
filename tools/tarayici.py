@@ -66,6 +66,15 @@ def _ensure():
     if _S["page"] is not None:
         return _S["page"], None
     import shutil
+    # Playwright Android'i (Termux) kutuphane seviyesinde reddeder ("Unsupported platform: android").
+    # Node+chromium kurulu olsa da calismaz; bayrak cozmez. Net mesaj ver, cirkin stack trace olmasin.
+    _android = ("com.termux" in os.environ.get("PREFIX", "")
+                or os.path.isdir("/data/data/com.termux"))
+    if _android and os.environ.get("LOS_BROWSER_FORCE", "0") != "1":
+        return None, ("Playwright Android'i (Termux) desteklemiyor ('Unsupported platform: android') — "
+                      "node+chromium kurulu olsa da calismaz. Gercek tarayici gezintisi GitHub "
+                      "Actions/masaustu/sandbox'ta yapilir. Termux'ta sayfa okumak icin web_getir, "
+                      "acmak icin web_ac var. (Selenium+chromedriver denenirse LOS_BROWSER_FORCE=1 ile acilabilir.)")
     # Playwright surucusu node ister; pip wheel'i node getirmezse sistem node'unu goster
     if not os.environ.get("PLAYWRIGHT_NODEJS_PATH"):
         node = shutil.which("node") or shutil.which("nodejs")
