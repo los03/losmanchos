@@ -143,3 +143,4 @@
 {"ts": "2026-11-28T20:57:48+00:00", "ev": "add", "id": "fe0c49", "who": "termux-localhost-18609", "text": "Fotoğraf nerede"}
 {"ts": "2026-11-28T21:01:24+00:00", "ev": "claim", "id": "5d11a0", "who": "termux-localhost-18609"}
 {"ts": "2026-11-29T01:15:52+00:00", "ev": "claim", "id": "0de989", "who": "termux-localhost-18185"}
+{"ts": "2026-11-29T01:23:47+00:00", "ev": "done", "id": "0de989", "who": "termux-localhost-18185", "note": "tamam"}
