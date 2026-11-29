@@ -197,6 +197,7 @@ function renderOrtam(){const c=$("ortp");if(c.hidden)return;c.style.top="calc(en
  const ag=O.ag||{};row("ağ",esc(String(ag.beklenen_erisim||"?"))+(ag.proxy?" (proxy)":""));
  const tx=Object.keys(O.termux||{});row("telefon (termux-api)",tx.length?esc(tx.join(", ")):"yok (bu ortamda değil)");
  const dv=O.aygitlar||{};const dvk=Object.keys(dv);row("aygıtlar",dvk.length?esc(dvk.join(", "))+(dv.kamera?" — kamera = görme edinilebilir":""):"kamera/ses görünmüyor");
+ const dd=O.disdunya||{};const ddb=[];if(dd.web_getir)ddb.push("web oku("+esc(dd.web_getir)+")");if((dd.tarayici||[]).length)ddb.push("tarayıcı:"+esc(dd.tarayici.slice(0,4).join(",")));if((dd.mcp||[]).length)ddb.push("mcp:"+esc(dd.mcp.slice(0,4).join(",")));row("🌐 dış dünya",ddb.length?ddb.join(" · "):"web erişimi görünmüyor");
  const yk=(O.yetki||{}).sir_env_var||[];row("yetki (yalnız sır ADI)",yk.length?esc(yk.join(", ")):"sır env yok");
  const bins=O.bins||[];row("araçlar",bins.length?esc(bins.join(", ")):"—");
  const K=(DATA&&DATA.kapasite)||{};const vn=K.venues||{};const vks=Object.keys(vn);

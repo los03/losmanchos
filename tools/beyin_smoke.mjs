@@ -159,6 +159,7 @@ const DATA = {
   ] },
   ortam: { venue: "termux", bins: ["git", "python", "node"], termux: { notification: true, torch: true, "camera-info": true },
     aygitlar: { kamera: ["/dev/video0"], ses: true }, ag: { proxy: false, beklenen_erisim: "açık (telefon ağı)" },
+    disdunya: { web_getir: "httpx", tarayici: ["termux-open-url"], mcp: ["losmanchos"] },
     yetki: { sir_env_var: ["GH_TOKEN", "DEEPSEEK_TOKEN"], yazilabilir_kok: true }, ts: "2026-11-28T12:00:00Z" },
   kapasite: { venues: {
       termux: { venue: "termux", termux: ["notification", "torch"], aygitlar: ["kamera"], ag: "açık (telefon ağı)" },

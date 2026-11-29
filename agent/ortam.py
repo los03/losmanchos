@@ -81,6 +81,46 @@ def _permissions() -> dict:
     return {"sir_env_var": secrets, "yazilabilir_kok": os.access(root, os.W_OK)}
 
 
+# Masaüstü/otomasyon tarayıcıları (varsa 'kullanmayı öğrenir')
+_BROWSERS = ("chromium", "chromium-browser", "google-chrome", "chrome", "firefox")
+
+
+def _venue_root() -> Path:
+    return Path(os.environ.get("LOS_BASE_DIR") or Path(__file__).resolve().parent.parent)
+
+
+def _disdunya() -> dict:
+    """Dış dünya erişimi: web okuma (web_getir), tarayıcı, telefon tarayıcısı, MCP sunucuları.
+    'Bir tarayıcı/ağ içindeyse hemen kullanmasını öğrensin' vizyonunun sondası."""
+    d = {}
+    try:
+        import httpx  # noqa: F401
+        d["web_getir"] = "httpx"
+    except ImportError:
+        if _has("curl"):
+            d["web_getir"] = "curl"
+    br = [b for b in _BROWSERS if _has(b)]
+    for mod in ("playwright", "selenium"):
+        try:
+            __import__(mod)
+            br.append(mod)
+        except Exception:  # noqa: BLE001
+            pass
+    if _has("termux-open-url"):
+        br.append("termux-open-url")       # telefonun tarayıcısında aç
+    if br:
+        d["tarayici"] = br
+    try:
+        import json
+        cfg = json.loads((_venue_root() / "mcp.json").read_text())
+        srv = sorted((cfg.get("servers") or {}).keys())
+        if srv:
+            d["mcp"] = srv
+    except Exception:  # noqa: BLE001
+        pass
+    return d
+
+
 def probe(live: bool = False) -> dict:
     """Ortamın tam yetenek haritası. live=False: yan etkisiz (varsayılan)."""
     try:
@@ -90,6 +130,7 @@ def probe(live: bool = False) -> dict:
             "bins": bins,
             "termux": _termux_caps(),
             "aygitlar": _devices(),
+            "disdunya": _disdunya(),
             "ag": _network(),
             "yetki": _permissions(),
             "ts": time.strftime("%FT%TZ", time.gmtime()),
@@ -108,6 +149,17 @@ def summary(p: dict = None) -> str:
     dv = p.get("aygitlar") or {}
     if dv:
         parts.append("aygıt:" + ",".join(sorted(dv)))
+    dd = p.get("disdunya") or {}
+    if dd:
+        bits = []
+        if dd.get("web_getir"):
+            bits.append("web")
+        if dd.get("tarayici"):
+            bits.append("tarayıcı")
+        if dd.get("mcp"):
+            bits.append("mcp:" + ",".join(dd["mcp"][:3]))
+        if bits:
+            parts.append("dışdünya:" + ",".join(bits))
     ag = p.get("ag") or {}
     if ag:
         parts.append("ağ:" + str(ag.get("beklenen_erisim", "?")))

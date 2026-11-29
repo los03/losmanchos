@@ -44,3 +44,31 @@ def test_probe_hatada_cokmez(monkeypatch):
     monkeypatch.setattr(ortam, "_permissions", lambda: (_ for _ in ()).throw(RuntimeError("x")))
     p = ortam.probe()
     assert p["venue"] == "?" and "hata" in p                    # zarif düşüş
+
+
+def test_disdunya_web_ve_tarayici(monkeypatch):
+    """_disdunya: web_getir + tarayıcı + termux-open-url tespit eder."""
+    monkeypatch.setattr(ortam.shutil, "which",
+                        lambda n: "/x/" + n if n in ("chromium", "termux-open-url", "curl") else None)
+    dd = ortam._disdunya()
+    assert dd.get("web_getir") in ("httpx", "curl")        # bu ortamda httpx var
+    assert "chromium" in dd.get("tarayici", []) and "termux-open-url" in dd.get("tarayici", [])
+
+
+def test_disdunya_mcp_sunuculari(monkeypatch, tmp_path):
+    """mcp.json'daki sunucular 'dış dünya'da görünür."""
+    (tmp_path / "mcp.json").write_text('{"servers": {"github": {}, "losmanchos": {}}}')
+    monkeypatch.setenv("LOS_BASE_DIR", str(tmp_path))
+    dd = ortam._disdunya()
+    assert dd.get("mcp") == ["github", "losmanchos"]
+
+
+def test_probe_disdunya_icerir(monkeypatch):
+    p = ortam.probe()
+    assert "disdunya" in p and isinstance(p["disdunya"], dict)
+
+
+def test_summary_disdunya_satiri(monkeypatch):
+    p = {"venue": "termux", "disdunya": {"web_getir": "httpx", "tarayici": ["firefox"], "mcp": ["losmanchos"]}}
+    s = ortam.summary(p)
+    assert "dışdünya:" in s and "web" in s and "mcp:losmanchos" in s
