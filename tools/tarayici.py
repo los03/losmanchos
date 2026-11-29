@@ -86,7 +86,8 @@ def _ensure():
         ek = " (Termux: pkg install nodejs; PLAYWRIGHT_NODEJS_PATH sistem node'una isaret etmeli)" \
             if "node" in str(e).lower() else ""
         return None, "playwright surucusu baslatilamadi: " + _redact(str(e))[:170] + ek
-    kw = {"headless": headless}
+    # --no-sandbox: rootsuz Termux / headless sunucu / CI'da chromium aksi halde acilmaz
+    kw = {"headless": headless, "args": ["--no-sandbox", "--disable-dev-shm-usage"]}
     if exe:
         kw["executable_path"] = exe
     try:
