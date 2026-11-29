@@ -1,0 +1,29 @@
+name: bus
+# Kapasite orgusu worker'i GitHub tarafinda: Actions kendi yeteneklerini yayinlar
+# (caps/github-actions.json) ve orgudeki bulut-isi istekleri (target any/github-actions,
+# shell/internet) GUARD'li isler, sonuclari claude/continue'ya yazar. Telefon-isi
+# (kamera, termux_*) fiziksel olarak telefonda kalir. Sandbox'a bagimli DEGIL.
+on:
+  schedule: [{cron: "*/10 * * * *"}]
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: {group: bus, cancel-in-progress: false}
+jobs:
+  serve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/continue, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
+      - run: pip install -r requirements.txt
+      - name: Orgu worker (yayinla + bekleyen istekleri isle)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOS_WORK_DIR: ${{ github.workspace }}
+          LOS_WHO: actions
+        run: |
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          python -c "from agent import kapasite_bus as K; print('islenen istek:', K.serve_once())"
