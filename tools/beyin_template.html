@@ -38,13 +38,14 @@ textarea{flex:1;resize:none;font:inherit;color:var(--fg);background:var(--bg);bo
 #camimg{width:150px;height:150px;object-fit:cover;border-radius:14px;border:2px solid var(--ln);box-shadow:0 8px 28px rgba(0,0,0,.5);display:block;background:#111}
 #cambar{display:none;gap:4px;margin-top:5px;justify-content:center;flex-wrap:wrap}#campanel.open #cambar{display:flex}
 #cambar button{font-size:15px;padding:4px 8px;border-radius:9px;background:var(--bar);border:1px solid var(--ln);color:var(--fg)}
-#camfs{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:none;align-items:center;justify-content:center}#camfs img{max-width:96vw;max-height:92vh;border-radius:10px}</style></head><body>
+#camfs{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:none;align-items:center;justify-content:center}#camfs img{max-width:96vw;max-height:92vh;border-radius:10px}
+#camres{display:none;margin-top:5px;max-height:132px;overflow:auto;font-size:11px;line-height:1.35;background:var(--bar);border:1px solid var(--ln);border-radius:10px;padding:6px 8px;white-space:pre-wrap;word-break:break-word}#campanel.open #camres.on{display:block}</style></head><body>
 <canvas id="c"></canvas>
 <div class="top" id="top"><div class="r1"><b>🧠</b><span class="chip" id="lv"></span><span class="chip" id="hp" title="kararlılık = son çağrıların başarı oranı"></span><span class="chip" id="ev" title="boşta oto-evrim nesli — tıkla: basamaklar" hidden></span><span class="chip" id="ort" title="çalıştığım ortam ve yetenekler — tıkla: ayrıntı" hidden></span><span class="sp"></span><span class="chip" id="st"></span><button id="pk" aria-label="Ara">🔍</button><button id="th" aria-label="Tema">🌓</button><button id="bt" aria-label="Filtreler">⚙</button></div>
 <div class="r2" id="chips"></div></div>
 <div class="feed" id="feed"></div>
 <div id="pal" hidden><input id="palq" placeholder="Düğüm ara…  ( / aç · ↑↓ gez · ⏎ git · esc kapat )" autocomplete="off"><div id="palr"></div></div>
-<div id="campanel" hidden><img id="camimg" alt="kamera"><div id="cambar"><button id="cam0" title="arka kamera">📸</button><button id="cam1" title="ön kamera">🤳</button><button id="cambig" title="büyüt">⤢</button><button id="camx" title="kapat">✕</button></div></div>
+<div id="campanel" hidden><img id="camimg" alt="kamera"><div id="cambar"><button id="cam0" title="arka kamera">📸</button><button id="cam1" title="ön kamera">🤳</button><button id="camsee" title="ajan görsün (anlat)">👁</button><button id="camocr" title="yazı oku (OCR)">🔤</button><button id="cambig" title="büyüt">⤢</button><button id="camx" title="kapat">✕</button></div><div id="camres"></div></div>
 <div id="camfs"><img id="camfsimg" alt="büyük"></div>
 <div class="card" id="card" hidden></div><div class="card" id="chg" hidden></div><div class="card" id="tl" hidden></div><div class="card" id="evp" hidden></div><div class="card" id="ortp" hidden></div>
 <div class="dock min" id="dock"><div class="msgs" id="msgs"></div>
@@ -213,6 +214,10 @@ $("cambig").onclick=()=>{if(!camName)return;$("camfsimg").src=camSrc(camName);$(
 $("camfs").onclick=()=>{$("camfs").style.display="none"};
 async function camCek(k){const b=$("cam"+k),old=b.textContent;b.textContent="…";try{const r=await fetch("/cekfoto",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kamera:k})});const d=await r.json();if(d.ok&&d.file){camName=d.file;$("camimg").src=camSrc(d.file);$("campanel").hidden=false}else feed("📷 "+((d&&d.msg)||"çekilemedi"),"#ff6b60")}catch(e){feed("📷 hata","#ff6b60")}b.textContent=old}
 $("cam0").onclick=()=>camCek("0");$("cam1").onclick=()=>camCek("1");
+function camRes(t){const r=$("camres");r.textContent=t;r.classList.add("on");$("campanel").classList.add("open")}
+async function camOp(path,btn,label){if(!camName){camRes("önce foto çek");return}const b=$(btn),old=b.textContent;b.textContent="…";camRes(label+"…");try{const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({file:camName})});const d=await r.json();camRes((d&&d.text)||"yanıt yok")}catch(e){camRes("hata")}b.textContent=old}
+$("camsee").onclick=()=>camOp("/goru","camsee","👁 bakıyor");
+$("camocr").onclick=()=>camOp("/oku","camocr","🔤 okuyor");
 (function(){const p=$("campanel");let dx=0,dy=0,drag=false;p.addEventListener("pointerdown",e=>{if((e.target.tagName||"")==="BUTTON")return;drag=true;dx=e.clientX-p.offsetLeft;dy=e.clientY-p.offsetTop;try{p.setPointerCapture(e.pointerId)}catch(_){}}); p.addEventListener("pointermove",e=>{if(!drag)return;p.style.left=(e.clientX-dx)+"px";p.style.top=(e.clientY-dy)+"px";p.style.right="auto";p.style.bottom="auto"});p.addEventListener("pointerup",()=>drag=false)})();
 let evSeen=new Set(),evGen=0,evFirst=true;
 function evrimStreak(steps){let s=0;for(let i=steps.length-1;i>=0;i--){const a=steps[i].action;if(a==="done")s++;else if(a==="fail")break}return s}

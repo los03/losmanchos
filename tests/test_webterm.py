@@ -284,6 +284,27 @@ def test_cam_foto_servisi_ve_traversal(srv, monkeypatch, tmp_path):
     assert st3 == 404
 
 
+def test_goru_ve_oku_uclari(srv, monkeypatch):
+    """/goru -> goru_anlat, /oku -> goru_oku; {ok,text} döner, file iletilir."""
+    from tools import goruntu as G
+    gelen = {}
+    monkeypatch.setattr(G, "goru_anlat", lambda d="", s="": gelen.update(anlat=(d, s)) or "bir oda görüyorum")
+    monkeypatch.setattr(G, "goru_oku", lambda d="": gelen.update(oku=d) or "MERHABA")
+    _, call, _ = srv
+    st, d = call("/goru", {"file": "los_9.jpg", "soru": "ne var?"})
+    assert st == 200 and d["ok"] is True and d["text"] == "bir oda görüyorum"
+    assert gelen["anlat"] == ("los_9.jpg", "ne var?")
+    st, d = call("/oku", {"file": "los_9.jpg"})
+    assert st == 200 and d["text"] == "MERHABA" and gelen["oku"] == "los_9.jpg"
+
+
+def test_goru_yetkisiz_403(srv):
+    """Token olmadan /goru kapalı."""
+    _, call, _ = srv
+    st, _ = call("/goru", {"file": "x"}, token="yanlis")
+    assert st == 403
+
+
 def test_health_mesgulken_busy(srv):
     """Görev çalışırken /health busy=true gösterir."""
     term, call, _ = srv

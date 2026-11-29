@@ -650,6 +650,23 @@ def make_handler(term, token):
                 import re as _re
                 m = _re.search(r"live/cam/(los_\d+\.jpg)", msg)
                 return self._send(200, {"ok": bool(m), "file": m.group(1) if m else "", "msg": msg})
+            if self.path in ("/goru", "/oku"):                 # vision (anlat) / OCR (yazı oku)
+                try:
+                    n = min(int(self.headers.get("Content-Length") or 0), 1024)
+                    d = json.loads(self.rfile.read(n) or b"{}")
+                except (ValueError, OSError):
+                    d = {}
+                dosya = str(d.get("file", ""))[:80]
+                try:
+                    from tools import goruntu as _g
+                    if self.path == "/goru":
+                        text = _g.goru_anlat(dosya, str(d.get("soru", ""))[:200])
+                    else:
+                        text = _g.goru_oku(dosya)
+                    okf = True
+                except Exception as e:  # noqa: BLE001
+                    text, okf = "hata: " + str(e)[:120], False
+                return self._send(200, {"ok": okf, "text": text})
             return super().do_POST()
     return _S, H
 

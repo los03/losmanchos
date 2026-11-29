@@ -193,7 +193,9 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "updateEv:typeof updateEv==='function'?updateEv:null," +
   "renderOrtam:typeof renderOrtam==='function'?renderOrtam:null," +
   "updateOrt:typeof updateOrt==='function'?updateOrt:null," +
-  "updateCam:typeof updateCam==='function'?updateCam:null};}catch(_){}";
+  "updateCam:typeof updateCam==='function'?updateCam:null," +
+  "camRes:typeof camRes==='function'?camRes:null," +
+  "camOp:typeof camOp==='function'?camOp:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -222,6 +224,8 @@ try {
   if (ex.updateOrt) ex.updateOrt();
   if (ex.renderOrtam) ex.renderOrtam();
   if (ex.updateCam) ex.updateCam();
+  if (ex.camRes) ex.camRes("test sonuç");                 // kamera sonuç kutusu
+  if (ex.camOp) Promise.resolve(ex.camOp("/goru", "camsee", "bak")).catch(() => {});  // vision/OCR butonu (fetch stub)
   if (ex.replay) ex.replay();
   if (ex.healthChip) Promise.resolve(ex.healthChip()).catch(() => {});
   if (ex.stability) { const st = ex.stability(); if (st != null && (st < 0 || st > 1)) throw new Error("stability aralık dışı: " + st); }

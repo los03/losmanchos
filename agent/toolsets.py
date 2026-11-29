@@ -56,7 +56,8 @@ TOOLSETS = {
         "tools": ["cron_manage", "notify", "vibrate", "use_ext", "list_ext_features",
                   "telefon_bildirim", "telefon_sesli_soyle", "telefon_pil", "telefon_pano_oku",
                   "telefon_pano_yaz", "telefon_titret", "telefon_fener", "telefon_konum",
-                  "telefon_kamera", "telefon_kameralar", "telefon_kamera_yayinla"],
+                  "telefon_kamera", "telefon_kameralar", "telefon_kamera_yayinla",
+                  "goru_oku", "goru_anlat", "goru_son"],
         "includes": [],
     },
     "mcp": {
