@@ -51,3 +51,5 @@ htmlcov/
 last_try.py
 !reports/kaggle-apk-last.log
 node_modules
+live/ekran/
+live/tarayici_profil/

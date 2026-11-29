@@ -1,0 +1,175 @@
+"""Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntusu/OCR degil).
+
+Playwright ile kalici oturumlu (login'ler kalir) bir tarayici surer: sayfaya gider,
+render edilmis (JS calismis) icerigi OKUR, baglantiya/butona TIKLAR, forma YAZAR. Boylece
+ajan giris yapmis gibi gezinir — statik fetch'in goremedigi sayfalari da gezebilir.
+
+  tarayici_git(url)        : sayfaya git, render edilmis metni dondur
+  tarayici_bak()           : su anki sayfanin url + basligi + gorunur metni (eylemden sonra tekrar oku)
+  tarayici_tikla(metin)    : gorunur metne/role gore baglanti/buton tikla, sonucu oku
+  tarayici_yaz(alan, metin): bir girdi alanina yaz (etiket/placeholder/ad ile), sonucu oku
+  tarayici_kapat()         : oturumu kapat
+
+Nerede calisir: bir tarayici + playwright olan ortamda (GitHub Actions, masaustu, sandbox).
+Yoksa kurulum yolunu soyler (cokmez). Oturum TEK ve sureklidir (modul-duzeyi), ayni oturumda
+yapilan cagrilar ayni sayfada birikir.
+
+GIZLILIK: profil (cerez/oturum = sir) yalniz yerelde live/tarayici_profil/ altinda tutulur,
+.gitignore'da — PUSH EDILMEZ. Sadece http/https; dahili/ozel adresler SSRF korumasiyla reddedilir.
+"""
+import os
+from pathlib import Path
+
+_MAX = 4000
+_S = {"pw": None, "ctx": None, "page": None}   # tek canli oturum
+
+
+def _redact(s: str) -> str:
+    try:
+        from agent import livesync
+        return livesync._redact(str(s))
+    except Exception:  # noqa: BLE001
+        return str(s)
+
+
+def _guard(url: str):
+    """URL guvenligi — tools.web._guard'i yeniden kullan (http/https + SSRF)."""
+    from tools.web import _guard as g
+    return g(url)
+
+
+def _profil() -> str:
+    try:
+        from config import CONFIG
+        root = Path(CONFIG.base_dir)
+    except Exception:  # noqa: BLE001
+        root = Path.cwd()
+    d = root / "live" / "tarayici_profil"
+    d.mkdir(parents=True, exist_ok=True)
+    return str(d)
+
+
+def _ensure():
+    """Canli sayfayi dondur (gerekirse tarayiciyi baslat). (page, None) ya da (None, hata)."""
+    if _S["page"] is not None:
+        return _S["page"], None
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return None, ("playwright yok — gercek tarayici gezintisi icin: "
+                      "pip install playwright && playwright install chromium "
+                      "(Termux'ta zor olabilir; GitHub Actions/masaustu/sandbox'ta kolay). "
+                      "Sayfa icerigini okumak icin web_getir kullanilabilir.")
+    headless = os.environ.get("LOS_BROWSER_HEADLESS", "1") != "0"
+    try:
+        pw = sync_playwright().start()
+        ctx = pw.chromium.launch_persistent_context(_profil(), headless=headless)
+        page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        _S.update(pw=pw, ctx=ctx, page=page)
+        return page, None
+    except Exception as e:  # noqa: BLE001
+        return None, ("tarayici baslatilamadi: " + _redact(str(e))[:180] +
+                      " (chromium kurulu mu? 'playwright install chromium')")
+
+
+def _durum(page) -> str:
+    """Su anki sayfanin url + baslik + gorunur metni (kirpilmis)."""
+    try:
+        url = page.url
+        baslik = page.title()
+        try:
+            metin = page.inner_text("body")
+        except Exception:  # noqa: BLE001
+            metin = page.content()
+        metin = " ".join((metin or "").split())
+    except Exception as e:  # noqa: BLE001
+        return "sayfa okunamadi: " + _redact(str(e))[:140]
+    ozet = metin[:_MAX] + ("…(kirpildi)" if len(metin) > _MAX else "")
+    return f"[{url}] {baslik}\n{ozet}"
+
+
+def tarayici_git(url: str) -> str:
+    """Tarayicida bir URL'ye git ve render edilmis (JS calismis) icerigi dondur. Oturum sureklidir;
+    sonraki tikla/yaz cagrilari ayni sayfada devam eder. Ornek: tarayici_git('https://example.com')."""
+    u, hata = _guard(url)
+    if hata:
+        return hata
+    page, hata = _ensure()
+    if hata:
+        return hata
+    try:
+        page.goto(u, wait_until="domcontentloaded", timeout=30000)
+    except Exception as e:  # noqa: BLE001
+        return "gidilemedi: " + _redact(str(e))[:160]
+    return _durum(page)
+
+
+def tarayici_bak() -> str:
+    """Acik oturumda su anki sayfayi yeniden oku (url + baslik + gorunur metin). Eylemden sonra kullan."""
+    if _S["page"] is None:
+        return "acik tarayici oturumu yok — once tarayici_git(url)"
+    return _durum(_S["page"])
+
+
+def tarayici_tikla(metin: str) -> str:
+    """Gorunur METNE (ya da role) gore bir baglanti/butona tikla, ardindan sayfayi oku.
+    Ornek: tarayici_tikla('Giris yap') / tarayici_tikla('Sonraki')."""
+    if _S["page"] is None:
+        return "acik oturum yok — once tarayici_git(url)"
+    page = _S["page"]
+    metin = (metin or "").strip()
+    if not metin:
+        return "tiklanacak metin bos"
+    try:
+        loc = page.get_by_role("link", name=metin)
+        if loc.count() == 0:
+            loc = page.get_by_role("button", name=metin)
+        if loc.count() == 0:
+            loc = page.get_by_text(metin, exact=False)
+        if loc.count() == 0:
+            return f"'{metin}' sayfada bulunamadi"
+        loc.first.click(timeout=15000)
+        page.wait_for_load_state("domcontentloaded", timeout=20000)
+    except Exception as e:  # noqa: BLE001
+        return "tiklanamadi: " + _redact(str(e))[:160]
+    return _durum(page)
+
+
+def tarayici_yaz(alan: str, metin: str) -> str:
+    """Bir girdi alanina yaz (etiket/placeholder/ad/CSS ile bul), ardindan sayfayi oku.
+    Ornek: tarayici_yaz('Kullanici adi', 'otto') / tarayici_yaz('#q', 'losmanchos')."""
+    if _S["page"] is None:
+        return "acik oturum yok — once tarayici_git(url)"
+    page = _S["page"]
+    alan = (alan or "").strip()
+    try:
+        loc = None
+        for bul in (lambda: page.get_by_label(alan),
+                    lambda: page.get_by_placeholder(alan),
+                    lambda: page.locator(alan)):      # CSS/ad secici
+            try:
+                c = bul()
+                if c.count() > 0:
+                    loc = c
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+        if loc is None:
+            return f"'{alan}' girdi alani bulunamadi"
+        loc.first.fill(str(metin), timeout=15000)
+    except Exception as e:  # noqa: BLE001
+        return "yazilamadi: " + _redact(str(e))[:160]
+    return f"'{alan}' alanina yazildi. " + _durum(page)
+
+
+def tarayici_kapat() -> str:
+    """Acik tarayici oturumunu kapat (profil/cerezler yerelde kalir)."""
+    try:
+        if _S["ctx"]:
+            _S["ctx"].close()
+        if _S["pw"]:
+            _S["pw"].stop()
+    except Exception:  # noqa: BLE001
+        pass
+    _S.update(pw=None, ctx=None, page=None)
+    return "tarayici kapatildi"

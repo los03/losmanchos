@@ -131,7 +131,9 @@ def _ozet(url: str) -> str:
     """Acilan sayfanin kisa ozeti: baslik + ilk metin parcasi. Ajan 'ne actigini bilir'."""
     ham, hata = _cek(url)
     if hata:
-        return "(icerik okunamadi: " + hata + ")"
+        ipucu = " — giris/ozel sayfa olabilir; ekranda acildiysa 'ekran_oku' ile okuyabilirim" \
+            if any(k in hata for k in ("404", "401", "403")) else ""
+        return "(icerik okunamadi: " + hata + ipucu + ")"
     t = re.search(r"(?is)<title[^>]*>(.*?)</title>", ham)
     baslik = html.unescape((t.group(1) if t else "").strip())[:160]
     metin = _html2metin(ham)

@@ -71,22 +71,16 @@ def _redact(s: str) -> str:
 
 
 # --------------------------------------------------------------------------- OCR
-def goru_oku(dosya: str = "") -> str:
-    """Goruntudeki yaziyi oku (OCR, tesseract). dosya bos ise son cekilen fotoyu kullanir.
-    Cevrimdisi calisir, disari veri gondermez. Ornek: goru_oku() / goru_oku('los_123.jpg')."""
-    yol, hata = _resolve(dosya)
-    if hata:
-        return hata
+def _ocr(yol) -> str:
+    """OCR cekirdegi — herhangi bir goruntu YOLU icin tesseract. (ekran/goru ortak kullanir.)"""
     if not shutil.which("tesseract"):
         return ("tesseract yok — OCR icin: pkg install tesseract tesseract-data-tur "
                 "(Termux) ya da apt install tesseract-ocr tesseract-ocr-tur")
-    # Mevcut dilleri tespit et; tur varsa tur+eng, yoksa eng.
-    lang = "eng"
+    lang = "eng"            # mevcut dilleri tespit et; tur varsa tur+eng
     try:
         r = subprocess.run(["tesseract", "--list-langs"], capture_output=True,
                            text=True, timeout=10)
-        langs = (r.stdout or "").split()
-        if "tur" in langs:
+        if "tur" in (r.stdout or "").split():
             lang = "tur+eng"
     except Exception:  # noqa: BLE001
         pass
@@ -102,6 +96,15 @@ def goru_oku(dosya: str = "") -> str:
         err = (r.stderr or "").strip()
         return "yazi bulunamadi" + (f" ({_redact(err)[:120]})" if err and r.returncode else "")
     return metin
+
+
+def goru_oku(dosya: str = "") -> str:
+    """Goruntudeki yaziyi oku (OCR, tesseract). dosya bos ise son cekilen fotoyu kullanir.
+    Cevrimdisi calisir, disari veri gondermez. Ornek: goru_oku() / goru_oku('los_123.jpg')."""
+    yol, hata = _resolve(dosya)
+    if hata:
+        return hata
+    return _ocr(yol)
 
 
 # ------------------------------------------------------------------------ Vision
@@ -120,13 +123,8 @@ def _vision_cfg():
     return base, model, key, header
 
 
-def goru_anlat(dosya: str = "", soru: str = "") -> str:
-    """Goruntuyu anlat (vision modeli). dosya bos ise son fotoyu kullanir. soru verilirse
-    o soruya gore cevaplar (orn. 'kac kisi var?'). GIZLILIK: goruntuyu yapilandirilmis vision
-    API'sine GONDERIR; bu yuzden yalniz LOS_VISION_* / LOS_OPENAI_* ayarliysa calisir."""
-    yol, hata = _resolve(dosya)
-    if hata:
-        return hata
+def _anlat(yol, soru: str = "") -> str:
+    """Vision cekirdegi — herhangi bir goruntu YOLU icin anlatma. (ekran/goru ortak kullanir.)"""
     cfg = _vision_cfg()
     if not cfg:
         return ("vision modeli yapilandirilmamis. OpenAI-uyumlu bir vision modeli icin: "
@@ -172,6 +170,16 @@ def goru_anlat(dosya: str = "", soru: str = "") -> str:
     except Exception:  # noqa: BLE001
         return "vision yaniti coZumlenemedi: " + _redact(str(j))[:160]
     return msg or "(bos yanit)"
+
+
+def goru_anlat(dosya: str = "", soru: str = "") -> str:
+    """Goruntuyu anlat (vision modeli). dosya bos ise son fotoyu kullanir. soru verilirse
+    o soruya gore cevaplar (orn. 'kac kisi var?'). GIZLILIK: goruntuyu yapilandirilmis vision
+    API'sine GONDERIR; bu yuzden yalniz LOS_VISION_* / LOS_OPENAI_* ayarliysa calisir."""
+    yol, hata = _resolve(dosya)
+    if hata:
+        return hata
+    return _anlat(yol, soru)
 
 
 def goru_son() -> str:

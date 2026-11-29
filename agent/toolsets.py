@@ -40,10 +40,11 @@ TOOLSETS = {
         "includes": [],
     },
     "web": {
-        "desc": "Dış dünya: web sayfası oku/önizle/aç, GitHub & görsel arama",
+        "desc": "Dış dünya: web sayfası oku/önizle/aç, tarayıcıda gezin, GitHub & görsel arama",
         "tools": ["search", "github_search", "github_readme", "github_login_if_needed",
                   "fetch_repo", "fetch_embedded_baris_manco", "google_images",
-                  "wikipedia_image", "web_getir", "web_baslik", "web_ac"],
+                  "wikipedia_image", "web_getir", "web_baslik", "web_ac",
+                  "tarayici_git", "tarayici_bak", "tarayici_tikla", "tarayici_yaz", "tarayici_kapat"],
         "includes": [],
     },
     "cloud": {
@@ -57,7 +58,7 @@ TOOLSETS = {
                   "telefon_bildirim", "telefon_sesli_soyle", "telefon_pil", "telefon_pano_oku",
                   "telefon_pano_yaz", "telefon_titret", "telefon_fener", "telefon_konum",
                   "telefon_kamera", "telefon_kameralar", "telefon_kamera_yayinla",
-                  "goru_oku", "goru_anlat", "goru_son"],
+                  "goru_oku", "goru_anlat", "goru_son", "ekran_oku", "ekran_anlat"],
         "includes": [],
     },
     "mcp": {
