@@ -168,6 +168,7 @@ const DATA = {
       { id: "a1", ts: "2026-11-28T12:01:00Z", venue: "termux", ok: true, out: "pil %87 · CHARGING", kind: "tool" },
       { id: "a2", ts: "2026-11-28T12:02:00Z", venue: "termux", ok: false, out: "reddedildi: guard 'block'", kind: "shell" },
     ] },
+  cam: { latest: "los_1795900289.jpg", list: ["los_1795900289.jpg", "los_1795899911.jpg"] },
 };
 
 // --- script'i şablondan çıkar, DATA/LIVE enjekte et, çalıştır ---
@@ -191,7 +192,8 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "renderEvrim:typeof renderEvrim==='function'?renderEvrim:null," +
   "updateEv:typeof updateEv==='function'?updateEv:null," +
   "renderOrtam:typeof renderOrtam==='function'?renderOrtam:null," +
-  "updateOrt:typeof updateOrt==='function'?updateOrt:null};}catch(_){}";
+  "updateOrt:typeof updateOrt==='function'?updateOrt:null," +
+  "updateCam:typeof updateCam==='function'?updateCam:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -219,6 +221,7 @@ try {
   elements["ortp"].hidden = false;
   if (ex.updateOrt) ex.updateOrt();
   if (ex.renderOrtam) ex.renderOrtam();
+  if (ex.updateCam) ex.updateCam();
   if (ex.replay) ex.replay();
   if (ex.healthChip) Promise.resolve(ex.healthChip()).catch(() => {});
   if (ex.stability) { const st = ex.stability(); if (st != null && (st < 0 || st > 1)) throw new Error("stability aralık dışı: " + st); }

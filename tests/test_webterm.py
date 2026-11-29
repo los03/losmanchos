@@ -260,6 +260,30 @@ def test_health_yetkisiz_acik(srv):
     assert not any(k in json.dumps(d).lower() for k in ("token", "secret", "ghp_"))
 
 
+def test_cam_foto_servisi_ve_traversal(srv, monkeypatch, tmp_path):
+    """/cam/<los_*.jpg> authed olarak jpeg döner; dizin-aşımı (../) engellenir."""
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    cam = tmp_path / "live" / "cam"
+    cam.mkdir(parents=True)
+    (cam / "los_1.jpg").write_bytes(b"\xff\xd8\xff\xe0JPEG")
+    term, call, _ = srv
+
+    def get(path):
+        req = urllib.request.Request(call.base + path, headers={"X-K": TOKEN}, method="GET")
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, r.headers.get("Content-Type"), r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, None, b""
+    st, ct, body = get("/cam/los_1.jpg")
+    assert st == 200 and ct == "image/jpeg" and body.startswith(b"\xff\xd8")
+    st2, _, _ = get("/cam/los_yok.jpg")                       # olmayan -> 404
+    assert st2 == 404
+    st3, _, _ = get("/cam/..%2f..%2fsecret.txt")              # traversal -> basename -> 404
+    assert st3 == 404
+
+
 def test_health_mesgulken_busy(srv):
     """Görev çalışırken /health busy=true gösterir."""
     term, call, _ = srv

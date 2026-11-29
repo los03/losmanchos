@@ -546,6 +546,22 @@ def make_handler(term, token):
                 except ValueError:
                     since = 0
                 return self._send(200, term.read(since))
+            if path.startswith("/cam/"):                      # kamera fotosu (authed): live/cam/los_*.jpg
+                import os
+                from pathlib import Path
+                from config import CONFIG
+                name = os.path.basename(path[5:])
+                f = Path(CONFIG.base_dir) / "live" / "cam" / name
+                if name.startswith("los_") and name.endswith(".jpg") and f.is_file():
+                    b = f.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(b)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    self.wfile.write(b)
+                    return
+                return self._send(404, {"error": "yok"})
             if path == "/":
                 return self._html(200, _page(kv.get("t") == "1"))
             return super().do_GET()
@@ -619,6 +635,21 @@ def make_handler(term, token):
                 if self.path == "/answer":
                     return self._send(200, {"ok": term.answer(str(d.get("text", ""))[:MAX_CMD])})
                 return self._send(200, {"ok": term.stop()})
+            if self.path == "/cekfoto":                        # kamera: foto çek+yayınla, dosya adını dön
+                try:
+                    n = min(int(self.headers.get("Content-Length") or 0), 1024)
+                    d = json.loads(self.rfile.read(n) or b"{}")
+                except (ValueError, OSError):
+                    d = {}
+                kam = (str(d.get("kamera", "0"))[:1] or "0")
+                try:
+                    from tools.telefon import telefon_kamera_yayinla
+                    msg = telefon_kamera_yayinla(kam)
+                except Exception as e:  # noqa: BLE001
+                    msg = "hata: " + str(e)[:120]
+                import re as _re
+                m = _re.search(r"live/cam/(los_\d+\.jpg)", msg)
+                return self._send(200, {"ok": bool(m), "file": m.group(1) if m else "", "msg": msg})
             return super().do_POST()
     return _S, H
 

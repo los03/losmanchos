@@ -344,6 +344,17 @@ def test_build_kapasite_anahtari():
     assert "venues" in k and "bus" in k
 
 
+def test_build_cam_ve_template_widget():
+    """Kamera: build()['cam']={latest,list} + sayfada sürüklenebilir kare + çek/büyüt."""
+    from tools import beyin_graph as B
+    c = B._cam()
+    assert "latest" in c and "list" in c
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="campanel"' in h and 'id="camimg"' in h and 'id="bcam"' in h
+    assert "function updateCam" in h and "/cekfoto" in h and "/cam/" in h
+    assert "pointerdown" in h and "pointermove" in h          # sürüklenebilir
+
+
 def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
     import subprocess
     subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)

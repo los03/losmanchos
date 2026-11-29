@@ -407,6 +407,15 @@ def _ortam():
         return {"venue": "?"}
 
 
+def _cam(limit=12):
+    """live/cam/ kamera fotoğrafları (yeniden eskiye): sayfadaki sürüklenebilir kare için."""
+    try:
+        fs = sorted((p.name for p in (ROOT / "live" / "cam").glob("los_*.jpg")), reverse=True)[:limit]
+        return {"latest": fs[0] if fs else "", "list": fs}
+    except Exception:  # noqa: BLE001
+        return {"latest": "", "list": []}
+
+
 def _kapasite():
     """Yetenek örgüsü: tüm yüzeylerin yetenekleri + son veri yolu sonuçları (başka oturumları gör)."""
     try:
@@ -564,7 +573,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(), "kapasite": _kapasite(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(), "kapasite": _kapasite(), "cam": _cam(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
