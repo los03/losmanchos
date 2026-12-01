@@ -1,6 +1,8 @@
 # Otopilot son tur
-- görev: #0de989 ajan:termux: kamerayı aç fotoğraf çek bana söyle
-- sonuç: done: tamam
-- süre: 234 sn
-- değişen: caps/termux.json, live/chat.jsonl
-- ajan: termux-localhost-18185 · 2026-11-29T01:23:47+00:00
+- görev: #5d11a0 ajan:termux: kamerayı aç ve fotoğraf çek
+- sonuç: fail: koşucu başarısız:   ℹ  Yeni oturum açılacak...
+  ❌ Oturum açılamadı: DeepSeek token geçersiz veya süresi dolmuş 
+(INVALID_TOKEN). stat
+- süre: 1 sn
+- değişen: live/chat.jsonl
+- ajan: actions · 2026-12-01T05:58:12+00:00
