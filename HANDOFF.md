@@ -13,6 +13,7 @@
 - [2026-12-02] [x] SHORT v3: kullanici 'forEach of undefined' hatasi (claude app onizleyici; yerelde/headless chrome'da TEKRARLANAMADI) -> global error/unhandledrejection guard + veri forEach'leri ||[]; fit tum alani alir (pad 24, %99); demo'ya ZOR gorev (tara->hata->yeniden dene->rapor) SHORT'ta ilk sirada. Headless chrome ekran goruntusu OK.
 - [2026-12-02] [x] SHORT v4: hikaye karti + kod paneli ALTTA (lay: story.bottom = cw ustu), regs/HUD buna gore; LLM dugumu r=48 (SHORT). forEach hatasi kullanicida suruyor (claude app), yerelde YOK; guard artik stack+satir loglar -> kullanicidan 'beyin hata:' satiri iste.
 - [2026-12-02] [x] SHORT v5: kod paneli 24vh; demo sirali oynatma: her adim en az ST (6 sn) + kod yazimi bitene kadar bekler (CW_BUSY, 60 sn tavan) + 1.5 sn tutma.
+- [2026-12-03] [x] SHORT SINIR AGI: SHORT artik Jarvis HUD/graf yerine 6 katmanli sinir agi (katman = STGO adimi; stageShow/toolEv sarmalandi, tools/beyin_template.html sonunda IIFE). Ayni mesaj ayni desen, arac hatasinda kirmizi + geri donus parcaciklari, ?graf eski gorunumu geri getirir. jsdom smoke 0 hata; gercek telefonda DENENMEDI. Tek dosya demo: claude.ai/artifact/73Lt5ac3L7wbVDjh7bALbF. test_toolsets duzeldi (beyin_demo NON_TOOL_MODULES).
 <!-- OPEN:END -->
 
 ## Yeni oturum icin (token bitmesine karsi)
