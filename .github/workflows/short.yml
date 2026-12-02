@@ -1,12 +1,12 @@
 name: Short
-# Dikey (9:16) YouTube Short mp4 üretir: demo sayfası -> chromium kare yakalama -> ffmpeg. Artifact: beyin-short
+# Dikey (9:16) YouTube Short mp4: demo sayfası -> chromium (sanal saat, 30 fps) -> ffmpeg.
+# Çıktı: artifact `beyin-short` + `short-out` dalı (mp4 + önizleme kareleri).
 on:
   workflow_dispatch:
     inputs:
-      seconds: { description: "Süre (sn)", default: "30" }
-  push:
-    branches: [claude/continue]
-    paths: [".github/workflows/short.yml", "tools/render_short.mjs"]
+      seconds: { description: "Süre (sn, en çok 58)", default: "40" }
+permissions:
+  contents: write
 jobs:
   short:
     runs-on: ubuntu-latest
@@ -19,11 +19,22 @@ jobs:
       - run: python -m tools.beyin_demo reports/beyin-demo.html
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
-      - run: npm i --no-save playwright && npx playwright install --with-deps chromium && sudo apt-get install -y ffmpeg
-      - run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 ${{ github.event.inputs.seconds || 30 }}
+      - run: |
+          npm i --no-save playwright@latest
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji
+      - run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 ${{ github.event.inputs.seconds || 40 }}
       - uses: actions/upload-artifact@v4
         with:
           name: beyin-short
           path: |
             reports/beyin-short.mp4
-            reports/beyin-demo.html
+            reports/kare*.png
+      - name: short-out dalına yaz (tek commit)
+        run: |
+          set -e
+          d=$(mktemp -d); cp reports/beyin-short.mp4 reports/kare*.png "$d"/
+          git config user.name github-actions; git config user.email actions@users.noreply.github.com
+          git checkout -q --orphan short-tmp; git rm -rfq . || true
+          cp "$d"/* .; git add -A; git commit -qm "short ${{ github.run_id }}"
+          git push -f origin HEAD:short-out
