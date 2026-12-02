@@ -2,7 +2,7 @@ name: otopilot
 on:
   schedule: [{cron: "*/10 * * * *"}]
   workflow_dispatch:
-permissions: {contents: write}
+permissions: {contents: write, issues: write}
 concurrency: {group: otopilot, cancel-in-progress: false}
 jobs:
   tick:
@@ -21,6 +21,27 @@ jobs:
           case "$out" in *"pano boş"*) echo "work=false" >> $GITHUB_OUTPUT;; *) echo "work=true" >> $GITHUB_OUTPUT;; esac
       - if: steps.gate.outputs.work == 'true'
         run: pip install -r requirements.txt deepseek-pow
+      - name: Token on-kontrol (LLM cagrisi yok, token harcamaz)
+        id: tok
+        if: steps.gate.outputs.work == 'true'
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+          set +e
+          python -m agent.tokencheck; rc=$?
+          rm -f state/token
+          if [ -z "$DEEPSEEK_TOKEN" ] || [ "$rc" = "3" ]; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            title="DeepSeek token gecersiz/suresi dolmus (otopilot durdu)"
+            n=$(gh issue list --state open --search "$title in:title" --json number --jq 'length' 2>/dev/null || echo 0)
+            if [ "$n" = "0" ]; then
+              gh issue create --title "$title" --body "Otopilot token on-kontrolunde DeepSeek token reddedildi. Repo Settings > Secrets > DEEPSEEK_TOKEN degerini yenile; sonraki 10 dk turunda is kendiliginden devam eder. Bu sirada gorevler 'fail' sayilmaz, pano temiz kalir." || true
+            fi
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Ogrenme verisini geri yukle (calisma agacina dokunmadan)
         if: steps.gate.outputs.work == 'true'
         run: |
@@ -31,7 +52,7 @@ jobs:
               git show "origin/agent-work:${pair#*:}" > "state/${pair%%:*}" 2>/dev/null || rm -f "state/${pair%%:*}"
             done
           fi
-      - if: steps.gate.outputs.work == 'true'
+      - if: steps.gate.outputs.work == 'true' && steps.tok.outputs.ok == 'true'
         env:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
           LOS_PROVIDER: deepseek
