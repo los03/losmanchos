@@ -10,3 +10,7 @@ def test_yerlesim_cakismasi_yok():
 
 def test_demo_yavas():
     assert "const ST=SHORT?9000:5200;" in D
+
+def test_short_paneller_kompakt():
+    assert "body.short #cw{left:10px;right:56px;bottom:96px!important;height:13vh;" in T
+    assert "SHORT?W*.95:W" in T and "lay.k=k;fit()" in T
