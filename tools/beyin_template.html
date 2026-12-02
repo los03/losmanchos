@@ -361,8 +361,10 @@ function apply(){
   var y=0;LS=[];
   LY.forEach(function(L,li){if(!L)return;
    L.sort(function(a,b){return String(a.reg||"").localeCompare(String(b.reg||""))||String(a.id).localeCompare(String(b.id))});
-   var rows=Math.ceil(L.length/PR),per=Math.ceil(L.length/rows),y0=y,r,k;
-   for(r=0;r<rows;r++){var row=L.slice(r*per,(r+1)*per),gap=Math.min(46,880/Math.max(1,row.length));
+   var ex=L.filter(function(n){return n.kind==="ext"}),L2=L.filter(function(n){return n.kind!=="ext"}),y0=y,r;
+   if(ex.length){var g2=Math.min(260,880/ex.length);ex.forEach(function(n,k){n._px=(k-(ex.length-1)/2)*g2;n._py=y});y+=RS}
+   var rows=Math.ceil(L2.length/PR),per=Math.ceil(L2.length/Math.max(1,rows));
+   for(r=0;r<rows;r++){var row=L2.slice(r*per,(r+1)*per),gap=Math.min(46,880/Math.max(1,row.length));
     row.forEach(function(n,k){n._px=(k-(row.length-1)/2)*gap;n._py=y});y+=RS}
    LS[li]={y0:y0,n:L.length};y+=LG-RS});
   var off=(y-LG)/2;N.forEach(function(n){n._py-=off});LS.forEach(function(s){if(s)s.y0-=off});
@@ -381,7 +383,7 @@ function wave(e){
  var c=m[3],seen={},fr=[src],d=0,tot=0,nm=0;seen[src]=1;
  while(fr.length&&d<3&&tot<30){var nx=[];
   fr.forEach(function(a){var nb=(adj[a]||[]).filter(function(b){return!seen[b]}).sort(function(p,q){return(byId[q].nl-byId[p].nl)||(Math.random()-.5)}).slice(0,d?2:4);
-   nb.forEach(function(b){seen[b]=1;nx.push(b);tot++;pulse([a,b],c,2.6,d*.5+Math.random()*.15,{g:Math.pow(.62,d+1)});if(nm<6){nm++;say(b,short(b),3500)}})});
+   nb.forEach(function(b){seen[b]=1;nx.push(b);tot++;pulse([a,b],c,2.6,d*.5+Math.random()*.15,{g:Math.pow(.62,d+1)});if(nm<4){nm++;say(b,short(b).slice(0,16),3500)}})});
   fr=nx;d++}}
 var o1=stageShow;stageShow=function(e){o1(e);try{wave(e)}catch(_){}};
 })();
