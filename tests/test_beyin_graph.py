@@ -560,3 +560,9 @@ def test_template_v9_bulut_ve_belirgin_dugumler():
     assert "function lab(" in s and "strokeText" in s          # konturlu okunur etiket
     assert 'n.kind==="ext")n.r=' in s and 'n.id==="losmanchos")n.r=34' in s  # ajan/LLM/kullanici/cekirdek buyuk
     assert "n.imp>.5||" not in s                               # etiket yalniz hub/ext/secili
+
+
+def test_template_v7_parlak_aktif_aralik_token_zaman_yolculugu():
+    html = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    for k in ("const SP=1.7;", "function dimK(n)", 'id="tok"', "function tokAdd(", "function scrub(", 'type="range"'):
+        assert k in html, k
