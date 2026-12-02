@@ -8,7 +8,8 @@ def test_venue_github_actions(monkeypatch):
 
 
 def test_venue_termux(monkeypatch):
-    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    for k in ("GITHUB_ACTIONS", "CI", "GITHUB_RUN_ID"):        # CI runner'da da yesil kalsin
+        monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("PREFIX", "/data/data/com.termux/files/usr")
     assert ortam.venue() == "termux"
 
