@@ -19,3 +19,7 @@
 ## Kod penceresi v2 (yazma efekti)
 - codeShow: karakter karakter yazar (~1.5 sn, 70-520 kr/sn), imlec ▌ yanip soner, yazarken en alta kayar, bitince vurgulu satira yumusak kayar. Tarayicida DENENMEDI.
 - SIRADA (arastirmadan): syntax renklendirme (once tokenla, sonra kes: codemotion ilkesi), mac tarzi pencere cubugu, 'novice type' hatali yazip silme (hata->duzeltme demosu icin), pause/stop/replay (vapviz), run gecmisi + JSON disa aktar (LangRay), token yukari/asagi (LangRay), tema secenekleri.
+
+## Jarvis HUD / Shorts v3
+- SHORT modu (?short veya `python -m tools.beyin_demo --short` -> reports/beyin-short.html, SHORT hep acik): beyin cizimi yerine Jarvis HUD (halkalar, donen yaylar, tarama), ajanlar ust sirada, kod penceresi sabit yukseklikte altta, yavas tempo (adim 4.8 sn, yazma ~3.4 sn), kamera takibi KAPALI (sagâ€‘sola kayma yok), demoda gercek commit/gorev yazilari gizli, arka planda kullanici adi filigrani (?ad=@noron.os).
+- Kullanici adi onerisi: @noron.os (alternatif: @jarvis.beyin, @beyin.exe). Tarayicida/Actions karelerinde dogrulama bekliyor.

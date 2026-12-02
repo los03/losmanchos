@@ -17,10 +17,12 @@ const J=[
  [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
-let turn=100,ji=0,t0=0;
+let turn=100,ji=0,t0=0;const ST=SHORT?4800:2000;
+/* demoda gercek commit/gorev yazilari gorunmesin */
+setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 function play(){const ORD=SHORT?[0,2,1,3]:[0,1,2,3],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();
- j.forEach((a,i)=>setTimeout(()=>{USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:(t0+i*2000)/1000})},i*2000));
- setTimeout(play,j.length*2000+(SHORT?1200:7000))}
+ j.forEach((a,i)=>setTimeout(()=>{USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:(t0+i*ST)/1000})},i*ST));
+ setTimeout(play,j.length*ST+(SHORT?1200:7000))}
 setTimeout(play,1500);
 setTimeout(()=>feed("📊 düğmesine bas: boyut = kullanım. 🎥: kamera takibi","#8b93a7"),3000);
 })();
@@ -44,5 +46,17 @@ def build_demo(out=None):
     return out
 
 
+def build_short_html(out=None):
+    """Telefonda dogrudan dikey (9:16, Jarvis HUD) yerlesimle acilan tek dosya: SHORT her zaman acik."""
+    src = build_demo(ROOT / "reports" / "beyin-demo.html").read_text(encoding="utf-8")
+    assert "SHORT=/short/.test(location.search)" in src
+    out = Path(out) if out else ROOT / "reports" / "beyin-short.html"
+    out.write_text(src.replace("SHORT=/short/.test(location.search)", "SHORT=true", 1), encoding="utf-8")
+    return out
+
+
 if __name__ == "__main__":
-    print(build_demo(sys.argv[1] if len(sys.argv) > 1 else None))
+    if len(sys.argv) > 1 and sys.argv[1] == "--short":
+        print(build_short_html(sys.argv[2] if len(sys.argv) > 2 else None))
+    else:
+        print(build_demo(sys.argv[1] if len(sys.argv) > 1 else None))
