@@ -1,0 +1,6 @@
+{"ts": 1796228386.4875517, "session": "", "kind": "task_begin", "target": "", "summary": "Sistemdeki python sürümünü ve pip listesindeki ilk 10 paketi göster", "detail": ""}
+{"ts": 1796228387.7950811, "session": "", "kind": "task_end", "target": "", "summary": "OK Sistemdeki python sürümünü ve pip listesindeki ilk 10 paketi göster", "detail": ""}
+{"ts": 1796228394.2659135, "session": "", "kind": "task_begin", "target": "", "summary": "Bir metindeki kelime sıklığını sayan python fonksiyonu yaz, test et, sonucu özetle", "detail": ""}
+{"ts": 1796228394.7149959, "session": "", "kind": "task_end", "target": "", "summary": "OK Bir metindeki kelime sıklığını sayan python fonksiyonu yaz, test et, sonucu özetle", "detail": ""}
+{"ts": 1796228401.5338075, "session": "", "kind": "task_begin", "target": "", "summary": "Fibonacci dizisinin ilk 20 sayısını hesaplayan bir betik yaz ve çalıştır", "detail": ""}
+{"ts": 1796228402.1119933, "session": "", "kind": "task_end", "target": "", "summary": "OK Fibonacci dizisinin ilk 20 sayısını hesaplayan bir betik yaz ve çalıştır", "detail": ""}
