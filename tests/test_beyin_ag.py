@@ -22,3 +22,9 @@ def test_tek_sinyal_ve_bolgeyi_doldur_ve_editor():
     assert "TEK SİNYAL" in T and "arrive=function(q,i)" in T and "if(sup&&used)return" in T
     assert "sk=Math.max(.5,Math.min(2.6" in T.replace("sk=((nw+24)*ah/(W*.99)-24)/nh;","")
     assert "body.short #cw .l{white-space:pre-wrap" in T and "#282c34" in T and "#c678dd" in T
+
+
+def test_sinematik_v7():
+    assert "SİNEMATİK v7" in T and "function cards()" in T and "CAMV" in T
+    assert "let nc=n=>" in T and "if(SHORT&&!ex&&k<.6)continue;" in T
+    assert 'n.kind!=="ext"&&!SHORT){cx.globalAlpha=.18' in T
