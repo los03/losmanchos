@@ -197,7 +197,7 @@ def main():
         sys.exit(0 if ok else 1)
 
     query = " ".join(args).strip()
-    low = query.lower().replace("ı", "i")
+    low = query.lower().replace("ı", "i").replace("ş", "s").replace("ç", "c")
     is_baris = "baris" in low and ("manco" in low or "manço" in low)
 
     if embedded or is_baris:

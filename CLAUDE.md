@@ -57,8 +57,19 @@ Ayrıntı `docs/MIMARI.md`'de (ihtiyaç olunca oku). Önce graf: `python -m agen
 `HANDOFF.md` güncelle (yapılan/AÇIK/checkpoint/branch), push et. Kullanıcıya: ne değişti
 (3-5 satır) + Termux'ta tek blokta `git pull`/test komutları + test edemediklerin.
 
+## TEK ARAYÜZ (Termux): `python -m agent.webterm` → beyin sayfası + alttan açılan terminal çekmecesi (losmanchos.py REPL'i aynen); açılışta basılan ?k=TOKEN adresini aç. CANLI GİT: görev bitince `agent/livesync.py` değişiklikleri claude/continue'ya iter (hakem dosyaları/sırlar hariç, kod için sözdizimi+hızlı test kapısı); özet `live/log.md`. İlk kez: `GH_TOKEN=... python -m agent.webterm`. Ayrı beyin: `python -m tools.beyin_graph --serve 8099`. SOHBET: beyin sayfasındaki sohbet (/ask) webterm'de AgentLoop'a gider (agent_ask), düz LLM değil. OTO-ÇEKME: `agent/autopull.py` 30 sn'de claude/continue'yu çeker (ajan boştaysa, çatışmada yerel iş korunur); .py değiştiyse kod yüklenebiliyorsa sunucu kendini yeniden başlatır; token `state/webterm_token`'da kalıcı (LOS_AUTOPULL=0 kapatır). BOŞTA OTO-EVRİM: `agent/idle_evolve.py` — ajan ≥20 dk boşta ve testler yeşilse saatte ≤1 kez bir iyileştirme turu dener; her tur GATED `autopilot.run_once` üstünden (hakem dosyası/test kapısı/gerçek-değişiklik; başarısızsa `_revert`). Pano+discover (yarım HANDOFF, kırık test) boşsa LLM'e küçük bir fikir sordurup `[oto-evrim]` görevi ekler. Kapat: `LOS_IDLE_EVOLVE=0` (ayarlar: `LOS_IDLE_SECS`, `LOS_IDLE_MAXHR`). Log: `live/log.md`.
+
+## Beyin v6: düğüm boyutu/merkezlik = önem (bağlantı+kullanım sıklığı); sınıflar kümelenir (grp()); 🧾 paneli son commit'leri kaynak rozetiyle gösterir; fetch 10 sn token'lı (livesync.token). Şablon değişince: node --check + tests/test_beyin_graph.py.
+
 ## Beyin grafı (canlı sayfa)
 `python -m tools.beyin_graph` → reports/beyin.html (nöron=modül, sinaps=import, araçlar, LLM'e giden/gelen sinyaller, yeni sinaps=yeşil). Termux'ta gerçek canlı: `--serve` (127.0.0.1:8099). Actions: beyin.yml (artifact).
+**Sohbetle değişiklik (karar 2026-11-28: her şey git'te):** `--serve` sohbetinde LLM yanıt sonuna `@@BEYIN {json}` (nokta ekle/güncelle/sil → `reports/beyin_custom.json` + yalnız o dosyayı `claude/continue`'ya commit+push) veya `@@GOREV metin` (pano görevi, git) yazar; sunucu çalıştırır (`_apply_directives`). LLM 'yapamam' demez. Özel noktalar repodaki dosyadan gelir (db DEĞİL); claude.ai artifact'ındaki db noktaları geçicidir.
 
 ## Canlı LLM testi
 Sandbox'tan DEĞİL, GitHub Actions'tan (live.yml / live-guard.yml). Ayrıntı: `docs/CANLI_TEST.md`.
+
+
+## MCP
+- agent/mcp_server.py: projeyi MCP sunucusu olarak açar (stdio/http, izin listeli).
+- agent/mcp_client.py: mcp.json'daki harici sunuculara bağlanır (McpManager.call('sunucu.arac', args)); allow listesi, zaman aşımı korumalı.
+- agent/mcp_hub.py: katalog + suggest(metin) + ensure(ad) + create_server(ad, aciklama) (agent/mcp_servers/<ad>.py şablonu).

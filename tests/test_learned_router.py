@@ -44,3 +44,24 @@ def test_record_outcome_guvenilmez_isaretler(strat):
     assert LR.find_learned_solution("disk bilgisi topla") is None       # 2 fail: elendi
     LR.record_outcome("disk bilgisi topla", ok=True)                    # başarı -> sıfırlanır
     assert LR.find_learned_solution("disk bilgisi topla") is not None
+
+
+def test_mcp_gorevi_ogrenilen_katmana_girmez(monkeypatch):
+    import agent.learned_router as lr
+    import agent.strategy_memory as sm
+
+    class _S:
+        data = {"strategies": [{"task": "Hangi MCP sunucuları tanımlı mcp_listele", "commands": ["echo x"], "fails": 0}]}
+    monkeypatch.setattr(sm, "get_strategy", lambda: _S())
+    assert lr.find_learned_solution("Hangi MCP sunucuları tanımlı mcp_listele") is None
+    assert lr.find_learned_solution("hangi dosyalar tanımlı") is None  # eşleşme yok, yine None
+
+
+def test_output_looks_failed_net_imzalar():
+    f = LR._output_looks_failed
+    assert f("find: ‘tests’: No such file or directory\n0")
+    assert f("bash: foo: command not found")
+    assert f("cat: x: Permission denied")
+    assert f("ok\nTraceback (most recent call last):\n  File ...")
+    assert not f("202") and not f("") and not f(None)
+    assert not f("No such file diye bir metin arıyorum")      # imza ': ... or directory' biçiminde değil

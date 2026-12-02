@@ -7,42 +7,81 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#161615;--fg:#ececea;--mut:#9a9a94;--card:#222220;--ln:#4a4a45;--open:#a0a09a;--claimed:#6da2f5;--done:#4cc27f;--cancelled:#77776f;--fail:#ef7a7a;--ag:#b393f2;--cm:#e5a449}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;padding:12px}
-h1{font-size:18px;margin:4px 0}.s{color:var(--mut);font-size:12px;margin:0 0 8px}
-.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:6px 0 10px}.leg b{font-weight:600}
-svg{width:100%;height:auto;display:block;background:var(--card);border-radius:12px}
-.n{cursor:pointer}.n text{fill:var(--fg);font-size:10px}
-#d{margin-top:10px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;min-height:44px;overflow-wrap:anywhere}
+h1{font-size:18px;margin:4px 0}.s{color:var(--mut);font-size:12px;margin:0 0 8px}.s.live::before{content:"● ";color:var(--done)}.s.off::before{content:"● ";color:var(--fail)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;margin:6px 0 10px}
+#w{position:relative}
+svg{width:100%;height:62vh;min-height:280px;display:block;background:var(--card);border-radius:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+#zb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+#zb button{width:40px;height:40px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--fg);font-size:20px;line-height:1;cursor:pointer}
+.n{cursor:pointer;transition:opacity .15s}.n text{fill:var(--fg);font-size:10px}.dim{opacity:.2}
+path.hl{stroke:var(--claimed)!important;stroke-width:2.6!important}
+#d{margin-top:10px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;min-height:44px;overflow-wrap:anywhere;white-space:pre-wrap}
 </style></head><body>
 <h1>Görev grafı</h1>
-<p class="s">Anlık görüntü: __TS__ · dokununca ayrıntı · canlı sürüm kuyrukta (agent.dashboard)</p>
+<p class="s" id="s">Anlık görüntü: __TS__ · sürükle: kaydır · çimdikle/tekerlek: yakınlaştır · dokununca yol ve ayrıntı</p>
 <div class="leg"><span style="color:var(--open)">○ bekliyor</span><span style="color:var(--claimed)">… alındı</span><span style="color:var(--done)">✓ bitti</span><span style="color:var(--cancelled)">⊘ iptal</span><span style="color:var(--fail)">✗n başarısız deneme</span><span style="color:var(--ag)">◯ ajan</span><span style="color:var(--cm)">▭ commit</span></div>
-<svg id="g" viewBox="0 0 360 100" role="img" aria-label="Görev bağlantı grafı"></svg>
-<div id="d">Bir düğüme dokun.</div>
+<div id="w"><svg id="g" viewBox="0 0 360 100" role="img" aria-label="Görev bağlantı grafı"></svg>
+<div id="zb"><button id="zi" aria-label="Yakınlaştır">+</button><button id="zo" aria-label="Uzaklaştır">−</button><button id="zf" aria-label="Sığdır">⤢</button></div></div>
+<div id="d">Bir düğüme dokun: bağlı yollar vurgulanır.</div>
 <script>
-const D=__DATA__;
-const NS="http://www.w3.org/2000/svg",g=document.getElementById("g"),det=document.getElementById("d");
+const LIVE=__LIVE__;let D=__DATA__;
+const NS="http://www.w3.org/2000/svg",$=i=>document.getElementById(i),g=$("g"),det=$("d"),stEl=$("s");
+const vp=document.createElementNS(NS,"g");g.appendChild(vp);
+const V={x:0,y:0,k:1};let sel=null,moved=0,H=100,sig=JSON.stringify([D.nodes,D.edges]),EL=[],NG={};
+const apply=()=>vp.setAttribute("transform","translate("+V.x+" "+V.y+") scale("+V.k+")");
+const pt=(cx,cy)=>new DOMPoint(cx,cy).matrixTransform(g.getScreenCTM().inverse());
+function zoomAt(p,f){const k=Math.max(.4,Math.min(8,V.k*f)),r=k/V.k;V.x=p.x-(p.x-V.x)*r;V.y=p.y-(p.y-V.y)*r;V.k=k;apply()}
+const ctr=()=>({x:180,y:H/2}),fit=()=>{V.x=0;V.y=0;V.k=1;apply()};
+$("zi").onclick=()=>zoomAt(ctr(),1.4);$("zo").onclick=()=>zoomAt(ctr(),1/1.4);$("zf").onclick=fit;
+g.addEventListener("wheel",e=>{e.preventDefault();zoomAt(pt(e.clientX,e.clientY),e.deltaY<0?1.15:1/1.15)},{passive:false});
+g.addEventListener("dblclick",e=>zoomAt(pt(e.clientX,e.clientY),1.6));
+const P=new Map();
+g.addEventListener("pointerdown",e=>{P.set(e.pointerId,[e.clientX,e.clientY]);moved=0});
+g.addEventListener("pointermove",e=>{const o=P.get(e.pointerId);if(!o)return;
+ if(P.size===2){const q=[...P].find(([i])=>i!==e.pointerId)[1],d0=Math.hypot(o[0]-q[0],o[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(d0>0)zoomAt(pt((e.clientX+q[0])/2,(e.clientY+q[1])/2),d1/d0)}
+ else{const a=pt(o[0],o[1]),b=pt(e.clientX,e.clientY);V.x+=b.x-a.x;V.y+=b.y-a.y;apply()}
+ moved+=Math.abs(e.clientX-o[0])+Math.abs(e.clientY-o[1]);P.set(e.pointerId,[e.clientX,e.clientY])});
+const up=e=>P.delete(e.pointerId);
+g.addEventListener("pointerup",e=>{up(e);if(moved<6&&!e.target.closest(".n")){sel=null;mark();det.textContent="Bir düğüme dokun: bağlı yollar vurgulanır."}});
+g.addEventListener("pointercancel",up);g.addEventListener("pointerleave",up);
+function mark(){const hot=new Set();if(sel){hot.add(sel);EL.forEach(x=>{if(x.e.a===sel)hot.add(x.e.b);if(x.e.b===sel)hot.add(x.e.a)})}
+ EL.forEach(x=>{const h=sel&&(x.e.a===sel||x.e.b===sel);x.p.classList.toggle("hl",!!h);x.p.classList.toggle("dim",!!sel&&!h)});
+ for(const id in NG)NG[id].classList.toggle("dim",!!sel&&!hot.has(id))}
+function draw(){
+vp.textContent="";EL=[];NG={};
 const tasks=D.nodes.filter(n=>n.k==="t"),ags=D.nodes.filter(n=>n.k==="a"),cms=D.nodes.filter(n=>n.k==="c");
 const Y0=34,DY=50,pos={};
 tasks.forEach((t,i)=>pos[t.id]={x:180,y:Y0+i*DY});
 const link={};D.edges.forEach(e=>{(link[e.a]=link[e.a]||[]).push(e);(link[e.b]=link[e.b]||[]).push(e)});
 ags.forEach((a,i)=>{const ys=D.edges.filter(e=>e.a===a.id&&pos[e.b]).map(e=>pos[e.b].y);pos[a.id]={x:36,y:(ys.reduce((s,v)=>s+v,0)/(ys.length||1))+i*4}});
 const used={};
-D.edges.filter(e=>e.r==="commit").forEach(e=>{const c=pos[e.a];const k=e.a;used[k]=(used[k]||0)+1;pos[e.b]={x:318,y:c.y+(used[k]-1)*17-((used[k]>1)?4:0)}});
-const H=Y0+tasks.length*DY+8;g.setAttribute("viewBox","0 0 360 "+H);
+D.edges.filter(e=>e.r==="commit").forEach(e=>{const c=pos[e.a];if(!c)return;const k=e.a;used[k]=(used[k]||0)+1;pos[e.b]={x:318,y:c.y+(used[k]-1)*17-((used[k]>1)?4:0)}});
+H=Y0+tasks.length*DY+8;g.setAttribute("viewBox","0 0 360 "+H);
 const col=t=>t.k==="a"?"var(--ag)":t.k==="c"?"var(--cm)":"var(--"+(t.st==="open"&&t.fails?"open":t.st)+")";
-const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||g).appendChild(e);return e};
-D.edges.forEach(e=>{const A=pos[e.a],B=pos[e.b];if(!A||!B)return;
- if(e.r==="yeniden"){el("path",{d:`M115 ${A.y} C 70 ${A.y}, 70 ${B.y}, 115 ${B.y}`,fill:"none",stroke:"var(--fail)","stroke-dasharray":"4 3","stroke-width":1.5});return}
- const x1=e.r==="claim"?A.x+22:A.x+65,x2=e.r==="claim"?B.x-65:B.x-28;
- el("path",{d:`M${x1} ${A.y} C ${(x1+x2)/2} ${A.y}, ${(x1+x2)/2} ${B.y}, ${x2} ${B.y}`,fill:"none",stroke:"var(--ln)","stroke-width":1.4})});
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);(p||vp).appendChild(e);return e};
+D.edges.forEach(e=>{const A=pos[e.a],B=pos[e.b];if(!A||!B)return;let p;
+ if(e.r==="yeniden"){p=el("path",{d:`M115 ${A.y} C 70 ${A.y}, 70 ${B.y}, 115 ${B.y}`,fill:"none",stroke:"var(--fail)","stroke-dasharray":"4 3","stroke-width":1.5})}
+ else{const x1=e.r==="claim"?A.x+22:A.x+65,x2=e.r==="claim"?B.x-65:B.x-28;
+  p=el("path",{d:`M${x1} ${A.y} C ${(x1+x2)/2} ${A.y}, ${(x1+x2)/2} ${B.y}, ${x2} ${B.y}`,fill:"none",stroke:"var(--ln)","stroke-width":1.4})}
+ EL.push({e,p})});
 const glyph=t=>t.st==="done"?"✓":t.st==="claimed"?"…":t.st==="cancelled"?"⊘":(t.fails?"✗"+t.fails:"○");
 function show(n){const ls=(link[n.id]||[]).map(e=>e.r+": "+(e.a===n.id?e.b:e.a)).join(" · ");
- det.textContent=(n.k==="t"?"#"+n.id+" · "+n.st+(n.fails?" · "+n.fails+" başarısız deneme":"")+"\n":"")+n.text+(ls?"\n"+ls:"");det.style.whiteSpace="pre-wrap"}
-[...tasks,...ags,...cms].forEach(n=>{const p=pos[n.id];if(!p)return;const gp=el("g",{class:"n",tabindex:0});
- if(n.k==="t"){el("rect",{x:p.x-65,y:p.y-16,width:130,height:32,rx:8,fill:"none",stroke:col(n),"stroke-width":2},gp);
+ det.textContent=(n.k==="t"?"#"+n.id+" · "+n.st+(n.fails?" · "+n.fails+" başarısız deneme":"")+"\n":"")+n.text+(ls?"\n"+ls:"")}
+[...tasks,...ags,...cms].forEach(n=>{const p=pos[n.id];if(!p)return;const gp=el("g",{class:"n",tabindex:0});NG[n.id]=gp;
+ if(n.k==="t"){el("rect",{x:p.x-65,y:p.y-16,width:130,height:32,rx:8,fill:"var(--card)",stroke:col(n),"stroke-width":2},gp);
   const t=el("text",{x:p.x-58,y:p.y-2},gp);t.textContent=glyph(n)+" #"+n.id;
   const s=el("text",{x:p.x-58,y:p.y+10,style:"font-size:8px;fill:var(--mut)"},gp);s.textContent=n.text.replace(/^[^:]*:\s*/,"").slice(0,26)}
- else if(n.k==="a"){el("circle",{cx:p.x,cy:p.y,r:22,fill:"none",stroke:col(n),"stroke-width":2},gp);const t=el("text",{x:p.x,y:p.y+3,"text-anchor":"middle"},gp);t.textContent=n.label}
- else{el("rect",{x:p.x-28,y:p.y-8,width:56,height:16,rx:4,fill:"none",stroke:col(n),"stroke-width":1.5},gp);const t=el("text",{x:p.x,y:p.y+3,"text-anchor":"middle",style:"font-size:9px"},gp);t.textContent=n.label}
- gp.addEventListener("click",()=>show(n));gp.addEventListener("keydown",e=>{if(e.key==="Enter")show(n)})});
+ else if(n.k==="a"){el("circle",{cx:p.x,cy:p.y,r:22,fill:"var(--card)",stroke:col(n),"stroke-width":2},gp);const t=el("text",{x:p.x,y:p.y+3,"text-anchor":"middle"},gp);t.textContent=n.label}
+ else{el("rect",{x:p.x-28,y:p.y-8,width:56,height:16,rx:4,fill:"var(--card)",stroke:col(n),"stroke-width":1.5},gp);const t=el("text",{x:p.x,y:p.y+3,"text-anchor":"middle",style:"font-size:9px"},gp);t.textContent=n.label}
+ const pick=()=>{sel=n.id;show(n);mark()};
+ gp.addEventListener("click",()=>{if(moved<6)pick()});gp.addEventListener("keydown",e=>{if(e.key==="Enter")pick()})});
+if(sel&&!NG[sel])sel=null;
+mark()}
+const status=(t,ok)=>{stEl.textContent=t;stEl.className="s "+(ok?"live":"off")};
+async function poll(){if(document.hidden)return;
+ try{const r=await fetch("data.json",{cache:"no-store"});if(!r.ok)throw 0;const d=await r.json(),s=JSON.stringify([d.nodes,d.edges]);
+  if(s!==sig){sig=s;D=d;draw()}status("Canlı · son güncelleme "+new Date().toLocaleTimeString("tr-TR"),1)}
+ catch(e){status("Bağlantı yok, 3 sn'de yeniden denenecek",0)}}
+draw();apply();
+if(LIVE){status("Canlı · bağlanıyor…",1);poll();setInterval(poll,3000)}
 </script></body></html>

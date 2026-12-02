@@ -40,10 +40,11 @@ TOOLSETS = {
         "includes": [],
     },
     "web": {
-        "desc": "Web/GitHub arama ve görsel",
+        "desc": "Dış dünya: web sayfası oku/önizle/aç, tarayıcıda gezin, GitHub & görsel arama",
         "tools": ["search", "github_search", "github_readme", "github_login_if_needed",
                   "fetch_repo", "fetch_embedded_baris_manco", "google_images",
-                  "wikipedia_image"],
+                  "wikipedia_image", "web_getir", "web_baslik", "web_ac",
+                  "tarayici_git", "tarayici_bak", "tarayici_tikla", "tarayici_yaz", "tarayici_kapat"],
         "includes": [],
     },
     "cloud": {
@@ -52,8 +53,17 @@ TOOLSETS = {
         "includes": [],
     },
     "automation": {
-        "desc": "Zamanlayıcı, bildirim, uzantılar",
-        "tools": ["cron_manage", "notify", "vibrate", "use_ext", "list_ext_features"],
+        "desc": "Zamanlayıcı, bildirim, telefon (Termux API), uzantılar",
+        "tools": ["cron_manage", "notify", "vibrate", "use_ext", "list_ext_features",
+                  "telefon_bildirim", "telefon_sesli_soyle", "telefon_pil", "telefon_pano_oku",
+                  "telefon_pano_yaz", "telefon_titret", "telefon_fener", "telefon_konum",
+                  "telefon_kamera", "telefon_kameralar", "telefon_kamera_yayinla",
+                  "goru_oku", "goru_anlat", "goru_son", "ekran_oku", "ekran_anlat"],
+        "includes": [],
+    },
+    "mcp": {
+        "desc": "MCP: harici sunucuları listele/çağır, uygun sunucu öner, yeni sunucu üret",
+        "tools": ["mcp_listele", "mcp_cagir", "mcp_oner", "mcp_sunucu_uret"],
         "includes": [],
     },
 }

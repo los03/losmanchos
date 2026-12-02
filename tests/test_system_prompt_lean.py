@@ -18,8 +18,10 @@ def test_cift_suslu_ornek_yok():
 
 def test_kritik_kurallar_korunuyor():
     for k in ("patch_file", "grep_symbol", "read_range", "file_map", "affected_tests",
-              "menu()", "self_edit", "py_compile", "GOREV BASARISIZDIR", "DONE", "termux-change-repo"):
+              "menu()", "self_edit", "py_compile", "DONE", "termux-change-repo"):
         assert k in S, k
+    assert ("GOREV BASARISIZDIR" in S) or ("THE TASK HAS FAILED" in S)   # TR/EN ifadesi
+    assert ("TURKISH" in S) or ("Turkce" in S) or ("Türkçe" in S) or ("TURKCE" in S.upper())  # kullaniciya cevap Turkce
 
 
 def test_tekrar_yok():

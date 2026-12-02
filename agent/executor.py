@@ -89,6 +89,22 @@ DEP_PATTERNS = [
 ]
 
 
+_FIND_RO_EXEC = {"wc", "cat", "head", "tail", "grep", "ls", "stat", "file", "du",
+                 "md5sum", "sha1sum", "sha256sum", "basename", "dirname"}
+_FIND_EXEC_RE = re.compile(r"-exec(?:dir)?\s+([A-Za-z0-9_]+)((?:\s+-[\w-]+)*)\s+\{\}\s*(?:\+|\\;?|;)")
+
+
+def _find_exec_readonly(cmd: str) -> bool:
+    """`find ... -exec <salt-okunur komut> [-bayrak] {} + | \\;` -> True.
+    Dar tutuldu: komut adı beyaz listede olmalı (yol/`sh -c` yok), -delete/-ok/-fprint*/-fls
+    ve yönlendirme yok, HER -exec buna uymalı. Şüphede False (= riskli)."""
+    if re.search(r"-delete\b|-ok(dir)?\b|-fprint|-fls\b|[<>]", cmd):
+        return False
+    n_exec = len(re.findall(r"-exec(?:dir)?\b", cmd))
+    ok = [m for m in _FIND_EXEC_RE.finditer(cmd) if m.group(1) in _FIND_RO_EXEC]
+    return n_exec > 0 and len(ok) == n_exec
+
+
 def _is_destructive_legacy(cmd: str) -> bool:
     """Yıkıcı komut mu? (cat > dosya << EOF muaf)
 
@@ -96,9 +112,10 @@ def _is_destructive_legacy(cmd: str) -> bool:
     shutil.rmtree, subprocess gibi tehlikeli çağrılar ayrıca kontrol edilir.
     Süreç öldürme komutları (kill/pkill/killall) dry-run korumasındadır.
     """
-    # find -delete / -exec / -ok yazma-silme yapar
+    # find -delete / -exec / -ok yazma-silme yapar (yalnız salt-okunur -exec komutu muaf)
     if re.search(r"\bfind\b.*(-delete\b|-exec(dir)?\b|-ok(dir)?\b)", cmd):
-        return True
+        if not _find_exec_readonly(cmd):
+            return True
     # Salt-okunur analiz komutlari guvenli
     if _is_safe_readonly(cmd):
         return False

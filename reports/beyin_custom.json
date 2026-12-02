@@ -1,0 +1,29 @@
+{
+ "nodes": [
+  {
+   "name": "üçgen",
+   "color": "#ff2dff",
+   "shape": "triangle",
+   "glow": true,
+   "colors": [
+    "#ff2dff",
+    "#0a84ff",
+    "#30d158",
+    "#ffd60a"
+   ],
+   "note": "Üçgen, parlıyor, renk değiştiriyor"
+  },
+  {
+   "name": "claude-test",
+   "color": "#ffd60a",
+   "shape": "star",
+   "glow": true,
+   "anim": "blink",
+   "links": [
+    "agent.loop",
+    "losmanchos"
+   ],
+   "note": "Claude (sandbox) bu noktayı git üzerinden ekledi"
+  }
+ ]
+}

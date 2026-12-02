@@ -224,6 +224,44 @@ def _c_tokens(arg, cmd, client, loop, st, split):
     return True
 
 
+def _c_tasarruf(arg, cmd, client, loop, st, split):
+    """/tasarruf [limit]: gunluk token butcesi + gorev basi ortalama + bu turun baglam dokumu
+    (sistem/arac-semasi/gecmis/dosya bileseni basina tahmini karakter+token); sayi verilirse
+    bu oturum icin gunluk limit ayarlanir."""
+    import os
+    from agent import budget
+    a = (arg or "").strip()
+    if a:
+        if a.isdigit():
+            os.environ["LOS_DAILY_TOKENS"] = a
+        else:
+            split.status("Kullanim: /tasarruf [gunluk_token_limiti]")
+            return True
+    b = budget.status()
+    if b["mode"] == "off":
+        split.status("Butce kapali. Ac: /tasarruf 200000 (ya da LOS_DAILY_TOKENS)")
+    else:
+        split.status(f"Butce: {b['used']}/{b['limit']} token (%{b['pct']}) | mod: {b['mode']}")
+    try:
+        from tools.meter import aggregate
+        ag = aggregate()
+        if ag.get("tasks"):
+            split.status(f"Gorev basi ort ~{ag['avg_est_tokens']} token, "
+                         f"{ag['avg_calls']} cagri ({ag['tasks']} gorev)")
+    except Exception:
+        pass
+    try:
+        from tools.meter import prompt_breakdown, CHARS_PER_TOKEN
+        bd = prompt_breakdown(loop)
+        if bd:
+            lines = [f"  {k}: ~{v // CHARS_PER_TOKEN}t ({v}kr)" for k, v in bd.items() if v]
+            if lines:
+                split.status("Bu tur baglam dokumu (tahmini):\n" + "\n".join(lines))
+    except Exception:
+        pass
+    return True
+
+
 def _c_files(arg, cmd, client, loop, st, split):
     import subprocess
     split.status(f"Dizin: {CONFIG.work_dir}")
@@ -333,6 +371,22 @@ def _c_toolsets(arg, cmd, client, loop, st, split):
     return _safe_print(split, _t, "Toolset hatası: {e}")
 
 
+def _c_mcp(arg, cmd, client, loop, st, split):
+    """/mcp  |  /mcp oner <istek>  |  /mcp cagir <sunucu.arac> [json]  |  /mcp uret <ad> [aciklama]"""
+    def _t():
+        from tools import mcp_tools
+        parts = (arg or "").split(None, 2)
+        sub = parts[0] if parts else "listele"
+        if sub == "oner":
+            return mcp_tools.mcp_oner(" ".join(parts[1:]))
+        if sub == "cagir" and len(parts) >= 2:
+            return mcp_tools.mcp_cagir(parts[1], parts[2] if len(parts) > 2 else "{}")
+        if sub == "uret" and len(parts) >= 2:
+            return mcp_tools.mcp_sunucu_uret(parts[1], parts[2] if len(parts) > 2 else "")
+        return mcp_tools.mcp_listele()
+    return _safe_print(split, _t, "MCP hatası: {e}")
+
+
 def _c_caps(arg, cmd, client, loop, st, split):
     def _t():
         from agent.capabilities import selfcheck, format_report, awareness
@@ -379,7 +433,7 @@ def _c_preflight(arg, cmd, client, loop, st, split):
 _COMMANDS = {
     **dict.fromkeys(("/exit", "/quit", "/q"), _c_exit),
     **dict.fromkeys(("/new", "/reset"), _c_new),
-    "/status": _c_status, "/tokens": _c_tokens, "/files": _c_files,
+    "/status": _c_status, "/tokens": _c_tokens, "/tasarruf": _c_tasarruf, "/files": _c_files,
     "/memory": _c_memory, "/hatirla": _c_hatirla, "/log": _c_log,
     "/clear": _c_clear, "/undo": _c_undo, "/model": _c_model,
     **dict.fromkeys(("/komutlar", "/commands"), _c_commands),
@@ -392,6 +446,7 @@ _COMMANDS = {
     **dict.fromkeys(("/doktor", "/doctor"), _c_doctor),
     **dict.fromkeys(("/araclar", "/toolset", "/toolsets"), _c_toolsets),
     **dict.fromkeys(("/yetenek", "/yetenekler", "/caps"), _c_caps),
+    "/mcp": _c_mcp,
     "/durum": _c_durum, "/compact": _c_compact, "/version": _c_version,
     "/upgrade": _c_upgrade, "/preflight": _c_preflight,
 }

@@ -48,6 +48,7 @@ jobs:
           LOS_OPENAI_API_KEY_HEADER: X-API-Key
           LOS_OPENAI_MODEL: auto
           LOS_AUTOUPDATE: "0"
+          LOS_WORK_DIR: ${{ github.workspace }}
         run: |
           { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
           mkdir -p state
@@ -87,6 +88,8 @@ jobs:
         run: |
           { echo "### run-agent: ${{ job.status }}"; echo '```';
             cat /tmp/progress.txt 2>/dev/null
+            echo '--- yol (niyet/hizli yol/ogrenilen katman/evrim)'
+            sed 's/\x1b\[[0-9;]*m//g' /tmp/out.txt 2>/dev/null | grep -E 'Niyet|Hızlı yol|hızlı yol|Tek-atış|Öğrenilen katman|Evrim modu|riskli|atlandi|DUR:' | cut -c1-160 | head -12
             echo '--- log sonu'
             tail -30 /tmp/out.txt 2>/dev/null | cut -c1-200
             echo '```'

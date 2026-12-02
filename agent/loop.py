@@ -135,6 +135,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
     def _system_prompt(self, task_type: str = "full") -> str:
         lean = task_type == "chat"      # sohbet: yalin istem (kimlik oneki self_knowledge'i zaten tasir)
+        try:
+            from agent import budget as _bd
+            lean = lean or _bd.lean_active()
+        except Exception:
+            pass
         result = SYSTEM_LEAN if lean else SYSTEM_BASE
         result = result.replace('{name}', CONFIG.personality_name)
         result = result.replace('{tone}', CONFIG.personality_tone)
@@ -369,6 +374,16 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
 
     def run(self, user_message: str) -> str:
         self.stop_requested = False
+        # Gunluk token butcesi doldu (LOS_DAILY_TOKENS): LLM cagirmadan dur. Hata ajani bozmaz.
+        try:
+            from agent import budget as _bd
+            if _bd.exhausted():
+                b = _bd.status()
+                return (f"⛔ Gunluk token butcesi doldu ({b['used']}/{b['limit']}). "
+                        "Yeni gorev baslatilmadi. Limiti arttir: /tasarruf <sayi> "
+                        "ya da LOS_DAILY_TOKENS; butce gece 00:00 UTC'de sifirlanir.")
+        except Exception:
+            pass
         # Hızlı yol için ham/orijinal isteği sakla (prompt-engineer onu çok-satırlı
         # forma sokunca _try_oneshot guard'ları takılıyordu — orijinali kullan).
         self._original_message = (user_message or "").strip()
@@ -518,7 +533,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             o = (r.output or "")[:600]
             self.on_output(o, r.ok)
             outs.append(f"$ {cmd}\n{o}")
-            ok_any = ok_any or r.ok
+            from agent.learned_router import _output_looks_failed as _lf
+            ok_any = ok_any or (r.ok and not _lf(o))
             if not r.ok and ("block" in (r.skipped or "") or "Yasak" in o):
                 break
         if not ok_any:
@@ -556,9 +572,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             "- İçerik/metin/parametre LİTERALDİR; anlamlı bir kelime olsa bile onu "
             "görev/araştırma konusu sanma, aynen kullan.\n"
             f"- Çalışma dizini: {CONFIG.work_dir} (göreli yol kullan, /tmp YOK).\n"
+            f"- MCP isteniyorsa (ara/which YAPMA): cd {CONFIG.base_dir} && python -m tools.mcp_tools listele | oner <istek> | cagir <sunucu.arac> '<json>'\n"
             "- Cevabın SADECE tek ```bash ... ``` bloğu olsun; gerekirse birkaç komut.\n"
-            "- Birkaç komutla YAPILAMAZSA sadece: YAPILAMAZ\n\n"
-            "GÖREV: " + user_message
+            "- Birkaç komutla YAPILAMAZSA sadece: YAPILAMAZ\n" +
+            (f"- MCP işi: `cd {CONFIG.base_dir} && python -m tools.mcp_tools listele` | "
+             "`... oner <istek>` | `... cagir <sunucu.arac> '<json>'` kullan; "
+             "dosya/`which` ile mcp ARAMA.\n" if _re.search(r"\bmcp", low) else "") +
+            "\nGÖREV: " + user_message
         )
         try:
             raw = self._ask(prompt, task_type="command")
@@ -599,8 +619,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             outs.append(f"$ {cmd}\n{o}")
             if r.skipped and ("block" in (r.skipped or "") or "yasak" in (r.skipped or "").lower()):
                 return None   # güvenlik engeli -> motora bırak
-            if not r.ok:
-                return None   # tek-atışta olmadı -> tam motora düş (güvenli fallback)
+            from agent.learned_router import _output_looks_failed as _lf
+            if not r.ok or _lf(o):
+                return None   # tek-atışta olmadı (çıkış kodu ya da çıktıdaki net hata) -> tam motora düş
             ran.append(cmd)
         # Öğren: bir dahaki sefere LLM'siz (learned_router replay'i yakalasın)
         try:

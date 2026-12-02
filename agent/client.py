@@ -440,7 +440,7 @@ class DeepSeekClient:
 
 
 
-def make_client(provider: str = None):
+def _make_client_base(provider: str = None):
     """CONFIG.provider'a göre LLM istemcisi döndür (DeepSeek veya Claude Code).
 
     provider: "deepseek" | "claude" | "openai" | "local" | "auto" (None -> CONFIG.provider).
@@ -477,3 +477,89 @@ def make_client(provider: str = None):
             print(f"  ⚠ Claude Code kullanılamadı ({e}); DeepSeek'e düşülüyor.")
             return DeepSeekClient()
     return DeepSeekClient()
+
+
+def _fallback_factory():
+    """Yedek: LOS_FALLBACK_BASE_URL/MODEL/API_KEY/API_KEY_HEADER (OpenAI-uyumlu, orn. EVREN).
+    Yoksa None. OpenAIClient env'den okudugu icin LOS_OPENAI_* gecici degistirilir."""
+    import os
+    base = os.environ.get("LOS_FALLBACK_BASE_URL", "").strip()
+    model = os.environ.get("LOS_FALLBACK_MODEL", "").strip()
+    if not base or not model:
+        return None
+
+    def build():
+        from agent.openai_client import OpenAIClient
+        keys = {"LOS_OPENAI_BASE_URL": base, "LOS_OPENAI_MODEL": model,
+                "LOS_OPENAI_API_KEY": os.environ.get("LOS_FALLBACK_API_KEY", ""),
+                "LOS_OPENAI_API_KEY_HEADER":
+                    os.environ.get("LOS_FALLBACK_API_KEY_HEADER", "Authorization")}
+        old = {k: os.environ.get(k) for k in keys}
+        try:
+            os.environ.update(keys)
+            return OpenAIClient()
+        finally:
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+    return build
+
+
+def _claude_tier():
+    """Claude Code CLI yedegi: `claude` kuruluysa (abonelik girisli) fabrika, yoksa None.
+    LOS_FALLBACK_CLAUDE=0 kapatir."""
+    import os
+    import shutil
+    if os.environ.get("LOS_FALLBACK_CLAUDE", "1") == "0" or not shutil.which("claude"):
+        return None
+
+    def build():
+        from agent.claude_client import ClaudeCodeClient
+        return ClaudeCodeClient()
+    return build
+
+
+def _bridge_tier():
+    """Sohbetteki Claude'a git koprusu (agent/claude_bridge.py). Claude bagli degilse anında hata verir.
+    LOS_FALLBACK_BRIDGE=0 kapatir."""
+    import os
+    if os.environ.get("LOS_FALLBACK_BRIDGE", "1") == "0":
+        return None
+
+    def build():
+        from agent.claude_bridge import ClaudeBridgeClient
+        return ClaudeBridgeClient()
+    return build
+
+
+def make_client(provider: str = None):
+    """_make_client_base + istege bagli yedek zinciri: Claude koprusu -> Claude CLI -> EVREN (LOS_FALLBACK_*).
+    Zincir bossa ya da local ise tum davranis eskisiyle ayni."""
+    import os
+    client = _make_client_base(provider)
+    prov = (provider or getattr(CONFIG, "provider", "auto") or "auto").lower()
+    if prov == "auto":      # _make_client_base ile ayni cozum: claude CLI varsa ana saglayici zaten Claude
+        import shutil
+        prov = "claude" if shutil.which("claude") else "deepseek"
+    if prov == "local":
+        return client
+    tiers = []
+    bt = _bridge_tier()
+    if bt:
+        tiers.append(("claude-kopru", bt))
+    if prov != "claude":
+        ct = _claude_tier()
+        if ct:
+            tiers.append(("claude", ct))
+    ev = _fallback_factory()
+    if ev:
+        tiers.append(("evren", ev))
+    if not tiers:
+        return client
+    from agent.failover import FailoverClient
+    return FailoverClient(
+        client, tiers,
+        threshold=int(os.environ.get("LOS_FAILOVER_THRESHOLD", "3")),
+        cooldown=float(os.environ.get("LOS_FAILOVER_COOLDOWN", "300")))

@@ -1,0 +1,4 @@
+{"id": "fb9b63f6", "ts": "2026-11-28T20:49:03Z", "kind": "tool", "payload": {"name": "telefon_bildirim", "args": {"baslik": "Los", "metin": "orgu testi: calisiyorum ✅"}}, "target": "termux", "who": "claude-sandbox", "status": "open"}
+{"id": "7f44bd54", "ts": "2026-11-28T20:49:03Z", "kind": "tool", "payload": {"name": "telefon_kameralar", "args": {}}, "target": "termux", "who": "claude-sandbox", "status": "open"}
+{"id": "e0d98e3b", "ts": "2026-11-28T21:04:16Z", "kind": "tool", "payload": {"name": "telefon_kamera_yayinla", "args": {"kamera": "0"}}, "target": "termux", "who": "claude-sandbox", "status": "open"}
+{"id": "51676378", "ts": "2026-11-28T21:08:11Z", "kind": "tool", "payload": {"name": "telefon_kamera_yayinla", "args": {"kamera": "0"}}, "target": "termux", "who": "claude-sandbox", "status": "open"}

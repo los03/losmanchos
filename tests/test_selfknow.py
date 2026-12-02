@@ -18,6 +18,18 @@ def test_sinir_hakem_dosyalarini_listeler():
     assert "guard.py" in self_knowledge()
 
 
+def test_oz_bilgi_ortak_calisma_beyin_internet():
+    """Öz-bilgi: Claude ile GitHub'da ortak çalışma, beyin/nöron yapısı, internet, boşta evrim."""
+    from agent.selfknow import self_knowledge
+    t = self_knowledge()
+    assert "Claude" in t and "board" in t                   # Claude ile pano üzerinden eşgüdüm
+    assert "noron" in t and "sinaps" in t                   # beyin yapısı (öz-harita)
+    assert "INTERNET" in t and "allowlist" in t             # internet ortama bağlı
+    assert "BOSTA" in t                                     # boşta kendiliğinden evrim
+    assert "bilinc degil" in t                              # abartı yok: görselleştirme, bilinç değil
+    assert "SU AN BURADA" in t and "yer=" in t              # canlı ortam/yetenek sondası
+
+
 def test_model_label_saglayicilar(monkeypatch):
     from agent.selfknow import model_label
     monkeypatch.setattr(CONFIG, "provider", "deepseek", raising=False)

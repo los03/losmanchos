@@ -99,3 +99,464 @@ def test_serve_ask_task_ve_guvenlik(monkeypatch):
     assert req("POST", "/ask", {"q": " "})[0] == 400
     assert req("GET", "/data.json")[0] == 200
     s.shutdown()
+
+
+def _board(tmp_path, monkeypatch, evs):
+    (tmp_path / "board").mkdir()
+    (tmp_path / "board" / "events.jsonl").write_text("\n".join(json.dumps(e) for e in evs) + "\n", encoding="utf-8")
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+
+
+def test_agents_kim_ne_yapiyor(tmp_path, monkeypatch):
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    ts = lambda m: (now - dt.timedelta(minutes=m)).isoformat()
+    _board(tmp_path, monkeypatch, [
+        {"ts": ts(50), "ev": "add", "id": "t1", "who": "x", "text": "bir"},
+        {"ts": ts(49), "ev": "claim", "id": "t1", "who": "termux-h-1"},       # 45 dk'dan eski -> düşer
+        {"ts": ts(9), "ev": "add", "id": "t2", "who": "x", "text": "iki " * 40},
+        {"ts": ts(8), "ev": "claim", "id": "t2", "who": "actions-7"},          # sürüyor
+        {"ts": ts(7), "ev": "add", "id": "t3", "who": "x", "text": "uc"},
+        {"ts": ts(6), "ev": "claim", "id": "t3", "who": "claude-1"},
+        {"ts": ts(5), "ev": "done", "id": "t3", "who": "claude-1"},            # bitti -> boşta
+    ])
+    a = bg._agents()
+    assert set(a) == {"actions"} and a["actions"]["id"] == "t2" and len(a["actions"]["text"]) <= 60
+
+
+def test_build_ajan_dugumleri_ve_json_serilesir(tmp_path):
+    d = bg.build(prev_path=tmp_path / "yok.json")
+    ids = {n["id"] for n in d["nodes"]}
+    assert {"ajan:actions", "ajan:termux", "ajan:claude"} <= ids
+    assert any(e["s"] == "ajan:actions" and e["t"] == "agent.autopilot" for e in d["edges"])
+    assert isinstance(d["agents"], dict) and json.dumps(d)
+
+
+def test_sayfada_noron_ve_akis_var():
+    html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"}, live=True)
+    for k in ("function fire(", "function arrive(", 'id="feed"', "dinlenme", "onData(d,first)"):
+        assert k in html
+
+
+def test_sayfada_renk_sekil_ve_kapanir_sohbet():
+    html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
+    for k in ('const FIX={"ext:KULLANICI"', "function shp(", 'id="dock"', ".dock.min .msgs", 'mk("set:"'):
+        assert k in html, k
+
+
+def test_mod_of_yol_eslestirme():
+    assert bg._mod_of("agent/loop.py") == "agent.loop" and bg._mod_of("tools/x.py") == "tools.x"
+    assert bg._mod_of("losmanchos.py") == "losmanchos" and bg._mod_of("config.py") == "config"
+    assert bg._mod_of("tests/test_a.py") is None and bg._mod_of("README.md") is None and bg._mod_of("agent/sub/y.py") is None
+
+
+def test_changes_kirli_ve_commit(tmp_path, monkeypatch):
+    import subprocess
+
+    def g(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=tmp_path, check=True, capture_output=True)
+    g("init", "-q", "-b", "main")
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "loop.py").write_text("a\nb\nc\n", encoding="utf-8")
+    g("add", "-A")
+    g("commit", "-q", "-m", "ilk")
+    (tmp_path / "board").mkdir()
+    (tmp_path / "board" / "x").write_text("1", encoding="utf-8")
+    g("add", "-A")
+    g("commit", "-q", "-m", "board: otomatik")            # gürültü: akışa girmez
+    (tmp_path / "agent" / "loop.py").write_text("a\nB\nc\nd\ne\n", encoding="utf-8")   # +3 -1
+    (tmp_path / "agent" / "yeni.py").write_text("x\ny\n", encoding="utf-8")            # untracked +2
+    (tmp_path / "state").mkdir()
+    (tmp_path / "state" / "gizli.json").write_text("{}", encoding="utf-8")             # state/ yok sayılır
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+    ch = bg._changes()
+    dirty = {d["f"]: d for d in ch["dirty"]}
+    assert dirty["agent/loop.py"]["m"] == "agent.loop" and (dirty["agent/loop.py"]["add"], dirty["agent/loop.py"]["del"]) == (3, 1)
+    assert dirty["agent/yeni.py"]["add"] == 2 and "state/gizli.json" not in dirty
+    assert [c["s"] for c in ch["commits"]] == ["ilk"] and ch["commits"][0]["files"][0]["m"] == "agent.loop"
+    assert "B" not in json.dumps(ch) and "gizli" not in json.dumps(ch)                  # içerik sızmaz
+
+
+def test_build_changes_ve_git_nodu(tmp_path):
+    d = bg.build(prev_path=tmp_path / "yok.json")
+    assert "ext:GIT" in {n["id"] for n in d["nodes"]} and set(d["changes"]) == {"dirty", "commits"}
+
+
+def test_sayfada_degisiklik_akisi_var():
+    html = bg.render({"nodes": [], "edges": [], "signals": [], "stats": {}, "generated": "x"})
+    for k in ("function onChanges(", "function editFx(", "function commitFx(", "uzun akış", "n.dirty"):
+        assert k in html, k
+
+
+def _req(port, method, path, body=None):
+    import http.client
+    c = http.client.HTTPConnection("127.0.0.1", port)
+    c.request(method, path, body=json.dumps(body) if body is not None else None,
+              headers={"Host": "127.0.0.1", "Content-Type": "application/json"})
+    r = c.getresponse()
+    return r.status, r.read().decode()
+
+
+def test_serve_akisli_ask_ve_events(monkeypatch):
+    monkeypatch.setattr(bg, "answer_stream", lambda q, h=None, n=None: iter(["merhaba ", "agent.loop bakar"]))
+    s = _srv(monkeypatch)
+    port = s.server_address[1]
+    st, body = _req(port, "POST", "/ask", {"q": "selam", "stream": True, "node": "agent.loop"})
+    lines = [json.loads(l) for l in body.splitlines() if l.strip()]
+    assert st == 200
+    assert [l["t"] for l in lines if "t" in l] == ["merhaba ", "agent.loop bakar"]
+    assert lines[-1]["done"] is True and "agent.loop" in lines[-1]["nodes"]
+    st, body = _req(port, "GET", "/events.json")
+    d = json.loads(body)
+    assert st == 200 and set(d) == {"events", "signals"}
+    s.shutdown()
+
+
+def test_serve_akisli_ask_hata(monkeypatch):
+    def boom(q, h=None, n=None):
+        yield "kismi"
+        raise ValueError("LLM hatası: x")
+    monkeypatch.setattr(bg, "answer_stream", boom)
+    s = _srv(monkeypatch)
+    _, body = _req(s.server_address[1], "POST", "/ask", {"q": "a", "stream": True})
+    last = json.loads(body.splitlines()[-1])
+    assert last == {"error": "LLM hatası: x"}
+    s.shutdown()
+
+
+def test_mentions_ve_node_ctx():
+    nodes = [{"id": "agent.loop", "kind": "mod"}, {"id": "tools.net", "kind": "mod"},
+             {"id": "tool:read_file", "kind": "tool"}, {"id": "ext:LLM", "kind": "ext"}]
+    got = bg._mentions("agent.loop read_file çağırır, net.py ise başka; LLM geçti", nodes)
+    assert got == ["agent.loop", "tools.net", "tool:read_file"]  # 'net.py' -> tools.net; ext düğümler (LLM) hiç eşleşmez
+    assert "agent.loop" in bg._node_ctx("agent.loop")
+    assert bg._node_ctx("yok.boyle.dugum") is not None
+
+
+def test_tools_info_onbellek_ve_yeni_arac_imzasi():
+    a = bg.tools_info()
+    assert a and bg.tools_info() is a  # imza aynı -> registry yeniden yüklenmez
+
+
+def test_sayfada_dogum_surukle_akis():
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    for k in ("birthFx", "yeni nöron", "yeni sinaps", "kaldırıldı", "liveStream", "mentionFx", "stream:true",
+              "/events.json", "drag=", "Bunu sor", "add_node", "remove_node", "noktalar", "dynCol", "poly("):
+        assert k in h, k
+
+
+def test_template_etiket_cakisma_ve_tema():
+    """B: etiket çakışma önleme (öncelikli yerleştirme) + elle açık/koyu tema toggle."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "labelQ" in h and "labelQ.sort" in h          # etiketler öncelikle yerleştirilir
+    assert "L.pri<2)continue" in h                        # düşük öncelikli çakışan etiket atlanır
+    assert "data-theme" in h and 'id="th"' in h           # elle tema
+    assert "html[data-theme=light]" in h and "html[data-theme=dark]" in h
+    assert "localStorage" in h and "applyTheme" in h
+
+
+def test_template_komut_paleti():
+    """C: klavye komut-paleti / hızlı düğüm arama (/ veya Ctrl-K, ↑↓/⏎, focusNode)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="pal"' in h and 'id="palq"' in h and 'id="pk"' in h
+    assert "function palRender" in h and "function palGo" in h
+    assert 'e.key==="/"' in h and 'e.key==="k"' in h          # / ve Ctrl/Cmd-K açar
+    assert "ArrowDown" in h and "ArrowUp" in h and "palGo(palList[palSel])" in h
+
+
+def test_template_topluluk_kumeleme():
+    """A: etiket-yayılımı ile veri-güdümlü topluluklar + ⚙ topluluk toggle (haleler)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "function computeComm" in h and "n.comm" in h
+    assert "commMode" in h and "◉ topluluk" in h
+    assert "commColor" in h and "küme " in h               # topluluk modunda hale rengi/etiketi
+
+
+def test_template_zaman_tuneli_replay():
+    """D: kalıcı zaman tüneli (HIST) + son olayları tekrar oynatma (REC/replay)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "HIST.push" in h and "function renderTL" in h and 'id="tl"' in h and 'id="btl"' in h
+    assert "function replay" in h and "REC.push" in h and "replaying" in h
+    assert "tekrar oynat" in h
+
+
+def test_template_saglik_kararlilik():
+    """E: header'da kararlılık skoru (son çağrı başarı oranı) + LIVE'da /health uptime."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="hp"' in h and "function stability" in h and "function healthChip" in h
+    assert "/health" in h and "uptime_s" in h
+    assert ".warn{" in h                                    # düşük kararlılıkta kırmızı
+
+
+def test_template_evrim_paneli():
+    """Evrim izleme: header 🧬 nesil rozeti + evrim paneli + canlı akışta yeni basamak."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="ev"' in h and 'id="evp"' in h and 'id="bev"' in h
+    assert "function renderEvrim" in h and "function updateEv" in h
+    assert "DATA.evrim" in h and "nesil " in h
+
+
+def test_template_evrim_trend_ve_isik():
+    """BEYIN-V11: nesil trendi sparkline + yeşil-seri rozeti + her yeni basamakta ilgili düğüme ışık."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "function evrimSpark" in h and "function evrimStreak" in h
+    assert "🟢" in h                                         # yeşil-seri rozeti
+    assert 'fire("agent.idle_evolve"' in h                    # yeni evrim basamağı -> düğüm ışığı
+    assert 'bfs("agent.idle_evolve","agent.autopilot")' in h   # evrim -> otopilot akışına ışın
+
+
+def test_build_evrim_anahtari(monkeypatch, tmp_path):
+    """build() 'evrim' (nesil + basamaklar) içerir; günlük yoksa gen=0."""
+    from tools import beyin_graph as B
+    monkeypatch.setattr(B, "ROOT", tmp_path)
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    e = B._evrim()
+    assert "gen" in e and "steps" in e and e["gen"] == 0
+
+
+def test_template_ortam_paneli_ve_esc():
+    """Ortam/yetenek paneli (nerede/ne yapabilirim) + esc() HTML-escape tanımlı (gizli bug fix)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="ort"' in h and 'id="ortp"' in h and 'id="bort"' in h
+    assert "function renderOrtam" in h and "function updateOrt" in h
+    assert "DATA.ortam" in h and "kamera = görme" in h          # kamera->görme ibaresi
+    assert "const esc=" in h                                     # esc artık tanımlı
+
+
+def test_build_ortam_anahtari():
+    """build() 'ortam' (canlı sonda) içerir; venue dolu."""
+    from tools import beyin_graph as B
+    o = B._ortam()
+    assert "venue" in o
+
+
+def test_template_kapasite_orgu_paneli():
+    """Yetenek örgüsü UI: diğer yüzeyler + veri yolu son istekler (DATA.kapasite)."""
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "DATA.kapasite" in h and "diğer yüzeyler" in h and "veri yolu" in h
+
+
+def test_build_kapasite_anahtari():
+    """build() 'kapasite' (örgü: venues + bus) içerir."""
+    from tools import beyin_graph as B
+    k = B._kapasite()
+    assert "venues" in k and "bus" in k
+
+
+def test_build_cam_ve_template_widget():
+    """Kamera: build()['cam']={latest,list} + sayfada sürüklenebilir kare + çek/büyüt."""
+    from tools import beyin_graph as B
+    c = B._cam()
+    assert "latest" in c and "list" in c
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert 'id="campanel"' in h and 'id="camimg"' in h and 'id="bcam"' in h
+    assert "function updateCam" in h and "/cekfoto" in h and "/cam/" in h
+    assert "pointerdown" in h and "pointermove" in h          # sürüklenebilir
+
+
+def _git_repo(tmp_path, monkeypatch, branch="claude/continue"):
+    import subprocess
+    subprocess.run(["git", "init", "-q", "-b", branch], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i"], cwd=tmp_path, check=True)
+    monkeypatch.setattr(bg, "ROOT", tmp_path)
+    monkeypatch.setenv("LOS_BEYIN_PUSH", "0")
+
+
+def _log(tmp_path):
+    import subprocess
+    return subprocess.run(["git", "log", "--format=%s"], cwd=tmp_path, capture_output=True, text=True).stdout.splitlines()
+
+
+def test_custom_set_commit_miras_ve_sil(tmp_path, monkeypatch):
+    _git_repo(tmp_path, monkeypatch)
+    r = bg.custom_set({"name": "üçgen", "color": "mavi", "note": "x"})
+    assert r["committed"] and not r["updated"] and r["node"]["color"] == "#0a84ff"
+    r = bg.custom_set({"name": "üçgen", "shape": "üçgen", "glow": True, "colors": ["kırmızı", "#abc", "zzz"]})
+    n = r["node"]
+    assert r["updated"] and n["shape"] == "triangle" and n["glow"] is True and n["color"] == "#0a84ff" and n["note"] == "x"
+    assert n["colors"] == ["#ff453a", "#abc", "#0a84ff"]  # geçersiz renk varsayılana düşer
+    assert bg.custom_set({"name": "k", "shape": "uzay"})["node"]["shape"] == "circle"
+    assert _log(tmp_path)[:2] == ["beyin: nokta eklendi k", "beyin: nokta güncellendi üçgen"]
+    g = bg.custom_remove("nokta:k")
+    assert g["removed"] and _log(tmp_path)[0] == "beyin: nokta silindi k"
+    for bad in ({"name": " "}, "x", {"name": "a\nb"}):
+        try:
+            bg.custom_set(bad)
+            assert False
+        except ValueError:
+            pass
+    try:
+        bg.custom_remove("yok")
+        assert False
+    except ValueError:
+        pass
+
+
+def test_custom_yanlis_dalda_commit_atmaz(tmp_path, monkeypatch):
+    _git_repo(tmp_path, monkeypatch, branch="main")
+    r = bg.custom_set({"name": "a"})
+    assert r["committed"] is False and "claude/continue" in r["note"]
+    assert bg.custom_path().exists() and _log(tmp_path) == ["i"]
+
+
+def test_custom_yalniz_kendi_dosyasini_commitler(tmp_path, monkeypatch):
+    import subprocess
+    _git_repo(tmp_path, monkeypatch)
+    (tmp_path / "baska.txt").write_text("x")
+    subprocess.run(["git", "add", "baska.txt"], cwd=tmp_path, check=True)
+    bg.custom_set({"name": "a"})
+    files = subprocess.run(["git", "show", "--name-only", "--format=", "HEAD"], cwd=tmp_path, capture_output=True, text=True).stdout.split()
+    assert files == ["reports/beyin_custom.json"]
+
+
+def test_build_ozel_dugum_ve_sinaps(tmp_path, monkeypatch):
+    _git_repo(tmp_path, monkeypatch)
+    (tmp_path / "agent").mkdir()
+    (tmp_path / "agent" / "loop.py").write_text("x = 1\n")
+    bg.custom_set({"name": "üçgen", "shape": "triangle", "glow": True, "links": ["agent.loop", "yok.boyle"]})
+    d = bg.build(prev_path=tmp_path / "yok.json")
+    n = next(n for n in d["nodes"] if n["id"] == "nokta:üçgen")
+    assert n["custom"] and n["shape"] == "triangle" and n["glow"] is True
+    assert {"s": "nokta:üçgen", "t": "agent.loop", "k": "note"} in d["edges"]
+    assert not any(e["t"] == "yok.boyle" for e in d["edges"])
+    json.dumps(d)
+
+
+def test_apply_directives(monkeypatch):
+    calls = []
+    monkeypatch.setattr(bg, "custom_set", lambda s: calls.append(("set", s)) or {"name": s["name"], "updated": False, "committed": True, "commit": "abc", "pushed": True})
+    monkeypatch.setattr(bg, "custom_remove", lambda n: calls.append(("rm", n)) or {"name": n, "committed": False, "note": "x"})
+    monkeypatch.setattr(bg, "add_task", lambda t: calls.append(("task", t)) or "id1")
+    txt = 'Tamam.\n@@BEYIN {"op":"set","name":"ü","shape":"triangle"}\n@@BEYIN {"op":"remove","name":"k"}\n@@GOREV yeni özellik yaz\n@@BEYIN {bozuk'
+    clean, acts = bg._apply_directives(txt)
+    assert clean.splitlines() == ["Tamam.", "@@BEYIN {bozuk"] or clean.startswith("Tamam.")
+    assert [c[0] for c in calls] == ["set", "rm", "task"] and calls[2][1] == "yeni özellik yaz"
+    assert [a["kind"] for a in acts][:3] == ["nokta", "nokta", "gorev"] and all(a["ok"] for a in acts[:3])
+    assert not acts[3]["ok"] or acts[3]["kind"] == "beyin"  # bozuk JSON hata olarak döner, çökmez
+    assert "commit abc" in acts[0]["text"] and "push ok" in acts[0]["text"]
+
+
+def test_stream_komut_calistirir(monkeypatch):
+    monkeypatch.setattr(bg, "answer_stream", lambda q, h=None, n=None: iter(["Ekledim.\n", '@@BEYIN {"op":"set","name":"z"}\n']))
+    monkeypatch.setattr(bg, "custom_set", lambda s: {"name": s["name"], "updated": False, "committed": True, "commit": "c1", "pushed": False, "note": "push yok"})
+    s = _srv(monkeypatch)
+    _, body = _req(s.server_address[1], "POST", "/ask", {"q": "z ekle", "stream": True})
+    done = json.loads(body.splitlines()[-1])
+    assert done["done"] and done["clean"] == "Ekledim." and done["actions"][0]["ok"] and "c1" in done["actions"][0]["text"]
+    s.shutdown()
+
+
+def test_sys_yapamam_demez_ve_komut_ogretir():
+    assert "@@BEYIN" in bg.SYS and "@@GOREV" in bg.SYS and "yapamam" in bg.SYS
+
+
+def test_sayfada_komut_sonucu():
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    assert "actFx" in h and "j.actions" in h and "j.clean" in h
+
+
+# ---------- v6: kaynak etiketi, kullanım sıklığı, token'lı fetch ----------
+def test_commit_kaynak_etiketi():
+    from tools import beyin_graph as B
+    assert B._src_of("live: 3 dosya") == "ajan" and B._src_of("evrim: agent/client.py") == "evrim"
+    assert B._src_of("autopilot(#ab): x") == "otopilot" and B._src_of("beyin: nokta") == "claude"
+
+
+def test_src_of_oto_evrim_gorevi():
+    """idle_evolve.tick görevi 'autopilot(#id): [oto-evrim] ...' olarak commit'lenir; 'otopilot' yerine 'evrim' sayılmalı."""
+    assert bg._src_of("autopilot(#7f3a): [oto-evrim] method.run icin test ekle") == "evrim"
+    assert bg._src_of("AUTOPILOT(#1): [OTO-EVRIM] kucuk iyilestirme") == "evrim"
+
+
+def test_usage_arac_cagrisi_ve_git_dokunusu(monkeypatch):
+    from tools import beyin_graph as B
+    from tools import beyin_events as BE
+    monkeypatch.setattr(BE, "read", lambda limit=40: [{"kind": "tool", "name": "x"}] * 3 + [{"kind": "llm"}])
+    monkeypatch.setattr(B, "tools_info", lambda: [{"name": "x", "file": "tools/foo.py", "set": "s", "doc": ""}])
+    monkeypatch.setattr(B, "_git", lambda *a: "agent/loop.py\nagent/loop.py\ntools/foo.py\nREADME.md\n")
+    u = B._usage()
+    assert u["tool:x"] == 3 and u["tools.foo"] == 3 + 1 and u["agent.loop"] == 2 and "README" not in u
+
+
+def test_fetcher_token_varsa_authli_git_kullanir(monkeypatch):
+    import threading
+    from agent import livesync
+    from tools import beyin_graph as B
+    calls = []
+    monkeypatch.setattr(livesync, "token", lambda: "ghp_x")
+    monkeypatch.setattr(livesync, "_git", lambda *a, **k: calls.append((a, k)))
+    monkeypatch.setattr("time.sleep", lambda s: (_ for _ in ()).throw(SystemExit))
+    monkeypatch.delenv("LOS_BEYIN_FETCH", raising=False)
+    ths = []
+    monkeypatch.setattr(threading.Thread, "start", lambda self: ths.append(self))
+    B._start_fetcher(every=1)
+    try:
+        ths[0].run()
+    except SystemExit:
+        pass
+    assert calls and calls[0][0][:3] == ("fetch", "-q", "origin") and calls[0][1].get("auth") is True
+
+
+def test_template_v6_isaretleri_ve_js_sozdizimi(tmp_path):
+    import re
+    import shutil
+    import subprocess
+    from tools import beyin_graph as B
+    html = B.render({"generated": "2026-11-28T00:00:00Z", "nodes": [], "edges": [], "signals": [], "events": [],
+                     "board": [], "agents": {}, "changes": {"dirty": [], "commits": []}, "usage": {},
+                     "stats": {"nodes": 0, "edges": 0, "tools": 0, "born_nodes": 0, "born_edges": 0}}, live=True)
+    for k in ("function recomputeImp", "const RG=", "function tgt(", "function qcurve(", "function drawBrain(", "function grp(", "function renderChg",
+              'id="bc"', 'id="chg"', "const SRC=", "SUB=["):
+        assert k in html, k
+    node = shutil.which("node")
+    if node:
+        js = re.search(r"<script>(.*?)</script>", html, re.S).group(1)
+        f = tmp_path / "p.js"
+        f.write_text(js, encoding="utf-8")
+        r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[:300]
+
+
+def test_template_gradient_renkleri_gecerli():
+    """Regresyon: 3 haneli hex (#999) + alfa eki '#9993a' olur ve addColorStop
+    SyntaxError atip cizim dongusunu durdurur (ekran donar, dugum/sinaps gorunmez)."""
+    import pathlib
+    s = (pathlib.Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert '"#999"' not in s
+    assert 'o.c+"3a"' not in s and 'o.c+"00"' not in s
+    assert 'ca(o.c,"3a")' in s
+    # cizim hatasi dongüyü öldürmemeli
+    assert "function frame(ts)" in s and "try{frame(ts)}" in s
+
+
+def test_activity_ajan_commit_ve_llm_durumu():
+    import datetime as dt
+    import tools.beyin_graph as bg
+    now = dt.datetime(2026, 11, 28, 12, 0, tzinfo=dt.timezone.utc)
+    ch = {"commits": [
+        {"s": "pulse: beyin aralik aciliyor", "ts": "2026-11-28T11:55:00+00:00", "src": "claude"},
+        {"s": "live: gorev", "ts": "2026-11-28T09:00:00+00:00", "src": "ajan"},
+    ]}
+    sig = [{"ts": now.timestamp() - 30, "ok": False}]
+    a = bg._activity({}, ch, sig, now=now)
+    assert a["claude"]["on"] and a["claude"]["text"] == "beyin aralik aciliyor"
+    assert a["termux"]["on"] is False and a["termux"]["age"] > 100
+    assert a["LLM"]["on"] and a["LLM"]["ok"] is False
+    # claim (pano) her zaman aktif
+    b = bg._activity({"actions": {"id": "x1", "text": "is"}}, {"commits": []}, [], now=now)
+    assert b["actions"]["on"] and "x1" in b["actions"]["text"]
+
+
+def test_pulse_commit_claude_kaynagi():
+    import tools.beyin_graph as bg
+    assert bg._src_of("pulse: bir sey") == "claude"
+
+
+def test_template_v9_bulut_ve_belirgin_dugumler():
+    import pathlib
+    s = (pathlib.Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert "function spr(c)" in s and "drawImage(spr(" in s   # grup bulutu (onbellekli sprite)
+    assert "function lab(" in s and "strokeText" in s          # konturlu okunur etiket
+    assert 'n.kind==="ext")n.r=' in s and 'n.id==="losmanchos")n.r=34' in s  # ajan/LLM/kullanici/cekirdek buyuk
+    assert "n.imp>.5||" not in s                               # etiket yalniz hub/ext/secili

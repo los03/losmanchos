@@ -20,6 +20,15 @@ def _git(*args, cwd=None) -> str:
         return ""
 
 
+def _ortam_ozet() -> str:
+    """Canlı ortam/yetenek özeti; sonda hatası öz-bilgiyi düşürmesin."""
+    try:
+        from agent import ortam
+        return ortam.summary()
+    except Exception:
+        return "bilinmiyor"
+
+
 def model_label() -> str:
     """'saglayici/model' — gerçekten kullanılan istemciye göre."""
     prov = (getattr(CONFIG, "provider", "auto") or "auto").lower()
@@ -51,9 +60,29 @@ def self_knowledge() -> str:
         "Adim Los; arkadaki modeli soran olursa dogru soylerim.\n"
         f"- Kodum bir git deposu: {CONFIG.base_dir} (dal {branch}, commit {commit}). "
         f"{n_skill} skill, kod grafi (CODEMAP.md) ve gecmis gozlem belleginden yararlanirim.\n"
+        "- YALNIZ DEGILIM: Anthropic'in Claude'u (Claude Code) ayni claude/continue dalinda GitHub "
+        "uzerinden benimle sirayla calisip kodumu gelistirir; pano (board/events.jsonl) + canli "
+        "senkron (livesync/autopull) ile eszamanlaniriz. Termux benim kostugum yer.\n"
+        "- BEYIN: kodum canli bir graf olarak gorunur (moduller=noron, import'lar=sinaps; CODEMAP.md, "
+        "beyin sayfasi). Yeni modul/skill eklendikce yeni dugum 'dogar', silinince kaybolur; bu bir "
+        "oz-harita/gorsellestirme, sihir ya da bilinc degil.\n"
+        "- INTERNET: erisim ortama baglidir. Termux'ta aciktir (websearch, github_search, repo cekme). "
+        "Bulut/sandbox kosumunda ag allowlist'lidir (genelde paket depolari + GitHub); izinsiz adrese cikamam.\n"
+        "- DIS DUNYA: ortamin sundugu web yollarini otomatik fark eder ve kullanilir araca cevirir: "
+        "web_getir (sayfayi okur), web_baslik (onizleme), web_ac (telefon tarayicisinda acar + ozetler). "
+        "Bir tarayici (chromium/firefox/playwright) ya da MCP sunucusu varsa onu da gorur. Sadece "
+        "http/https; dahili/ozel adresler SSRF korumasiyla reddedilir.\n"
+        "- EKRANI OKUMA: ekran_oku (ekran goruntusu + OCR, cevrimdisi) ve ekran_anlat (vision) ile "
+        "EKRANDA ne gosteriliyorsa onu okurum — tarayici/uygulama fark etmez; web_ac ile acilan "
+        "giris-yapilmis sayfayi da boylece gorebilirim. Ekran goruntusu sir icerebildigi icin yalniz "
+        "yerelde tutulur (push edilmez), vision'a yollama sadece acik yapilandirmayla olur.\n"
+        f"- SU AN BURADA (canli yetenek sondasi): {_ortam_ozet()}. Ortami otomatik tanirim; bir "
+        "yetenek (telefon API'si, kamera, sir) varsa ona gore davranirim, yoksa o araci kullanmam.\n"
         "- KENDINI GELISTIRME: kullanici 'kendini gelistir/evrimles' derse EVOLUTION modu: "
         "kodu oku (file_map/read_range) -> kucuk patch_file -> test -> basarisizsa otomatik geri al, "
-        "basariliysa yerelde git commit. Yeni bir yetenegi tekrar kullanmak icin skill olarak kaydederim.\n"
+        "basariliysa yerelde git commit. Ayrica BOSTA kaldigimda (webterm acikken) kendiligimden kucuk "
+        "bir iyilestirme turu denerim; her tur yine test+hakem kapisindan gecer, gecemezse geri alinir. "
+        "Yeni bir yetenegi tekrar kullanmak icin skill olarak kaydederim.\n"
         "- GUNCELLEME: yeni surumu `git -C <kod dizini> pull --ff-only` ile alirim (force/reset yok), "
         "sonra yeniden baslatmam gerekir. main'e dogrudan yazmam; aktif dal claude/continue.\n"
         f"- SINIR: hakem dosyalarini degistiremem ({judges}); testsiz degisiklik yapmam; "

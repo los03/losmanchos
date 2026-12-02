@@ -52,6 +52,20 @@ def test_save_dogrulama(sb):
     assert sb.save("ad", "x", "")[0] is False              # boş gövde
 
 
+def test_readme_indeks(sb):
+    md = sb.readme()
+    assert md.startswith("# Skills")
+    assert "tema" in md and "recon" in md                  # her skill listelenir
+    assert "Termux renk teması değiştir" in md             # açıklama geçer
+    assert "| Skill |" in md                               # tablo başlığı
+
+
+def test_write_readme_diske_yazar(sb):
+    p = sb.write_readme()
+    assert p.name == "README.md" and p.exists()
+    assert "recon" in p.read_text(encoding="utf-8")
+
+
 def test_frontmatter_yoksa_govde_tum_metin(sb):
     meta = sb._parse("başlıksız düz metin")
     assert meta["body"] == "başlıksız düz metin"

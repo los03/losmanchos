@@ -24,6 +24,17 @@ from agent.executor import classify_risk
     ("ls 2>/dev/null", "safe"),
     ("find . -name '*.smali' | head", "safe"),
     ("cat > ~/a.py << 'EOF'\nrm -rf x\nEOF", "safe"),
+    # find -exec: yalnız dar beyaz listedeki SALT-OKUNUR komutlar muaf (Actions'ta 'riskli, atlandi' -> 220 sn motor turu)
+    ("find tools/ -name '*.py' -exec wc -l {} +", "safe"),
+    ("find . -name '*.py' -exec wc -l {} \\;", "safe"),
+    ("find . -execdir cat {} +", "safe"),
+    ("find . -exec sh -c 'rm x' {} +", "confirm"),
+    ("find . -exec /bin/rm {} +", "confirm"),
+    ("find . -exec wc -l {} + -delete", "confirm"),
+    ("find . -exec cat {} + > out.txt", "confirm"),
+    ("find . -exec wc -l {} \\; -exec rm {} \\;", "confirm"),
+    ("find . -ok wc {} \\;", "confirm"),
+    ("find . -exec grep -l foo {} \\;", "confirm"),     # bayrak olmayan argüman: şüphede riskli
 ])
 def test_classify_risk(cmd, exp):
     assert classify_risk(cmd) == exp

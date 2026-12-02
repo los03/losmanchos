@@ -110,6 +110,49 @@ def get_meter() -> Meter:
     return _meter
 
 
+def prompt_breakdown(loop) -> dict:
+    """Bu tur için bağlam bileşenlerinin kaba karakter boyutu (gerçek API usage yok, tahmin).
+    Her bileşen best-effort: biri patlarsa diğerleri yine döner. /tasarruf komutu için."""
+    parts = {}
+    try:
+        parts["sistem (tam)"] = len(loop._system_prompt("full"))
+    except Exception:
+        pass
+    try:
+        parts["sistem (yalin/sohbet)"] = len(loop._system_prompt("chat"))
+    except Exception:
+        pass
+    try:
+        from agent import skillbook
+        parts["arac/skill semasi"] = len(skillbook.index() or "")
+    except Exception:
+        pass
+    try:
+        from agent.capabilities import awareness
+        parts["yetenek farkindaligi"] = len(awareness() or "")
+    except Exception:
+        pass
+    try:
+        parts["gecmis ozeti (context)"] = len(loop.context.summary() or "")
+    except Exception:
+        pass
+    try:
+        parts["bellek ozeti (memory)"] = len(loop.memory.summary() or "")
+    except Exception:
+        pass
+    try:
+        from agent import context_files
+        parts["proje baglam dosyasi"] = len(context_files.prompt_block() or "")
+    except Exception:
+        pass
+    try:
+        from agent import curated_memory
+        parts["kalici bellek/persona"] = len(curated_memory.prompt_block() or "")
+    except Exception:
+        pass
+    return parts
+
+
 def aggregate(path=None) -> dict:
     """state/meter.jsonl toplami: onceki/sonraki karsilastirma icin."""
     p = path or get_meter().file

@@ -1,0 +1,71 @@
+# live/log.md — ajanın Termux'ta yaptıkları (otomatik, redakte)
+
+- 2026-11-28 04:13:38 ✓ `canli git smoke testi`
+- 2026-11-28 09:46:19 ✓ `Selam`
+- 2026-11-28 09:47:34 ✓ `Dizinde hangi dosyalar var`
+- 2026-11-28 09:54:02 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 09:57:35 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 09:58:46 ✓ `[beyin sohbeti; kısa yanıtla] Sayfada seçili düğüm: nokta:claude-test (ozel, 40 satır). Gelen: yok. Giden: agent.loop, losmanchos. Açıklama:`
+- 2026-11-28 10:07:01 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 11:46:37 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 11:48:26 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 11:49:46 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28 11:52:40 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28T08:53:24Z oto-evrim: done tamam
+- 2026-11-28T08:53:54Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T08:58:57Z oto-evrim: fail değişiklik yok (koşucu çıktısı:  ────────────────────────────────────────────────── ✓ İŞLEM BİTTİ  ·
+- 2026-11-28T09:06:10Z oto-evrim: done tamam
+- 2026-11-28T09:06:40Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T09:13:56Z oto-evrim: fail test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_bekle
+- 2026-11-28T09:59:49Z oto-evrim: done tamam
+- 2026-11-28T10:00:19Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T10:07:48Z oto-evrim: done tamam
+- 2026-11-28T10:17:31Z oto-evrim: fail test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_bekle
+- 2026-11-28T10:25:21Z oto-evrim: done tamam
+- 2026-11-28T10:29:46Z oto-evrim: fail değişiklik yok (koşucu çıktısı:  ────────────────────────────────────────────────── ✓ İŞLEM BİTTİ  ·
+- 2026-11-28T11:05:02Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T11:08:15Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T11:11:25Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T11:20:46Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T11:28:29Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T11:39:46Z oto-evrim: done tamam
+- 2026-11-28T12:08:12Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T12:13:14Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T12:13:44Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T12:24:49Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T12:33:49Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T12:42:30Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T13:10:57Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T13:16:29Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T13:16:59Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T13:27:37Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T13:36:35Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T13:46:47Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T14:14:52Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T14:19:26Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T14:22:44Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T14:30:38Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T14:39:20Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T14:51:07Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T15:17:53Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T15:22:35Z oto-evrim: bos önerilecek iyileştirme yok
+- 2026-11-28T15:23:05Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T16:37:34Z oto-evrim: hata LLM yanıt vermedi: Claude şu an bağlı değil
+- 2026-11-28T16:56:18Z oto-evrim: hata LLM yanıt vermedi: Claude şu an bağlı değil
+- 2026-11-28T17:58:42Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T18:05:40Z oto-evrim: done tamam
+- 2026-11-28T18:08:40Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T20:40:30Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28 23:55:05 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-11-28T20:58:52Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T20:59:22Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T20:59:52Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T21:00:22Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T21:00:52Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-28T21:06:50Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-29T01:13:50Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-29T01:14:21Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-29T01:14:51Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-29T01:15:21Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-11-29T01:23:49Z oto-evrim: done tamam
+- 2026-11-29T01:24:19Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)

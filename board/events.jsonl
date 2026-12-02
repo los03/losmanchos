@@ -91,3 +91,60 @@
 {"ts": "2026-11-27T17:09:34+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261127"}
 {"ts": "2026-11-27T20:15:33+00:00", "ev": "claim", "id": "3af4f7", "who": "actions"}
 {"ts": "2026-11-27T20:23:05+00:00", "ev": "fail", "id": "3af4f7", "who": "actions", "note": "değişiklik yok (koşucu çıktısı:  BİTTİ  ·  22.4s ──────────────────────────────────────────────────   \u001b[0m❯   ⛔ DeepSeek: Mesajlar çok sık. Daha sonra tekrar deneyin.   ℹ  Görüşürüz!)"}
+{"ts": "2026-11-27T23:19:15+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261128"}
+{"ts": "2026-11-27T23:19:16+00:00", "ev": "release", "id": "3af4f7", "who": "claude-20261128", "note": "yayınlanamadı"}
+{"ts": "2026-11-27T23:19:30+00:00", "ev": "claim", "id": "3af4f7", "who": "claude-20261128"}
+{"ts": "2026-11-27T23:19:30+00:00", "ev": "claim", "id": "d0e442", "who": "claude-20261128"}
+{"ts": "2026-11-27T23:21:34+00:00", "ev": "done", "id": "3af4f7", "who": "claude-20261128", "note": "_label_run: run_once done->good, fail->bad (distill task etiketi), try/except; tests/test_autopilot_labels.py 6 test"}
+{"ts": "2026-11-27T23:21:34+00:00", "ev": "done", "id": "d0e442", "who": "claude-20261128", "note": "agent/dashboard.py stdlib graf panosu (/data.json, 5sn, SVG, koyu/acik); tests/test_dashboard.py 6 test; python -m agent.dashboard"}
+{"ts": "2026-11-28T05:23:15+00:00", "ev": "add", "id": "18b7ce", "who": "termux-localhost-18316", "text": "GIT: güncelle"}
+{"ts": "2026-11-28T07:09:10+00:00", "ev": "add", "id": "e53d3f", "who": "claude", "text": "TAM ONLINE: sistemi telefona/Termux'a bagimli olmadan 7/24 online calistir. Adimlar (her biri ayri commit, testli, hakem dosyalarina dokunma): 1) agent.webterm + beyin sayfasini GitHub Actions/ucuz VPS'te servis olarak calistir (systemd/docker, /health, otomatik yeniden baslatma). 2) Uzaktan erisim: HTTPS + kimlik dogrulama (tunel ya da reverse proxy), token/sirlar yalniz ortam degiskeni/secret. 3) Gorev kuyrugu + otopilot: gorevler git panosundan, gece/gunduz surekli; limit/token butcesi ve yedek saglayici. 4) Durum/gozlem: canli sayfa public-readonly gorunum, hata bildirimi (webhook). Once mevcut yapiyi (Termux servis, Actions otopilot) oku, kisa bir mimari plan + docs/ONLINE.md yaz, sonra 1. adimi uygula."}
+{"ts": "2026-11-28T07:17:14+00:00", "ev": "claim", "id": "18b7ce", "who": "termux-vm-7943"}
+{"ts": "2026-11-28T08:35:36+00:00", "ev": "claim", "id": "18b7ce", "who": "termux-localhost-7372"}
+{"ts": "2026-11-28T08:38:59+00:00", "ev": "add", "id": "fd30a8", "who": "termux-localhost-21555", "text": "Evrimleş"}
+{"ts": "2026-11-28T08:39:00+00:00", "ev": "claim", "id": "e53d3f", "who": "termux-localhost-21555"}
+{"ts": "2026-11-28T08:43:59+00:00", "ev": "claim", "id": "fd30a8", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T08:45:12+00:00", "ev": "add", "id": "a85b38", "who": "termux-localhost-2107", "text": "Evrimleş"}
+{"ts": "2026-11-28T08:45:47+00:00", "ev": "add", "id": "d49f4a", "who": "termux-localhost-2107", "text": "Ne yapıyorsun"}
+{"ts": "2026-11-28T08:53:20+00:00", "ev": "done", "id": "fd30a8", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T08:54:25+00:00", "ev": "claim", "id": "a85b38", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T08:58:54+00:00", "ev": "fail", "id": "a85b38", "who": "termux-localhost-2107", "note": "değişiklik yok (koşucu çıktısı:  ────────────────────────────────────────────────── ✓ İŞLEM BİTTİ  ·  45.3s ──────────────────────────────────────────────────   \u001b[0m❯   ℹ  Görüşürüz!)"}
+{"ts": "2026-11-28T08:59:28+00:00", "ev": "claim", "id": "a85b38", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T09:06:08+00:00", "ev": "done", "id": "a85b38", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T09:07:11+00:00", "ev": "claim", "id": "d49f4a", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T09:13:52+00:00", "ev": "fail", "id": "d49f4a", "who": "termux-localhost-2107", "note": "test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
+{"ts": "2026-11-28T09:53:36+00:00", "ev": "claim", "id": "18b7ce", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T09:59:47+00:00", "ev": "done", "id": "18b7ce", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T10:00:50+00:00", "ev": "claim", "id": "e53d3f", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T10:07:46+00:00", "ev": "done", "id": "e53d3f", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T10:08:19+00:00", "ev": "claim", "id": "d49f4a", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T10:17:26+00:00", "ev": "fail", "id": "d49f4a", "who": "termux-localhost-2107", "note": "test kapısı kırmızı: yeni kırık: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
+{"ts": "2026-11-28T10:18:09+00:00", "ev": "claim", "id": "d49f4a", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T10:25:18+00:00", "ev": "done", "id": "d49f4a", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T10:28:32+00:00", "ev": "add", "id": "ca294f", "who": "otopilot", "text": "HANDOFF'taki yarım işi tamamla: Tek main + kod grafı devam; büyük metot refaktörü + client sağlamlığı"}
+{"ts": "2026-11-28T10:28:36+00:00", "ev": "claim", "id": "ca294f", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T10:29:44+00:00", "ev": "fail", "id": "ca294f", "who": "termux-localhost-2107", "note": "değişiklik yok (koşucu çıktısı:  ────────────────────────────────────────────────── ✓ İŞLEM BİTTİ  ·  46.2s ──────────────────────────────────────────────────   \u001b[0m❯   ℹ  Görüşürüz!)"}
+{"ts": "2026-11-28T10:57:19+00:00", "ev": "claim", "id": "ca294f", "who": "actions"}
+{"ts": "2026-11-28T11:00:21+00:00", "ev": "done", "id": "ca294f", "who": "actions", "note": "tamam"}
+{"ts": "2026-11-28T11:34:49+00:00", "ev": "add", "id": "87ccd5", "who": "otopilot", "text": "Kırık testleri düzelt: tests/test_parallel_recon.py::test_takilan_kaynak_digerlerini_beklemez"}
+{"ts": "2026-11-28T11:34:52+00:00", "ev": "claim", "id": "87ccd5", "who": "termux-localhost-2107"}
+{"ts": "2026-11-28T11:39:44+00:00", "ev": "done", "id": "87ccd5", "who": "termux-localhost-2107", "note": "tamam"}
+{"ts": "2026-11-28T17:58:40+00:00", "ev": "add", "id": "b713f1", "who": "idle-evolve", "text": "[oto-evrim] `agent/handoff.py` dışında, testsiz kalmış bir yardımcı modül için (depo codemap'inden uygun olanı seçip) minimal pytest testi ekle."}
+{"ts": "2026-11-28T17:59:13+00:00", "ev": "claim", "id": "b713f1", "who": "termux-localhost-11923"}
+{"ts": "2026-11-28T18:05:38+00:00", "ev": "done", "id": "b713f1", "who": "termux-localhost-11923", "note": "tamam"}
+{"ts": "2026-11-28T18:08:38+00:00", "ev": "add", "id": "03b668", "who": "idle-evolve", "text": "[oto-evrim] `agent/` içinde test kapsamı olmayan `context_builder.py` modülüne, `build_context` fonksiyonunun boş geçmiş ve eksik alan durumlarını doğrulayan küçük bir birim testi ekle."}
+{"ts": "2026-11-28T18:09:11+00:00", "ev": "claim", "id": "03b668", "who": "termux-localhost-11923"}
+{"ts": "2026-11-28T19:45:02+00:00", "ev": "cancel", "id": "03b668", "who": "termux-vm-7188", "note": "context_builder.py yok — halusinasyon hedef; propose gercek modul listesiyle beslenecek"}
+{"ts": "2026-11-28T20:40:56+00:00", "ev": "add", "id": "0de989", "who": "termux-localhost-13598", "text": "ajan:termux: kamerayı aç fotoğraf çek bana söyle"}
+{"ts": "2026-11-28T20:41:01+00:00", "ev": "claim", "id": "0de989", "who": "termux-localhost-13598"}
+{"ts": "2026-11-28T20:41:28+00:00", "ev": "add", "id": "5d11a0", "who": "termux-localhost-13598", "text": "ajan:termux: kamerayı aç ve fotoğraf çek"}
+{"ts": "2026-11-28T20:55:16+00:00", "ev": "add", "id": "b65935", "who": "termux-localhost-14772", "text": "kameraları listele\narka kameradan foto çek"}
+{"ts": "2026-11-28T20:57:21+00:00", "ev": "add", "id": "813337", "who": "termux-localhost-18609", "text": "Arka kameradan fotoğraf çek"}
+{"ts": "2026-11-28T20:57:48+00:00", "ev": "add", "id": "fe0c49", "who": "termux-localhost-18609", "text": "Fotoğraf nerede"}
+{"ts": "2026-11-28T21:01:24+00:00", "ev": "claim", "id": "5d11a0", "who": "termux-localhost-18609"}
+{"ts": "2026-11-29T01:15:52+00:00", "ev": "claim", "id": "0de989", "who": "termux-localhost-18185"}
+{"ts": "2026-11-29T01:23:47+00:00", "ev": "done", "id": "0de989", "who": "termux-localhost-18185", "note": "tamam"}
+{"ts": "2026-12-01T05:56:36+00:00", "ev": "claim", "id": "5d11a0", "who": "actions"}
+{"ts": "2026-12-01T05:58:12+00:00", "ev": "fail", "id": "5d11a0", "who": "actions", "note": "koşucu başarısız:   ℹ  Yeni oturum açılacak...\n  ❌ Oturum açılamadı: DeepSeek token geçersiz veya süresi dolmuş \n(INVALID_TOKEN). state/token dosyasını güncelleyin.\n"}
+{"ts": "2026-12-02T02:00:29+00:00", "ev": "claim", "id": "5d11a0", "who": "actions"}
+{"ts": "2026-12-02T02:02:05+00:00", "ev": "fail", "id": "5d11a0", "who": "actions", "note": "koşucu başarısız:   ℹ  Yeni oturum açılacak...\n  ❌ Oturum açılamadı: DeepSeek token geçersiz veya süresi dolmuş \n(INVALID_TOKEN). state/token dosyasını güncelleyin.\n"}
