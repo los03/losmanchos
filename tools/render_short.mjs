@@ -1,6 +1,6 @@
-// Beyin sayfasını dikey YouTube Short mp4'e render eder (chromium + ffmpeg).
+// Beyin sayfasını YouTube Shorts (1080x1920, 30 fps, h264+aac, <=60 sn) mp4'e render eder.
 // Kullanım: node tools/render_short.mjs [html] [out.mp4] [saniye]
-// Kareler gerçek-zaman yakalanır; gerçek fps ölçülüp ffmpeg'e verilir (akıcı oynatım).
+// Playwright sanal saati (page.clock) kullanır: her kare tam 1/30 sn ilerler -> akıcı, runner hızından bağımsız.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
@@ -9,32 +9,33 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
-const SECS = parseInt(process.argv[4] || "20", 10);
-const W = 1080, H = 1920, CW = 540, CH = 960, DIR = "/tmp/beyin_frames";
-
+const SECS = Math.min(58, parseInt(process.argv[4] || "40", 10));   // Shorts: 60 sn altı
+const FPS = 30, DIR = "/tmp/beyin_frames";
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR, { recursive: true });
 
 const b = await chromium.launch({ args: ["--force-color-profile=srgb"] });
-const pg = await b.newPage({ viewport: { width: CW, height: CH }, deviceScaleFactor: 2 });
+const pg = await b.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 2 });   // 1080x1920 çıktı
 await pg.emulateMedia({ colorScheme: "dark" });
-await pg.goto("file://" + HTML);
-await pg.waitForTimeout(1800);                       // init + ilk kareler
-
-const t0 = Date.now();
-let n = 0;
-while (Date.now() - t0 < SECS * 1000) {
-  await pg.screenshot({ path: `${DIR}/f${String(n).padStart(4, "0")}.png` });
-  n++;
+await pg.clock.install({ time: 0 });
+await pg.goto("file://" + HTML + "?short");
+await pg.clock.runFor(1800);
+const N = SECS * FPS;
+for (let i = 0; i < N; i++) {
+  await pg.clock.runFor(1000 / FPS);
+  await pg.screenshot({ path: `${DIR}/f${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 92 });
 }
-const fps = Math.max(1, Math.round((n / (Date.now() - t0)) * 1000));
 await b.close();
-console.log(`${n} kare · ~${fps} fps · ${SECS}s`);
+console.log(`${N} kare · ${FPS} fps · ${SECS}s`);
 
 execFileSync("ffmpeg", [
-  "-y", "-framerate", String(fps), "-i", `${DIR}/f%04d.png`,
-  "-c:v", "libx264", "-preset", "medium", "-crf", "20",
-  "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-  "-vf", `scale=${W}:${H}:flags=lanczos`, OUT,
+  "-y", "-framerate", String(FPS), "-i", `${DIR}/f%04d.jpg`,
+  "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest",
+  "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+  "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+  "-vf", "scale=1080:1920:flags=lanczos,setsar=1", OUT,
 ], { stdio: "inherit" });
+for (const t of [4, 9, 16, 28]) {
+  if (t < SECS) execFileSync("ffmpeg", ["-y", "-ss", String(t), "-i", OUT, "-frames:v", "1", path.join(path.dirname(OUT), `kare${t}.png`)], { stdio: "ignore" });
+}
 console.log("mp4:", OUT);

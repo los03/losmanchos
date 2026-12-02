@@ -18,9 +18,9 @@ const J=[
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;
-function play(){const j=J[ji%J.length];ji++;turn++;t0=Date.now();
+function play(){const ORD=SHORT?[0,2,1,3]:[0,1,2,3],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();
  j.forEach((a,i)=>setTimeout(()=>{USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:(t0+i*2000)/1000})},i*2000));
- setTimeout(play,j.length*2000+7000)}
+ setTimeout(play,j.length*2000+(SHORT?1200:7000))}
 setTimeout(play,1500);
 setTimeout(()=>feed("📊 düğmesine bas: boyut = kullanım. 🎥: kamera takibi","#8b93a7"),3000);
 })();
