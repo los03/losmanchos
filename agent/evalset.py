@@ -112,6 +112,15 @@ def _prompt(t, d):
             f"olustur/duzenle, baska yere dokunma. Gorev: {t['prompt']}").replace("\n", " ")
 
 
+def _redact(s):
+    """Kayda token/sir sizmasin: bilinen env degerlerini maskele."""
+    for k in ("DEEPSEEK_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"):
+        v = os.environ.get(k)
+        if v and len(v) > 8:
+            s = s.replace(v, "***")
+    return s
+
+
 def _agent_runner(prompt, workdir):
     """Ajani headless kosturur (cron.default_runner ile ayni giris), calisma dizini = gecici klasor."""
     from config import CONFIG
@@ -149,22 +158,25 @@ def run_all(runner=None, only=None, tasks=None) -> dict:
     """Gorevleri sirayla kosar. runner(prompt, workdir) -> (ok, cikti). Sonuc kaydini dondurur (yazmaz)."""
     sel = [t for t in (tasks or TASKS) if not only or t["id"] in only]
     runner = runner or _agent_runner
-    res, t0 = {}, time.time()
+    res, notes, t0 = {}, {}, time.time()
     for t in sel:
         with tempfile.TemporaryDirectory(prefix=f"los_eval_{t['id']}_") as d:
             t["setup"](d)
+            out = ""
             try:
-                runner(_prompt(t, d), d)
-            except Exception:
-                pass                                       # ajan patlasa da dosya durumu olculur
+                out = str(runner(_prompt(t, d), d)[1])
+            except Exception as e:
+                out = f"istisna: {e}"                      # ajan patlasa da dosya durumu olculur
             try:
                 res[t["id"]] = bool(t["check"](d))
             except Exception:
                 res[t["id"]] = False
+            if not res[t["id"]]:
+                notes[t["id"]] = _redact(out)[-240:]
     n, p = len(res), sum(res.values())
     return {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "gen": _gen(), "head": _head(),
             "total": n, "passed": p, "score": round(p / n, 3) if n else 0.0, "tasks": res,
-            "secs": int(time.time() - t0)}
+            "notes": notes, "secs": int(time.time() - t0)}
 
 
 def _path():
