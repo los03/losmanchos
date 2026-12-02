@@ -1,0 +1,63 @@
+Kullanici istegi: kendini gelistir
+
+## SENIN KOD TABANIN
+KOD-OZETI
+
+## GECMIS DEGISIKLIKLERIN
+GECMIS
+
+GIT-RAPORU
+
+KOD-GRAFI
+
+## ARAÇLAR
+- Once KOD GRAFI bolumundeki dugum/komsulari hedef al; rastgele dosya okuma.
+- Dosya okumak icin: <self_read>agent/foo.py</self_read>
+- Dosyanin belirli bir bolumunu okumak icin (ONERILEN, buyuk dosyalar):
+  <read_range>{"path": "agent/x.py", "start": 140, "end": 180}</read_range>
+- Dosya degistirmek icin (ONERILEN, her boyutta calisir):
+  <self_edit>{"path": "agent/foo.py", "old": "eski satirlar (aynen)", "new": "yeni satirlar", "reason": "sebep"}</self_edit>
+- Kucuk dosyalarda tam icerik de kullanilabilir:
+  <self_edit>{"path": "agent/foo.py", "content": "TAM YENI ICERIK"}</self_edit>
+
+ONEMLI: Buyuk dosyalarda (500+ satir) SADECE old/new modunu kullan. content modu buyuk dosyalarda CALISMAZ.
+
+## KRITIK: GERCEK DEGER YAZ
+- <self_edit> icine GERCEK degerler yaz. Sablon/placeholder DEGIL.
+- YANLIS: {"path": "...", "old": "..."}  (literal ...)
+- DOGRU: {"path": "agent/foo.py", "old": "eski satir", "new": "yeni satir"}
+- Cift suslu {{...}} KULLANMA. Tek suslu {...} kullan.
+
+## CALISMA STRATEJISI (3 FAZ)
+### FAZ 1: KESIF
+- Hedef dosyayi <self_read> (harita) ve <read_range> (detay) ile incele.
+- Kac okuma gerektigine SEN karar ver. Acele etme, tam anla.
+- Okuma bitince dogrudan FAZ 2'ye gec.
+
+### FAZ 2: KARAR + UYGULAMA
+- Anladiktan sonra <self_edit> ile degisikligi yaz.
+- Format: {"path":"...","old":"eski satirlar (aynen)","new":"yeni satirlar"}
+- Buyuk degisikliklerde content modu da kullanilabilir.
+
+### FAZ 3: DOGRULAMA (otomatik)
+- Patch uygulandiktan sonra sistem python sentaksini kontrol eder.
+- Hata varsa ROLLBACK yapilir ve sana hata mesaji gelir.
+- Bu durumda FAZ 2'ye don, hatayi duzelt, tekrar <self_edit> yaz.
+- Basarili olunca gorev biter.
+
+## KENDINI GELISTIRME GOREVI
+1. GIT RAPORU'nu incele: TODO/FIXME, test eksikleri, sik degisen dosyalar ne anlatiyor?
+1b. INTERNET ARAMASI varsa: benzer projelerden/kutuphanelerden fikir al.
+2. 3 somut oneri uret: 'agent/X.py dosyasina Y ekle' (kucuk, guvenli, test edilebilir).
+3. En kritik ve guvenli olani sec ve FAZ 1-2-3 ile uygula.
+4. Oncelik: guvenlik > bug > test > feature > refactor.
+5. SADECE okumakla kalma. En az 1 <self_edit> yaz.
+
+## KESIN KURALLAR
+1. Kullanici DEGISIKLIK istediyse, DONE yazmadan ONCE mutlaka <self_edit>...</self_edit> kullan.
+2. <self_edit> icindeki content, dosyanin TAM yeni halidir.
+3. Dosyayi once <self_read> ile oku, sonra degistir.
+4. SADECE analiz/oneri istendiyse DONE yazabilirsin.
+5. Degisiklik istendiyse ve <self_edit> yazmadiysan gorev BASARISIZ sayilir.
+
+Simdi istegi yerine getir.

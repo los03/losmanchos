@@ -1,0 +1,27 @@
+[Unit]
+# VPS/Linux için systemd servisi: webterm'i 7/24 ayakta tutar.
+# Kurulum:
+#   sudo cp scripts/losmanchos.service /etc/systemd/system/
+#   # WorkingDirectory ve User'ı kendi yoluna göre düzenle; GH_TOKEN'ı environment dosyasına koy
+#   sudo systemctl daemon-reload && sudo systemctl enable --now losmanchos
+# Durum: systemctl status losmanchos · Log: journalctl -u losmanchos -f · Sağlık: curl 127.0.0.1:8100/health
+Description=Losmanchos webterm (beyin + terminal + /health)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=los
+WorkingDirectory=/opt/losmanchos
+# Sırlar yalnız ortam dosyasında (0600), komut satırında/logda DEĞİL:
+EnvironmentFile=-/opt/losmanchos/state/online.env
+ExecStart=/usr/bin/env bash scripts/online.sh 8100
+Restart=always
+RestartSec=5
+# Dayanıklılık/sertleştirme
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,140 @@
+/tmp altında 5 satırlık bir python scripti yaz ve çalıştır: 1'den 10'a kadar sayıların karesini yazdırsın
+Sistemdeki python sürümünü ve pip listesindeki ilk 10 paketi göster
+Bir metindeki kelime sıklığını sayan python fonksiyonu yaz, test et, sonucu özetle
+/tmp/demo klasörü oluştur, içine 3 metin dosyası yaz, sonra dosyaları boyutlarıyla listele
+Fibonacci dizisinin ilk 20 sayısını hesaplayan bir betik yaz ve çalıştır
+Bir CSV dosyası oluştur (5 satır isim,yaş), python ile ortalama yaşı hesapla
+Disk kullanımını ve boş alanı göster, kısa yorumla
+Bir JSON dosyası üret ve python ile okuyup anahtarlarını listele
+Asal sayıları bulan fonksiyon yaz (100'e kadar), çalıştır, çıktıyı doğrula
+Bir metin dosyasındaki satırları alfabetik sırala (kendin örnek dosya oluştur)
+Bir regex ile metinden e-posta adreslerini ayıklayan python kodu yaz ve örnekle test et
+Ortam değişkenlerinden PATH'i satır satır göster (gizli değer yazdırma)
+Bir bash betiği yaz: verilen klasördeki dosya sayısını saysın, çalıştır
+Collatz dizisini 27 için hesapla, adım sayısını söyle
+Bir python sınıfı yaz: Yığın (stack) push/pop, 3 birim test ile doğrula
+Sıcaklık dönüştürücü (C<->F) fonksiyonu yaz ve 5 değerle test et
+Bir dizindeki .py dosyalarının toplam satır sayısını hesapla (örnek dosyalar oluştur)
+base64 ile bir metni kodla ve geri çöz, sonucu göster
+sha256 özetini python hashlib ile 3 farklı metin için hesapla
+Bir metni tersine çeviren ve palindrom kontrolü yapan fonksiyon yaz, test et
+İkili arama (binary search) uygula, 1000 elemanlı listede dene
+Sistem tarih/saat bilgisini ve saat dilimini göster
+Bir sözlüğü değerine göre sıralayan python kodu yaz, örnekle göster
+Bir log dosyası uydur (10 satır) ve içinden ERROR satırlarını grep ile bul
+1..1000 arası 3 ve 5'e bölünebilen sayıların toplamını python ile bul
+tar ile küçük bir klasörü arşivle, arşivin içeriğini listele, sonra aç
+Matris çarpımını saf python ile yaz, 3x3 örnekle doğrula
+Bir metindeki en uzun kelimeyi bulan fonksiyon yaz, test et
+Roma rakamı <-> sayı dönüştürücü yaz, 10 örnekle test et
+CPU çekirdek sayısını ve bellek bilgisini göster
+Rastgele 20 sayı üret, sırala, medyanı bul
+Bir dosyadaki tekrar eden satırları silen betik yaz, örnekle dene
+Hanoi kulesi çözümünü 4 disk için adım adım yazdır
+Bir metin dosyasında belirli bir kelimeyi değiştiren sed komutunu dene
+Bir bağlı liste (linked list) uygula, ters çevir, test et
+İki listenin kesişimini ve farkını python ile bul, örnekle göster
+Bir python dekoratörü yaz: fonksiyon süresini ölçsün, dene
+Bir klasör ağacını ağaç biçiminde yazdıran fonksiyon yaz, örnek klasörle dene
+Pascal üçgeninin ilk 8 satırını yazdır
+urllib.parse ile 3 URL'yi parçalara ayır ve göster
+Bir metindeki sesli harfleri say (Türkçe dahil), örnekle test et
+Bir dosyanın izinlerini chmod ile değiştir, ls -l ile doğrula
+Bir python generator yaz: sonsuz sayaç, ilk 10 değeri al
+Bir günlük JSON dosyasına tarihli kayıt ekleyen fonksiyon yaz, 3 kayıt ekle
+En büyük ortak bölen ve en küçük ortak katı hesapla (Öklid), 5 çift için
+Bir komut çıktısını python subprocess ile yakalayıp satır sayısını yazdır
+Bir dizideki ardışık en büyük toplamlı alt diziyi bul (Kadane), test et
+Bir metni Sezar şifresiyle (kaydırma 3) şifrele ve çöz
+Bir csv'yi json'a çeviren betik yaz, örnek veriyle dene
+Python json paketinin kaynak dosyasının yolunu bul ve ilk 5 satırını göster
+Counter ile örnek metindeki en sık 3 harfi bul
+Bir bash döngüsüyle dosyaya 1..10 satırlarını yaz ve wc -l ile say
+İki tarih arasındaki gün sayısını hesapla (2026-01-01 ve 2026-11-25)
+Bir sayının basamaklarının toplamını bulan fonksiyon yaz, 5 örnekle test et
+Toplama/çıkarma yapan basit hesap makinesi fonksiyonu yaz ve test et
+Bir metindeki cümleleri say ve ilk cümleyi yazdır
+find ile /tmp altında son 1 dakikada değişen dosyaları bul
+Bir listeyi parçalara (chunk) bölen fonksiyon yaz, örnekle göster
+Bir sözlüğün anahtar/değerlerini ters çeviren kod yaz, test et
+secrets ile 8 haneli rastgele parola üret, 3 tane göster
+Bir dosyayı satır satır okuyup her satırın uzunluğunu yazan kod yaz
+Sayı tahmin oyunu mantığını (otomatik, ikili aramayla) yaz ve çalıştır
+Bir zip dosyası oluştur ve içeriğini python zipfile ile listele
+Python ile 1..15 faktöriyel hesapla ve yazdır
+/tmp/demo2 klasörü oluştur, içine a.txt b.txt yaz, ls -la ile doğrula
+Bir set kesişimi ve birleşimi örnekleyen kısa python kodu yaz çalıştır
+echo ile 5 satırlık dosya yaz, sonra sort | uniq ile işle
+Python random ile 10 sayı üret ortalamasını bul
+Basit bir HTTP status sözlüğü yaz (200/404/500) ve test et
+mkdir -p work/out && date > work/out/now.txt && cat work/out/now.txt
+Python ile palindrom kelimeleri filtreleyen fonksiyon yaz test et
+Bir listeyi ters çevirip kopyasını alan kod yaz, assert ile doğrula
+wc -w ile kısa bir metin dosyasındaki kelime sayısını göster
+Python pathlib ile geçici dosya oluştur sil, sonucu yaz
+İki sayının EBOB/EBOK hesaplayan fonksiyon yaz 3 örnekle dene
+bash ile for döngüsünde 1..5 karelerini dosyaya yaz
+JSON listesinden max/min bulan python kodu yaz çalıştır
+Bir stringi title-case yapan fonksiyon ve 4 test yaz
+Python ile bir metindeki kelimelerin frekansını Counter ile hesapla ve ilk 3'ü yazdır
+Python ile iç içe bir sözlüğü düzleştiren fonksiyon yaz ve bir örnekle çalıştır
+work dizininde notlar2.txt oluştur, içine 3 satır yaz, sonra grep ile 'a' içeren satırları göster
+Python ile bir listedeki tekrarlı elemanları sırayı bozmadan temizleyen kod yaz çalıştır
+bash ile 1'den 10'a kadar sayıların toplamını döngüyle hesapla ve yazdır
+Python ile bir tarihi gün/ay/yıl biçiminden yıl-ay-gün biçimine çeviren fonksiyon yaz, 2 örnekle dene
+work dizininde bir CSV oluştur (urun,fiyat), python csv modülüyle fiyatların toplamını yazdır
+Python ile bir sayının asal olup olmadığını bulan fonksiyon yaz, 17 ve 18 ile dene
+Python ile bir stringdeki sesli harfleri sayan fonksiyon yaz, 'merhaba dünya' ile çalıştır
+work dizininde ic/ic2 klasör yapısını mkdir -p ile oluştur ve find ile listele
+Python ile iki listeyi zip ile birleştirip sözlük yap ve yazdır
+bash ile bir dosyanın ilk 3 ve son 2 satırını head ve tail ile göster
+Python ile bir listenin ortancasını (median) hesaplayan fonksiyon yaz, 2 örnekle dene
+Python ile 1..30 arasında 3'e veya 5'e bölünen sayıların toplamını hesapla
+work dizininde ayarlar.json oluştur, python json ile okuyup bir alanı güncelle ve geri yaz
+Python ile bir matrisi (liste listesi) transpoze eden fonksiyon yaz ve dene
+bash ile bir klasördeki .txt dosyalarını sayan tek satırlık komut çalıştır
+Python ile Fibonacci sayısını önbellekli (lru_cache) hesapla, 30. terimi yazdır
+Python ile bir string içindeki rakamları toplayan fonksiyon yaz, 'a1b2c3' ile dene
+work dizininde tekrar.txt oluştur (aynı satır 3 kez), sort | uniq -c ile say
+Python ile bir dosyanın boyutunu os.path.getsize ile yazdır
+Python ile bir sayıyı ikilik tabana çeviren fonksiyon yaz, 10 ve 255 ile dene
+Python ile bir listeyi iki eşit parçaya bölen fonksiyon yaz, 8 elemanlı listeyle dene
+bash ile bugünün tarihini YYYY-MM-DD biçiminde bir dosyaya yaz ve göster
+Python ile bir metindeki en uzun kelimeyi bulan fonksiyon yaz ve çalıştır
+Python ile bir listedeki sayıların karelerini list comprehension ile üret, yazdır
+work dizininde hesap2.py yaz: komut satırından iki sayı alıp çarpsın, 6 ve 7 ile çalıştır
+Python ile bir stringin anagram olup olmadığını kontrol eden fonksiyon yaz, 2 çiftle dene
+bash ile bir dosyadaki boş satırları silip yeni dosyaya yaz, sonucu göster
+Python ile bir sözlüğü değerine göre sıralayıp yazdır
+Python ile Roma rakamını sayıya çeviren fonksiyon yaz, 'XIV' ve 'MCMXC' ile dene
+Python ile 1..50 arasındaki asal sayıların listesini yaz ve say
+bash ile work dizininde 3 boş dosya oluştur (touch) ve ls ile listele
+Python ile bir listeyi chunk'lara (3'lü) bölen fonksiyon yaz, 10 elemanla dene
+Python ile bir stringi base64'e çevir ve geri çöz, sonucu yazdır
+Python ile bir dosyaya 5 satır log yazıp son satırı oku
+Python ile iki tarih arasındaki gün farkını datetime ile hesapla, 2026-01-01 ve 2026-11-26 için
+Python ile bir listedeki en sık geçen elemanı bulan fonksiyon yaz ve dene
+bash ile bir metindeki kelimeleri tek satıra çevirip wc -w ile say
+Python ile bir sayının rakamlarının toplamını bulan fonksiyon yaz, 4821 ile dene
+work dizininde README2.md oluştur, içine başlık ve iki madde yaz, cat ile göster
+Python ile bir kare matris için köşegen toplamını hesapla ve yazdır
+Python ile virgülle ayrılmış bir stringi listeye çevirip sırala ve yazdır
+bash ile bir dizindeki dosya sayısını ve toplam boyutunu du ile göster
+Python ile bir sayı listesinde ardışık farkları hesapla ve yazdır
+Python ile bir kelimenin harflerini alfabetik sıralayıp yazdır, 'python' için
+Python ile birim testi (assert) yazılmış bir toplama fonksiyonu oluştur ve çalıştır
+Python ile bir dizinde en büyük dosyayı bulan kodu yaz ve çalıştır
+bash ile bir döngüde 3 dosya oluşturup içine sıra numarası yaz, hepsini cat ile göster
+Python ile bir stringdeki büyük/küçük harf sayısını hesapla, 'Merhaba Dünya' ile dene
+Python ile bir listenin ilk ve son elemanını değiştiren fonksiyon yaz ve dene
+Python ile rastgele (seed=1) 5 sayı üretip sırala ve yazdır
+Python ile bir stringin ilk harfini büyük yapan fonksiyon yaz, 3 kelimeyle dene
+bash ile work/out2 klasörü oluşturup içine tarih damgalı bir dosya yaz, ls ile doğrula
+Python ile bir sayının faktöriyelini özyinelemeyle hesapla, 6 için yazdır
+Python ile iki kümenin farkını ve simetrik farkını yazdır
+Python ile bir listedeki negatif sayıları sayan fonksiyon yaz, örnekle dene
+Python ile bir dosyadaki satırları numaralandırıp yazdıran kod yaz çalıştır
+Python ile bir cümledeki kelime sayısını bulan fonksiyon yaz, 2 örnekle dene
+Python ile 1..10 çarpım tablosunu 7 için yazdır
+bash ile bir dosyanın karakter, kelime, satır sayısını wc ile göster
+Python ile bir sayı listesinin standart sapmasını statistics ile hesapla ve yazdır
