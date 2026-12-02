@@ -1,12 +1,13 @@
-"""SHORT sinir ağı: MEVCUT nöronlar katmanlara dizilir (yeni nöron/ikinci tuval YOK); ?graf tüm grafı korur."""
+"""SHORT sinir ağı v3: TÜM nöronlar görünür, katman=BFS derinliği (elle seçim yok), olay yaktığı nöronu parlatır; ?graf eski görünüm."""
 from pathlib import Path
 
 T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
 
 
-def test_net_mevcut_norolari_katmanlar():
-    assert "MEVCUT nöronlar" in T and "LY=[[],[],[],[],[],[]]" in T
-    assert 'createElement("canvas")' not in T.split("MEVCUT nöronlar")[1]
+def test_net_v3_tum_noronlar_bfs_katman():
+    assert "SINIR AĞI v3" in T and "HEPSİ görünür" in T
+    assert "BFS derinliği" in T and "n.nl=l" in T
+    assert 'createElement("canvas")' not in T.split("SINIR AĞI v3")[1]
 
 
 def test_net_graf_ile_kapanir_ve_yalniz_short():

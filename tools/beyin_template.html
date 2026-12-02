@@ -347,38 +347,42 @@ function drawHUD(){const t=now()/1000,C="#4de1ff",x0=14*DPR,x1=(W-64)*DPR,y0=reg
 if(SHORT){const w=document.createElement("div");w.id="wm";w.textContent=(/[?&]ad=([^&]+)/.exec(location.search)||[0,"mindenginecore"])[1].replace(/%40/g,"@");const sm=document.createElement("small");sm.textContent="BEYİN ÇEKİRDEĞİ";w.appendChild(sm);document.body.insertBefore(w,cv)}
 (function(){function lay(){const st=$("story"),cw=$("cw"),hk=$("hook"),tp=document.querySelector(".top");let y=0;if(hk&&getComputedStyle(hk).display!=="none")y=hk.getBoundingClientRect().bottom+10;else if(tp&&getComputedStyle(tp).display!=="none")y=tp.getBoundingClientRect().bottom+8;if(st&&SHORT){const cb=cw&&!cw.hidden?cw.getBoundingClientRect().top:innerHeight-96-innerHeight*.24;st.style.top="auto";st.style.bottom=Math.round(innerHeight-cb+8)+"px";st.style.maxHeight=Math.round(innerHeight*.2)+"px"}else if(st&&y){st.style.top=Math.round(y)+"px";let lim=innerHeight*(SHORT?.2:.3);if(cw&&!cw.hidden)lim=Math.min(lim,cw.getBoundingClientRect().top-10-y);st.style.maxHeight=Math.max(80,Math.round(lim))+"px"}if(SHORT&&typeof regs==="function"){const r=regs(),k=Math.round(r[0]/24)+"|"+Math.round(r[1]/24);if(k!==lay.k&&!(st&&st.hidden)){lay.k=k;fit()}}}setInterval(lay,250);addEventListener("resize",lay)})();
 (function(){var L=[["Sakin",.5],["Aktif",1],["Fırtına",2.2]],i=1;$("pre").onclick=function(){i=(i+1)%3;PS=L[i][1];$("pre").classList.toggle("on",i!==1);feed("🎚 "+L[i][0],"#8b93a7")};$("dk").onclick=function(){DIK=DIK?0:1;document.body.classList.toggle("dik",!!DIK);$("dk").classList.toggle("on",!!DIK);size();fit()}})();
-/* SINIR AĞI (SHORT): MEVCUT nöronlar (modül/araç/ajan) katmanlara dizilir; olaylar katman katman ilerler. Yeni nöron YOK. ?graf = tüm graf. */
+/* SINIR AĞI v3 (SHORT): 238 nöronun HEPSİ görünür. Katman = KULLANICI'dan BFS derinliği (veri belirler, elle seçim YOK).
+   Yalnız olayın (stageShow) yaktığı nöronlar parlar + adı yazılır. Yeni nöron/ikinci tuval YOK. ?graf = eski görünüm. */
 (function(){
 if(!SHORT||/graf/.test(location.search))return;
-function imp(n){return(n.imp||0)+(n.deg||0)*.01}
-function reduce(){
- if(typeof N==="undefined"||N.length<=60)return;
- var by={},i;N.forEach(function(n){by[n.id]=n});if(!by["ext:KULLANICI"])return;
- var dist={"ext:KULLANICI":0},q=["ext:KULLANICI"],x;
- for(i=0;i<q.length;i++){x=q[i];(adj[x]||[]).forEach(function(y){if(!(y in dist)){dist[y]=dist[x]+1;q.push(y)}})}
- var sel={},LY=[[],[],[],[],[],[]];
- function put(id,l){var n=by[id];if(n&&!sel[id]){sel[id]=1;LY[l].push(n)}}
- function top(ids,k,l,f){ids.map(function(id){return by[id]}).filter(function(n){return n&&!sel[n.id]&&(!f||f(n))}).sort(function(a,b){return imp(b)-imp(a)}).slice(0,k).forEach(function(n){put(n.id,l)})}
- ["ext:KULLANICI","ajan:actions","ajan:termux","ajan:claude"].forEach(function(id){put(id,0)});
- put("losmanchos",1);put("agent.loop",1);
- put("agent.intent",2);put("agent.learned_router",2);top(adj["agent.loop"]||[],3,2,function(n){return n.kind==="mod"});
- put("ext:LLM",3);top(adj["ext:LLM"]||[],3,3);
- top(N.filter(function(n){return n.kind==="tool"}).map(function(n){return n.id}),7,4);
- put("ext:GIT",5);top(N.filter(function(n){return n.kind==="mod"&&(dist[n.id]||0)>=4}).map(function(n){return n.id}),4,5);
- var T=-640,GAP=256,ids=Object.keys(sel);if(ids.length<8)return;
- LY.forEach(function(L,li){var g=Math.min(150,820/Math.max(1,L.length));L.forEach(function(n,k){n.fx=(k-(L.length-1)/2)*g;n.fy=T+li*GAP;n.x=n.fx;n.y=n.fy;n.vx=0;n.vy=0;n.nl=li})});
- N=N.filter(function(n){return sel[n.id]});
- E=E.filter(function(e){return sel[e.s]&&sel[e.t]});
- byId={};N.forEach(function(n){byId[n.id]=n});adj={};EK={};
- E.forEach(function(e){(adj[e.s]=adj[e.s]||[]).push(e.t);(adj[e.t]=adj[e.t]||[]).push(e.s);EK[e.s+"|"+e.t]=e;EK[e.t+"|"+e.s]=e});
- try{recomputeImp()}catch(_){}
- N.forEach(function(n){n.hub=true});
+var PR=20,RS=44,LG=80,LS=[];
+function apply(){
+ if(typeof N==="undefined"||N.length<50)return;
+ if(!N.every(function(n){return n.nl!=null})){
+  var dist={"ext:KULLANICI":0},q=["ext:KULLANICI"],i,x,mx=0;
+  for(i=0;i<q.length;i++){x=q[i];(adj[x]||[]).forEach(function(y){if(!(y in dist)){dist[y]=dist[x]+1;mx=Math.max(mx,dist[y]);q.push(y)}})}
+  var LY=[];N.forEach(function(n){var l=n.id in dist?dist[n.id]:mx+1;n.nl=l;(LY[l]=LY[l]||[]).push(n)});
+  var y=0;LS=[];
+  LY.forEach(function(L,li){if(!L)return;
+   L.sort(function(a,b){return String(a.reg||"").localeCompare(String(b.reg||""))||String(a.id).localeCompare(String(b.id))});
+   var rows=Math.ceil(L.length/PR),per=Math.ceil(L.length/rows),y0=y,r,k;
+   for(r=0;r<rows;r++){var row=L.slice(r*per,(r+1)*per),gap=Math.min(46,880/Math.max(1,row.length));
+    row.forEach(function(n,k){n._px=(k-(row.length-1)/2)*gap;n._py=y});y+=RS}
+   LS[li]={y0:y0,n:L.length};y+=LG-RS});
+  var off=(y-LG)/2;N.forEach(function(n){n._py-=off});LS.forEach(function(s){if(s)s.y0-=off});
+  N.forEach(function(n){n.g={k:"dis",c:(n.g&&n.g.c)||"#999999",l:(n.g&&n.g.l)||""}});
+ }
+ N.forEach(function(n){n.fx=n._px;n.fy=n._py;n.x=n._px;n.y=n._py;n.vx=0;n.vy=0;n.r=n.kind==="ext"?18:9;n.hub=false});
+ E=E.filter(function(e){return e.a.nl!==e.b.nl});
  try{fit()}catch(_){}}
-reduce();setInterval(reduce,700);
+apply();setInterval(apply,700);
+var ri=recomputeImp;recomputeImp=function(){ri();if(typeof N!=="undefined")N.forEach(function(n){if(n.nl!=null){n.r=n.kind==="ext"?18:9;n.hub=false}})};
+var oh=drawHUD;drawHUD=function(){oh();try{
+ cx.save();cx.font="700 "+(10*DPR)+"px system-ui";cx.fillStyle="#4de1ff";cx.globalAlpha=.7;cx.textAlign="left";
+ LS.forEach(function(s,li){if(!s)return;var py=Y({y:s.y0});cx.fillText("K"+li+" · "+s.n,10*DPR,py-14*DPR)});cx.restore()}catch(_){}};
 function wave(e){
  var m=STGM[e&&e.step];if(!m)return;var src=byId[m[1]]?m[1]:m[0];if(!byId[src])return;
- var c=m[3],seen={},fr=[src],d=0;seen[src]=1;
- while(fr.length&&d<3){var nx=[];fr.forEach(function(a){(adj[a]||[]).forEach(function(b){if(seen[b])return;seen[b]=1;nx.push(b);pulse([a,b],c,2.6,d*.5+Math.random()*.15,{g:Math.pow(.62,d+1)})})});fr=nx;d++}}
+ var c=m[3],seen={},fr=[src],d=0,tot=0,nm=0;seen[src]=1;
+ while(fr.length&&d<3&&tot<30){var nx=[];
+  fr.forEach(function(a){var nb=(adj[a]||[]).filter(function(b){return!seen[b]}).sort(function(p,q){return(byId[q].nl-byId[p].nl)||(Math.random()-.5)}).slice(0,d?2:4);
+   nb.forEach(function(b){seen[b]=1;nx.push(b);tot++;pulse([a,b],c,2.6,d*.5+Math.random()*.15,{g:Math.pow(.62,d+1)});if(nm<6){nm++;say(b,short(b),3500)}})});
+  fr=nx;d++}}
 var o1=stageShow;stageShow=function(e){o1(e);try{wave(e)}catch(_){}};
 })();
 </script></body></html>
