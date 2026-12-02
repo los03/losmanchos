@@ -1,0 +1,11 @@
+{
+  "servers": {
+    "losmanchos": {
+      "command": "python",
+      "args": ["-m", "agent.mcp_server"],
+      "env": {"LOS_MCP_NOSYNC": "1"},
+      "allow": ["pano_durumu", "ajan_durumu", "arac_listesi"],
+      "timeout": 40
+    }
+  }
+}

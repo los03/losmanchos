@@ -1,0 +1,61 @@
+name: eval
+# Yetenek olcumu: ayni 10 gorevi ajan her gun kosar; skor eval-history dalinda zaman serisi olur
+# (beyin paneli okur). Token gecersizse sessizce atlar (issue'yu otopilot acar).
+on:
+  schedule: [{cron: "30 3 * * *"}]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Virgullu gorev id (bos = hepsi)"
+        default: ""
+permissions: {contents: write}
+concurrency: {group: eval, cancel-in-progress: false}
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/continue, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
+      - run: pip install -r requirements.txt deepseek-pow pytest
+      - name: Token on-kontrol
+        id: tok
+        env: {DEEPSEEK_TOKEN: "${{ secrets.DEEPSEEK_TOKEN }}"}
+        run: |
+          mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+          set +e; python -m agent.tokencheck; rc=$?; rm -f state/token
+          if [ -z "$DEEPSEEK_TOKEN" ] || [ "$rc" = "3" ]; then echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Degerlendirmeyi kos
+        if: steps.tok.outputs.ok == 'true'
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+          LOS_PROVIDER: deepseek
+          LOS_AUTOUPDATE: "0"
+          LOS_IDLE_EVOLVE: "0"
+          ONLY: ${{ inputs.only }}
+        run: |
+          { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
+          mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+          if [ -n "$ONLY" ]; then python -m agent.evalset run --only "$ONLY" | tee eval.txt; else python -m agent.evalset run | tee eval.txt; fi
+          rm -f state/token
+          { echo "### Yetenek olcumu"; cat eval.txt; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sonucu eval-history dalina ekle
+        if: steps.tok.outputs.ok == 'true' && hashFiles('state/eval.jsonl') != ''
+        run: |
+          set -e
+          cp state/eval.jsonl "$RUNNER_TEMP/new.jsonl"
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          git fetch origin eval-history 2>/dev/null || true
+          if git rev-parse -q --verify origin/eval-history >/dev/null; then
+            git checkout -q -B eval-history origin/eval-history
+          else
+            git checkout -q --orphan eval-history; git rm -rfq . || true
+          fi
+          cat "$RUNNER_TEMP/new.jsonl" >> eval.jsonl
+          tail -n 1000 eval.jsonl > eval.tmp && mv eval.tmp eval.jsonl
+          git add eval.jsonl
+          git commit -qm "eval: ${{ github.run_id }}"
+          git push origin HEAD:eval-history

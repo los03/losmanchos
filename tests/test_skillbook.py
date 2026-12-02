@@ -1,0 +1,97 @@
+"""Tembel skill sistemi: index/match/load/save, frontmatter ayrıştırma."""
+import importlib
+import pytest
+
+
+@pytest.fixture
+def sb(tmp_path, monkeypatch):
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    import agent.skillbook as S
+    importlib.reload(S)
+    # iki örnek skill
+    d = tmp_path / "skills"
+    (d / "tema").mkdir(parents=True)
+    (d / "tema" / "SKILL.md").write_text(
+        "---\nname: tema\ndescription: Termux renk teması değiştir\ntags: renk, tema, background\n---\n\n"
+        "Renkleri ~/.termux/colors.properties'e yaz, termux-reload-settings çalıştır.\n")
+    (d / "recon").mkdir(parents=True)
+    (d / "recon" / "SKILL.md").write_text(
+        "---\nname: recon\ndescription: Pasif keşif subdomain wayback\ntags: recon, subdomain, osint\n---\n\n"
+        "crt.sh ve wayback kullan.\n")
+    return S
+
+
+def test_index(sb):
+    idx = sb.index()
+    assert "tema" in idx and "recon" in idx and "YETENEKLER" in idx
+
+
+def test_match_dogru_skill(sb):
+    assert sb.match("arka plan rengini tema olarak değiştir") == ["tema"]
+    assert sb.match("hedefte subdomain recon yap") == ["recon"]
+    assert sb.match("bugün hava nasıl acaba") == []        # alakasız -> boş
+
+
+def test_load(sb):
+    body = sb.load("tema")
+    assert "colors.properties" in body
+    assert sb.load("yok") == ""
+    assert sb.load("../etc") == ""                          # path traversal temizlenir
+
+
+def test_save_ve_geri_yukle(sb):
+    ok, msg = sb.save("yenibecik", "test yeteneği", "adım 1\nadım 2", tags="test")
+    assert ok and "yenibecik" in msg
+    assert "adım 1" in sb.load("yenibecik")
+    assert "yenibecik" in sb.index()
+
+
+def test_save_dogrulama(sb):
+    assert sb.save("", "x", "y")[0] is False               # boş ad
+    assert sb.save("ad", "x", "")[0] is False              # boş gövde
+
+
+def test_readme_indeks(sb):
+    md = sb.readme()
+    assert md.startswith("# Skills")
+    assert "tema" in md and "recon" in md                  # her skill listelenir
+    assert "Termux renk teması değiştir" in md             # açıklama geçer
+    assert "| Skill |" in md                               # tablo başlığı
+
+
+def test_write_readme_diske_yazar(sb):
+    p = sb.write_readme()
+    assert p.name == "README.md" and p.exists()
+    assert "recon" in p.read_text(encoding="utf-8")
+
+
+def test_frontmatter_yoksa_govde_tum_metin(sb):
+    meta = sb._parse("başlıksız düz metin")
+    assert meta["body"] == "başlıksız düz metin"
+
+
+def test_match_turkce_ekli_kelime(sb):
+    # 'renklerini' ~ etiket 'renk', 'temasını' ~ 'tema', 'subdomainlerini' ~ 'subdomain'
+    assert sb.match("renklerini değiştir", k=1) == ["tema"]
+    assert sb.match("temasını değiştirir misin", k=1) == ["tema"]
+    assert sb.match("subdomainlerini bul", k=1) == ["recon"]
+
+
+def test_match_buyuk_I_ve_alakasiz(sb):
+    assert sb.match("RENK DEĞİŞTİR", k=1) == ["tema"]   # Türkçe büyük harf (I/İ) bozulmasın
+    assert sb.match("bugün hava nasıl", k=2) == []
+
+
+def test_cop_oto_skill_prompta_sizmaz(sb, tmp_path):
+    d = tmp_path / "skills" / "oto-cop"
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text("---\nname: oto-cop\ndescription: bir görev\ntags: genel\n---\n\n"
+                                "Bu yöntem geçmişte bu görevi ÇÖZDÜ:\n1. echo A\n2. echo B\n")
+    assert "oto-cop" not in sb.index()
+    assert sb.match("bir görev yap", k=3) == []
+    (tmp_path / "skills" / "oto-iyi").mkdir()
+    (tmp_path / "skills" / "oto-iyi" / "SKILL.md").write_text(
+        "---\nname: oto-iyi\ndescription: nginx kurulumu ve yapılandırma\ntags: nginx\n---\n\n"
+        "1. apt install nginx\n2. systemctl enable nginx\n")
+    assert "oto-iyi" in sb.index()

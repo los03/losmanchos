@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "losmanchos"
+version = "2.0.0"
+description = "Otonom DeepSeek ajanı — Termux için yapay zeka asistanı"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [
+    {name = "Losmanchos Contributors"}
+]
+requires-python = ">=3.9"
+keywords = ["ai", "agent", "termux", "deepseek", "automation", "llm"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Environment :: Console",
+    "Topic :: Software Development :: Interpreters",
+    "Topic :: System :: Shells",
+]
+dependencies = [
+    "httpx>=0.27.0",
+    "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.scripts]
+losmanchos = "losmanchos:main"
+
+[project.urls]
+Homepage = "https://github.com/USER/losmanchos"
+Repository = "https://github.com/USER/losmanchos"
+Issues = "https://github.com/USER/losmanchos/issues"
+Documentation = "https://github.com/USER/losmanchos#readme"
+
+[tool.setuptools]
+packages = ["agent", "tools", "ui"]
+py-modules = ["losmanchos", "config"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]

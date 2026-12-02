@@ -1,0 +1,85 @@
+name: otopilot
+on:
+  schedule: [{cron: "*/10 * * * *"}]
+  workflow_dispatch:
+permissions: {contents: write, issues: write}
+concurrency: {group: otopilot, cancel-in-progress: false}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/continue, fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip, cache-dependency-path: requirements.txt}
+      - name: Is there work?
+        id: gate
+        run: |
+          out=$(python -m agent.autopilot status)
+          echo "$out"
+          case "$out" in *"pano boş"*) echo "work=false" >> $GITHUB_OUTPUT;; *) echo "work=true" >> $GITHUB_OUTPUT;; esac
+      - if: steps.gate.outputs.work == 'true'
+        run: pip install -r requirements.txt deepseek-pow
+      - name: Token on-kontrol (LLM cagrisi yok, token harcamaz)
+        id: tok
+        if: steps.gate.outputs.work == 'true'
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+          set +e
+          python -m agent.tokencheck; rc=$?
+          rm -f state/token
+          if [ -z "$DEEPSEEK_TOKEN" ] || [ "$rc" = "3" ]; then
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            title="DeepSeek token gecersiz/suresi dolmus (otopilot durdu)"
+            n=$(gh issue list --state open --search "$title in:title" --json number --jq 'length' 2>/dev/null || echo 0)
+            if [ "$n" = "0" ]; then
+              gh issue create --title "$title" --body "Otopilot token on-kontrolunde DeepSeek token reddedildi. Repo Settings > Secrets > DEEPSEEK_TOKEN degerini yenile; sonraki 10 dk turunda is kendiliginden devam eder. Bu sirada gorevler 'fail' sayilmaz, pano temiz kalir." || true
+            fi
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Ogrenme verisini geri yukle (calisma agacina dokunmadan)
+        if: steps.gate.outputs.work == 'true'
+        run: |
+          mkdir -p state/selftrain
+          git fetch origin agent-work 2>/dev/null || true
+          if git rev-parse -q --verify origin/agent-work >/dev/null; then
+            for pair in traces.jsonl:lineage/traces.jsonl selftrain/state.json:lineage/selftrain_state.json strategies.json:lineage/strategies.json; do
+              git show "origin/agent-work:${pair#*:}" > "state/${pair%%:*}" 2>/dev/null || rm -f "state/${pair%%:*}"
+            done
+          fi
+      - if: steps.gate.outputs.work == 'true' && steps.tok.outputs.ok == 'true'
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+          LOS_PROVIDER: deepseek
+          LOS_AUTOUPDATE: "0"
+          LOS_WORK_DIR: ${{ github.workspace }}
+          LOS_WHO: actions
+        run: |
+          { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+          python -m agent.autopilot run
+          rm -f state/token
+      - name: Ogrenme verisini kalici yap (agent-work, ayri worktree)
+        if: steps.gate.outputs.work == 'true' && always()
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+        run: |
+          set +e
+          rm -f state/token
+          git fetch origin agent-work 2>/dev/null
+          git rev-parse -q --verify origin/agent-work >/dev/null || { echo "agent-work yok, atlandi"; exit 0; }
+          git worktree add -q -B agent-work "$RUNNER_TEMP/aw" origin/agent-work || exit 0
+          cp -r state "$RUNNER_TEMP/aw/state"
+          cd "$RUNNER_TEMP/aw"
+          bash scripts/persist_data.sh save
+          git add lineage/
+          git diff --cached --quiet && { echo "degisiklik yok"; exit 0; }
+          git commit -qm "veri: otopilot ${{ github.run_id }} (otomatik)"
+          git push origin HEAD:agent-work && echo "agent-work guncellendi" || echo "push basarisiz (veri bu turda kaybedilebilir)"

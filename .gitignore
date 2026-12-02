@@ -1,0 +1,61 @@
+__pycache__/
+*.pyc
+*.apk
+*.bak
+*.bak*
+*.pre_evolution
+*.tui_bak
+*.broken
+*.old
+_pre_evolution_backup/
+tor_data/
+# calisma verisi ve gizli dosyalar (her kurulumda token /sdcard/Download/deepseek_token.txt'ten gelir)
+state/
+work/
+temp/
+*.log
+.env
+download/*.pdf
+download/losmanchos_TUM_KODLAR.txt
+download/los/
+# büyük ikililer ve dökümler (yerelde kalır, git'e girmez)
+apk/
+*.jar
+*.arsc
+*.dex
+download/*_dump.txt
+download/losmanchos_tum_kod.txt
+clicks.jsonl
+*.sse
+# selfheal/sandbox çalışma-anı kalıntıları (LLM deneme kodu, kod değil)
+last_try.py
+last_try
+sh_task.py
+_sandbox.py
+skills/oto-*/
+
+# gizli dosyalar (ajan/Claude oturumu eklemesi)
+download/deepseek_token.txt
+
+# test coverage artefaktları
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+
+# inbox/: Termux->git APK devri (CI analiz eder)
+!inbox/
+!inbox/*.apk
+
+# calisma ani artigi (selfheal yazar)
+last_try.py
+!reports/kaggle-apk-last.log
+node_modules
+live/ekran/
+live/tarayici_profil/
+
+# kisisel/calisma-ani verisi (repoya girmez)
+live/cam/
+live/chat.jsonl
+inbox/app.apk
+reports/app.json
