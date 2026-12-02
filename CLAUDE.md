@@ -32,7 +32,7 @@ Bu kurallar hem insan hem kod ajanı için: gereksiz tur/çıktı = maliyet.
 3. **Dar okuma.** Tüm dosya/`sed` ile yüzlerce satır yok. Önce `codegraph find|show|impact`,
    sonra en fazla ~80 satır pencere. Web aramada özet yeterli, uzun sayfa dump yok.
 4. **Actions.** Workflow tetikle; ara poll yağmuru yok. Bitince **tek** status/yorum oku.
-5. **DeepSeek kotası.** Boş/rate-limit varken batch tetikleme; offline: `selftrain-smoke` / `train-cpu` dry_run.
+5. **DeepSeek kotası.** Boş/rate-limit varken batch tetikleme.
 6. **Tek amaç/tur.** Aynı turda hem büyük keşif hem büyük feature şişirmesi yok.
 7. **HANDOFF kısa.** Her oturum sonu 3–8 satır; roman yazma.
 
