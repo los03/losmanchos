@@ -1,0 +1,12 @@
+from pathlib import Path
+T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+
+def test_filigran_arkada():
+    assert "#wm{position:fixed;left:0;right:0;top:44%;z-index:-1;" in T
+
+def test_yerlesim_cakismasi_yok():
+    assert "function lay()" in T and "st.style.maxHeight" in T
+
+def test_demo_yavas():
+    assert "const ST=SHORT?9000:5200;" in D

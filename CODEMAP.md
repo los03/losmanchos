@@ -127,9 +127,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_demo.py⚡ (49) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
+- beyin_demo.py⚡ (63) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (865) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_graph.py⚡ (872) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
@@ -163,6 +163,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tarayici.py⚡ (218) ←2 Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntu
 - telefon.py⚡ (151) ←2 Telefon kontrolu (Termux API) — ortam.probe()'un tespit ettigi yetenek
 - trace.py⚡ (60) ←1 Hata traceback — son N komutu göster
+- tracer.py⚡ (181) ←0 Gerçek yürütme izleyici — beyin short videosu için "canlı kod" verisi
 - web.py⚡ (174) ←1 Web erisimi — ajan bulundugu ortamda internete DOKUNUR (ortamin sundug
 - websearch.py⚡ (43) ←0
 
@@ -172,4 +173,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 163 kaynak, 217 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 164 kaynak, 218 test.
