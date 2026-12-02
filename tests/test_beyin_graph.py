@@ -566,3 +566,14 @@ def test_template_v7_parlak_aktif_aralik_token_zaman_yolculugu():
     html = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
     for k in ("const SP=1.7;", "function dimK(n)", 'id="tok"', "function tokAdd(", "function scrub(", 'type="range"'):
         assert k in html, k
+
+
+def test_kod_penceresi_gercek_kaynak():
+    ci = bg.code_index()
+    m = ci["stage:mesaj"]
+    src = open(bg.ROOT / m["f"], encoding="utf-8").read().split("\n")
+    assert '_stage("mesaj"' in src[m["h"] - 1]
+    assert m["t"].split("\n")[m["h"] - m["a"]].strip() == src[m["h"] - 1].strip()
+    h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
+    for k in ("function codeShow(", 'id="cw"', "/*CODE*/{}"):
+        assert k in h, k
