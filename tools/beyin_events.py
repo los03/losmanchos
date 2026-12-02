@@ -65,6 +65,6 @@ def stage(step, why="", preview=None, **kw):
         extra = dict(kw)
         if preview is not None and os.environ.get("LOS_BEYIN_SHOW", "0") == "1":
             extra["preview"] = _preview(preview)
-        log("stage", step=step, why=_preview(why, 90), turn=_turn[0], **extra)
+        log("stage", step=step, why=_preview(why, 90), turn=_turn[0], t=round(time.time(), 2), **extra)
     except Exception:  # noqa: BLE001
         pass
