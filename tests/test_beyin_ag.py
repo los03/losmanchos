@@ -15,4 +15,10 @@ def test_net_graf_ile_kapanir_ve_yalniz_short():
 
 
 def test_net_olaylara_baglanir():
-    assert "stageShow=function(e){o1(e);try{wave(e)}" in T
+    assert "stageShow=function(e){solo(o1,e)}" in T and "function wave(" not in T
+
+
+def test_tek_sinyal_ve_bolgeyi_doldur_ve_editor():
+    assert "TEK SİNYAL" in T and "arrive=function(q,i)" in T and "if(sup&&used)return" in T
+    assert "sk=Math.max(.5,Math.min(2.6" in T.replace("sk=((nw+24)*ah/(W*.99)-24)/nh;","")
+    assert "body.short #cw .l{white-space:pre-wrap" in T and "#282c34" in T and "#c678dd" in T
