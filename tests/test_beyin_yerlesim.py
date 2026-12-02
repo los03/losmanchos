@@ -14,3 +14,7 @@ def test_demo_yavas():
 def test_short_paneller_kompakt():
     assert "body.short #cw{left:10px;right:56px;bottom:96px!important;height:13vh;" in T
     assert "SHORT?W*.99:W" in T and "lay.k=k;fit()" in T
+
+def test_short_paneller_altta_llm_buyuk():
+    assert 'st.style.top="auto";st.style.bottom=' in T
+    assert 'n.id==="ext:LLM"?(SHORT?48:38)' in T
