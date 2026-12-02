@@ -10,6 +10,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
 const SECS = Math.min(58, parseInt(process.argv[4] || "40", 10));   // Shorts: 60 sn altı
+const PREVIEW = process.argv[5] === "onizleme";
 const FPS = 30, DIR = "/tmp/beyin_frames";
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR, { recursive: true });
@@ -20,6 +21,14 @@ await pg.emulateMedia({ colorScheme: "dark" });
 await pg.clock.install({ time: 0 });
 await pg.goto("file://" + HTML + "?short");
 await pg.clock.runFor(1800);
+if (PREVIEW) {                                   // hizli kontrol: yalniz birkac kare, video yok
+  let at = 0;
+  for (const sec of [5, 10, 16, 24]) {
+    await pg.clock.runFor((sec - at) * 1000); at = sec;
+    await pg.screenshot({ path: path.join(path.dirname(OUT), `kare${sec}.png`) });
+  }
+  await b.close(); console.log("onizleme kareleri hazir"); process.exit(0);
+}
 const N = SECS * FPS;
 for (let i = 0; i < N; i++) {
   await pg.clock.runFor(1000 / FPS);
