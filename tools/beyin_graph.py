@@ -8,6 +8,7 @@ prompt/yanıt METNİ asla çıkmaz. Yeni sinaps: önceki reports/beyin.json ile 
 import ast
 import datetime as dt
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -584,9 +585,54 @@ def build(prev_path=None):
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
 
+_STAGE_RE = re.compile(r'_stage\("(\w+)"')
+_DEF_RE = re.compile(r"^\s*(?:async\s+)?def (\w+)\(")
+
+
+def _win(lines, i, rel, before=5, after=9):
+    a, b = max(0, i - before), min(len(lines), i + after)
+    return {"f": rel, "a": a + 1, "h": i + 1, "t": "\n".join(l.rstrip()[:110] for l in lines[a:b])}
+
+
+def code_index(tool_names=(), cap=140_000):
+    """Kod penceresi için GERÇEK kaynak parçaları: stage kancaları (agent/loop.py) + araç fonksiyonları.
+    Sayfa yalnız gösterir; dosya yazmaz/çalıştırmaz. Boyut cap'i ile sınırlı (token/sayfa tedbiri)."""
+    out = {}
+    try:
+        loop = (ROOT / "agent" / "loop.py").read_text(encoding="utf-8").split("\n")
+        for i, l in enumerate(loop):
+            m = _STAGE_RE.search(l)
+            if m and "stage:" + m.group(1) not in out:
+                out["stage:" + m.group(1)] = _win(loop, i, "agent/loop.py")
+    except OSError:
+        pass
+    fn = {}
+    for t in tool_names:
+        for c in (t, "tool_" + t, t + "_tool", "_" + t):
+            fn.setdefault(c, t)
+    if fn:
+        for d in ("tools", "agent"):
+            for p in sorted((ROOT / d).glob("*.py")):
+                try:
+                    ls = p.read_text(encoding="utf-8").split("\n")
+                except (OSError, UnicodeDecodeError):
+                    continue
+                for i, l in enumerate(ls):
+                    m = _DEF_RE.match(l)
+                    if m and m.group(1) in fn and "tool:" + fn[m.group(1)] not in out:
+                        out["tool:" + fn[m.group(1)]] = _win(ls, i, d + "/" + p.name, 1, 14)
+    size = 0
+    for k in list(out):
+        size += len(out[k]["t"])
+        if size > cap:
+            del out[k]
+    return out
+
+
+
 def render(data, live=False):
     tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
-    return tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")).replace("/*LIVE*/false", "true" if live else "false")
+    return tpl.replace("/*DATA*/null", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")).replace("/*CODE*/{}", json.dumps(code_index([str(n.get("id"))[5:] for n in data.get("nodes", []) if str(n.get("id", "")).startswith("tool:")]), ensure_ascii=False).replace("<", "\\u003c")).replace("/*LIVE*/false", "true" if live else "false")
 
 
 SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'beyin' sayfasındaki yardımcısın. "
