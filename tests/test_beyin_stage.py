@@ -47,3 +47,20 @@ def test_kapaliyken_yazmaz(ev, monkeypatch):
     monkeypatch.setenv("LOS_BEYIN", "0")
     ev.stage("mesaj", "m")
     assert ev.read(5) == []
+
+
+def test_zaman_damgasi_ve_out(ev):
+    ev.stage("cevap", "hazır", out="kod")
+    e = ev.read(5)[-1]
+    assert e["out"] == "kod" and isinstance(e["t"], float)
+
+
+def test_usage_stage_say(tmp_path, monkeypatch):
+    from tools import beyin_events, beyin_graph
+    monkeypatch.setattr(beyin_events, "path", lambda: tmp_path / "e.jsonl")
+    monkeypatch.delenv("LOS_BEYIN", raising=False)
+    beyin_events.stage("mesaj", "a")
+    beyin_events.stage("niyet", "b")
+    beyin_events.stage("niyet", "c")
+    u = beyin_graph._usage()
+    assert u.get("agent.intent", 0) >= 2 and u.get("agent.loop", 0) >= 1

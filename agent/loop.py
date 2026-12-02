@@ -701,7 +701,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 return "🤔 Boş yanıt aldım."
             self._distill_end(failed=False)
             _out = _final_clean(raw, user_message)
-            _stage("cevap", "sohbet yanıtı hazır", preview=_out, chars=len(_out or ""))
+            _stage("cevap", "sohbet yanıtı hazır", preview=_out, out="metin", chars=len(_out or ""))
             return _out
 
         # --- GÖREV ---

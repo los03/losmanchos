@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 LLM_FILES = ("agent.client", "agent.openai_client", "agent.local_client", "agent.claude_client")
 ROOT_PY = ("config", "guard", "selfheal", "losmanchos")
 KEEP_DAYS = 7
+# mesaj hikâyesi adımı → hangi modül çalışmış sayılır (kullanım/boyut hesabı için)
+STAGE_MOD = {"mesaj": "agent.loop", "niyet": "agent.intent", "yonlendirici": "agent.learned_router", "llm": "agent.client", "cevap": "agent.loop"}
 
 
 def _now():
@@ -147,6 +149,10 @@ def _usage():
             if e.get("kind") == "tool" and e.get("name"):
                 out["tool:" + e["name"]] = out.get("tool:" + e["name"], 0) + 1
                 m = files.get(e["name"])
+                if m:
+                    out[m] = out.get(m, 0) + 1
+            elif e.get("kind") == "stage":
+                m = STAGE_MOD.get(e.get("step"))
                 if m:
                     out[m] = out.get(m, 0) + 1
     except Exception:  # noqa: BLE001
