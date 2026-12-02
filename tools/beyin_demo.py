@@ -13,6 +13,7 @@ DEMO_JS = r'''<script>
 const J=[
  [["mesaj","kullanıcıdan yeni mesaj geldi","merhaba"],["niyet","mesajın ne istediği sınıflandırıldı"],["llm","cevap için dil modeline soruluyor"],["cevap","sohbet yanıtı hazır","Merhaba! Nasıl yardımcı olabilirim?","metin"]],
  [["mesaj","kullanıcıdan yeni mesaj geldi","loop.py kime bağlı?"],["niyet","görev olarak sınıflandırıldı"],["yonlendirici","benzer görev daha önce çözülmüş → LLM'e gitmeden öğrenilen komutlar"],["arac","find_nodes çalışıyor"],["cevap","yanıt hazır","loop.py’yi 17 modül kullanıyor.","metin"]],
+ [["mesaj","kullanıcıdan yeni mesaj geldi","1'den 5'e for döngüsü yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kodu modele yazdırıyor"],["arac","dosya yazılıyor: dongu.py"],["arac","test çalıştı → HATA: IndentationError ✗"],["llm","hata mesajı modele geri verildi"],["arac","dosya düzeltildi, test geçti ✓"],["cevap","kod hazır","for i in range(1, 6):\n    print(i)","kod"]],
  [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
