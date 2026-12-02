@@ -17,7 +17,7 @@ const J=[
  [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
-let turn=100,ji=0,t0=0;const ST=SHORT?4800:2000;
+let turn=100,ji=0,t0=0;const ST=SHORT?6500:3200;
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 function play(){const ORD=SHORT?[0]:[0,1,2,3],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();
