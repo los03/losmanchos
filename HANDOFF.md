@@ -15,3 +15,7 @@
 2. Actions > **Short** > Run workflow: dikey mp4 + demo html artifact'i uretir (chromium burada yok, dogrulanmadi).
 3. Kontrol: 9:16'da kod penceresi (altta) ve hikaye karti (ustte) beyni kapatmiyor mu? fit() portrede ust 190px + alt %27 ayirir; gerekirse bu sayilari ayarla.
 4. 2B: BRAIN3D=false varsayilan. Demo ilk yolculuk: 'merhaba'.
+
+## Kod penceresi v2 (yazma efekti)
+- codeShow: karakter karakter yazar (~1.5 sn, 70-520 kr/sn), imlec ▌ yanip soner, yazarken en alta kayar, bitince vurgulu satira yumusak kayar. Tarayicida DENENMEDI.
+- SIRADA (arastirmadan): syntax renklendirme (once tokenla, sonra kes: codemotion ilkesi), mac tarzi pencere cubugu, 'novice type' hatali yazip silme (hata->duzeltme demosu icin), pause/stop/replay (vapviz), run gecmisi + JSON disa aktar (LangRay), token yukari/asagi (LangRay), tema secenekleri.
