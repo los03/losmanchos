@@ -127,7 +127,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_demo.py⚡ (63) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
+- beyin_demo.py⚡ (64) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
 - beyin_graph.py⚡ (872) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
