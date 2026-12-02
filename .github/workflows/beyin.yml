@@ -9,7 +9,7 @@ on:
     - cron: "*/20 * * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   beyin:
     runs-on: ubuntu-latest
@@ -29,6 +29,20 @@ jobs:
           echo "### 🧠 Beyin grafı" >> "$GITHUB_STEP_SUMMARY"
           cat beyin.txt >> "$GITHUB_STEP_SUMMARY"
           echo "Sayfa: bu koşunun **Artifacts** bölümünde \`beyin-html\` (tek HTML, telefonda açılır)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Anlik goruntuyu yan dala yaz (beyin-snapshot, tek commit; gecmis sismez)
+        run: |
+          set -e
+          d=$(mktemp -d)
+          cp reports/beyin.html "$d"/
+          [ -f reports/beyin.json ] && cp reports/beyin.json "$d"/ || true
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          git checkout -q --orphan beyin-snapshot-tmp
+          git rm -rfq . || true
+          cp "$d"/* .
+          git add -A
+          git commit -qm "beyin snapshot ${{ github.run_id }} $(date -u +%FT%TZ)"
+          git push -f origin HEAD:beyin-snapshot
       - uses: actions/upload-artifact@v4
         with:
           name: beyin-html
