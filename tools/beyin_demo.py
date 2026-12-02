@@ -18,12 +18,13 @@ const J=[
  [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
-let turn=100,ji=0,t0=0;const ST=SHORT?9000:5200;
+let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
-function play(){const ORD=SHORT?[3,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();
- j.forEach((a,i)=>setTimeout(()=>{USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:(t0+i*ST)/1000})},i*ST));
- setTimeout(play,j.length*ST+(SHORT?3000:9000))}
+/* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
+function play(){const ORD=SHORT?[3,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();let i=0;
+ const go=()=>{if(i>=j.length){setTimeout(play,SHORT?3000:9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});const s0=Date.now();
+  (function w(){if(Date.now()-s0>=ST&&!window.CW_BUSY)setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 setTimeout(play,1500);
 setTimeout(()=>feed("📊 düğmesine bas: boyut = kullanım. 🎥: kamera takibi","#8b93a7"),3000);
 })();

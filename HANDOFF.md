@@ -12,6 +12,7 @@
 - [2026-12-02] [x] SHORT v2 (kullanici: alan buyusun, binme yok, yavas): filigran z-index:-1; lay() 250ms hook->story->cw istifler, story maxHeight cw'ye degmez; SHORT paneller kompakt (cw 13vh/bottom 96, story font 15), fit genislik %95 + panel boyu degisince bir kez yeniden fit; demo ST 9000/5200, kod yazimi ~yari hiz. Test: tests/test_beyin_yerlesim.py. Telefonda DENENMEDI. SIRADA: Graf/Zaman Cizelgesi/Kod sekmeli gorunum (vapviz/Langfuse esinli), test_toolsets echo_name kumesiz (onceden kirik).
 - [2026-12-02] [x] SHORT v3: kullanici 'forEach of undefined' hatasi (claude app onizleyici; yerelde/headless chrome'da TEKRARLANAMADI) -> global error/unhandledrejection guard + veri forEach'leri ||[]; fit tum alani alir (pad 24, %99); demo'ya ZOR gorev (tara->hata->yeniden dene->rapor) SHORT'ta ilk sirada. Headless chrome ekran goruntusu OK.
 - [2026-12-02] [x] SHORT v4: hikaye karti + kod paneli ALTTA (lay: story.bottom = cw ustu), regs/HUD buna gore; LLM dugumu r=48 (SHORT). forEach hatasi kullanicida suruyor (claude app), yerelde YOK; guard artik stack+satir loglar -> kullanicidan 'beyin hata:' satiri iste.
+- [2026-12-02] [x] SHORT v5: kod paneli 24vh; demo sirali oynatma: her adim en az ST (6 sn) + kod yazimi bitene kadar bekler (CW_BUSY, 60 sn tavan) + 1.5 sn tutma.
 <!-- OPEN:END -->
 
 ## Yeni oturum icin (token bitmesine karsi)
