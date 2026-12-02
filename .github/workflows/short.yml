@@ -10,6 +10,9 @@ on:
       seconds: { description: "Süre (sn, en çok 58)", default: "40" }
 permissions:
   contents: write
+concurrency:
+  group: short
+  cancel-in-progress: true
 jobs:
   short:
     runs-on: ubuntu-latest
@@ -39,11 +42,10 @@ jobs:
             reports/beyin-short.mp4
             reports/kare*.png
           if-no-files-found: ignore
-      - name: short-out dalına yaz (tek commit)
+      - name: short-out dalına yaz (temiz klasör, tek commit)
         run: |
           set -e
           d=$(mktemp -d); cp reports/kare*.png "$d"/; cp reports/beyin-short.mp4 "$d"/ 2>/dev/null || true
-          git config user.name github-actions; git config user.email actions@users.noreply.github.com
-          git checkout -q --orphan short-tmp; git rm -rfq . || true
-          cp "$d"/* .; git add -A; git commit -qm "short ${{ github.run_id }}"
-          git push -f origin HEAD:short-out
+          cd "$d"; git init -q; git config user.name github-actions; git config user.email actions@users.noreply.github.com
+          git add -A; git commit -qm "short ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/short-out
