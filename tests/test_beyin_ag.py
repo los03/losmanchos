@@ -15,7 +15,7 @@ def test_net_graf_ile_kapanir_ve_yalniz_short():
 
 
 def test_net_olaylara_baglanir():
-    assert "stageShow=function(e){solo(o1,e)}" in T and "function wave(" not in T
+    assert "stageShow=function(e){CARD=cardS(e);solo(o1,e)}" in T and "function wave(" not in T
 
 
 def test_tek_sinyal_ve_bolgeyi_doldur_ve_editor():
