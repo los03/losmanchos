@@ -23,7 +23,7 @@ await pg.goto("file://" + HTML + "?short");
 await pg.clock.runFor(1800);
 if (PREVIEW) {                                   // hizli kontrol: yalniz birkac kare, video yok
   let at = 0;
-  for (const sec of [5, 10, 16, 24]) {
+  for (const sec of [3, 6, 8, 11, 14, 18, 22, 27]) {
     await pg.clock.runFor((sec - at) * 1000); at = sec;
     await pg.screenshot({ path: path.join(path.dirname(OUT), `kare${sec}.png`) });
   }
