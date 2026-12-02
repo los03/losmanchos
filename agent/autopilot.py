@@ -225,13 +225,24 @@ def _claimable(t: dict, now: datetime) -> bool:
     return bool(t["status"] == "claimed" and t["claim_ts"] and now - t["claim_ts"] > CLAIM_TTL)
 
 
+def _wrong_venue(t: dict, who: str) -> bool:
+    """'ajan:termux:' gorevleri yalniz telefonda anlamli (kamera/pano...): Actions'ta sahiplenilmez."""
+    text = (t.get("text") or "").lstrip().lower()
+    return text.startswith("ajan:termux:") and not (who or "").startswith("termux")
+
+
+def _token_dead(out: str) -> bool:
+    return "INVALID_TOKEN" in (out or "").upper()
+
+
 def claim_next(who: str = None, sync: bool = True):
     """İlk uygun görevi sahiplen. Başkası kazanırsa/yayınlanamazsa None (çifte iş yok)."""
     who = who or who_am_i()
     if sync:
         pull()
     now = _now()
-    cand = next((t for t in fold(read_events()).values() if _claimable(t, now)), None)
+    cand = next((t for t in fold(read_events()).values()
+                 if _claimable(t, now) and not _wrong_venue(t, who)), None)
     if not cand:
         return None
     append_event("claim", id=cand["id"], who=who)
@@ -422,6 +433,12 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
         ok, out = runner(prompt)
     except Exception as e:
         ok, out = False, f"istisna: {e}"
+
+    if not ok and _token_dead(out):
+        # Token olmus: gorev 'fail' SAYILMAZ (suclu token, gorev degil) -> serbest birak, pano temiz kalsin
+        _revert(head0)
+        finish("release", task["id"], who, "DeepSeek token geçersiz — görev açık bırakıldı", sync)
+        return {"action": "atla", "id": task["id"], "msg": "DeepSeek token geçersiz/süresi dolmuş"}
 
     reason = None
     if not ok:
