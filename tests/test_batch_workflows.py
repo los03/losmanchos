@@ -15,18 +15,7 @@ def test_batch_tasks_unique_and_nonempty():
 
 def test_workflows_parse_and_share_concurrency():
     b = yaml.safe_load((WF / "run-agent-batch.yml").read_text(encoding="utf-8"))
-    assert b["concurrency"]["group"] == "agent-work"   # run-agent/train-cloud ile aynı dalı yazar
-    yaml.safe_load((WF / "train-cpu.yml").read_text(encoding="utf-8"))
-
-
-def test_train_cpu_never_releases_dry_run_or_below_threshold():
-    txt = (WF / "train-cpu.yml").read_text(encoding="utf-8")
-    assert "inputs.dry_run != true" in txt              # dry_run release'e gitmez
-    assert '"$n" -lt 200' in txt                        # eşik kapısı
-    assert '"$n" -lt 1 ]' in txt                        # 0 satırda dry_run bile eğitmez
-    assert "--min-rows 1" in txt and "dry_run" in txt   # --min-rows 1 yalnız dry_run yolunda
-    rel = txt.split("Release (yalniz")[1].split("Ozet")[0]
-    assert "min-rows" not in rel
+    assert b["concurrency"]["group"] == "agent-work"   # run-agent ile aynı dalı yazar
 
 
 def test_batch_kota_devre_kesici_var():

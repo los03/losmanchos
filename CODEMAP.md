@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (159) ←71
+- config.py (159) ←70
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (681) ←1
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -68,7 +68,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - lang.py (41) ←0
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - livesync.py (209) ←11 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
-- local_client.py (98) ←4 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
+- local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
 - loop.py (1492) ←2
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (894) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
@@ -94,7 +94,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - reflector.py (88) ←1
 - replay.py (62) ←1
 - report.py (82) ←1 Görev raporu — analiz + komutlar + sonuç
-- route_gate.py🔒 (186) ←1 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
+- route_gate.py🔒 (186) ←0 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
 - router.py🔒 (130) ←2
 - safety.py (116) ←4
 - scanner.py (959) ←2 Losmanchos - Genel guvenlik tarayici
@@ -103,7 +103,6 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
 - self_tools.py🔒 (288) ←3 LLM'in kendi kodunu düzenlemek için kullandığı araçlar
 - selfknow.py (91) ←1 Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
-- selftrain.py (481) ←1 Otomatik kendi-modelini-eğitme hattı (LLM bağımlılığını azaltma yolu,
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
 - skillbook.py (317) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
@@ -120,13 +119,10 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - webterm.py (759) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
-- cloud_train.py (83) ←0 Bulutta (GitHub Actions + Kaggle) eğitim: durum makinesini TEK ADIM il
-- kaggle_train_kernel.py (86) ←0 KAGGLE GPU'DA çalışır (telefonda değil). agent/selftrain.py bunu kerne
 - live_guard_check.py (52) ←0 Canlı Guard LLM onarım doğrulaması (CI/dev). Geçici repo kopyasında ka
 - login_test.py (30) ←0 Actions canli login testi — gercek tarayici gezinti + form + login zin
 - persist_learning.py (151) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
 - tarayici_ci.py (40) ←0 GitHub Actions tarayici surucusu: TARAYICI_URL'ye gider, istege bagli
-- train_lora.py (109) ←0 LoRA ince ayar: damitma verisi (tools.distill export) -> kucuk acik mo
 
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
@@ -140,7 +136,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - curated_memory_tools.py⚡ (24) ←0 Küratörlü kalıcı bellek aracı (MEMORY.md / USER.md)
 - depgraph.py⚡ (70) ←0 Bağımlılık grafiği — dosya değişince ne etkilenir?
 - diff.py⚡ (53) ←0
-- distill.py🔒⚡ (369) ←7 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
+- distill.py🔒⚡ (369) ←6 Damitma verisi: her LLM cagrisini ve gorev sonucunu kaydet (kendi mode
 - ekran.py⚡ (113) ←0 Ekran okuma — ajan EKRANDA ne gosteriliyorsa onu okur (tarayici, uygul
 - ext_tools.py⚡ (29) ←0 Edinilen özellik (yatay gen) araçları
 - fetch_repo.py⚡ (153) ←0 GitHub deposunu indir, tools/<ad>/ dizinine ekle. LLM ihtiyac duydugun
@@ -175,4 +171,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 166 kaynak, 218 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 162 kaynak, 215 test.
