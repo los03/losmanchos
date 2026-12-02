@@ -25,6 +25,6 @@ def test_tek_sinyal_ve_bolgeyi_doldur_ve_editor():
 
 
 def test_sinematik_v7():
-    assert "SİNEMATİK v7" in T and "function cards()" in T and "CAMV" in T
+    assert "SİNEMATİK v7" in T and "function cards()" in T and "CAMV" in T and "PS=.55;" in T
     assert "let nc=n=>" in T and "if(SHORT&&!ex&&k<.6)continue;" in T
     assert 'n.kind!=="ext"&&!SHORT){cx.globalAlpha=.18' in T
