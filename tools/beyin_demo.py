@@ -14,13 +14,14 @@ const J=[
  [["mesaj","kullanıcıdan yeni mesaj geldi","merhaba"],["niyet","mesajın ne istediği sınıflandırıldı"],["llm","cevap için dil modeline soruluyor"],["cevap","sohbet yanıtı hazır","Merhaba! Nasıl yardımcı olabilirim?","metin"]],
  [["mesaj","kullanıcıdan yeni mesaj geldi","loop.py kime bağlı?"],["niyet","görev olarak sınıflandırıldı"],["yonlendirici","benzer görev daha önce çözülmüş → LLM'e gitmeden öğrenilen komutlar"],["arac","find_nodes çalışıyor"],["cevap","yanıt hazır","loop.py’yi 17 modül kullanıyor.","metin"]],
  [["mesaj","kullanıcıdan yeni mesaj geldi","1'den 5'e for döngüsü yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kodu modele yazdırıyor"],["arac","dosya yazılıyor: dongu.py"],["arac","test çalıştı → HATA: IndentationError ✗"],["llm","hata mesajı modele geri verildi"],["arac","dosya düzeltildi, test geçti ✓"],["cevap","kod hazır","for i in range(1, 6):\n    print(i)","kod"]],
+ [["mesaj","kullanıcıdan zor görev","example.com'u tara, açık uçları bul, rapor yaz"],["niyet","çok adımlı görev: keşif + tarama + rapor"],["llm","plan çıkarılıyor: 1) alt alan 2) uç tarama 3) rapor"],["arac","web_getir: robots.txt + sitemap okundu → 14 uç"],["arac","tarama: /api/v1/users → 401, /admin → 403, /debug → 200 ⚠"],["arac","test → HATA: zaman aşımı (ağ koptu) ✗"],["llm","hata modele verildi → net.wait_online + yeniden dene"],["arac","yeniden tarama tamam ✓ 1 bulgu: /debug açık"],["llm","bulgu doğrulanıyor, önem: orta"],["arac","dosya yazılıyor: rapor.md"],["cevap","rapor hazır","1 bulgu: /debug herkese açık (orta). Öneri: üretimde kapat.","dosya"]],
  [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?9000:5200;
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
-function play(){const ORD=SHORT?[0]:[0,1,2,3],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();
+function play(){const ORD=SHORT?[3,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();
  j.forEach((a,i)=>setTimeout(()=>{USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:(t0+i*ST)/1000})},i*ST));
  setTimeout(play,j.length*ST+(SHORT?3000:9000))}
 setTimeout(play,1500);
