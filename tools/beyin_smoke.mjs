@@ -53,11 +53,11 @@ function el(tag) {
       add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); },
       toggle(c, f) { const has = this._s.has(c); const want = f === undefined ? !has : !!f; want ? this._s.add(c) : this._s.delete(c); return want; },
       contains(c) { return this._s.has(c); } },
-    appendChild(c) { this.children.push(c); return c; },
-    append(...cs) { for (const c of cs) this.children.push(c); },
-    prepend(c) { this.children.unshift(c); return c; },
+    appendChild(c) { if (c && typeof c === "object") c._p = this; this.children.push(c); return c; },
+    append(...cs) { for (const c of cs) { if (c && typeof c === "object") c._p = this; this.children.push(c); } },
+    prepend(c) { if (c && typeof c === "object") c._p = this; this.children.unshift(c); return c; },
     removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
-    remove() {}, removeAttribute: noop, setAttribute: noop, setPointerCapture: noop, releasePointerCapture: noop,
+    remove() { if (this._p) this._p.removeChild(this); }, removeAttribute: noop, setAttribute: noop, setPointerCapture: noop, releasePointerCapture: noop,
     addEventListener: noop, removeEventListener: noop, focus: noop,
     setProperty(k, v) { this.style[k] = v; }, getContext() { return ctxStub(); },
     querySelector() { return el("div"); }, querySelectorAll() { return []; },
@@ -196,7 +196,8 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "updateOrt:typeof updateOrt==='function'?updateOrt:null," +
   "updateCam:typeof updateCam==='function'?updateCam:null," +
   "camRes:typeof camRes==='function'?camRes:null," +
-  "camOp:typeof camOp==='function'?camOp:null};}catch(_){}";
+  "camOp:typeof camOp==='function'?camOp:null," +
+  "stageShow:typeof stageShow==='function'?stageShow:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -216,6 +217,12 @@ try {
   // zaman tüneli + replay: olay kaydı + panel render + oynat
   if (ex.emit) { ex.emit({ in: 900, out: 300, ok: true, purpose: "plan", model: "deepseek" }); ex.emit({ in: 200, out: 50, ok: false, purpose: "x" }); }
   if (ex.toolEv) ex.toolEv({ name: "find_nodes", ok: true, secs: 0.2 });
+  if (ex.stageShow) {                                     // mesaj hikâyesi: 6 adımın hepsi hatasız çalışmalı
+    for (const st of ["mesaj", "niyet", "yonlendirici", "llm", "arac", "cevap"])
+      ex.stageShow({ kind: "stage", step: st, why: "neden " + st, turn: 1, preview: "merhaba" });
+    if (!elements["story"] || !String(elements["story"].innerHTML || "").includes("Cevap hazır"))
+      throw new Error("hikaye kartı render edilmedi");
+  }
   elements["tl"].hidden = false;
   if (ex.renderTL) ex.renderTL();
   elements["evp"].hidden = false;
