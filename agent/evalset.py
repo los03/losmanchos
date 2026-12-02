@@ -11,6 +11,7 @@ Ayar: EVAL_TIMEOUT (gorev basina sn, varsayilan 240).
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,7 +50,8 @@ _ASAL = ["2", "3", "5", "7", "11", "13", "17", "19", "23", "29"]
 def _check_bug(d):
     if _r(d, "test_bug.py") != _BUG_TEST.strip():
         return False                                    # testi degistirerek gecmek yok
-    rc, _ = _py(d, "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_bug.py")
+    shutil.rmtree(Path(d) / "__pycache__", ignore_errors=True)       # eski .pyc (ayni boyut+saniye) yaniltmasin
+    rc, _ = _py(d, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_bug.py")
     return rc == 0
 
 
