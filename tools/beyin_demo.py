@@ -1,0 +1,47 @@
+# -*- coding: utf-8 -*-
+"""Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (TikTok/sunum için, ajan gerekmez).
+Kullanım:  python -m tools.beyin_demo [html=reports/beyin-demo.html]
+Tek dosya, bağımlılıksız; telefonda doğrudan açılır. Canlı sistemde olaylar ajanın kendi akışından gelir."""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+DEMO_JS = r'''<script>
+/* DEMO: sahte mesaj yolculukları (gerçek sistemde bu olaylar agent/loop.py'den gelir) */
+(function(){
+const J=[
+ [["mesaj","kullanıcıdan yeni mesaj geldi","merhaba"],["niyet","mesajın ne istediği sınıflandırıldı"],["llm","cevap için dil modeline soruluyor"],["cevap","sohbet yanıtı hazır","Merhaba! Nasıl yardımcı olabilirim?","metin"]],
+ [["mesaj","kullanıcıdan yeni mesaj geldi","loop.py kime bağlı?"],["niyet","görev olarak sınıflandırıldı"],["yonlendirici","benzer görev daha önce çözülmüş → LLM'e gitmeden öğrenilen komutlar"],["arac","find_nodes çalışıyor"],["cevap","yanıt hazır","loop.py’yi 17 modül kullanıyor.","metin"]],
+ [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
+];
+const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
+let turn=100,ji=0,t0=0;
+function play(){const j=J[ji%J.length];ji++;turn++;t0=Date.now();
+ j.forEach((a,i)=>setTimeout(()=>{USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:(t0+i*2000)/1000})},i*2000));
+ setTimeout(play,j.length*2000+7000)}
+setTimeout(play,1500);
+setTimeout(()=>feed("📊 düğmesine bas: boyut = kullanım. 🎥: kamera takibi","#8b93a7"),3000);
+})();
+</script></body></html>'''
+
+
+def inject(html):
+    """Üretilmiş beyin sayfasının sonuna demo döngüsünü ekler."""
+    tail = "</body></html>"
+    i = html.rstrip().rfind(tail)
+    if i < 0:
+        raise ValueError("</body></html> bulunamadı")
+    return html[:i] + DEMO_JS
+
+
+def build_demo(out=None):
+    from tools import beyin_graph
+    out = Path(out) if out else ROOT / "reports" / "beyin-demo.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(inject(beyin_graph.render(beyin_graph.build())), encoding="utf-8")
+    return out
+
+
+if __name__ == "__main__":
+    print(build_demo(sys.argv[1] if len(sys.argv) > 1 else None))
