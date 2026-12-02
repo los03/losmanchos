@@ -10,13 +10,13 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
 const SECS = parseInt(process.argv[4] || "20", 10);
-const W = 1080, H = 1920, DIR = "/tmp/beyin_frames";
+const W = 1080, H = 1920, CW = 540, CH = 960, DIR = "/tmp/beyin_frames";
 
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR, { recursive: true });
 
 const b = await chromium.launch({ args: ["--force-color-profile=srgb"] });
-const pg = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+const pg = await b.newPage({ viewport: { width: CW, height: CH }, deviceScaleFactor: 2 });
 await pg.emulateMedia({ colorScheme: "dark" });
 await pg.goto("file://" + HTML);
 await pg.waitForTimeout(1800);                       // init + ilk kareler
