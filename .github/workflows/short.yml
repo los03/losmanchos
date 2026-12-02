@@ -1,0 +1,29 @@
+name: Short
+# Dikey (9:16) YouTube Short mp4 üretir: demo sayfası -> chromium kare yakalama -> ffmpeg. Artifact: beyin-short
+on:
+  workflow_dispatch:
+    inputs:
+      seconds: { description: "Süre (sn)", default: "30" }
+  push:
+    branches: [claude/continue]
+    paths: [".github/workflows/short.yml", "tools/render_short.mjs"]
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/continue }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt
+      - run: python -m tools.beyin_demo reports/beyin-demo.html
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium && sudo apt-get install -y ffmpeg
+      - run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 ${{ github.event.inputs.seconds || 30 }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyin-short
+          path: |
+            reports/beyin-short.mp4
+            reports/beyin-demo.html
