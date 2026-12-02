@@ -26,17 +26,23 @@ jobs:
           npm i --no-save playwright@latest
           npx playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg fonts-noto-color-emoji
-      - run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 ${{ github.event.inputs.seconds || 40 }}
+      - name: Hızlı önizleme (yalnız kareler)
+        if: ${{ !contains(github.event.head_commit.message, '[video]') }}
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 40 onizleme
+      - name: Video (commit mesajında [video] varsa)
+        if: ${{ contains(github.event.head_commit.message, '[video]') || github.event_name == 'workflow_dispatch' }}
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 ${{ github.event.inputs.seconds || 40 }}
       - uses: actions/upload-artifact@v4
         with:
           name: beyin-short
           path: |
             reports/beyin-short.mp4
             reports/kare*.png
+          if-no-files-found: ignore
       - name: short-out dalına yaz (tek commit)
         run: |
           set -e
-          d=$(mktemp -d); cp reports/beyin-short.mp4 reports/kare*.png "$d"/
+          d=$(mktemp -d); cp reports/kare*.png "$d"/; cp reports/beyin-short.mp4 "$d"/ 2>/dev/null || true
           git config user.name github-actions; git config user.email actions@users.noreply.github.com
           git checkout -q --orphan short-tmp; git rm -rfq . || true
           cp "$d"/* .; git add -A; git commit -qm "short ${{ github.run_id }}"
