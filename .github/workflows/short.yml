@@ -2,6 +2,9 @@ name: Short
 # Dikey (9:16) YouTube Short mp4: demo sayfası -> chromium (sanal saat, 30 fps) -> ffmpeg.
 # Çıktı: artifact `beyin-short` + `short-out` dalı (mp4 + önizleme kareleri).
 on:
+  push:
+    branches: [claude/continue]
+    paths: [".github/workflows/short.yml", "tools/render_short.mjs"]
   workflow_dispatch:
     inputs:
       seconds: { description: "Süre (sn, en çok 58)", default: "40" }
