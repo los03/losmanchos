@@ -4,7 +4,7 @@ name: Short
 on:
   push:
     branches: [claude/continue]
-    paths: [".github/workflows/short.yml", "tools/render_short.mjs"]
+    paths: [".github/workflows/short.yml", "tools/render_short.mjs", "tools/beyin_template.html", "tools/beyin_demo.py"]
   workflow_dispatch:
     inputs:
       seconds: { description: "Süre (sn, en çok 58)", default: "40" }
