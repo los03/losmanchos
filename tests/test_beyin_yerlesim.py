@@ -107,3 +107,9 @@ def test_devir5_bitis_ekrani_ve_sonuc_gosterimi():
                 assert a[0] in ("arac", "cevap") and a[5]["t"] in ("liste", "metin", "dosya", "gorsel", "ansi"), (x["ad"], a)
                 kinds.add(a[5]["t"])
     assert {"liste", "gorsel", "ansi", "dosya"} <= kinds
+
+
+def test_kod_paneli_sirali_yazim_yarida_kesilmez():
+    from pathlib import Path
+    T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert "CSQ=k" in T and "if(!CW_BUSY)cwK=\"\"" in T and "&&!CSQ" in T
