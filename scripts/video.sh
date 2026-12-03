@@ -30,16 +30,17 @@ BASE=~/storage/downloads; [ -d "$BASE" ] || { termux-setup-storage; sleep 3; [ -
 OUTD=$BASE/video; mkdir -p "$OUTD"   # tum mp4 + baslik .txt dosyalari Download/video/ icine
 SEC=${2:-175}; HIZ=${3:-0.6}; GOREV=${4:-}; BASLIK=${5:-}
 
+uret_r() { uret "$1" || { echo "[$1] yeniden deneniyor"; LOS_FORCE=1 uret "$1"; }; }   # 1 kez tekrar dene
 uret() {   # $1 = senaryo adi
   local S=$1 PREV ID ST TOT DON CUR P F B E J T0 NAME
   if [ "${LOS_FORCE:-0}" != 1 ] && ls "$OUTD"/short-"$S"-[0-9][0-9][0-9][0-9][0-9][0-9].mp4 >/dev/null 2>&1; then
     echo "[$S] zaten uretilmis, atlandi (zorla yeniden: LOS_FORCE=1)"; return 0
   fi
-  PREV=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?per_page=1" | jq -r '.workflow_runs[0].id // 0')
+  PREV=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?event=workflow_dispatch&per_page=1" | jq -r '.workflow_runs[0].id // 0')
   curl -s -o /dev/null -w "tetik: %{http_code}\n" -X POST -H "$H" $A/actions/workflows/short.yml/dispatches \
     -d "$(jq -n --arg s "$S" --arg sec "$SEC" --arg h "$HIZ" --arg g "$GOREV" --arg b "$BASLIK" '{ref:"claude/continue",inputs:{seconds:$sec,senaryo:$s,hiz:$h,gorev:$g,baslik:$b}}')"
   for _ in $(seq 1 20); do
-    ID=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?per_page=1" | jq -r '.workflow_runs[0].id // 0')
+    ID=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?event=workflow_dispatch&per_page=1" | jq -r '.workflow_runs[0].id // 0')
     [ "$ID" != "$PREV" ] && [ "$ID" != 0 ] && break; sleep 3
   done
   [ "$ID" = "$PREV" ] && { echo "Kosu baslamadi (token izni: repo+workflow)"; return 1; }
@@ -57,7 +58,14 @@ uret() {   # $1 = senaryo adi
   case "$ST" in *success) ;; *) echo "Basarisiz: https://github.com/$R/actions/runs/$ID"; return 1;; esac
   NAME=short-$S
   local F="$OUTD/$NAME-$(date +%H%M%S)"
-  curl -L -# -H "$H" -o "$F.mp4" "https://raw.githubusercontent.com/$R/short-out/$NAME.mp4" && echo "Indi: $F.mp4"
+  local SHA OK=0 i
+  SHA=$(curl -s -H "$H" "$A/commits/short-out" | jq -r '.sha // empty')   # sha ile indir: raw onbellegine takilma
+  for i in 1 2 3 4; do
+    curl -fL -s -H "$H" -o "$F.mp4" "https://raw.githubusercontent.com/$R/${SHA:-short-out}/$NAME.mp4" \
+      && [ "$(stat -c%s "$F.mp4" 2>/dev/null || echo 0)" -gt 100000 ] && { OK=1; break; }
+    sleep 15
+  done
+  [ $OK = 1 ] && echo "Indi: $F.mp4" || { rm -f "$F.mp4"; echo "Indirilemedi: $S"; return 1; }
   python -m tools.beyin_demo --info "$S" > "$F.txt" 2>/dev/null && echo "Yukleme paketi (baslik/aciklama/hashtag/etiket): $F.txt"
   echo "Elle yukle: python -m tools.yt_paket kopyala $F.mp4"
   # Oto-yukleme: yalniz state/yt_token.json varsa (python -m tools.youtube_upload auth). Kapat: LOS_YT=0
@@ -67,21 +75,21 @@ uret() {   # $1 = senaryo adi
 }
 
 if [ "$1" = seri4 ]; then
-  for s in $(python -m tools.beyin_demo --list seri4); do uret "$s"; done   # 19 video: oyun, kisa film, AI resim, LLM nasil calisir
+  for s in $(python -m tools.beyin_demo --list seri4); do uret_r "$s"; done   # 19 video: oyun, kisa film, AI resim, LLM nasil calisir
   exit 0
 fi
 if [ "$1" = seri3 ]; then
-  for s in $(python -m tools.beyin_demo --list seri3); do uret "$s"; done   # 20 dikkat cekici video (oncelik sirasiyla)
+  for s in $(python -m tools.beyin_demo --list seri3); do uret_r "$s"; done   # 20 dikkat cekici video (oncelik sirasiyla)
   exit 0
 fi
 if [ "$1" = seri2 ]; then
-  for s in $(python -m tools.beyin_demo --list seri2); do uret "$s"; done   # 10 yeni video (seri 2)
+  for s in $(python -m tools.beyin_demo --list seri2); do uret_r "$s"; done   # 10 yeni video (seri 2)
   exit 0
 fi
 if [ "$1" = seri ]; then
-  for s in $(python -m tools.beyin_demo --list seri); do uret "$s"; done   # 10 videoluk seri, sirayla
+  for s in $(python -m tools.beyin_demo --list seri); do uret_r "$s"; done   # 10 videoluk seri, sirayla
 elif [ "$1" = hepsi ]; then
-  for s in $(python -m tools.beyin_demo --list); do uret "$s"; done   # sirayla: ayni anda tek kosu (concurrency)
+  for s in $(python -m tools.beyin_demo --list); do uret_r "$s"; done   # sirayla: ayni anda tek kosu (concurrency)
 else
-  uret "$1"
+  uret_r "$1"
 fi

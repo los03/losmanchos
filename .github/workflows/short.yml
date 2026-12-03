@@ -16,7 +16,7 @@ permissions:
   contents: write
 concurrency:
   group: short
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   short:
     runs-on: ubuntu-latest
@@ -35,19 +35,23 @@ jobs:
       - run: python -m tools.beyin_demo reports/beyin-demo.html
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.49.1-${{ runner.os }}
       - run: |
-          npm i --no-save playwright@latest
+          npm i --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg fonts-noto-color-emoji
       - name: Hızlı önizleme (yalnız kareler)
-        if: ${{ !contains(github.event.head_commit.message, '[video]') }}
+        if: ${{ github.event_name != 'workflow_dispatch' && !contains(github.event.head_commit.message, '[video]') }}
         run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 40 onizleme
       - name: Video (commit mesajında [video] varsa)
         if: ${{ contains(github.event.head_commit.message, '[video]') || github.event_name == 'workflow_dispatch' }}
         run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 ${{ github.event.inputs.seconds || 175 }}
       - uses: actions/upload-artifact@v4
         with:
-          name: beyin-short
+          name: beyin-${{ env.NAME }}
           path: |
             reports/${{ env.NAME }}.mp4
             reports/kare*.png
