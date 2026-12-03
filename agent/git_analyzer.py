@@ -59,7 +59,7 @@ def missing_tests(repo_path: Path, max_results: int = 10) -> str:
     existing_tests = set()
     if tests_dir.exists():
         for t in tests_dir.glob("test_*.py"):
-            existing_tests.add(t.stem.replace("test_", ""))
+            existing_tests.add(t.stem.removeprefix("test_"))   # replace() "test_test_runner"i bozuyordu
     missing = []
     for py_file in agent_dir.glob("*.py"):
         if py_file.stem in ("__init__",):
