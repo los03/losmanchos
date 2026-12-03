@@ -4,7 +4,9 @@ import ast
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PARTS = ["loop.py", "loop_prompts.py", "loop_bugbounty.py", "loop_evolution.py", "loop_ui.py"]
+PARTS = ["loop.py", "loop_prompts.py", "loop_bugbounty.py", "loop_evolution.py",
+         "loop_evolution_types.py", "loop_evolution_genetics.py", "loop_evolution_dialog.py",
+         "loop_ui.py"]
 
 
 def test_agentloop_metotlari_tam():
