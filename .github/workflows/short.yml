@@ -8,6 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       seconds: { description: "Süre (sn, en çok 58)", default: "56" }
+      senaryo: { description: "Senaryo adı (python -m tools.beyin_demo --list)", default: "" }
+      hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.6" }
+      gorev: { description: "Özel kullanıcı mesajı (1. adımda gösterilir)", default: "" }
 permissions:
   contents: write
 concurrency:
@@ -16,6 +19,11 @@ concurrency:
 jobs:
   short:
     runs-on: ubuntu-latest
+    env:
+      NAME: ${{ github.event.inputs.senaryo && format('short-{0}', github.event.inputs.senaryo) || 'beyin-short' }}
+      VIDEO_S: ${{ github.event.inputs.senaryo }}
+      VIDEO_HIZ: ${{ github.event.inputs.hiz }}
+      VIDEO_GOREV: ${{ github.event.inputs.gorev }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: claude/continue }
@@ -31,21 +39,21 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-noto-color-emoji
       - name: Hızlı önizleme (yalnız kareler)
         if: ${{ !contains(github.event.head_commit.message, '[video]') }}
-        run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 40 onizleme
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 40 onizleme
       - name: Video (commit mesajında [video] varsa)
         if: ${{ contains(github.event.head_commit.message, '[video]') || github.event_name == 'workflow_dispatch' }}
-        run: node tools/render_short.mjs reports/beyin-demo.html reports/beyin-short.mp4 ${{ github.event.inputs.seconds || 56 }}
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 ${{ github.event.inputs.seconds || 56 }}
       - uses: actions/upload-artifact@v4
         with:
           name: beyin-short
           path: |
-            reports/beyin-short.mp4
+            reports/${{ env.NAME }}.mp4
             reports/kare*.png
           if-no-files-found: ignore
       - name: short-out dalına yaz (temiz klasör, tek commit)
         run: |
           set -e
-          d=$(mktemp -d); cp reports/kare*.png "$d"/; cp reports/beyin-short.mp4 "$d"/ 2>/dev/null || true
+          d=$(mktemp -d); cp reports/kare*.png "$d"/; cp reports/$NAME.mp4 "$d"/ 2>/dev/null || true
           cd "$d"; git init -q; git config user.name github-actions; git config user.email actions@users.noreply.github.com
           git add -A; git commit -qm "short ${{ github.run_id }}"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/short-out

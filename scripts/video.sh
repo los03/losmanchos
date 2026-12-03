@@ -1,0 +1,48 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# YouTube/Shorts videosu üret: Actions'ta render edilir, telefona iner.
+#   bash scripts/video.sh liste
+#   bash scripts/video.sh <senaryo> [saniye=56] [hiz=0.6] ["özel görev mesajı"]
+#   bash scripts/video.sh hepsi [saniye] [hiz]        # tüm senaryolar sırayla
+# Token: $GH_TOKEN, yoksa state/gh_token, yoksa sorar (ekranda görünmez).
+set -u
+cd "$(dirname "$0")/.." || exit 1
+R=${LOS_REPO:-los03/losmanchos}; A=https://api.github.com/repos/$R
+command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
+[ "${1:-}" = liste ] || [ -z "${1:-}" ] && { echo "Senaryolar:"; python -m tools.beyin_demo --list | sed 's/^/  /'; echo; echo "Kullanim: bash scripts/video.sh <senaryo|hepsi> [saniye] [hiz] [\"gorev\"]"; exit 0; }
+[ -z "${GH_TOKEN:-}" ] && [ -f state/gh_token ] && GH_TOKEN=$(cat state/gh_token)
+[ -z "${GH_TOKEN:-}" ] && { read -rs -p "GitHub token: " GH_TOKEN; echo; }
+H="Authorization: Bearer $GH_TOKEN"
+OUTD=~/storage/downloads; [ -d "$OUTD" ] || { termux-setup-storage; OUTD=~; }
+SEC=${2:-56}; HIZ=${3:-0.6}; GOREV=${4:-}
+
+uret() {   # $1 = senaryo adi
+  local S=$1 PREV ID ST TOT DON CUR P F B E J T0 NAME
+  PREV=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?per_page=1" | jq -r '.workflow_runs[0].id // 0')
+  curl -s -o /dev/null -w "tetik: %{http_code}\n" -X POST -H "$H" $A/actions/workflows/short.yml/dispatches \
+    -d "$(jq -n --arg s "$S" --arg sec "$SEC" --arg h "$HIZ" --arg g "$GOREV" '{ref:"claude/continue",inputs:{seconds:$sec,senaryo:$s,hiz:$h,gorev:$g}}')"
+  for _ in $(seq 1 20); do
+    ID=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?per_page=1" | jq -r '.workflow_runs[0].id // 0')
+    [ "$ID" != "$PREV" ] && [ "$ID" != 0 ] && break; sleep 3
+  done
+  [ "$ID" = "$PREV" ] && { echo "Kosu baslamadi (token izni: repo+workflow)"; return 1; }
+  echo "[$S] kosu $ID"; T0=$(date +%s)
+  while :; do
+    J=$(curl -s -H "$H" $A/actions/runs/$ID/jobs)
+    TOT=$(echo "$J" | jq '[.jobs[0].steps[]?]|length'); DON=$(echo "$J" | jq '[.jobs[0].steps[]?|select(.status=="completed")]|length')
+    CUR=$(echo "$J" | jq -r '[.jobs[0].steps[]?|select(.status=="in_progress")][0].name // "bekleniyor"')
+    ST=$(curl -s -H "$H" $A/actions/runs/$ID | jq -r '.status+" "+(.conclusion//"")')
+    P=0; [ "${TOT:-0}" -gt 0 ] && P=$((DON*100/TOT)); F=$((P*30/100))
+    B=$(printf '#%.0s' $(seq 1 $F) 2>/dev/null); E=$(printf '.%.0s' $(seq 1 $((30-F))) 2>/dev/null)
+    printf "\r\033[K[%s%s] %3d%%  %ds  %s" "$B" "$E" "$P" $(( $(date +%s)-T0 )) "$CUR"
+    case "$ST" in completed*) echo; break;; esac; sleep 10
+  done
+  case "$ST" in *success) ;; *) echo "Basarisiz: https://github.com/$R/actions/runs/$ID"; return 1;; esac
+  NAME=short-$S
+  curl -L -# -H "$H" -o "$OUTD/$NAME-$(date +%H%M%S).mp4" "https://raw.githubusercontent.com/$R/short-out/$NAME.mp4" && echo "Indi: $OUTD/$NAME-*.mp4"
+}
+
+if [ "$1" = hepsi ]; then
+  for s in $(python -m tools.beyin_demo --list); do uret "$s"; done   # sirayla: ayni anda tek kosu (concurrency)
+else
+  uret "$1"
+fi

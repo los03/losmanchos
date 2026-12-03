@@ -1,0 +1,130 @@
+[
+ {
+  "ad": "hata-avi",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "find why the login test fails and fix it"
+   ],
+   [
+    "niyet",
+    "multi-step task: reproduce + diagnose + fix"
+   ],
+   [
+    "llm",
+    "reading the failing test output"
+   ],
+   [
+    "arac",
+    "run_tests: test_login → FAILED: KeyError 'token'"
+   ],
+   [
+    "arac",
+    "read_file: auth.py → token key set only on success"
+   ],
+   [
+    "llm",
+    "drafting a fix: default value + test case"
+   ],
+   [
+    "arac",
+    "writing file: auth.py (3 lines changed)"
+   ],
+   [
+    "arac",
+    "run_tests → 14 passed ✓"
+   ],
+   [
+    "cevap",
+    "bug fixed",
+    "Login crashed when 'token' was missing. Fixed in auth.py, 14 tests pass.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "arastirma",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "compare 3 caching strategies and write a summary"
+   ],
+   [
+    "niyet",
+    "research task: gather + compare + summarize"
+   ],
+   [
+    "llm",
+    "drafting a plan: 1) list strategies 2) tradeoffs 3) summary"
+   ],
+   [
+    "arac",
+    "web_fetch: read 3 articles on caching"
+   ],
+   [
+    "arac",
+    "extracted: LRU, TTL, write-through"
+   ],
+   [
+    "llm",
+    "comparing speed, memory, consistency"
+   ],
+   [
+    "arac",
+    "writing file: caching.md"
+   ],
+   [
+    "cevap",
+    "summary ready",
+    "LRU is simple, TTL fits stale-ok data, write-through keeps data consistent.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "refactor",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "split the 600-line utils.py into modules"
+   ],
+   [
+    "niyet",
+    "code task: analyze + refactor + verify"
+   ],
+   [
+    "llm",
+    "grouping functions by responsibility"
+   ],
+   [
+    "arac",
+    "find_nodes: 31 functions, 4 groups"
+   ],
+   [
+    "arac",
+    "writing files: text.py, files.py, net.py, misc.py"
+   ],
+   [
+    "arac",
+    "run_tests → FAILED: ImportError ✗"
+   ],
+   [
+    "llm",
+    "error fed to the model → fix imports"
+   ],
+   [
+    "arac",
+    "imports fixed, 212 tests passed ✓"
+   ],
+   [
+    "cevap",
+    "refactor done",
+    "utils.py split into 4 modules, all tests pass.",
+    "dosya"
+   ]
+  ]
+ }
+]
