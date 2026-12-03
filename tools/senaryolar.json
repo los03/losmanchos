@@ -3880,5 +3880,1222 @@
     "metin"
    ]
   ]
+ },
+ {
+  "ad": "mail-karar",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it reads a 40-email thread to find one decision?",
+  "baslik": "AI reads 40 emails and finds the one decision #Shorts",
+  "aciklama": "A long email chain, one question: what was decided? The agent searches, groups and answers.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Email",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "Messy meeting notes become 3 action items",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy inbox",
+    "what did we decide about the launch date?"
+   ],
+   [
+    "niyet",
+    "search a long thread for one decision"
+   ],
+   [
+    "arac",
+    "read_file: thread.txt → 40 messages, 3 people",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "grouping messages by topic: budget, date, design"
+   ],
+   [
+    "arac",
+    "find_in_file: 'launch' → 11 hits, the last one is the decision",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "liste",
+     "l": [
+      "Mon: Anna proposes June 3",
+      "Tue: Ben says design is not ready",
+      "Thu: everyone agrees on June 17 ✓"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "decision found",
+    "Launch is June 17. Agreed on Thursday after the design slipped.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "toplanti-notu",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it turns messy meeting notes into action items?",
+  "baslik": "AI turns a messy meeting into 3 action items #Shorts",
+  "aciklama": "600 words of rambling notes become a clean who-does-what-by-when table.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Meeting",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "AI sorts a shopping list by store aisle",
+  "adimlar": [
+   [
+    "mesaj",
+    "meeting notes",
+    "turn these notes into a to-do list"
+   ],
+   [
+    "niyet",
+    "extract who does what, and by when"
+   ],
+   [
+    "llm",
+    "reading 600 words of rambling notes"
+   ],
+   [
+    "arac",
+    "patch_file: writing todo.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Who",
+       "Task",
+       "When"
+      ],
+      [
+       "Anna",
+       "send the budget",
+       "Fri"
+      ],
+      [
+       "Ben",
+       "fix the login page",
+       "Wed"
+      ],
+      [
+       "Cem",
+       "book the venue",
+       "Mon"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "3 action items",
+    "Anna: budget by Friday. Ben: login page by Wednesday. Cem: venue on Monday.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "alisveris-sirala",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it sorts a shopping list by store aisle?",
+  "baslik": "AI sorts your shopping list by store aisle #Shorts",
+  "aciklama": "One messy list, sorted so you walk the store in a single loop.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Shopping",
+   "LifeHack",
+   "Shorts"
+  ],
+  "next": "7 days, 20 minutes a day: AI builds a workout plan",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy list",
+    "milk, peas, apples, bread, eggs, bananas"
+   ],
+   [
+    "niyet",
+    "group items by aisle, shortest walk first"
+   ],
+   [
+    "llm",
+    "matching each item to a store section"
+   ],
+   [
+    "arac",
+    "patch_file: writing list.txt (6 items, 4 aisles)",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "liste",
+     "l": [
+      "Aisle 1 Fruit: apples, bananas",
+      "Aisle 2 Dairy: milk, eggs",
+      "Aisle 4 Bakery: bread",
+      "Aisle 7 Frozen: peas"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "list sorted",
+    "Fruit, dairy, bakery, then frozen last so the peas stay cold.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "spor-plani",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it builds a 7-day workout plan from 20 minutes a day?",
+  "baslik": "7 days, 20 minutes a day: AI builds a workout plan #Shorts",
+  "aciklama": "No gym, no equipment, 20 minutes. The agent lays out a simple week.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Fitness",
+   "Plan",
+   "Shorts"
+  ],
+  "next": "Where did your money go? AI charts the month",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small goal",
+    "I have 20 minutes a day and no equipment"
+   ],
+   [
+    "niyet",
+    "alternate hard and easy days, no equipment"
+   ],
+   [
+    "llm",
+    "choosing moves: squats, push-ups, plank, walking"
+   ],
+   [
+    "arac",
+    "patch_file: writing plan.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Day",
+       "Workout",
+       "Time"
+      ],
+      [
+       "Mon",
+       "squats + push-ups",
+       "20 min"
+      ],
+      [
+       "Tue",
+       "brisk walk",
+       "20 min"
+      ],
+      [
+       "Wed",
+       "plank + lunges",
+       "20 min"
+      ],
+      [
+       "Thu",
+       "rest + stretch",
+       "10 min"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "plan ready",
+    "Hard, easy, hard, rest. Start with Monday and keep the rest day.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "para-nereye",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds where your money went this month?",
+  "baslik": "Where did your money go? AI charts the month #Shorts",
+  "aciklama": "Four spending categories, one bar chart, one simple saving idea.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Money",
+   "Budget",
+   "Shorts"
+  ],
+  "next": "AI makes a CV line 3x stronger",
+  "adimlar": [
+   [
+    "mesaj",
+    "a money question",
+    "where did my money go this month?"
+   ],
+   [
+    "niyet",
+    "sum spending by category, then compare"
+   ],
+   [
+    "arac",
+    "read_file: expenses.csv → 63 rows",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "grouping rows into rent, food, transport, fun"
+   ],
+   [
+    "arac",
+    "show: spending by category",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "grafik",
+     "b": "this month's spending ($)",
+     "g": " $",
+     "l": [
+      [
+       "Rent",
+       900
+      ],
+      [
+       "Food",
+       320
+      ],
+      [
+       "Transport",
+       110
+      ],
+      [
+       "Fun",
+       85
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "biggest flexible cost",
+    "Food is the biggest cost you can change. Cut 15% and you save 48 a month.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "cv-guclendir",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it makes a CV line 3x stronger?",
+  "baslik": "AI makes a CV line 3x stronger #Shorts",
+  "aciklama": "Vague duties become results with numbers. Before and after, side by side.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Career",
+   "CV",
+   "Shorts"
+  ],
+  "next": "5 travel phrases for Italy in 10 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a weak CV",
+    "make these two lines stronger"
+   ],
+   [
+    "niyet",
+    "turn duties into results with numbers"
+   ],
+   [
+    "llm",
+    "asking: what changed because of you?"
+   ],
+   [
+    "arac",
+    "patch_file: rewriting cv.md (2 lines)",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Before",
+       "After"
+      ],
+      [
+       "Did customer support",
+       "Resolved 40 tickets a day"
+      ],
+      [
+       "Worked on website",
+       "Rebuilt checkout, loads 2s faster"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "lines rewritten",
+    "Results beat duties. Use real numbers from your own work.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "seyahat-cumleler",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it picks 5 travel phrases for a trip to Italy?",
+  "baslik": "5 travel phrases for Italy in 10 seconds #Shorts",
+  "aciklama": "The five phrases that cover coffee, directions, prices and the bill.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Travel",
+   "Italian",
+   "Shorts"
+  ],
+  "next": "A 3-day trip, pinned on a map",
+  "adimlar": [
+   [
+    "mesaj",
+    "a trip is coming",
+    "teach me 5 phrases for Italy"
+   ],
+   [
+    "niyet",
+    "pick the most useful phrases, short and easy"
+   ],
+   [
+    "llm",
+    "choosing: food, directions, prices, thanks"
+   ],
+   [
+    "arac",
+    "patch_file: writing phrases.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "liste",
+     "l": [
+      "Dov'è la stazione? = Where is the station?",
+      "Un caffè, per favore = A coffee, please",
+      "Quanto costa? = How much is it?",
+      "Il conto, per favore = The bill, please",
+      "Grazie mille = Thanks a lot"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "5 phrases",
+    "Start with 'Un caffè, per favore'. You will use it every morning.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "trip-3-gun",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it plans a 3-day trip and pins it on a map?",
+  "baslik": "A 3-day trip, pinned on a map #Shorts",
+  "aciklama": "Four stops placed on a map, ordered so you never walk back.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Travel",
+   "Map",
+   "Shorts"
+  ],
+  "next": "AI explains a scary regex in plain English",
+  "adimlar": [
+   [
+    "mesaj",
+    "a short trip",
+    "plan day 1 of my city trip, walkable"
+   ],
+   [
+    "niyet",
+    "pick 4 stops close to each other"
+   ],
+   [
+    "llm",
+    "ordering stops so the walk never doubles back"
+   ],
+   [
+    "arac",
+    "show: plotting 4 pins on the map",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "harita",
+     "l": [
+      [
+       "Old Town",
+       20,
+       30
+      ],
+      [
+       "Museum",
+       42,
+       18
+      ],
+      [
+       "Park",
+       55,
+       34
+      ],
+      [
+       "Harbor",
+       70,
+       40
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "day 1 planned",
+    "Old Town, museum, park, then sunset at the harbor. One straight line.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "regex-acikla",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it explains a scary regex in plain English?",
+  "baslik": "AI explains a scary regex in plain English #Shorts",
+  "aciklama": "One unreadable pattern, five plain lines. Now you can read it.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Coding",
+   "Regex",
+   "Shorts"
+  ],
+  "next": "AI writes the SQL for your top 3 customers",
+  "adimlar": [
+   [
+    "mesaj",
+    "a scary pattern",
+    "what does ^[\\w.+-]+@[\\w-]+\\.[\\w.]+$ mean?"
+   ],
+   [
+    "niyet",
+    "explain a regex piece by piece"
+   ],
+   [
+    "llm",
+    "splitting the pattern into 5 parts"
+   ],
+   [
+    "arac",
+    "find_in_file: parts of the pattern",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "liste",
+     "l": [
+      "^ = start of the text",
+      "[\\w.+-]+ = the name part",
+      "@ = a real at sign",
+      "[\\w-]+\\. = domain, then a dot",
+      "[\\w.]+$ = ending like com or co.uk"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "explained",
+    "It checks that a text looks like an email address: name, @, domain, ending.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sql-top3",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it writes the SQL for your top 3 customers?",
+  "baslik": "AI writes the SQL for your top 3 customers #Shorts",
+  "aciklama": "A plain question becomes a 5-line query and a result table.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Coding",
+   "SQL",
+   "Shorts"
+  ],
+  "next": "AI rescues a deleted git branch",
+  "adimlar": [
+   [
+    "mesaj",
+    "a data question",
+    "who are my top 3 customers by spending?"
+   ],
+   [
+    "niyet",
+    "write a query: sum, group, sort, limit 3"
+   ],
+   [
+    "llm",
+    "checking table: orders(name, total)"
+   ],
+   [
+    "arac",
+    "patch_file: writing top3.sql",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "SELECT name, SUM(total) AS spent\nFROM orders\nGROUP BY name\nORDER BY spent DESC\nLIMIT 3;"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: query ran on sample data ✓",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "name",
+       "spent"
+      ],
+      [
+       "Ayla",
+       "4200"
+      ],
+      [
+       "Marco",
+       "3650"
+      ],
+      [
+       "Lena",
+       "2980"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "query ready",
+    "Group by customer, sort by total, keep 3. Ayla leads with 4200.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "git-geri-al",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it rescues a deleted git branch?",
+  "baslik": "AI rescues a deleted git branch #Shorts",
+  "aciklama": "Deleted by mistake? The commits are still in git's reflog. The agent finds them.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Git",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Sleep plan: AI counts 90-minute cycles",
+  "adimlar": [
+   [
+    "mesaj",
+    "oh no",
+    "I deleted my branch by mistake!"
+   ],
+   [
+    "niyet",
+    "deleted branch commits usually survive in the reflog"
+   ],
+   [
+    "arac",
+    "find_in_file: git reflog → feature-login found",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "metin",
+     "b": "a1b2c3d HEAD@{3}: commit: add login form\n9f8e7d6 HEAD@{4}: commit: add validation"
+    }
+   ],
+   [
+    "arac",
+    "patch_file: restoring the branch",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "git branch feature-login a1b2c3d\ngit switch feature-login"
+    }
+   ],
+   [
+    "cevap",
+    "branch restored",
+    "Your work was never gone. The reflog still had the commit.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "uyku-plani",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it counts sleep cycles to plan your bedtime?",
+  "baslik": "Sleep plan: AI counts 90-minute cycles #Shorts",
+  "aciklama": "Wake up at 06:30? Here are the two bedtimes that fit whole 90-minute cycles.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Sleep",
+   "Health",
+   "Shorts"
+  ],
+  "next": "A weekly dinner plan in 15 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a sleep question",
+    "I wake up at 06:30. When should I sleep?"
+   ],
+   [
+    "niyet",
+    "count back in 90-minute cycles"
+   ],
+   [
+    "llm",
+    "5 cycles = 7.5 hours, 6 cycles = 9 hours"
+   ],
+   [
+    "arac",
+    "calculator: counting back from 06:30",
+    null,
+    null,
+    "tool:file_info",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Wake up",
+       "5 cycles",
+       "6 cycles"
+      ],
+      [
+       "06:30",
+       "23:00",
+       "21:30"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "bedtimes found",
+    "Sleep at 23:00 for 5 cycles. Waking between cycles feels lighter.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "haftalik-menu",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it plans a week of easy dinners?",
+  "baslik": "A weekly dinner plan in 15 seconds #Shorts",
+  "aciklama": "Three fast dinners, each under 20 minutes.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Food",
+   "Cooking",
+   "Shorts"
+  ],
+  "next": "Meeting time across 4 cities, solved",
+  "adimlar": [
+   [
+    "mesaj",
+    "what's for dinner?",
+    "easy dinners, 15 minutes each"
+   ],
+   [
+    "niyet",
+    "pick simple meals with few ingredients"
+   ],
+   [
+    "llm",
+    "choosing meals that reuse the same vegetables"
+   ],
+   [
+    "arac",
+    "patch_file: writing menu.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Day",
+       "Dinner",
+       "Prep"
+      ],
+      [
+       "Mon",
+       "lentil soup",
+       "20 min"
+      ],
+      [
+       "Tue",
+       "veggie pasta",
+       "15 min"
+      ],
+      [
+       "Wed",
+       "egg fried rice",
+       "15 min"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "menu ready",
+    "Three dinners, one shopping trip, no stress.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "saat-farki",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds one meeting time across 4 cities?",
+  "baslik": "Meeting time across 4 cities, solved #Shorts",
+  "aciklama": "9 in the morning in New York is late evening in Tokyo. The agent checks all four.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Time",
+   "Remote",
+   "Shorts"
+  ],
+  "next": "AI sets a daily reminder",
+  "adimlar": [
+   [
+    "mesaj",
+    "a global team",
+    "find a time that works for NY, London, Istanbul, Tokyo"
+   ],
+   [
+    "niyet",
+    "convert one start time to every city"
+   ],
+   [
+    "llm",
+    "start at 09:00 New York (winter time)"
+   ],
+   [
+    "arac",
+    "calculator: converting 09:00 New York",
+    null,
+    null,
+    "tool:file_info",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "City",
+       "Local time"
+      ],
+      [
+       "New York",
+       "09:00"
+      ],
+      [
+       "London",
+       "14:00"
+      ],
+      [
+       "Istanbul",
+       "17:00"
+      ],
+      [
+       "Tokyo",
+       "23:00"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "time checked",
+    "09:00 in New York. Tokyo is at 23:00, so keep it short.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hatirlatici-kur",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it sets a daily reminder for you?",
+  "baslik": "AI sets a daily reminder #Shorts",
+  "aciklama": "One sentence becomes a scheduled job. It starts off until you switch it on.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Automation",
+   "Reminder",
+   "Shorts"
+  ],
+  "next": "AI hunts duplicate files before deleting",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small habit",
+    "remind me to drink water every day at 08:30"
+   ],
+   [
+    "niyet",
+    "create a scheduled task"
+   ],
+   [
+    "arac",
+    "cron_manage: add daily 08:30",
+    null,
+    null,
+    "tool:cron_manage",
+    {
+     "t": "metin",
+     "b": "daily 08:30  drink water\nstatus: OFF until you enable it"
+    }
+   ],
+   [
+    "cevap",
+    "reminder created",
+    "Done. It is off until you enable it, so nothing runs by surprise.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kopya-ara",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it hunts duplicate files before deleting anything?",
+  "baslik": "AI hunts duplicate files before deleting #Shorts",
+  "aciklama": "Backup first, then flag copies. Nothing is deleted without you.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Files",
+   "Safety",
+   "Shorts"
+  ],
+  "next": "Why is my WiFi slow? AI finds the real cause",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy folder",
+    "find duplicate files, but delete nothing"
+   ],
+   [
+    "niyet",
+    "compare files by content, not by name"
+   ],
+   [
+    "arac",
+    "auto_backup: copying the folder first",
+    null,
+    null,
+    "tool:auto_backup"
+   ],
+   [
+    "arac",
+    "file_map: comparing 214 files",
+    null,
+    null,
+    "tool:file_map",
+    {
+     "t": "liste",
+     "l": [
+      "photo_01.jpg = photo_01 (copy).jpg",
+      "notes.txt = notes_old.txt",
+      "video.mp4 = video_final.mp4"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "3 duplicates found",
+    "Backed up first, then flagged 3 duplicates. Nothing deleted until you say so.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "wifi-yavas",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds why your WiFi feels slow?",
+  "baslik": "Why is my WiFi slow? AI finds the real cause #Shorts",
+  "aciklama": "Router, DNS, website: three timings, one clear culprit.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "WiFi",
+   "Network",
+   "Shorts"
+  ],
+  "next": "AI spots a fake bank email",
+  "adimlar": [
+   [
+    "mesaj",
+    "so slow",
+    "my WiFi feels slow, why?"
+   ],
+   [
+    "niyet",
+    "measure each hop: router, DNS, website"
+   ],
+   [
+    "arac",
+    "web_getir: timing 3 steps",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "grafik",
+     "b": "response time (ms)",
+     "g": " ms",
+     "l": [
+      [
+       "router",
+       3
+      ],
+      [
+       "DNS lookup",
+       420
+      ],
+      [
+       "website",
+       55
+      ]
+     ]
+    }
+   ],
+   [
+    "llm",
+    "DNS is 100x slower than the router"
+   ],
+   [
+    "cevap",
+    "culprit found",
+    "Your WiFi is fine. DNS is slow: switch to 1.1.1.1 or 8.8.8.8.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sahte-mail",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it spots a fake bank email?",
+  "baslik": "AI spots a fake bank email #Shorts",
+  "aciklama": "Four red flags in one message. Learn them once, stay safe.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Security",
+   "Phishing",
+   "Shorts"
+  ],
+  "next": "AI checks its own answer with a calculator",
+  "adimlar": [
+   [
+    "mesaj",
+    "suspicious email",
+    "is this email from my bank real?"
+   ],
+   [
+    "niyet",
+    "check sender, link, tone and request"
+   ],
+   [
+    "arac",
+    "web_baslik: reading the link target",
+    null,
+    null,
+    "tool:web_baslik",
+    {
+     "t": "liste",
+     "l": [
+      "Sender: support@bank-secure-login.xyz ✗",
+      "Urgent: account closes in 2 hours ✗",
+      "Link opens a different site ✗",
+      "Asks for your password ✗"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "it's phishing",
+    "Fake. Do not click. Open your bank app yourself and report the email.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kendini-kontrol",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it double-checks its own answer?",
+  "baslik": "AI checks its own answer with a calculator #Shorts",
+  "aciklama": "The first guess was 79. A calculator said 78. The agent fixed it before replying.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Trust",
+   "Accuracy",
+   "Shorts"
+  ],
+  "next": "AI finds why a page loads slowly",
+  "adimlar": [
+   [
+    "mesaj",
+    "a date question",
+    "how many days from March 3 to May 20?"
+   ],
+   [
+    "llm",
+    "first guess: 79 days"
+   ],
+   [
+    "niyet",
+    "don't trust a guess, verify with a tool"
+   ],
+   [
+    "arac",
+    "calculator: 28 (Mar) + 30 (Apr) + 20 (May) = 78",
+    null,
+    null,
+    "tool:file_info",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Source",
+       "Answer"
+      ],
+      [
+       "My guess",
+       "79 ✗"
+      ],
+      [
+       "Calculator",
+       "78 ✓"
+      ]
+     ]
+    }
+   ],
+   [
+    "llm",
+    "answer corrected before replying"
+   ],
+   [
+    "cevap",
+    "checked",
+    "78 days. My first guess was 79, so I verified it with a calculator.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sayfa-yavas",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds why a web page loads slowly?",
+  "baslik": "AI finds why your page loads slowly #Shorts",
+  "aciklama": "One 4 MB image was the whole problem. Fixed in one step.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Web",
+   "Speed",
+   "Shorts"
+  ],
+  "next": "AI reads a 40-email thread and finds the decision",
+  "adimlar": [
+   [
+    "mesaj",
+    "slow page",
+    "why does my page take almost 2 seconds to load?"
+   ],
+   [
+    "niyet",
+    "measure what is heavy on the page"
+   ],
+   [
+    "arac",
+    "find_in_file: hero.jpg is 4 MB",
+    null,
+    null,
+    "tool:find_in_file"
+   ],
+   [
+    "llm",
+    "a hero image 10x bigger than the screen needs"
+   ],
+   [
+    "arac",
+    "patch_file: resizing hero.jpg to 200 KB",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "grafik",
+     "b": "page load (ms)",
+     "g": " ms",
+     "l": [
+      [
+       "before",
+       1800
+      ],
+      [
+       "after",
+       240
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "page fixed",
+    "One oversized image. Resized, and the page loads about 7x faster.",
+    "metin"
+   ]
+  ]
  }
 ]

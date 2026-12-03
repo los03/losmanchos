@@ -6,6 +6,8 @@
 #   bash scripts/video.sh seri2 [saniye] [hiz]        # 10 yeni video (tablo/grafik/harita/kod sonuclu)
 #   bash scripts/video.sh seri3 [saniye] [hiz]        # 20 yeni video, dikkat ceken kancalar once
 #   bash scripts/video.sh seri4 [saniye] [hiz]        # 19 video: oyun yapimi, kisa film, AI resmi nasil cizer, LLM nasil calisir
+#   bash scripts/video.sh seri5 [saniye] [hiz]        # 20 video: is/kod/gunluk hayat (mail, SQL, git, regex, WiFi...)
+#   (HIZLI/PARALEL: bash scripts/video_hizli.sh seri5  -> tum videolar ayni anda, ~15 dk)
 #   bash scripts/video.sh hepsi [saniye] [hiz]        # tüm senaryolar sırayla
 #   bash scripts/video.sh kalan                       # hangileri uretildi / ne kaldi
 #   Daha once uretilmis senaryolar atlanir (Download/video/); zorla: LOS_FORCE=1 bash scripts/video.sh ...
@@ -17,7 +19,7 @@ command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
 [ "${1:-}" = liste ] || [ -z "${1:-}" ] && { echo "Senaryolar:"; python -m tools.beyin_demo --list | sed 's/^/  /'; echo; echo "Kullanim: bash scripts/video.sh <senaryo|hepsi> [saniye] [hiz] [\"gorev\"]"; exit 0; }
 if [ "${1:-}" = kalan ]; then   # hangi videolar uretildi / ne kaldi (token gerekmez)
   B=~/storage/downloads; [ -d "$B" ] || B=~; D=$B/video; n=0; t=0
-  for s in $(python -m tools.beyin_demo --list seri) $(python -m tools.beyin_demo --list seri2) $(python -m tools.beyin_demo --list seri3) $(python -m tools.beyin_demo --list seri4); do
+  for s in $(python -m tools.beyin_demo --list seri) $(python -m tools.beyin_demo --list seri2) $(python -m tools.beyin_demo --list seri3) $(python -m tools.beyin_demo --list seri4) $(python -m tools.beyin_demo --list seri5); do
     t=$((t+1))
     if ls "$D"/short-"$s"-[0-9][0-9][0-9][0-9][0-9][0-9].mp4 >/dev/null 2>&1; then echo "  [x] $s"; n=$((n+1)); else echo "  [ ] $s"; fi
   done
@@ -74,6 +76,10 @@ uret() {   # $1 = senaryo adi
   fi
 }
 
+if [ "$1" = seri5 ]; then
+  for s in $(python -m tools.beyin_demo --list seri5); do uret_r "$s"; done   # 20 video: is/kod/gunluk hayat
+  exit 0
+fi
 if [ "$1" = seri4 ]; then
   for s in $(python -m tools.beyin_demo --list seri4); do uret_r "$s"; done   # 19 video: oyun, kisa film, AI resim, LLM nasil calisir
   exit 0

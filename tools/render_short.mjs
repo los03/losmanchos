@@ -11,7 +11,7 @@ const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
 const SECS = Math.min(178, parseInt(process.argv[4] || "40", 10));   // en cok 178 sn (Shorts 3 dk altinda)
 const PREVIEW = process.argv[5] === "onizleme";
-const FPS = 30, DIR = "/tmp/beyin_frames";
+const FPS = 30, DIR = process.env.FRAMES_DIR || "/tmp/beyin_frames";
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR, { recursive: true });
 
@@ -54,7 +54,7 @@ console.log(`${used} kare · ${FPS} fps · ${REAL}s (en çok ${SECS}s; görev bi
 execFileSync("ffmpeg", [
   "-y", "-framerate", String(FPS), "-i", `${DIR}/f%04d.jpg`,
   "-i", "/tmp/sfx.wav", "-shortest",
-  "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
+  "-c:v", "libx264", "-preset", process.env.X264_PRESET || "medium", "-crf", "18", "-pix_fmt", "yuv420p",
   "-ac", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
   "-vf", "scale=1080:1920:flags=lanczos,setsar=1", OUT,
 ], { stdio: "inherit" });
