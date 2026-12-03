@@ -2,8 +2,16 @@ from pathlib import Path
 T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
 D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
 
-def test_filigran_arkada():
-    assert "#wm{position:fixed;left:0;right:0;top:44%;z-index:-1;" in T
+def test_filigran_gorunur():
+    # tuvalin ustunde (z 1), panellerin (z 40+) altinda; video sikistirmasinda kaybolmayacak kadar opak
+    assert "#wm{position:fixed;left:0;right:0;top:40%;z-index:1;" in T
+    assert "color:rgba(77,225,255,.13)" in T
+
+def test_short_tek_yolculuk_tekrar_yok():
+    assert "if(!SHORT)setTimeout(play,9000);return" in D and "setTimeout(play,SHORT?3000" not in D
+
+def test_kod_okuma_fazi():
+    assert 'classList.add("rd")' in T and "#cw .rd{" in T
 
 def test_yerlesim_cakismasi_yok():
     assert "function lay()" in T and "st.style.maxHeight" in T
