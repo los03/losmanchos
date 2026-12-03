@@ -41,7 +41,8 @@
     "Login crashed when 'token' was missing. Fixed in auth.py, 14 tests pass.",
     "dosya"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it hunts down a bug?"
  },
  {
   "ad": "arastirma",
@@ -81,7 +82,8 @@
     "LRU is simple, TTL fits stale-ok data, write-through keeps data consistent.",
     "dosya"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it researches a topic?"
  },
  {
   "ad": "refactor",
@@ -125,7 +127,8 @@
     "utils.py split into 4 modules, all tests pass.",
     "dosya"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it refactors your code?"
  },
  {
   "ad": "tarayici-arama",
@@ -186,7 +189,8 @@
     "Opened the page, searched 'northern lights', read 10 results.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it opens a browser and searches?"
  },
  {
   "ad": "tarayici-form",
@@ -261,7 +265,8 @@
     "Form submitted: name, email and message filled automatically.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it fills in a web form?"
  },
  {
   "ad": "resim-bul",
@@ -315,7 +320,8 @@
     "Eiffel Tower drawn as 80x40 colored characters.",
     "dosya"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it finds and draws an image?"
  },
  {
   "ad": "yazi-yaz",
@@ -373,7 +379,8 @@
     "article.md saved: 4 sections, 320 words.",
     "dosya"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it writes an article?"
  },
  {
   "ad": "gorev-zamanla",
@@ -427,7 +434,8 @@
     "Runs daily at 08:00, notifies the phone when the site is down.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it schedules a task for you?"
  },
  {
   "ad": "renk-degistir",
@@ -474,7 +482,8 @@
     "The LLM neuron is now pink and glowing.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when you tell it to change its own color?"
  },
  {
   "ad": "telefon-kontrol",
@@ -528,7 +537,8 @@
     "Battery 64%. Light and vibration worked.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it controls your phone?"
  },
  {
   "ad": "kamera-anlat",
@@ -575,7 +585,8 @@
     "A desk with a laptop, a cup and a plant by a window.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it looks through your camera?"
  },
  {
   "ad": "ekran-oku",
@@ -622,7 +633,8 @@
     "'No space left on device': the disk is full. Delete old downloads.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it reads your screen?"
  },
  {
   "ad": "yeni-beceri",
@@ -676,6 +688,7 @@
     "New skill saved. Next time it takes one step.",
     "metin"
    ]
-  ]
+  ],
+  "hook": "What happens inside an AI's brain when it teaches itself a skill?"
  }
 ]

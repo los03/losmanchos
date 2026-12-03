@@ -22,6 +22,7 @@ await pg.clock.install({ time: 0 });
 const Q = ["short", "dur=" + SECS];
 if (process.env.VIDEO_S) Q.push("s=" + encodeURIComponent(process.env.VIDEO_S));
 if (process.env.VIDEO_HIZ) Q.push("hiz=" + encodeURIComponent(process.env.VIDEO_HIZ));
+if (process.env.VIDEO_BASLIK) Q.push("baslik=" + encodeURIComponent(process.env.VIDEO_BASLIK));
 if (process.env.VIDEO_GOREV) Q.push("gorev=" + encodeURIComponent(process.env.VIDEO_GOREV));
 await pg.goto("file://" + HTML + "?" + Q.join("&"));
 await pg.clock.runFor(1800);
@@ -33,16 +34,20 @@ if (PREVIEW) {                                   // hizli kontrol: yalniz birkac
   }
   await b.close(); console.log("onizleme kareleri hazir"); process.exit(0);
 }
-const N = SECS * FPS;
+const N = SECS * FPS, HOLD = parseFloat(process.env.VIDEO_HOLD || "3.5");   // gorev bitince (bitis bandi) HOLD sn sonra video BITER
+let used = N, finAt = -1;
 for (let i = 0; i < N; i++) {
   await pg.clock.runFor(1000 / FPS);
   await pg.screenshot({ path: `${DIR}/f${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 92 });
+  if (finAt < 0 && i % 4 === 0 && await pg.evaluate(() => !!(window.__fin && window.__fin()))) finAt = i;
+  if (finAt >= 0 && i >= finAt + Math.round(HOLD * FPS)) { used = i + 1; break; }
 }
+const REAL = Math.ceil(used / FPS);
 const SFX = await pg.evaluate(() => window.__sfx || []);   // sayfa sesi (sanal saat ms)
 await b.close();
 writeFileSync("/tmp/sfx.json", JSON.stringify(SFX));
-execFileSync("python3", ["-m", "tools.sfx_render", "/tmp/sfx.json", "/tmp/sfx.wav", "--offset", "1800", "--dur", String(SECS)], { stdio: "inherit" });
-console.log(`${N} kare · ${FPS} fps · ${SECS}s`);
+execFileSync("python3", ["-m", "tools.sfx_render", "/tmp/sfx.json", "/tmp/sfx.wav", "--offset", "1800", "--dur", String(REAL)], { stdio: "inherit" });
+console.log(`${used} kare · ${FPS} fps · ${REAL}s (en çok ${SECS}s; görev bitince kesildi: ${used < N})`);
 
 execFileSync("ffmpeg", [
   "-y", "-framerate", String(FPS), "-i", `${DIR}/f%04d.jpg`,
@@ -52,6 +57,6 @@ execFileSync("ffmpeg", [
   "-vf", "scale=1080:1920:flags=lanczos,setsar=1", OUT,
 ], { stdio: "inherit" });
 for (const t of [4, 9, 16, 28]) {
-  if (t < SECS) execFileSync("ffmpeg", ["-y", "-ss", String(t), "-i", OUT, "-frames:v", "1", path.join(path.dirname(OUT), `kare${t}.png`)], { stdio: "ignore" });
+  if (t < REAL) execFileSync("ffmpeg", ["-y", "-ss", String(t), "-i", OUT, "-frames:v", "1", path.join(path.dirname(OUT), `kare${t}.png`)], { stdio: "ignore" });
 }
 console.log("mp4:", OUT);

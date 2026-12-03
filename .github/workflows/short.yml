@@ -11,6 +11,7 @@ on:
       senaryo: { description: "Senaryo adı (python -m tools.beyin_demo --list)", default: "" }
       hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.6" }
       gorev: { description: "Özel kullanıcı mesajı (1. adımda gösterilir)", default: "" }
+      baslik: { description: "Üstteki başlık (boşsa senaryonun kendi başlığı)", default: "" }
 permissions:
   contents: write
 concurrency:
@@ -24,6 +25,7 @@ jobs:
       VIDEO_S: ${{ github.event.inputs.senaryo }}
       VIDEO_HIZ: ${{ github.event.inputs.hiz }}
       VIDEO_GOREV: ${{ github.event.inputs.gorev }}
+      VIDEO_BASLIK: ${{ github.event.inputs.baslik }}
     steps:
       - uses: actions/checkout@v4
         with: { ref: claude/continue }

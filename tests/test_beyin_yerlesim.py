@@ -4,8 +4,8 @@ D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_te
 
 def test_filigran_gorunur():
     # tuvalin ustunde (z 1), panellerin (z 40+) altinda; video sikistirmasinda kaybolmayacak kadar opak
-    assert "#wm{position:fixed;left:0;right:0;top:40%;z-index:1;" in T
-    assert "color:rgba(77,225,255,.13)" in T
+    assert "#wm{position:fixed;left:0;right:0;top:42%;z-index:1;" in T
+    assert "color:rgba(255,255,255,.27)" in T
 
 def test_short_tek_yolculuk_tekrar_yok():
     assert "if(!SHORT)setTimeout(play,9000);return" in D and "setTimeout(play,SHORT?3000" not in D
@@ -74,3 +74,15 @@ def test_seri_senaryolari_gecerli_ve_araclar_var():
         for a in x["adimlar"]:
             if a[0] == "arac":
                 assert a[4] in idx, (x["ad"], a[4])
+
+
+def test_baslik_videoya_ozel_ve_video_gorevle_biter():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    sc = json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8"))
+    assert all(x["hook"].startswith("What happens inside an AI's brain") and x["hook"].endswith("?") for x in sc)
+    assert len({x["hook"] for x in sc}) == len(sc)
+    assert "HOOKS[ORD[0]]" in D and "baslik=" in D
+    R = (root / "tools" / "render_short.mjs").read_text(encoding="utf-8")
+    assert "window.__fin" in R and "HOLD" in R and "String(REAL)" in R
