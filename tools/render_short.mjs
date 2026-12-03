@@ -19,7 +19,7 @@ const b = await chromium.launch({ args: ["--force-color-profile=srgb"] });
 const pg = await b.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 2 });   // 1080x1920 çıktı
 await pg.emulateMedia({ colorScheme: "dark" });
 await pg.clock.install({ time: 0 });
-await pg.goto("file://" + HTML + "?short");
+await pg.goto("file://" + HTML + "?short&dur=" + SECS);
 await pg.clock.runFor(1800);
 if (PREVIEW) {                                   // hizli kontrol: yalniz birkac kare, video yok
   let at = 0;

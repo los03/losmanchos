@@ -20,12 +20,14 @@ const J=[
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
+/* SHORT: video suresine gore zamanla. ?dur=SN (render_short.mjs verir). Son adim (cevap) videonun bitisinden TAIL once gelir; kalan sure bitis dalgasi+banner icin */
+const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Date.now()+1800+DUR*1000-TAIL;
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 /* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
 function play(){const ORD=SHORT?[5,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();let i=0;
- const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});const s0=Date.now();
-  (function w(){if(Date.now()-s0>=ST&&!window.CW_BUSY)setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
+ const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(2200,Math.min(14000,(DL-s0)/rem-1500)):ST;
+  (function w(){if(Date.now()-s0>=ST2&&!window.CW_BUSY)setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 setTimeout(play,1500);
 setTimeout(()=>feed("📊 tap: size = usage. 🎥: camera follow","#8b93a7"),3000);
 })();

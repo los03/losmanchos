@@ -26,3 +26,9 @@ def test_short_paneller_kompakt():
 def test_short_paneller_altta_llm_buyuk():
     assert 'st.style.top="auto";st.style.bottom=' in T
     assert 'n.id==="ext:LLM"?(SHORT?48:38)' in T
+
+def test_bitis_video_suresine_gore():
+    # ?dur=SN -> son adim (cevap) bitisten TAIL once; adim araligi kalan sureden hesaplanir
+    assert "TAIL=9000" in D and "DL=Date.now()+1800+DUR*1000-TAIL" in D and "ST2" in D
+    R = (Path(__file__).resolve().parent.parent / "tools" / "render_short.mjs").read_text(encoding="utf-8")
+    assert '"?short&dur=" + SECS' in R
