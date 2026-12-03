@@ -30,6 +30,9 @@ Token: `GH_TOKEN` env veya `state/gh_token`, yoksa sorar. Videoları Actions ren
 - Hız `hiz` (0.3-1), bitiş videonun bitişinden 9 sn önce.
 
 
+## Seri 3 (20 yeni video, dikkat ceken kancalar once)
+`bash scripts/video.sh seri3 56 0.6` — liste onceliklidir (ilk 5: 5-gorev-60sn, buzdolabi-yemek, sifre-guc, ekran-hata-coz, fener-mors). Her videonun `next` alani bir sonrakine baglanir. Veriler ornek/demodur (aciklamada belirtilir).
+
 ## Seri 2 (10 yeni video: tablo / grafik / harita / kod sonuclu)
 `bash scripts/video.sh seri2 175 0.6` — her video bitisinde Like/Follow/bildirim karti + 'Next:' satiri. Sablonlar: AI vs hata (3 deneme), ayni gorev iki yontem, 60 sn beyin ici.
 

@@ -4,6 +4,7 @@
 #   bash scripts/video.sh <senaryo> [saniye=175] [hiz=0.6] ["özel görev mesajı"] ["üst başlık"]
 #   bash scripts/video.sh seri [saniye] [hiz]         # 10 videoluk YouTube serisi (baslik .txt ile)
 #   bash scripts/video.sh seri2 [saniye] [hiz]        # 10 yeni video (tablo/grafik/harita/kod sonuclu)
+#   bash scripts/video.sh seri3 [saniye] [hiz]        # 20 yeni video, dikkat ceken kancalar once
 #   bash scripts/video.sh hepsi [saniye] [hiz]        # tüm senaryolar sırayla
 #   bash scripts/video.sh kalan                       # hangileri uretildi / ne kaldi
 #   Daha once uretilmis senaryolar atlanir (Download/video/); zorla: LOS_FORCE=1 bash scripts/video.sh ...
@@ -15,7 +16,7 @@ command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
 [ "${1:-}" = liste ] || [ -z "${1:-}" ] && { echo "Senaryolar:"; python -m tools.beyin_demo --list | sed 's/^/  /'; echo; echo "Kullanim: bash scripts/video.sh <senaryo|hepsi> [saniye] [hiz] [\"gorev\"]"; exit 0; }
 if [ "${1:-}" = kalan ]; then   # hangi videolar uretildi / ne kaldi (token gerekmez)
   B=~/storage/downloads; [ -d "$B" ] || B=~; D=$B/video; n=0; t=0
-  for s in $(python -m tools.beyin_demo --list seri) $(python -m tools.beyin_demo --list seri2); do
+  for s in $(python -m tools.beyin_demo --list seri) $(python -m tools.beyin_demo --list seri2) $(python -m tools.beyin_demo --list seri3); do
     t=$((t+1))
     if ls "$D"/short-"$s"-[0-9][0-9][0-9][0-9][0-9][0-9].mp4 >/dev/null 2>&1; then echo "  [x] $s"; n=$((n+1)); else echo "  [ ] $s"; fi
   done
@@ -64,6 +65,10 @@ uret() {   # $1 = senaryo adi
   fi
 }
 
+if [ "$1" = seri3 ]; then
+  for s in $(python -m tools.beyin_demo --list seri3); do uret "$s"; done   # 20 dikkat cekici video (oncelik sirasiyla)
+  exit 0
+fi
 if [ "$1" = seri2 ]; then
   for s in $(python -m tools.beyin_demo --list seri2); do uret "$s"; done   # 10 yeni video (seri 2)
   exit 0

@@ -1452,5 +1452,1333 @@
     "metin"
    ]
   ]
+ },
+ {
+  "ad": "5-gorev-60sn",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it has 60 seconds to do 5 tasks on my phone?",
+  "baslik": "5 phone tasks in 60 seconds: watch the AI do all of them #Shorts",
+  "aciklama": "One message, five phone tasks: battery, flashlight, location, vibration and a notification. Watch every tool call in order.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Phone",
+   "Automation",
+   "Android",
+   "Shorts"
+  ],
+  "next": "What's for dinner? The AI checks the fridge",
+  "adimlar": [
+   [
+    "mesaj",
+    "a speed challenge",
+    "do 5 things on my phone, fast"
+   ],
+   [
+    "niyet",
+    "run 5 phone tools back to back"
+   ],
+   [
+    "arac",
+    "telefon_pil: battery 64%, not charging",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "telefon_fener: flashlight on",
+    null,
+    null,
+    "tool:telefon_fener"
+   ],
+   [
+    "arac",
+    "telefon_konum: got my position",
+    null,
+    null,
+    "tool:telefon_konum"
+   ],
+   [
+    "arac",
+    "telefon_titret: short buzz",
+    null,
+    null,
+    "tool:telefon_titret"
+   ],
+   [
+    "arac",
+    "notify: 'all 5 tasks done'",
+    null,
+    null,
+    "tool:notify",
+    {
+     "t": "liste",
+     "l": [
+      "✓ battery: 64%",
+      "✓ flashlight: on",
+      "✓ location: found",
+      "✓ vibration: done",
+      "✓ notification: sent"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "5/5 done",
+    "All five phone tasks finished. Battery 64%, light on, location found, buzz and notification sent.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "buzdolabi-yemek",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it looks into my fridge and plans dinner?",
+  "baslik": "I showed my AI my fridge. It planned dinner #Shorts",
+  "aciklama": "The agent takes a photo, describes what it sees and turns the leftovers into a simple dinner plan. Watch each step.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Cooking",
+   "Camera",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "Is your password safe? The AI checks",
+  "adimlar": [
+   [
+    "mesaj",
+    "a kitchen question",
+    "what can I cook with what's in the fridge?"
+   ],
+   [
+    "niyet",
+    "take a photo, understand it, suggest a meal"
+   ],
+   [
+    "arac",
+    "telefon_kamera: photo of the open fridge",
+    null,
+    null,
+    "tool:telefon_kamera"
+   ],
+   [
+    "arac",
+    "goru_anlat: eggs, spinach, cheese, half an onion",
+    null,
+    null,
+    "tool:goru_anlat"
+   ],
+   [
+    "arac",
+    "search: simple recipe with eggs, spinach, cheese",
+    null,
+    null,
+    "tool:search",
+    {
+     "t": "liste",
+     "l": [
+      "Spinach & cheese omelette",
+      "10 minutes, 1 pan",
+      "Add onion for flavor"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "dinner planned",
+    "Tonight: spinach and cheese omelette with sauteed onion. Ready in about 10 minutes.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sifre-guc",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it tests how strong a password really is?",
+  "baslik": "Is your password safe? An AI tests 3 of them #Shorts",
+  "aciklama": "The agent writes a tiny strength checker and scores three sample passwords by length and character mix. Watch the code appear.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Security",
+   "Python",
+   "Passwords",
+   "Shorts"
+  ],
+  "next": "My phone flashlight sends a secret code",
+  "adimlar": [
+   [
+    "mesaj",
+    "a safety question",
+    "is this password strong? test 3 samples"
+   ],
+   [
+    "niyet",
+    "write a small checker, run it on 3 samples"
+   ],
+   [
+    "llm",
+    "score = length + character variety"
+   ],
+   [
+    "arac",
+    "patch_file: writing check.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "def score(p):\n    s = min(len(p), 16)\n    s += 4 * len({c.isdigit() for c in p} | {c.isupper() for c in p} | {c.isalpha() for c in p})\n    return s\n\nfor p in ['123456', 'sunshine', 'T7#kQ9!vLm2x']:\n    print(p, score(p))"
+    }
+   ],
+   [
+    "arac",
+    "read_file: reading the results",
+    null,
+    null,
+    "tool:read_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Password",
+       "Score",
+       "Verdict"
+      ],
+      [
+       "123456",
+       "10",
+       "✗ weak"
+      ],
+      [
+       "sunshine",
+       "12",
+       "✗ weak"
+      ],
+      [
+       "T7#kQ9!vLm2x",
+       "28",
+       "✓ strong"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "checked 3 passwords",
+    "Short and plain passwords score low. Long mixed ones win. Never reuse a real password in a demo.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "ekran-hata-coz",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reads an error on my screen and fixes it?",
+  "baslik": "I showed my AI an error screen. It fixed the bug #Shorts",
+  "aciklama": "The agent reads the screen, finds the error, searches for the cause and patches the file. Follow it from screenshot to fix.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Debugging",
+   "Coding",
+   "Screen",
+   "Shorts"
+  ],
+  "next": "A battery at 5%. Can the AI save it?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a stuck moment",
+    "this error is on my screen, fix it"
+   ],
+   [
+    "niyet",
+    "read the screen, find the cause, patch it"
+   ],
+   [
+    "arac",
+    "ekran_oku: 'ModuleNotFoundError: requests'",
+    null,
+    null,
+    "tool:ekran_oku"
+   ],
+   [
+    "arac",
+    "ekran_anlat: missing package in a Python script",
+    null,
+    null,
+    "tool:ekran_anlat"
+   ],
+   [
+    "arac",
+    "search: how to install a missing module",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "patch_file: adding requests to requirements.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "requirements.txt",
+     "b": "httpx>=0.27.0\nrequests>=2.31.0"
+    }
+   ],
+   [
+    "cevap",
+    "error fixed",
+    "The script was missing the requests package. Added it to requirements.txt, so the error is gone.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "fener-mors",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it sends a secret message with my flashlight?",
+  "baslik": "My AI sends a message with my phone flashlight #Shorts",
+  "aciklama": "The agent turns the word HI into flashlight blinks (Morse code) and vibrates once when it is done. Watch the signal pattern.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Morse",
+   "Phone",
+   "Creative",
+   "Shorts"
+  ],
+  "next": "Cat vs dog: the AI settles it with data",
+  "adimlar": [
+   [
+    "mesaj",
+    "a fun idea",
+    "blink HI in morse code with the flashlight"
+   ],
+   [
+    "niyet",
+    "translate to morse, blink, then buzz"
+   ],
+   [
+    "llm",
+    "H = · · · ·   I = · ·"
+   ],
+   [
+    "arac",
+    "telefon_fener: blink pattern · · · ·   · ·",
+    null,
+    null,
+    "tool:telefon_fener",
+    {
+     "t": "liste",
+     "l": [
+      "H → · · · ·",
+      "I → · ·",
+      "Signal sent"
+     ]
+    }
+   ],
+   [
+    "arac",
+    "telefon_titret: one buzz = done",
+    null,
+    null,
+    "tool:telefon_titret"
+   ],
+   [
+    "cevap",
+    "signal sent",
+    "HI sent as 6 short flashes. Then one buzz to confirm.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "pil-kurtar",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when my battery hits 5% and it has to act?",
+  "baslik": "Battery at 5%: watch my AI save my phone #Shorts",
+  "aciklama": "The agent checks the battery, schedules a reminder, turns off the flashlight and notifies you. A calm look at a small emergency.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Battery",
+   "Phone",
+   "Tips",
+   "Shorts"
+  ],
+  "next": "I showed my AI a messy email",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small emergency",
+    "my battery is almost dead, help"
+   ],
+   [
+    "niyet",
+    "check the battery, cut waste, remind me"
+   ],
+   [
+    "arac",
+    "telefon_pil: 5%, not charging",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "telefon_fener: turning the flashlight off",
+    null,
+    null,
+    "tool:telefon_fener"
+   ],
+   [
+    "arac",
+    "cron_manage: reminder in 10 min: plug in charger",
+    null,
+    null,
+    "tool:cron_manage"
+   ],
+   [
+    "arac",
+    "notify: 'Battery 5%. Charger reminder set.'",
+    null,
+    null,
+    "tool:notify",
+    {
+     "t": "liste",
+     "l": [
+      "✓ battery checked",
+      "✓ flashlight off",
+      "✓ reminder in 10 min",
+      "✓ notification sent"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "phone protected",
+    "Battery was at 5%. The flashlight is off and a charger reminder is set for 10 minutes.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kedi-kopek",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it settles cats vs dogs with real numbers?",
+  "baslik": "Cat vs dog: an AI settles it with data #Shorts",
+  "aciklama": "The agent fetches two numbers for each pet and draws one chart. Approximate figures, just a fun demo of how an agent builds a chart.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Data",
+   "Chart",
+   "Fun",
+   "Shorts"
+  ],
+  "next": "One typo crashed my project",
+  "adimlar": [
+   [
+    "mesaj",
+    "an old debate",
+    "cats or dogs? use data"
+   ],
+   [
+    "niyet",
+    "fetch numbers, draw one chart"
+   ],
+   [
+    "arac",
+    "web_getir: dogs, typical lifespan 10–13 years",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: cats, typical lifespan 12–18 years",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "grafik",
+     "b": "typical lifespan (years, approx.)",
+     "g": " y",
+     "l": [
+      [
+       "dog",
+       12
+      ],
+      [
+       "cat",
+       15
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "chart ready",
+    "On lifespan, cats win by about 3 years. Numbers are rough averages.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hata-3-satir",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when one typo crashes my whole project?",
+  "baslik": "One typo crashed my project. AI found it in 3 steps #Shorts",
+  "aciklama": "A single wrong name broke the app. See how the agent searches the code, patches the line and runs only the affected tests.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Debugging",
+   "Python",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Why does a smart AI back up first?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a bad morning",
+    "the app crashes on start"
+   ],
+   [
+    "niyet",
+    "find the cause, patch it, test it"
+   ],
+   [
+    "arac",
+    "grep_symbol: 'usrname' used in 1 place",
+    null,
+    null,
+    "tool:grep_symbol"
+   ],
+   [
+    "arac",
+    "patch_file: usrname → username",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "- user = get(usrname)\n+ user = get(username)"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: 6 related tests",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Test",
+       "Result"
+      ],
+      [
+       "test_login",
+       "✓"
+      ],
+      [
+       "test_profile",
+       "✓"
+      ],
+      [
+       "test_start",
+       "✓"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "crash fixed",
+    "One misspelled variable. Patched it, 6 related tests pass.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "yedek-once",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it backs up everything before a risky change?",
+  "baslik": "Why my AI makes a backup before every change #Shorts",
+  "aciklama": "Before editing a file the agent saves a copy, makes the change and checks the tests. If something breaks, rolling back takes one step.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Safety",
+   "Backup",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Good morning: the AI briefs me before I wake up",
+  "adimlar": [
+   [
+    "mesaj",
+    "a risky edit",
+    "rename the main function everywhere"
+   ],
+   [
+    "niyet",
+    "backup first, then change, then verify"
+   ],
+   [
+    "arac",
+    "auto_backup: copy saved before editing",
+    null,
+    null,
+    "tool:auto_backup"
+   ],
+   [
+    "arac",
+    "patch_file: renaming run → start",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "- def run():\n+ def start():"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: checking what could break",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "liste",
+     "l": [
+      "✓ 9 tests pass",
+      "✓ backup available",
+      "↩ rollback = 1 step"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "safe change",
+    "Renamed the function with a backup in place. All 9 tests pass.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "gunluk-brifing",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it prepares my morning before I wake up?",
+  "baslik": "Good morning: my AI briefs me before I wake up #Shorts",
+  "aciklama": "The agent checks weather and battery, builds a short morning list and sends it as a notification. Watch the full chain.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Routine",
+   "Productivity",
+   "Automation",
+   "Shorts"
+  ],
+  "next": "A messy email, fixed in 5 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a morning routine",
+    "prepare my day at 7:00"
+   ],
+   [
+    "niyet",
+    "weather + battery + to-do, then notify"
+   ],
+   [
+    "arac",
+    "web_getir: 14°C, light rain",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "telefon_pil: 91%",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "cron_manage: daily at 07:00",
+    null,
+    null,
+    "tool:cron_manage"
+   ],
+   [
+    "arac",
+    "notify: morning brief sent",
+    null,
+    null,
+    "tool:notify",
+    {
+     "t": "liste",
+     "l": [
+      "☔ 14°C, take an umbrella",
+      "🔋 phone at 91%",
+      "📌 3 tasks today"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "brief sent",
+    "Rain expected, battery 91%, three tasks on the list. Sent at 7:00 every day.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "mail-duzelt",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it fixes my messy email in seconds?",
+  "baslik": "A messy email fixed in 5 seconds by an AI #Shorts",
+  "aciklama": "The agent rewrites a rushed email into a clear, polite one and saves it to a file. See what changes line by line.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Writing",
+   "Email",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "200 duplicate files eating my storage",
+  "adimlar": [
+   [
+    "mesaj",
+    "a rushed draft",
+    "make this email clear and polite"
+   ],
+   [
+    "niyet",
+    "rewrite, then save as a file"
+   ],
+   [
+    "llm",
+    "shorter sentences, clear ask, polite tone"
+   ],
+   [
+    "arac",
+    "patch_file: saving email.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "email.txt",
+     "b": "Hi Sam,\n\nCould you send me the report by Friday?\nThanks a lot,\nAlex"
+    }
+   ],
+   [
+    "arac",
+    "read_file: checking tone and length",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "email ready",
+    "Cut from 9 lines to 4. Clear request, clear deadline, polite tone.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "kopya-dosya",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it hunts duplicate files eating my storage?",
+  "baslik": "Why is my storage full? My AI found duplicates #Shorts",
+  "aciklama": "The agent maps a folder, groups identical files and shows the space it can free. It lists first and deletes nothing without you.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Storage",
+   "Files",
+   "Cleanup",
+   "Shorts"
+  ],
+  "next": "3 phone prices, one clear chart",
+  "adimlar": [
+   [
+    "mesaj",
+    "a full phone",
+    "find what is eating my storage"
+   ],
+   [
+    "niyet",
+    "scan the folder, find copies, report"
+   ],
+   [
+    "arac",
+    "file_map: 1,240 files scanned",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "find_in_file: matching file sizes",
+    null,
+    null,
+    "tool:find_in_file"
+   ],
+   [
+    "arac",
+    "show: duplicate groups",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "File",
+       "Copies",
+       "Wasted"
+      ],
+      [
+       "trip.mp4",
+       "3",
+       "1.2 GB"
+      ],
+      [
+       "notes.pdf",
+       "4",
+       "180 MB"
+      ],
+      [
+       "photo_edit.png",
+       "2",
+       "95 MB"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "report ready",
+    "About 1.5 GB is wasted on copies. Nothing deleted yet. You decide.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "fiyat-karsilastir",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it compares three prices and draws a chart?",
+  "baslik": "3 phone prices, one clear chart: an AI does it #Shorts",
+  "aciklama": "The agent reads three web pages and turns the prices into one chart. Example numbers, just to show how the pipeline works.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Shopping",
+   "Data",
+   "Chart",
+   "Shorts"
+  ],
+  "next": "40 messy notes become one to-do list",
+  "adimlar": [
+   [
+    "mesaj",
+    "a shopping task",
+    "compare three phones by price"
+   ],
+   [
+    "niyet",
+    "read 3 pages, extract prices, chart them"
+   ],
+   [
+    "arac",
+    "web_getir: model A → $299",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: model B → $349",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: model C → $279",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "grafik",
+     "b": "price (example data)",
+     "g": " $",
+     "l": [
+      [
+       "A",
+       299
+      ],
+      [
+       "B",
+       349
+      ],
+      [
+       "C",
+       279
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "chart ready",
+    "Model C is the cheapest at $279 in this example. B costs $70 more.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "not-todo",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when I hand it 40 messy notes?",
+  "baslik": "40 messy notes became one clean to-do list #Shorts",
+  "aciklama": "The agent reads a pile of notes, groups them and writes a short to-do file. Watch it sort chaos into three tasks.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Notes",
+   "Productivity",
+   "Organization",
+   "Shorts"
+  ],
+  "next": "A walk planned by an AI",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy week",
+    "turn my notes into a to-do list"
+   ],
+   [
+    "niyet",
+    "read, group, prioritize, save"
+   ],
+   [
+    "arac",
+    "read_file: notes.txt (40 lines)",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "3 groups: work, home, errands"
+   ],
+   [
+    "arac",
+    "patch_file: writing todo.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "todo.md",
+     "b": "# Today\n- [ ] Send the report\n- [ ] Pay the bill\n- [ ] Buy milk"
+    }
+   ],
+   [
+    "cevap",
+    "list ready",
+    "40 notes became 3 clear tasks for today, saved in todo.md.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "yuruyus-rota",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it plans a walk through 4 nearby parks?",
+  "baslik": "My AI planned a walk through 4 nearby parks #Shorts",
+  "aciklama": "The agent reads your location, finds parks nearby and draws a simple map. Example data, to show how location tools work.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Maps",
+   "Walking",
+   "Location",
+   "Shorts"
+  ],
+  "next": "Is my code hiding 3 bad habits?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a free evening",
+    "plan a short walk through parks"
+   ],
+   [
+    "niyet",
+    "get location, find parks, map them"
+   ],
+   [
+    "arac",
+    "telefon_konum: got my position",
+    null,
+    null,
+    "tool:telefon_konum"
+   ],
+   [
+    "arac",
+    "search: parks within 1 km",
+    null,
+    null,
+    "tool:search",
+    {
+     "t": "harita",
+     "l": [
+      [
+       "Park A",
+       28,
+       22
+      ],
+      [
+       "Park B",
+       55,
+       38
+      ],
+      [
+       "Park C",
+       70,
+       20
+      ],
+      [
+       "Park D",
+       44,
+       48
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "route ready",
+    "Four parks within 1 km. Walking route is about 3 km, around 40 minutes.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kod-guvenlik",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reviews my code like a senior developer?",
+  "baslik": "My AI reviewed my code and found 3 bad habits #Shorts",
+  "aciklama": "The agent loads a code-quality skill, scans a file and lists three habits to fix. Watch each check.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "CodeReview",
+   "Python",
+   "Quality",
+   "Shorts"
+  ],
+  "next": "Watch an AI read Wikipedia for you",
+  "adimlar": [
+   [
+    "mesaj",
+    "a code review",
+    "review this file for bad habits"
+   ],
+   [
+    "niyet",
+    "load the quality skill, scan, list"
+   ],
+   [
+    "arac",
+    "load_skill: kod-kalite",
+    null,
+    null,
+    "tool:load_skill"
+   ],
+   [
+    "arac",
+    "read_file: scanning app.py",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "arac",
+    "grep_symbol: found 3 patterns",
+    null,
+    null,
+    "tool:grep_symbol",
+    {
+     "t": "liste",
+     "l": [
+      "1. a 90-line function",
+      "2. a silent except: pass",
+      "3. a magic number: 86400"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "review done",
+    "Three habits to fix: split the long function, never hide errors, name the constants.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "haber-ozet",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reads 5 headlines and writes one paragraph?",
+  "baslik": "5 headlines, one paragraph: an AI reads them for me #Shorts",
+  "aciklama": "The agent opens a news source, reads five headlines and writes one neutral paragraph. Watch the read-then-write flow.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "News",
+   "Summary",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "An AI tests its own code first",
+  "adimlar": [
+   [
+    "mesaj",
+    "a busy day",
+    "what's the news? keep it short"
+   ],
+   [
+    "niyet",
+    "read 5 headlines, write 1 paragraph"
+   ],
+   [
+    "arac",
+    "web_getir: 5 headlines",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "llm",
+    "group by topic, remove the noise"
+   ],
+   [
+    "arac",
+    "show: one-paragraph summary",
+    null,
+    null,
+    "tool:show"
+   ],
+   [
+    "cevap",
+    "summary ready",
+    "Five stories in four lines: topics grouped, no opinion, sources listed.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "wikipedia-ozet",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reads Wikipedia so I don't have to?",
+  "baslik": "I asked my AI to read Wikipedia for me #Shorts",
+  "aciklama": "The agent finds an article, pulls the key facts and an image, and gives you a short summary. Watch each source it touches.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Wikipedia",
+   "Learning",
+   "Summary",
+   "Shorts"
+  ],
+  "next": "An AI teaches recursion in 60 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a curious moment",
+    "tell me about octopuses, fast"
+   ],
+   [
+    "niyet",
+    "search, read, summarize"
+   ],
+   [
+    "arac",
+    "search: octopus, key facts",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "wikipedia_image: octopus photo",
+    null,
+    null,
+    "tool:wikipedia_image"
+   ],
+   [
+    "arac",
+    "web_getir: reading the article",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "liste",
+     "l": [
+      "3 hearts",
+      "blue blood",
+      "8 arms, no bones"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "summary ready",
+    "Octopuses have three hearts, blue blood and eight arms. All from one article, in seconds.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kendini-test",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it tests its own code before showing me?",
+  "baslik": "My AI tests its own code before showing me #Shorts",
+  "aciklama": "The agent writes a function, runs the tests, sees one fail, fixes it and runs them again. Follow the red-to-green loop.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Testing",
+   "Python",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Watch an AI show every step",
+  "adimlar": [
+   [
+    "mesaj",
+    "a coding task",
+    "write a function that doubles a number"
+   ],
+   [
+    "niyet",
+    "write, test, fix, test again"
+   ],
+   [
+    "arac",
+    "patch_file: writing double()",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "def double(x):\n    return x * 3   # oops"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: 1 failed",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "arac",
+    "patch_file: x * 3 → x * 2",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Try",
+       "Change",
+       "Result"
+      ],
+      [
+       "1",
+       "x * 3",
+       "✗ failed"
+      ],
+      [
+       "2",
+       "x * 2",
+       "✓ passed"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "tests green",
+    "Second try passed. The AI only shows code after the tests are green.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "ai-ogretmen",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it has 60 seconds to teach a hard idea?",
+  "baslik": "An AI teaches me recursion in 60 seconds #Shorts",
+  "aciklama": "The agent explains recursion with a tiny countdown example and shows the code. Short, visual, easy to follow.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Learning",
+   "Python",
+   "Recursion",
+   "Shorts"
+  ],
+  "next": "5 phone tasks in 60 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard topic",
+    "explain recursion simply"
+   ],
+   [
+    "niyet",
+    "one tiny example, then the code"
+   ],
+   [
+    "llm",
+    "a function that calls itself, with a stop rule"
+   ],
+   [
+    "arac",
+    "show: countdown(3) → 3, 2, 1",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "kod",
+     "b": "def countdown(n):\n    if n == 0:\n        print('go!')\n        return\n    print(n)\n    countdown(n - 1)\n\ncountdown(3)"
+    }
+   ],
+   [
+    "cevap",
+    "lesson done",
+    "Recursion = a function that calls itself until a stop rule says enough.",
+    "kod"
+   ]
+  ]
  }
 ]

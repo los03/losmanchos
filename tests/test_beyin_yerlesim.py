@@ -65,8 +65,9 @@ def test_seri_senaryolari_gecerli_ve_araclar_var():
     sys.path.insert(0, str(root))
     from tools import beyin_graph
     sc = [x for x in json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8")) if x.get("seri")]
-    assert len(sc) == 20 and len({x["ad"] for x in sc}) == 20          # seri 1 (True) + seri 2 (2)
+    assert len(sc) == 40 and len({x["ad"] for x in sc}) == 40          # seri 1 (True) + seri 2 (2) + seri 3 (3)
     assert sum(1 for x in sc if x["seri"] is True) == 10 and sum(1 for x in sc if x["seri"] == 2) == 10
+    assert sum(1 for x in sc if x["seri"] == 3) == 20
     names = [str(n.get("id"))[5:] for n in beyin_graph.build()["nodes"] if str(n.get("id", "")).startswith("tool:")]
     idx = beyin_graph.code_index(names)
     for x in sc:
