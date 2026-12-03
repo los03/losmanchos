@@ -97,6 +97,13 @@ def build_short_html(out=None):
 
 
 if __name__ == "__main__":
+    _USAGE = "kullanim: python -m tools.beyin_demo [senaryo] | --short [senaryo] | --list [seriN] | --info <ad>"
+    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
+        print(_USAGE)
+        sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1].startswith("-") and sys.argv[1] not in ("--list", "--info", "--short"):
+        print("bilinmeyen secenek: " + sys.argv[1] + "\n" + _USAGE, file=sys.stderr)
+        sys.exit(2)
     if len(sys.argv) > 1 and sys.argv[1] == "--list":
         if len(sys.argv) > 2 and re.fullmatch(r"seri\d*", sys.argv[2]):
             want = int(sys.argv[2][4:]) if sys.argv[2][4:] else True
