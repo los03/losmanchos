@@ -1,0 +1,79 @@
+name: ShortBatch
+# Paralel video uretimi: senaryolar gruplara bolunur, her grup ayri job (matrix). Cikti: artifact `shorts-<n>` (mp4 + .txt).
+# Tek tek `short.yml`'den ~10x hizli: kurulum grup basina bir kez, gruplar ayni anda.
+on:
+  workflow_dispatch:
+    inputs:
+      senaryolar: { description: "Virgullu senaryo adlari (python -m tools.beyin_demo --list)", required: true }
+      seconds: { description: "Sure (sn)", default: "56" }
+      hiz: { description: "Hiz carpani", default: "0.6" }
+      grup: { description: "Job basina senaryo sayisi", default: "3" }
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - id: m
+        env:
+          L: ${{ inputs.senaryolar }}
+          G: ${{ inputs.grup }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          names = [x.strip() for x in os.environ["L"].split(",") if re.fullmatch(r"[A-Za-z0-9_-]+", x.strip())]
+          g = max(1, min(8, int(os.environ.get("G") or 3)))
+          groups = [",".join(names[i:i + g]) for i in range(0, len(names), g)]
+          m = {"include": [{"i": i, "names": n} for i, n in enumerate(groups)]}
+          open(os.environ["GITHUB_OUTPUT"], "a").write("matrix=" + json.dumps(m) + "\n")
+          print(len(names), "senaryo,", len(groups), "job")
+          PY
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    env:
+      NAMES: ${{ matrix.names }}
+      SECS: ${{ inputs.seconds }}
+      HIZ: ${{ inputs.hiz }}
+      FRAMES_DIR: /dev/shm/beyin_frames
+      X264_PRESET: veryfast
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt
+      - run: python -m tools.beyin_demo reports/beyin-demo.html
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.49.1-${{ runner.os }}
+      - run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji
+      - name: Render (grup icindeki senaryolar sirayla)
+        run: |
+          set -e
+          mkdir -p out
+          for s in $(echo "$NAMES" | tr ',' ' '); do
+            echo "=== $s ==="
+            VIDEO_S="$s" VIDEO_HIZ="$HIZ" node tools/render_short.mjs reports/beyin-demo.html "out/short-$s.mp4" "$SECS"
+            python3 -m tools.beyin_demo --info "$s" > "out/short-$s.txt" || true
+            rm -f out/kare*.png
+          done
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shorts-${{ matrix.i }}
+          path: out/*
+          retention-days: 3
+          if-no-files-found: error

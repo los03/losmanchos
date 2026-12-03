@@ -2,6 +2,7 @@
 """Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (TikTok/sunum için, ajan gerekmez).
 Kullanım:  python -m tools.beyin_demo [html=reports/beyin-demo.html]
 Tek dosya, bağımlılıksız; telefonda doğrudan açılır. Canlı sistemde olaylar ajanın kendi akışından gelir."""
+import re
 import sys
 from pathlib import Path
 
@@ -90,8 +91,8 @@ def build_short_html(out=None):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--list":
-        if len(sys.argv) > 2 and sys.argv[2] in ("seri", "seri2", "seri3", "seri4"):
-            want = {"seri": True, "seri2": 2, "seri3": 3, "seri4": 4}[sys.argv[2]]
+        if len(sys.argv) > 2 and re.fullmatch(r"seri\d*", sys.argv[2]):
+            want = int(sys.argv[2][4:]) if sys.argv[2][4:] else True
             print("\n".join(x["ad"] for x in scenarios() if x.get("seri") == want))
         else:
             print("\n".join(BUILTIN_NAMES + [x["ad"] for x in scenarios()]))
