@@ -56,3 +56,21 @@ def test_video_hatti_coklu_senaryo():
 
 def test_bitis_video_suresine_gore():
     assert "TAIL=9000" in D and "DL=Date.now()+1800+DUR*1000-TAIL" in D and "late=" in D
+
+
+def test_seri_senaryolari_gecerli_ve_araclar_var():
+    import json, sys
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(root))
+    from tools import beyin_graph
+    sc = [x for x in json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8")) if x.get("seri")]
+    assert len(sc) == 10 and len({x["ad"] for x in sc}) == 10
+    names = [str(n.get("id"))[5:] for n in beyin_graph.build()["nodes"] if str(n.get("id", "")).startswith("tool:")]
+    idx = beyin_graph.code_index(names)
+    for x in sc:
+        assert x["baslik"].endswith("#Shorts") and len(x["baslik"]) <= 100 and x["aciklama"] and x["etiketler"]
+        assert x["adimlar"][0][0] == "mesaj" and x["adimlar"][-1][0] == "cevap"
+        for a in x["adimlar"]:
+            if a[0] == "arac":
+                assert a[4] in idx, (x["ad"], a[4])

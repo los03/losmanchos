@@ -1,0 +1,30 @@
+# YouTube serisi (@mindenginecore)
+
+10 dikey video (<=58 sn). Başlık/açıklama/etiketler `tools/senaryolar.json` içinde (`baslik`, `aciklama`, `etiketler`).
+
+## Üretim (Termux)
+```bash
+cd ~/losmanchos && git pull
+bash scripts/video.sh seri 56 0.6      # 10 video sırayla (her biri ~5-10 dk), mp4 + .txt (başlık/açıklama) Download/'a iner
+bash scripts/video.sh tarayici-arama 56 0.6   # tek video
+bash scripts/video.sh liste
+```
+Token: `GH_TOKEN` env veya `state/gh_token`, yoksa sorar. Videoları Actions render eder (short.yml, çıktı `short-<ad>.mp4`, dal `short-out`; her koşu öncekini ezer, bu yüzden betik her videoyu hemen indirir).
+
+## Liste
+1. `tarayici-arama`: I told my AI to open a browser and search by itself #Shorts
+2. `tarayici-form`: My AI filled a web form without any help #Shorts
+3. `resim-bul`: My AI found a picture and drew it in the terminal #Shorts
+4. `yazi-yaz`: I asked my AI to write an article and save it as a file #Shorts
+5. `gorev-zamanla`: My AI runs a task every morning while I sleep #Shorts
+6. `renk-degistir`: I told my AI to change its own color #Shorts
+7. `telefon-kontrol`: My AI turned on my phone's flashlight and vibration #Shorts
+8. `kamera-anlat`: My AI took a photo with my phone and described it #Shorts
+9. `ekran-oku`: My AI reads my screen and explains it #Shorts
+10. `yeni-beceri`: My AI taught itself a new skill #Shorts
+
+## Notlar
+- Videolar, ajanın gerçek modüllerinden kurulan DEMO akışının animasyonudur (canlı kayıt değil); açıklama satırı bunu belirtir.
+- `arac` adımları gerçek araç fonksiyonlarını gösterir (5. alan `tool:<ad>`).
+- Yeni senaryo: `tools/senaryolar.json`'a ekle, `python -m tools.beyin_demo --list` ile gör; pytest `tests/test_beyin_yerlesim.py` biçimi ve araç adlarını doğrular.
+- Hız `hiz` (0.3-1), bitiş videonun bitişinden 9 sn önce.

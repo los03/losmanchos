@@ -2,6 +2,7 @@
 # YouTube/Shorts videosu üret: Actions'ta render edilir, telefona iner.
 #   bash scripts/video.sh liste
 #   bash scripts/video.sh <senaryo> [saniye=56] [hiz=0.6] ["özel görev mesajı"]
+#   bash scripts/video.sh seri [saniye] [hiz]         # 10 videoluk YouTube serisi (baslik .txt ile)
 #   bash scripts/video.sh hepsi [saniye] [hiz]        # tüm senaryolar sırayla
 # Token: $GH_TOKEN, yoksa state/gh_token, yoksa sorar (ekranda görünmez).
 set -u
@@ -38,10 +39,14 @@ uret() {   # $1 = senaryo adi
   done
   case "$ST" in *success) ;; *) echo "Basarisiz: https://github.com/$R/actions/runs/$ID"; return 1;; esac
   NAME=short-$S
-  curl -L -# -H "$H" -o "$OUTD/$NAME-$(date +%H%M%S).mp4" "https://raw.githubusercontent.com/$R/short-out/$NAME.mp4" && echo "Indi: $OUTD/$NAME-*.mp4"
+  local F="$OUTD/$NAME-$(date +%H%M%S)"
+  curl -L -# -H "$H" -o "$F.mp4" "https://raw.githubusercontent.com/$R/short-out/$NAME.mp4" && echo "Indi: $F.mp4"
+  python -m tools.beyin_demo --info "$S" > "$F.txt" 2>/dev/null && echo "Baslik/aciklama: $F.txt"
 }
 
-if [ "$1" = hepsi ]; then
+if [ "$1" = seri ]; then
+  for s in $(python -m tools.beyin_demo --list seri); do uret "$s"; done   # 10 videoluk seri, sirayla
+elif [ "$1" = hepsi ]; then
   for s in $(python -m tools.beyin_demo --list); do uret "$s"; done   # sirayla: ayni anda tek kosu (concurrency)
 else
   uret "$1"
