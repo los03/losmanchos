@@ -5097,5 +5097,68 @@
     "metin"
    ]
   ]
+ },
+ {
+  "ad": "hata-duzelt",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when its own fix fails the test?",
+  "baslik": "AI writes a fix, fails the test, then fixes its own fix #Shorts",
+  "aciklama": "First attempt crashed on an unknown user. The agent read the error and corrected it.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Coding",
+   "Debugging",
+   "Shorts"
+  ],
+  "next": "AI finds why a web page loads slowly",
+  "adimlar": [
+   [
+    "mesaj",
+    "bug report",
+    "my login check crashes when the user does not exist"
+   ],
+   [
+    "niyet",
+    "fix a crash: unknown user lookup"
+   ],
+   [
+    "arac",
+    "read_file: auth.py, the lookup uses USERS[user]",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "first idea: compare the stored password directly"
+   ],
+   [
+    "arac",
+    "patch_file: writing the first fix",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "duzelt",
+     "b": "def check(user, pw):\n    return USERS[user] == pw\n",
+     "e": "test FAILED: KeyError 'bob' (unknown user still crashes)",
+     "f": "def check(user, pw):\n    return USERS.get(user) == pw\n"
+    }
+   ],
+   [
+    "arac",
+    "test passed after the second fix",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "cevap",
+    "bug fixed",
+    "The first fix still crashed. The agent read the error, switched to a safe lookup, and the tests pass.",
+    "metin"
+   ]
+  ]
  }
 ]
