@@ -53,3 +53,17 @@ def test_bitis_animasyonu_kalici_kart_parcalanma():
     assert "function toks(t)" in T and "slice(i,i+3)" in T                      # token/kelime parçalanması
     assert "✔ Görev tamamlandı · " in T and "n.fin=t+(n.nl||0)*FIN.D" in T      # katman katman yeşil dalga + banner
     assert 'e.step==="cevap")FINP=true' in T and 'e.step==="mesaj"){LASTC=null;FIN=null' in T
+
+
+def test_ses_c_sayfa_ve_wav_ayni_tablodan():
+    import json
+    from tools import sfx_render
+    assert "SES v8-C" in T and 'sb.id="snd"' in T and "window.__sfx=[]" in T
+    assert "body.short #cw .ft{flex:0 0 auto" in T                 # kod paneli: dosya ağacı içeriğe göre, boşluk yok
+    spec = sfx_render.load_spec()
+    assert {"blip", "tick", "pick", "open", "scatter", "ding"} <= set(spec)
+    buf = sfx_render.render([{"t": 1800, "k": "ding", "a": 0}, {"t": 1900, "k": "blip", "a": 3}], 2, 1800)
+    assert len(buf) == 2 * sfx_render.SR and max(buf) > 0.05 and min(buf) < -0.05
+    assert buf[-1] == 0.0
+    assert "sfx_render" in (sfx_render.TEMPLATE.parent / "render_short.mjs").read_text(encoding="utf-8")
+    assert json.dumps(spec)  # geçerli JSON

@@ -2,7 +2,7 @@
 // Kullanım: node tools/render_short.mjs [html] [out.mp4] [saniye]
 // Playwright sanal saati (page.clock) kullanır: her kare tam 1/30 sn ilerler -> akıcı, runner hızından bağımsız.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -34,14 +34,17 @@ for (let i = 0; i < N; i++) {
   await pg.clock.runFor(1000 / FPS);
   await pg.screenshot({ path: `${DIR}/f${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 92 });
 }
+const SFX = await pg.evaluate(() => window.__sfx || []);   // sayfa sesi (sanal saat ms)
 await b.close();
+writeFileSync("/tmp/sfx.json", JSON.stringify(SFX));
+execFileSync("python3", ["-m", "tools.sfx_render", "/tmp/sfx.json", "/tmp/sfx.wav", "--offset", "1800", "--dur", String(SECS)], { stdio: "inherit" });
 console.log(`${N} kare · ${FPS} fps · ${SECS}s`);
 
 execFileSync("ffmpeg", [
   "-y", "-framerate", String(FPS), "-i", `${DIR}/f%04d.jpg`,
-  "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo", "-shortest",
+  "-i", "/tmp/sfx.wav", "-shortest",
   "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p",
-  "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
+  "-ac", "2", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart",
   "-vf", "scale=1080:1920:flags=lanczos,setsar=1", OUT,
 ], { stdio: "inherit" });
 for (const t of [4, 9, 16, 28]) {
