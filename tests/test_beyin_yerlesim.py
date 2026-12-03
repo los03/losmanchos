@@ -113,3 +113,13 @@ def test_kod_paneli_sirali_yazim_yarida_kesilmez():
     from pathlib import Path
     T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
     assert "CSQ=k" in T and "if(!CW_BUSY)cwK=\"\"" in T and "&&!CSQ" in T
+
+
+def test_cta_bitis_karti():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    T = (root / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert 'id="cta"' in T or 'cta.id="cta"' in T
+    assert "Following" in T and "Turn on notifications" in T and "window.__next" in T
+    assert ":not(#cta)" in T
+    assert "NEXTS" in (root / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
