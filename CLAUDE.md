@@ -22,6 +22,13 @@ Oturum her an kesilebilir; yarım iş kaybolmasın.
 3. Pahalı çıktılar yasak: ham `pytest`/`pip`/`git clone` çıktısı yerine `agent.hizli` veya `| tail -5`; tam pytest yalnız push öncesi bir kez.
 4. Push token'ı kullanıcıdan istenir; yoksa yerel commit + `git format-patch` yedeği, HANDOFF'a yaz.
 
+## ACTIONS ÖNCE (kullanıcı kuralı, zorunlu)
+İşler GitHub Actions'ta yapılır; sonuç her zaman güncel ve tek yerde olsun.
+1. Tam test, video/Short render, build, ağır işler yerelde DEĞİL Actions'ta (`test.yml`, `short.yml`, `short-batch.yml`...). Yerelde yalnız hızlı hedefli test.
+2. Akış: küçük commit → push → workflow tetikle/bekle → **tek** sonuç oku (ara poll yok) → HANDOFF'a sonucu yaz.
+3. Yerel çıktıya değil Actions sonucuna güven; "geçti" demeden önce son çalışmanın durumunu oku.
+4. Push token'ı yoksa kullanıcıdan iste; yoksa yerel commit + patch yedeği, HANDOFF'a "Actions bekliyor" yaz.
+
 ## ORTAK PANO + OTOPİLOT (git = sunucu; Termux, Claude, her ajan aynı yerden çalışır)
 Direktifler `board/events.jsonl` panosunda (append-only; çakışmaz). Oturum başında HANDOFF'tan ÖNCE:
 `python -m agent.autopilot status` → açık/sahiplenilmiş görevler. Çalışmadan önce `claim`, bitince `done <id> "not"`
