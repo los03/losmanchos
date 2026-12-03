@@ -106,7 +106,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
 - showmode.py (52) ←4 Güvenli gösteri modu: canlı yayında izleyici mesajı araç/shell/dosya y
-- skillbook.py (317) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- skillbook.py (330) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
 - strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
