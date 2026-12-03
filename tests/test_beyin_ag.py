@@ -28,3 +28,9 @@ def test_sinematik_v7():
     assert "SİNEMATİK v7" in T and "function cards()" in T and "CAMV" in T and "PS=.55;" in T
     assert "let nc=n=>" in T and "if(SHORT&&!ex&&k<.6)continue;" in T
     assert 'n.kind!=="ext"&&!SHORT){cx.globalAlpha=.18' in T
+
+
+def test_kart_yolda_kaybolmaz_basa_donmez():
+    assert "function busyC()" in T and "QUE.push(e)" in T and "LASTC" in T
+    assert "glow={};P=[];" not in T            # yeni olay uçan kartı silmez
+    assert "NOP=1;try{o2(s)}" in T             # emit KULLANICI'dan yeni yol başlatmaz
