@@ -34,7 +34,7 @@ if (PREVIEW) {                                   // hizli kontrol: yalniz birkac
   }
   await b.close(); console.log("onizleme kareleri hazir"); process.exit(0);
 }
-const N = SECS * FPS, HOLD = parseFloat(process.env.VIDEO_HOLD || "3.5"), OUTRO_HOLD = parseFloat(process.env.VIDEO_OUTRO || "2.5");   // gorev bitince (bitis bandi) HOLD sn sonra video BITER
+const N = SECS * FPS, HOLD = parseFloat(process.env.VIDEO_HOLD || "3.5"), OUTRO_HOLD = parseFloat(process.env.VIDEO_OUTRO || "5.5");   // gorev bitince (bitis bandi) HOLD sn sonra video BITER
 let used = N, finAt = -1, fin0 = -1;
 for (let i = 0; i < N; i++) {
   await pg.clock.runFor(1000 / FPS);

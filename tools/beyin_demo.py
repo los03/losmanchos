@@ -19,7 +19,7 @@ const J=[
  [["mesaj","a hard task","scan example.com, find exposed endpoints, write a report"],["llm","drafting a plan: 1) subdomains 2) endpoint scan 3) report"],["arac","scan: /api/v1/users → 401, /debug → 200 ⚠ then test → FAILED: timeout ✗"],["arac","error fed back → retry succeeded ✓ 1 finding: /debug is open"],["cevap","report ready","1 finding: /debug is open to everyone (medium). Advice: close it in production.","dosya"]]
 ,%%EXTRA%%
 ];
-const NAMES=%%NAMES%%,HOOKS=%%HOOKS%%;
+const NAMES=%%NAMES%%,HOOKS=%%HOOKS%%,NEXTS=%%NEXTS%%;
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
 /* SHORT: video suresine gore zamanla. ?dur=SN (render_short.mjs verir). Son adim (cevap) videonun bitisinden TAIL once gelir; kalan sure bitis dalgasi+banner icin */
@@ -33,7 +33,7 @@ function toolKey(a){if(a[4])return a[4];const t=String(a[1]).toLowerCase();for(c
 const SELQ=(/[?&]s=([^&]+)/.exec(location.search)||[0,""])[1],SELI=NAMES.indexOf(decodeURIComponent(SELQ)),SEL=SELI>=0?SELI:(/^\d+$/.test(SELQ)&&+SELQ<J.length?+SELQ:-1);
 const GOREV=((/[?&]gorev=([^&]+)/.exec(location.search)||[0,""])[1]);
 function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();let i=0;
- const hkE=document.getElementById("hook"),BQ=/[?&]baslik=([^&]+)/.exec(location.search);if(SHORT&&hkE)hkE.textContent="🧠 "+(BQ?decodeURIComponent(BQ[1].replace(/\+/g," ")):(HOOKS[ORD[0]]||HOOKS[5]));
+ const hkE=document.getElementById("hook"),BQ=/[?&]baslik=([^&]+)/.exec(location.search);window.__next=decodeURIComponent((/[?&]sonraki=([^&]+)/.exec(location.search)||[0,encodeURIComponent(NEXTS[ORD[0]]||"")])[1].replace(/\+/g," "));if(SHORT&&hkE)hkE.textContent="🧠 "+(BQ?decodeURIComponent(BQ[1].replace(/\+/g," ")):(HOOKS[ORD[0]]||HOOKS[5]));
  const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])codeShow(k)}if(a[5]&&window.outShow)outShow(a[5]);const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(1800,Math.min(14000,(DL-s0)/rem-1500)):ST;
   const late=false;   /* kod yazimi/okuma bitmeden sonraki adima GECME (geride kalsa da) */
   (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY)&&!(window.__outBusy&&window.__outBusy()))setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
@@ -66,7 +66,8 @@ def inject(html):
     names = BUILTIN_NAMES + [x["ad"] for x in sc]
     extra = ",\n ".join(json.dumps(x["adimlar"], ensure_ascii=False) for x in sc)
     hooks = BUILTIN_HOOKS + [x.get("hook", HOOK0 + "when it solves a task?") for x in sc]
-    js = DEMO_JS.replace(",%%EXTRA%%", ("," + extra) if extra else "").replace("%%NAMES%%", json.dumps(names)).replace("%%HOOKS%%", json.dumps(hooks, ensure_ascii=False))
+    nexts = [""] * len(BUILTIN_NAMES) + [x.get("next", "") for x in sc]
+    js = DEMO_JS.replace(",%%EXTRA%%", ("," + extra) if extra else "").replace("%%NAMES%%", json.dumps(names)).replace("%%HOOKS%%", json.dumps(hooks, ensure_ascii=False)).replace("%%NEXTS%%", json.dumps(nexts, ensure_ascii=False))
     return html[:i] + js
 
 
