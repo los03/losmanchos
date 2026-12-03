@@ -126,5 +126,556 @@
     "dosya"
    ]
   ]
+ },
+ {
+  "ad": "tarayici-arama",
+  "seri": true,
+  "baslik": "I told my AI to open a browser and search by itself #Shorts",
+  "aciklama": "Watch the message travel through the agent's real modules until it opens a browser, types a query and reads the result.",
+  "etiketler": [
+   "AI agent",
+   "browser automation",
+   "python",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "open a browser and search for northern lights"
+   ],
+   [
+    "niyet",
+    "task: browser control"
+   ],
+   [
+    "llm",
+    "planning: open → type → click → read"
+   ],
+   [
+    "arac",
+    "tarayici_git: opening the search page",
+    null,
+    null,
+    "tool:tarayici_git"
+   ],
+   [
+    "arac",
+    "tarayici_yaz: typing 'northern lights' in the box",
+    null,
+    null,
+    "tool:tarayici_yaz"
+   ],
+   [
+    "arac",
+    "tarayici_tikla: clicking Search",
+    null,
+    null,
+    "tool:tarayici_tikla"
+   ],
+   [
+    "arac",
+    "tarayici_bak: reading the first results",
+    null,
+    null,
+    "tool:tarayici_bak"
+   ],
+   [
+    "cevap",
+    "browser task done",
+    "Opened the page, searched 'northern lights', read 10 results.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "tarayici-form",
+  "seri": true,
+  "baslik": "My AI filled a web form without any help #Shorts",
+  "aciklama": "A step by step look at how an agent finds form fields, types into them and presses submit.",
+  "etiketler": [
+   "AI agent",
+   "automation",
+   "web form",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "fill the contact form on the page and send it"
+   ],
+   [
+    "niyet",
+    "task: browser form"
+   ],
+   [
+    "llm",
+    "planning: look → fill name, email, message → submit"
+   ],
+   [
+    "arac",
+    "tarayici_git: opening the contact page",
+    null,
+    null,
+    "tool:tarayici_git"
+   ],
+   [
+    "arac",
+    "tarayici_bak: found 3 fields and a button",
+    null,
+    null,
+    "tool:tarayici_bak"
+   ],
+   [
+    "arac",
+    "tarayici_yaz: filling name and email",
+    null,
+    null,
+    "tool:tarayici_yaz"
+   ],
+   [
+    "arac",
+    "tarayici_yaz: writing the message text",
+    null,
+    null,
+    "tool:tarayici_yaz"
+   ],
+   [
+    "arac",
+    "tarayici_tikla: pressing Submit",
+    null,
+    null,
+    "tool:tarayici_tikla"
+   ],
+   [
+    "arac",
+    "tarayici_kapat: closing the browser",
+    null,
+    null,
+    "tool:tarayici_kapat"
+   ],
+   [
+    "cevap",
+    "form sent",
+    "Form submitted: name, email and message filled automatically.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "resim-bul",
+  "seri": true,
+  "baslik": "My AI found a picture and drew it in the terminal #Shorts",
+  "aciklama": "The agent searches for an image, downloads it and renders it as colored text in the terminal.",
+  "etiketler": [
+   "AI agent",
+   "image",
+   "terminal art",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "show me a picture of the Eiffel Tower"
+   ],
+   [
+    "niyet",
+    "task: find and show an image"
+   ],
+   [
+    "llm",
+    "planning: search → download → render in terminal"
+   ],
+   [
+    "arac",
+    "wikipedia_image: looking for a free image",
+    null,
+    null,
+    "tool:wikipedia_image"
+   ],
+   [
+    "arac",
+    "google_images: second source as backup",
+    null,
+    null,
+    "tool:google_images"
+   ],
+   [
+    "arac",
+    "render_ansi: turning pixels into colored text",
+    null,
+    null,
+    "tool:render_ansi"
+   ],
+   [
+    "cevap",
+    "image shown",
+    "Eiffel Tower drawn as 80x40 colored characters.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "yazi-yaz",
+  "seri": true,
+  "baslik": "I asked my AI to write an article and save it as a file #Shorts",
+  "aciklama": "Research, outline and write: the agent collects facts first, then writes the file itself.",
+  "etiketler": [
+   "AI agent",
+   "writing",
+   "automation",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "write a short article about how bees make honey"
+   ],
+   [
+    "niyet",
+    "task: research + write a file"
+   ],
+   [
+    "llm",
+    "planning: 1) search 2) outline 3) write article.md"
+   ],
+   [
+    "arac",
+    "search: collecting facts about honey bees",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "web_getir: reading one article in full",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "llm",
+    "outline: nectar → enzymes → fanning → capping"
+   ],
+   [
+    "arac",
+    "writing file: article.md (320 words)",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "cevap",
+    "article ready",
+    "article.md saved: 4 sections, 320 words.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "gorev-zamanla",
+  "seri": true,
+  "baslik": "My AI runs a task every morning while I sleep #Shorts",
+  "aciklama": "Scheduling a repeating job: the agent writes the task, sets the timer and notifies the phone.",
+  "etiketler": [
+   "AI agent",
+   "cron",
+   "automation",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "every morning at 8 check my site and notify me"
+   ],
+   [
+    "niyet",
+    "task: schedule a repeating job"
+   ],
+   [
+    "llm",
+    "planning: 1) check script 2) cron entry 3) test notification"
+   ],
+   [
+    "arac",
+    "writing file: check_site.py",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "arac",
+    "cron_manage: added '0 8 * * *'",
+    null,
+    null,
+    "tool:cron_manage"
+   ],
+   [
+    "arac",
+    "notify: sending a test notification",
+    null,
+    null,
+    "tool:notify"
+   ],
+   [
+    "cevap",
+    "job scheduled",
+    "Runs daily at 08:00, notifies the phone when the site is down.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "renk-degistir",
+  "seri": true,
+  "baslik": "I told my AI to change its own color #Shorts",
+  "aciklama": "A live node of the agent's brain map changes color from a chat message.",
+  "etiketler": [
+   "AI agent",
+   "visualization",
+   "python",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "make the llm neuron pink and let it glow"
+   ],
+   [
+    "niyet",
+    "task: change the map"
+   ],
+   [
+    "llm",
+    "planning: update node style, keep the rest"
+   ],
+   [
+    "arac",
+    "patch_file: llm node color → #ff2dff, glow on",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "arac",
+    "read_file: checking the saved style",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "color changed",
+    "The LLM neuron is now pink and glowing.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "telefon-kontrol",
+  "seri": true,
+  "baslik": "My AI turned on my phone's flashlight and vibration #Shorts",
+  "aciklama": "Phone tools in action: battery, flashlight and vibration, all driven by one sentence.",
+  "etiketler": [
+   "AI agent",
+   "termux",
+   "android",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "check my battery, then flash the light and vibrate"
+   ],
+   [
+    "niyet",
+    "task: phone control"
+   ],
+   [
+    "llm",
+    "planning: battery → flashlight → vibrate"
+   ],
+   [
+    "arac",
+    "telefon_pil: battery 64%, not charging",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "telefon_fener: flashlight ON",
+    null,
+    null,
+    "tool:telefon_fener"
+   ],
+   [
+    "arac",
+    "telefon_titret: vibrating 500 ms",
+    null,
+    null,
+    "tool:telefon_titret"
+   ],
+   [
+    "cevap",
+    "phone done",
+    "Battery 64%. Light and vibration worked.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kamera-anlat",
+  "seri": true,
+  "baslik": "My AI took a photo with my phone and described it #Shorts",
+  "aciklama": "The agent takes a picture with the phone camera and explains what it sees.",
+  "etiketler": [
+   "AI agent",
+   "camera",
+   "vision",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "take a photo and tell me what you see"
+   ],
+   [
+    "niyet",
+    "task: camera + vision"
+   ],
+   [
+    "llm",
+    "planning: capture → describe"
+   ],
+   [
+    "arac",
+    "telefon_kamera: photo saved",
+    null,
+    null,
+    "tool:telefon_kamera"
+   ],
+   [
+    "arac",
+    "goru_anlat: describing the photo",
+    null,
+    null,
+    "tool:goru_anlat"
+   ],
+   [
+    "cevap",
+    "photo described",
+    "A desk with a laptop, a cup and a plant by a window.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "ekran-oku",
+  "seri": true,
+  "baslik": "My AI reads my screen and explains it #Shorts",
+  "aciklama": "Screen reading: the agent captures the screen, reads the text and answers what is on it.",
+  "etiketler": [
+   "AI agent",
+   "screen reader",
+   "accessibility",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "read my screen and tell me what this error means"
+   ],
+   [
+    "niyet",
+    "task: screen reading"
+   ],
+   [
+    "llm",
+    "planning: read screen text → explain"
+   ],
+   [
+    "arac",
+    "ekran_oku: reading the text on the screen",
+    null,
+    null,
+    "tool:ekran_oku"
+   ],
+   [
+    "arac",
+    "ekran_anlat: explaining the error",
+    null,
+    null,
+    "tool:ekran_anlat"
+   ],
+   [
+    "cevap",
+    "error explained",
+    "'No space left on device': the disk is full. Delete old downloads.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "yeni-beceri",
+  "seri": true,
+  "baslik": "My AI taught itself a new skill #Shorts",
+  "aciklama": "The agent writes a skill file, saves it and loads it back to use next time.",
+  "etiketler": [
+   "AI agent",
+   "self learning",
+   "skills",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "learn how to summarize a web page in 3 bullets"
+   ],
+   [
+    "niyet",
+    "task: learn a reusable skill"
+   ],
+   [
+    "llm",
+    "planning: write steps → save skill → test it"
+   ],
+   [
+    "arac",
+    "web_getir: reading a page to practice",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "save_skill: saved 'summarize-3-bullets'",
+    null,
+    null,
+    "tool:save_skill"
+   ],
+   [
+    "arac",
+    "load_skill: loaded it back, test passed ✓",
+    null,
+    null,
+    "tool:load_skill"
+   ],
+   [
+    "cevap",
+    "skill learned",
+    "New skill saved. Next time it takes one step.",
+    "metin"
+   ]
+  ]
  }
 ]

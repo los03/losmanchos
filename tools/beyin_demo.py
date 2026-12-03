@@ -85,7 +85,15 @@ def build_short_html(out=None):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--list":
-        print("\n".join(BUILTIN_NAMES + [x["ad"] for x in scenarios()]))
+        if len(sys.argv) > 2 and sys.argv[2] == "seri":
+            print("\n".join(x["ad"] for x in scenarios() if x.get("seri")))
+        else:
+            print("\n".join(BUILTIN_NAMES + [x["ad"] for x in scenarios()]))
+        sys.exit(0)
+    if len(sys.argv) > 2 and sys.argv[1] == "--info":
+        for x in scenarios():
+            if x["ad"] == sys.argv[2]:
+                print(x.get("baslik", x["ad"]) + "\n\n" + x.get("aciklama", "") + "\n\n" + "Animated visualization of how an AI agent works (demo flow built from the agent's real modules).\n\n" + " ".join("#" + t.lstrip("#").replace(" ", "") for t in x.get("etiketler", [])))
         sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "--short":
         print(build_short_html(sys.argv[2] if len(sys.argv) > 2 else None))
