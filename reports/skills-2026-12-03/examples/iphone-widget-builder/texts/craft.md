@@ -1,0 +1,17 @@
+CRAFT. Techniques, not layouts. g(a,b) = {linear:[a,b],from:"top",to:"bottom"}. Root: fullBleed, a ZStack of layers, the text in stacks with padding 16. Size the layers from ctx.width and ctx.height, so that the same thing grows with each family. No layer larger than the widget.
+- Body: containerBackground g(lighter, deeper) of 1 saturated hue. On a bright hue take dark ink of that hue, do not darken the ground. White ink only if the lighter stop is deep too (4.5 to 1). Lit rim: RoundedRectangle({radius:"concentric", stroke:{linear:["#FFFFFFB0","#FFFFFF00","#00000040"]}, lineWidth:2.5}).
+- Raised key or tile: ZStack(RoundedRectangle({fill: darker twin, offset:{y:2.5}}), RoundedRectangle({fill: g(light, mid)}), label). A lit one adds shadow:{color: its own at 60%, radius 5}.
+- Sunken window, screen or slot: fill g(darker, lighter), a dark border 1.5-4, and shadow:{color:"#FFFFFF80", radius:0, y:1.5}.
+- Card or label laid on the body: white or paper fill, shadow:{color:"#00000055", radius:4, y:2}, radius "concentric".
+- Split ground: a Rectangle of a second color from edge to edge (a third of the width), a 6-10 pt gradient of shade along the seam. The seam can be a perforation (Path, lineWidth 4, dash [0.1, 8], round), a hazard stripe (slanted Paths) or a tape.
+- Texture: 7-20 thin lines (waves by Math.sin, scan lines, grout lines, wood grain) at 8-11% ink under words, stronger where there are none.
+- Glyph as data: draw 1 small thing from 2-4 shapes (a Path hull with a side-lit gradient, a bulb, a seat, an egg, a slot), repeat it N times: done = lit with a small shadow, left = the same shape at 20%.
+- Dial: ticks as 1 Path from a loop, a needle Path with a small shadow, a radial Circle as the hub.
+- Flap or digit tile: dark g, condensed bold digit, a 1 pt line across the middle UNDER the digit. Digits of 20 pt or more, no small letter tiles. Lamps: Dots or Circles, radial fill, shadow radius 3.
+- Metal or foil: Circle with an {angular} fill of 6-7 light and dark stops. A small scene in a window: 2-3 layered Paths, a blurred Circle as the light.
+- Type: the hero 50-90 pt in the thing's own voice (compressed heavy, serif bold, mono, rounded). Names 15-17 semibold, meta 13. 2 inks, both tints of the ground's hue.
+- A fill toward a goal: the thing's own shape twice, faint and solid, the solid one clipped to the share.
+- Calm: ground #FFFFFF or #EEF0F4 with ink #111318 and 1 grey, or graphite g(#222226, #111113) with white at 100 and 60%. 1 accent as a 2-tone gradient with a small shadow, on the 1 part that matters now: thick bars, tiles or a curve, a third of the area. The hero 44-80 pt.
+- Small keeps the thing and its value. In small and medium no panel or line along the widget's edge with a button or card inside, unless the person asks for a frame. Large gives it the top quarter to third and fills the rest with rows (6 to 7 one-line items show whole, 32-36 pt each), no empty band at the bottom.
+- Lean code: 1 helper for each part, used by all families, 3 to 5 layers for the thing, 10 shadows at most. Plan in a few lines, then write.
+- To pass at once: put words INSIDE the ZStack of their surface, never beside it by offsets. A number needs 1.2 x its font in height. Controls 32 x 32 or more, wholly on 1 surface. Medium List: Header 32, 2 rows of 44, spacing 6, titles 14-15 with lineLimit 2 only if the row has no third line. Large: 4 or 5 two-line rows, pitch 50+, their height computed to fill the room.
