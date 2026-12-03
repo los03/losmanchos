@@ -64,7 +64,7 @@ for row in $(curl -s -H "$H" "$A/actions/runs/$ID/artifacts?per_page=100" | jq -
   for f in "$TMP/$nm"/short-*.mp4; do
     [ -s "$f" ] || continue
     b=$(basename "$f" .mp4); T=$(date +%H%M%S); sleep 1
-    mv "$f" "$OUTD/$b-$T.mp4"; [ -f "$TMP/$nm/$b.txt" ] && mv "$TMP/$nm/$b.txt" "$OUTD/$b-$T.txt"
+    mv "$f" "$OUTD/$b-$T.mp4"; [ -f "$TMP/$nm/$b.txt" ] && mv "$TMP/$nm/$b.txt" "$OUTD/$b-$T.txt"; kp="$TMP/$nm/kapak-${b#short-}.png"; [ -f "$kp" ] && mv "$kp" "$OUTD/$b-$T-kapak.png"
     echo "Indi: $OUTD/$b-$T.mp4"; n=$((n+1))
     if [ "${LOS_YT:-1}" = 1 ] && [ -f state/yt_token.json ] && [ -f "$OUTD/$b-$T.txt" ]; then
       python -m tools.youtube_upload upload "$OUTD/$b-$T.mp4" "$OUTD/$b-$T.txt"

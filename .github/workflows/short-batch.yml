@@ -68,6 +68,8 @@ jobs:
             echo "=== $s ==="
             VIDEO_S="$s" VIDEO_HIZ="$HIZ" node tools/render_short.mjs reports/beyin-demo.html "out/short-$s.mp4" "$SECS"
             python3 -m tools.beyin_demo --info "$s" > "out/short-$s.txt" || true
+            pip install -q pillow && python3 -m tools.kapak "$s" "out/kapak-$s.png" || echo "::warning::kapak uretilemedi: $s"
+            python3 -m tools.video_kontrol "out/short-$s.mp4" --gha || echo "::warning::video_kontrol HATA: $s"
             rm -f out/kare*.png
           done
           ls -la out
