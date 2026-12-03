@@ -127,7 +127,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_demo.py⚡ (108) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
+- beyin_demo.py⚡ (110) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
 - beyin_graph.py⚡ (872) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
@@ -157,7 +157,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
-- sfx_render.py⚡ (77) ←0 tools/sfx_render: sayfanın window.__sfx kaydını (beyin_template.html'd
+- sfx_render.py⚡ (87) ←0 tools/sfx_render: sayfanın window.__sfx kaydını (beyin_template.html'd
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
 - skill_tools.py⚡ (46) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
 - stats.py⚡ (71) ←1
@@ -167,6 +167,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tracer.py⚡ (181) ←0 Gerçek yürütme izleyici — beyin short videosu için "canlı kod" verisi
 - web.py⚡ (174) ←1 Web erisimi — ajan bulundugu ortamda internete DOKUNUR (ortamin sundug
 - websearch.py⚡ (43) ←0
+- youtube_upload.py⚡ (207) ←0 Uretilen videoyu YouTube'a otomatik yukle (YouTube Data API v3, saf `r
+- yt_paket.py⚡ (165) ←1 Elle YouTube yuklemesi icin hazir paket: baslik, aciklama, hashtag, et
 
 ## ui
 - code_display.py (232) ←7 Kod/renkli gosterim yardimcilari — agent calisirken ne yaptigini goste
@@ -174,4 +176,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 165 kaynak, 219 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 167 kaynak, 221 test.

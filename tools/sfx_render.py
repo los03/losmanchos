@@ -57,7 +57,17 @@ def render(events, dur, offset_ms=0, spec=None):
     return buf
 
 
+def normalize(buf, peak=0.85, max_gain=8.0):
+    """Video sesi çok kısıktı (ort. -48 dB, tepe -15 dB): tepeyi ~-1.4 dBFS'e çek (kazanç <= max_gain)."""
+    m = max((abs(x) for x in buf), default=0.0)
+    if m <= 0:
+        return buf
+    g = min(max_gain, peak / m)
+    return buf if g <= 1.0 else [x * g for x in buf]
+
+
 def write_wav(buf, path):
+    buf = normalize(buf)
     with wave.open(str(path), "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
