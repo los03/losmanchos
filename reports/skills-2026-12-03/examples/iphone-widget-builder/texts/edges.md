@@ -1,0 +1,1 @@
+A shape, a chart or a symbol drawn as a Path may be cut by the edge on purpose, by a tenth of its size or more, if it still reads: draw the part that shows, in a box that ends at the edge. A thing that STANDS (a pot, a figure) is whole. Text, Icons and controls are never cut: the iPhone refuses that. Never a sliver: a shape 1 to 5 pt from the edge.
