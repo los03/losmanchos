@@ -577,3 +577,9 @@ def test_kod_penceresi_gercek_kaynak():
     h = open(bg.Path(bg.__file__).parent / "beyin_template.html", encoding="utf-8").read()
     for k in ("function codeShow(", 'id="cw"', "/*CODE*/{}"):
         assert k in h, k
+
+
+def test_render_data_none_canli_mod():
+    """webterm _page B.render(None, live=True) cagirir; data=None cokmemeli (Termux 'NoneType has no get' hatasi)."""
+    from tools import beyin_graph as B
+    assert "<html" in B.render(None, live=True).lower()
