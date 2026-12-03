@@ -731,6 +731,8 @@ class ParallelScanner:
             self.session = _rq.Session()
             self.session.trust_env = False
         self._dir_reasons = {}
+        self._xss_reasons = {}
+        self._sqli_reasons = {}
 
     def _req(self, path_or_url, params=None, method="GET"):
         if not self.session:
@@ -763,6 +765,99 @@ class ParallelScanner:
         except Exception:
             pass
         return (path, param, payload, "", False)
+
+    def _wayback_param_pairs(self, recon_context):
+        """Wayback'teki GERCEK URL'lerden (yol, parametre) ciftleri cikar.
+        Ezber liste degil - hedefte fiilen gorulmus sorgu parametreleri."""
+        from urllib.parse import urlparse, parse_qs
+        pairs = []
+        for u in (recon_context or {}).get("wayback", [])[:200]:
+            try:
+                pu = urlparse(u)
+                if not pu.query:
+                    continue
+                path = pu.path or "/"
+                for param in parse_qs(pu.query).keys():
+                    key = (path, param)
+                    if key not in pairs:
+                        pairs.append(key)
+            except Exception:
+                continue
+        return pairs[:20]
+
+    def _llm_injection_candidates(self, kind, recon_context):
+        """LLM'den, bu hedefe OZGU XSS/SQLi (yol, parametre) adaylari iste.
+        _llm_dir_candidates ile ayni ilke: sabit/ezberlenmis parametre listesi
+        (q, id, search...) YOK - gercek wayback URL'lerinde kullanici girdisi
+        alan yerlere dayali akil yurutme."""
+        if not self.agent_loop or not hasattr(self.agent_loop, "_ask") or not recon_context:
+            return []
+        wayback = (recon_context or {}).get("wayback", [])[:40]
+        if not wayback:
+            return []
+        etiket = "XSS (yansiyan girdi)" if kind == "xss" else "SQL Injection (hata/zaman tabanli)"
+        prompt = (
+            "Sen deneyimli bir bug bounty arastirmacisisin. Asagidaki hedefin "
+            f"GERCEK URL verilerine bakarak, {etiket} testi icin bu hedefe OZGU, "
+            "mantikli (yol, parametre) adaylari uret.\n\n"
+            f"Hedef: {self.target}\n"
+            f"Wayback'ten bilinen URL'ler (ornek): {wayback}\n\n"
+            "KATI KURAL: Genel/ezberlenmis bir parametre listesi (q, id, search, "
+            "query...) dokme YAPMA. YUKARIDAKI gercek URL'lerde kullanici girdisi "
+            "alan parametreleri (arama kutusu, filtre, sayfalama, form alani vb.) "
+            "tespit et. Veri yoksa veya anlamli bir cikarim yapamiyorsan BOS LISTE "
+            "don, uydurma.\n\n"
+            "Yanit SADECE JSON liste olarak ver, her eleman "
+            '{"path": "/...", "param": "...", "neden": "kisa gerekce, hangi URL\'e dayandigi"}:\n'
+            '[{"path": "/ara", "param": "kelime", "neden": "/ara?kelime=.. kalibi wayback\'te gorulüyor"}]\n'
+            "En fazla 10 aday uret."
+        )
+        try:
+            raw = self.agent_loop._ask(prompt, task_type="command")
+            m = re.search(r"\[.*\]", raw or "", re.DOTALL)
+            if not m:
+                return []
+            cands = json.loads(m.group(0))
+            out = []
+            for c in cands[:10]:
+                if not isinstance(c, dict):
+                    continue
+                path = c.get("path", "")
+                param = c.get("param", "")
+                if path and param and path.startswith("/"):
+                    out.append((path, param, c.get("neden", "")))
+            return out
+        except Exception:
+            return []
+
+    def _injection_targets(self, kind, recon_context, reasons):
+        """XSS/SQLi icin test edilecek (yol, parametre) ciftlerini belirler.
+        Oncelik: (1) wayback'te GERCEKTEN gorulen parametreler, (2) LLM'in
+        recon verisine dayali ürettigi adaylar. Ikisi de bossa (recon yok
+        veya hicbir aday cikmadi) evrensel, kucuk bir fallback'a duser -
+        bu durumda artik 'ezber tarama' degil, son care."""
+        seen = []
+
+        def _add(path, param, why=""):
+            key = (path, param)
+            if key not in seen:
+                seen.append(key)
+                if why:
+                    reasons[key] = why
+
+        for path, param in self._wayback_param_pairs(recon_context):
+            _add(path, param, "wayback'te gozlenen gercek parametre")
+
+        for path, param, why in self._llm_injection_candidates(kind, recon_context):
+            _add(path, param, why)
+
+        if not seen:
+            fallback = [("/", "id"), ("/search", "q")] if kind == "sqli" else \
+                       [("/", "q"), ("/search", "q"), ("/search", "query")]
+            for path, param in fallback:
+                _add(path, param)
+
+        return seen[:12]
 
     def _llm_dir_candidates(self, recon_context):
         """LLM'den, bu hedefe OZGU gerekceli dizin/dosya yolu adaylari iste.
@@ -834,12 +929,11 @@ class ParallelScanner:
         if "headers" in kinds:
             tasks.append(("headers", None))
         if "xss" in kinds:
-            for path in ["/", "/search", "/?s="]:
-                for param in ["q", "query", "s"]:
-                    for payload in PAYLOADS["xss"][:5]:
-                        tasks.append(("xss", (path, param, payload)))
+            for path, param in self._injection_targets("xss", recon_context, self._xss_reasons):
+                for payload in PAYLOADS["xss"][:5]:
+                    tasks.append(("xss", (path, param, payload)))
         if "sqli" in kinds:
-            for path, param in [("/", "id"), ("/search", "q")]:
+            for path, param in self._injection_targets("sqli", recon_context, self._sqli_reasons):
                 for payload in PAYLOADS["sqli"][:3]:
                     tasks.append(("sqli", (path, param, payload)))
         if "dir" in kinds:
@@ -893,8 +987,10 @@ class ParallelScanner:
                 if ok:
                     with self.lock:
                         found_xss[0] += 1
+                        why = self._xss_reasons.get((path, param), "")
+                        detail = f"GET {path}?{param}" + (f" — {why}" if why else "")
                         self.result.add(Finding(kind="Reflected XSS", ok=True,
-                                                detail=f"GET {path}?{param}",
+                                                detail=detail,
                                                 payload=payload, evidence=ev[:150],
                                                 severity="high"))
                 return kind
@@ -904,8 +1000,10 @@ class ParallelScanner:
                 if ok:
                     with self.lock:
                         found_sqli[0] += 1
+                        why = self._sqli_reasons.get((path, param), "")
+                        detail = f"GET {path}?{param}" + (f" — {why}" if why else "")
                         self.result.add(Finding(kind="SQL Injection", ok=True,
-                                                detail=f"GET {path}?{param}",
+                                                detail=detail,
                                                 payload=payload, evidence=ev[:150],
                                                 severity="high"))
                 return kind
