@@ -62,7 +62,9 @@ jobs:
             echo
             echo "## Cevap"
             echo
-            if [ "$HTTP" = "200" ]; then jq -r '.choices[0].message.content' resp.json; else cat resp.json; fi
+            TXT=""
+            if [ "$HTTP" = "200" ]; then TXT="$(jq -r '.choices[0].message.content // empty' resp.json 2>/dev/null || true)"; fi
+            if [ -n "$TXT" ]; then echo "$TXT"; else echo '(metin cikmadi, ham yanit:)'; echo '```json'; head -c 3000 resp.json; echo; echo '```'; fi
           } > ai/answer.md
           cat ai/answer.md >> "$GITHUB_STEP_SUMMARY"
           rm -f req.json resp.json
