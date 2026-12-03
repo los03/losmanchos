@@ -95,3 +95,25 @@ def test_cop_oto_skill_prompta_sizmaz(sb, tmp_path):
         "---\nname: oto-iyi\ndescription: nginx kurulumu ve yapılandırma\ntags: nginx\n---\n\n"
         "1. apt install nginx\n2. systemctl enable nginx\n")
     assert "oto-iyi" in sb.index()
+
+
+def test_index_mesajla_ilgilileri_ayrintili_digerleri_adla(monkeypatch):
+    from agent import skillbook as sb
+    sk = [{"name": "recon", "description": "pasif kesif araclari"},
+          {"name": "apk", "description": "apk tersine muhendislik"},
+          {"name": "ekran", "description": "ekran oku"}]
+    monkeypatch.setattr(sb, "_usable", lambda: sk)
+    monkeypatch.setattr(sb, "match", lambda msg, k=2: ["recon"] if "subdomain" in msg else [])
+    tam = sb.index()
+    dar = sb.index("subdomain tara")
+    assert "pasif kesif araclari" in dar and "apk tersine" not in dar and "- apk\n" in dar + "\n"
+    assert len(dar) < len(tam)
+    assert sb.index("alakasiz mesaj") == tam          # eslesme yok -> kesif icin tam indeks
+    assert sb.index("") == tam and sb.index() == tam   # mesaj yok -> eski davranis
+
+
+def test_index_match_hata_verirse_tam_indeks(monkeypatch):
+    from agent import skillbook as sb
+    monkeypatch.setattr(sb, "_usable", lambda: [{"name": "a", "description": "d"}])
+    monkeypatch.setattr(sb, "match", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
+    assert sb.index("x") == sb.index()

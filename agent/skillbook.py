@@ -71,14 +71,27 @@ def _usable() -> list:
     return [m for m in _skills() if not is_junk(m)]
 
 
-def index() -> str:
-    """Prompt'a girecek KISA skill listesi (ad + açıklama). Yoksa ''."""
+def index(user_msg: str = "", k: int = 3) -> str:
+    """Prompt'a girecek KISA skill listesi. Yoksa ''.
+    user_msg verilirse yalniz mesajla EN ILGILI k skill'in aciklamasi gosterilir, digerleri
+    sadece adla listelenir (token tasarrufu); verilmezse VEYA eslesme yoksa hepsi ad + aciklama."""
     sk = _usable()
     if not sk:
         return ""
+    detay = None
+    if (user_msg or "").strip():
+        try:
+            detay = set(match(user_msg, k=k))
+        except Exception:
+            detay = None
+        if not detay:        # eslesme yok/hata: aciklamalari gizleme, eski tam indeks (kesif korunur)
+            detay = None
     lines = ["## YETENEKLER (skill) — ilgili olanı `load_skill(ad)` ile aç"]
     for m in sk:
-        lines.append(f"- {m['name']}: {(m.get('description') or '')[:90]}")
+        if detay is None or m["name"] in detay:
+            lines.append(f"- {m['name']}: {(m.get('description') or '')[:90]}")
+        else:
+            lines.append(f"- {m['name']}")
     return "\n".join(lines)
 
 

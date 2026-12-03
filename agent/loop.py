@@ -159,7 +159,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         # Tembel skill index'i (sadece ad+açıklama; tam metin talep üzerine yüklenir)
         try:
             from agent import skillbook
-            _sk = skillbook.index()
+            _sk = skillbook.index(getattr(self, "_original_message", "") or "")
             if _sk and '{skills}' not in SYSTEM_BASE:
                 result += "\n\n" + _sk
         except Exception:
