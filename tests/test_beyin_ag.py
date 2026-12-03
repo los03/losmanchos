@@ -51,7 +51,7 @@ def test_bitis_animasyonu_kalici_kart_parcalanma():
     assert "BİTİŞ v8-B" in T and "function finStart()" in T and "function frag()" in T
     assert "if(!busyC()&&LASTC){var nd=byId[LASTC.nid]" in T and "1800" not in T.split("function cards()")[1].split("var of0=frame")[0]   # kart kalıcı, zaman sınırı yok
     assert "function toks(t)" in T and "slice(i,i+3)" in T                      # token/kelime parçalanması
-    assert "✔ Görev tamamlandı · " in T and "n.fin=t+(n.nl||0)*FIN.D" in T      # katman katman yeşil dalga + banner
+    assert "✔ Task complete · " in T and "n.fin=t+(n.nl||0)*FIN.D" in T      # katman katman yeşil dalga + banner
     assert 'e.step==="cevap")FINP=true' in T and 'e.step==="mesaj"){LASTC=null;FIN=null' in T
 
 
@@ -67,3 +67,12 @@ def test_ses_c_sayfa_ve_wav_ayni_tablodan():
     assert buf[-1] == 0.0
     assert "sfx_render" in (sfx_render.TEMPLATE.parent / "render_short.mjs").read_text(encoding="utf-8")
     assert json.dumps(spec)  # geçerli JSON
+
+
+def test_ingilizce_video_ve_filigran():
+    import re
+    D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+    assert '[0,"@mindenginecore"]' in T and 'sm.textContent="MIND ENGINE CORE"' in T
+    assert "What happens inside an AI" in T and '"💬 Reply ready"' in T and "EN v8-D" in T
+    assert not re.search("[çğıöşüÇĞİÖŞÜ]", D.split("const J=[")[1].split("const MOD=")[0])   # demo senaryosu tamamen İngilizce
+    assert "range(1, 6):" + chr(92) + chr(92) + "n" not in D   # \n kaçışı çift olmamalı
