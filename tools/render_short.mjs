@@ -6,6 +6,10 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
+// Hata GitHub annotation olarak da yazilir (::error::) -> log indirilemese bile API'den okunur.
+const ann = (m) => console.log("::error::" + String(m).replace(/\s+/g, " ").slice(0, 600));
+process.on("uncaughtException", (e) => { ann("uncaught: " + (e && e.stack || e)); process.exit(1); });
+process.on("unhandledRejection", (e) => { ann("rejection: " + (e && e.stack || e)); process.exit(1); });
 
 const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
@@ -18,6 +22,7 @@ mkdirSync(DIR, { recursive: true });
 const b = await chromium.launch({ args: ["--force-color-profile=srgb"] });
 const pg = await b.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 2 });   // 1080x1920 çıktı
 await pg.emulateMedia({ colorScheme: "dark" });
+pg.on("pageerror", (e) => ann("pageerror: " + (e && e.stack || e)));
 await pg.clock.install({ time: 0 });
 const Q = ["short", "dur=" + SECS];
 if (process.env.VIDEO_S) Q.push("s=" + encodeURIComponent(process.env.VIDEO_S));
