@@ -30,7 +30,7 @@ fi
 H="Authorization: Bearer $GH_TOKEN"
 BASE=~/storage/downloads; [ -d "$BASE" ] || { termux-setup-storage; sleep 3; [ -d "$BASE" ] || BASE=~; }
 OUTD=$BASE/video; mkdir -p "$OUTD"   # tum mp4 + baslik .txt dosyalari Download/video/ icine
-SEC=${2:-175}; HIZ=${3:-0.6}; GOREV=${4:-}; BASLIK=${5:-}
+SEC=${2:-175}; HIZ=${3:-0.45}; GOREV=${4:-}; BASLIK=${5:-}
 
 uret_r() { uret "$1" || { echo "[$1] yeniden deneniyor"; LOS_FORCE=1 uret "$1"; }; }   # 1 kez tekrar dene
 uret() {   # $1 = senaryo adi
