@@ -34,3 +34,8 @@ def test_kart_yolda_kaybolmaz_basa_donmez():
     assert "function busyC()" in T and "QUE.push(e)" in T and "LASTC" in T
     assert "glow={};P=[];" not in T            # yeni olay uçan kartı silmez
     assert "NOP=1;try{o2(s)}" in T             # emit KULLANICI'dan yeni yol başlatmaz
+
+
+def test_kare_kaldirildi_bosluk_azaldi():
+    assert "var oh=drawHUD;drawHUD=function(){try{" in T       # HUD köşe/bant/ızgara çizilmez
+    assert "LG=58" in T and "H-36-H*.30" in T and "height:30vh" in T
