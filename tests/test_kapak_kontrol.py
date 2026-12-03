@@ -50,3 +50,31 @@ def test_kontrol_yanlis_cozunurluk_ve_kisa(tmp_path):
     _mk(p, 5, 0.8, "640x360")
     r = video_kontrol.check(str(p))
     assert any("cozunurluk" in e for e in r["errors"]) and any("kisa" in w for w in r["warnings"])
+
+
+def test_gom_kapagi_mp4ya_gomer(tmp_path):
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("ffmpeg yok")
+    pytest.importorskip("PIL")
+    from tools import kapak
+    png = tmp_path / "k.png"
+    kapak.render("Test kancasi", str(png))
+    mp4 = tmp_path / "v.mp4"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=160x288:d=1:r=10",
+                    "-f", "lavfi", "-i", "sine=d=1", "-shortest", "-c:v", "libx264", "-c:a", "aac", str(mp4)], check=True)
+    assert kapak.gom(mp4, png) is True
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type:stream_disposition=attached_pic",
+                          "-of", "csv=p=0", str(mp4)], capture_output=True, text=True).stdout
+    assert "video,1" in out and "audio" in out          # kapak gomuldu, ses korundu
+    assert not (tmp_path / "v.mp4.kapak.tmp.mp4").exists()
+
+
+def test_gom_hatada_dosyaya_dokunmaz(tmp_path):
+    from tools import kapak
+    bozuk = tmp_path / "x.mp4"
+    bozuk.write_bytes(b"degil")
+    assert kapak.gom(bozuk, tmp_path / "yok.png") is False
+    assert bozuk.read_bytes() == b"degil"

@@ -146,7 +146,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - github_search.py⚡ (94) ←0 GitHub'da depo ara. Ihtiyac duydugun araci bulmak icin kullan
 - goruntu.py⚡ (199) ←2 Goruntu anlama — ajanin 'gorme' ve 'yazi okuma' yetileri
 - kaggle_tools.py⚡ (31) ←0 LOSMANCHOS araçları: ağır işleri Kaggle'a devret (agent/kaggle_job.py
-- kapak.py⚡ (115) ←0 tools/kapak: senaryonun kancasindan (hook) kapak/thumbnail PNG uretir
+- kapak.py⚡ (140) ←0 tools/kapak: senaryonun kancasindan (hook) kapak/thumbnail PNG uretir
 - logs.py⚡ (48) ←0 Log rotation — 1MB üzeri otomatik yedekle
 - mcp_tools.py⚡ (58) ←1
 - memory_tools.py⚡ (26) ←0 Aranabilir hafıza araçları (kademeli erişim: önce ara, sonra detay çek
@@ -169,7 +169,6 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - video_kontrol.py⚡ (112) ←0 tools/video_kontrol: uretilen Shorts mp4'ini ffprobe/ffmpeg ile otomat
 - web.py⚡ (174) ←1 Web erisimi — ajan bulundugu ortamda internete DOKUNUR (ortamin sundug
 - websearch.py⚡ (43) ←0
-- youtube_upload.py⚡ (207) ←0 Uretilen videoyu YouTube'a otomatik yukle (YouTube Data API v3, saf `r
 - yt_paket.py⚡ (165) ←1 Elle YouTube yuklemesi icin hazir paket: baslik, aciklama, hashtag, et
 
 ## ui
@@ -178,4 +177,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 169 kaynak, 222 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 168 kaynak, 221 test.
