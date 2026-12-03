@@ -187,6 +187,7 @@ const html = readFileSync(join(HERE, "beyin_template.html"), "utf-8");
 const i = html.indexOf("<script>"), j = html.lastIndexOf("</script>");
 if (i < 0 || j < 0) { console.error("script bulunamadı"); process.exit(1); }
 let code = html.slice(i + "<script>".length, j);
+code = code.split("</script><script>").join("\n;\n");   // mercek bloğu ayrı <script>: tek betik olarak birleştir
 code = code.replace("/*DATA*/null", JSON.stringify(DATA)).replace("/*LIVE*/false", "false");
 code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "palRender:typeof palRender==='function'?palRender:null," +
