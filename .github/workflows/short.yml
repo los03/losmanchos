@@ -9,7 +9,7 @@ on:
     inputs:
       seconds: { description: "Süre (sn, en çok 178)", default: "175" }
       senaryo: { description: "Senaryo adı (python -m tools.beyin_demo --list)", default: "" }
-      hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.6" }
+      hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.45" }
       gorev: { description: "Özel kullanıcı mesajı (1. adımda gösterilir)", default: "" }
       baslik: { description: "Üstteki başlık (boşsa senaryonun kendi başlığı)", default: "" }
 permissions:

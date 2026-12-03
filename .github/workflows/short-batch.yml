@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       senaryolar: { description: "Virgullu senaryo adlari (python -m tools.beyin_demo --list)", required: true }
-      seconds: { description: "Sure (sn)", default: "56" }
-      hiz: { description: "Hiz carpani", default: "0.6" }
+      seconds: { description: "Sure (sn)", default: "150" }
+      hiz: { description: "Hiz carpani", default: "0.45" }
       grup: { description: "Job basina senaryo sayisi", default: "3" }
 permissions:
   contents: read

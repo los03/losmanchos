@@ -24,7 +24,7 @@ const NAMES=%%NAMES%%,HOOKS=%%HOOKS%%,NEXTS=%%NEXTS%%;
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
 /* SHORT: video suresine gore zamanla. ?dur=SN (render_short.mjs verir). Son adim (cevap) videonun bitisinden TAIL once gelir; kalan sure bitis dalgasi+banner icin */
-const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Date.now()+1800+DUR*1000-TAIL;
+const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Date.now()+1800+DUR*1000-TAIL+(SHORT?4500:0);
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 /* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
@@ -35,10 +35,17 @@ const SELQ=(/[?&]s=([^&]+)/.exec(location.search)||[0,""])[1],SELI=NAMES.indexOf
 const GOREV=((/[?&]gorev=([^&]+)/.exec(location.search)||[0,""])[1]);
 function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();let i=0;
  const hkE=document.getElementById("hook"),BQ=/[?&]baslik=([^&]+)/.exec(location.search);window.__next=decodeURIComponent((/[?&]sonraki=([^&]+)/.exec(location.search)||[0,encodeURIComponent(NEXTS[ORD[0]]||"")])[1].replace(/\+/g," "));if(SHORT&&hkE)hkE.textContent="🧠 "+(BQ?decodeURIComponent(BQ[1].replace(/\+/g," ")):(HOOKS[ORD[0]]||HOOKS[5]));
- const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])codeShow(k)}if(a[5]&&window.outShow)outShow(a[5]);const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(1800,Math.min(14000,(DL-s0)/rem-1500)):ST;
+ const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])codeShow(k)}if(a[5]&&window.outShow)outShow(a[5]);const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(6500,Math.min(14000,(DL-s0)/rem-2500)):ST;
   const late=false;   /* kod yazimi/okuma bitmeden sonraki adima GECME (geride kalsa da) */
-  (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY)&&!(window.__outBusy&&window.__outBusy()))setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
-setTimeout(play,1500);
+  (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY)&&!(window.__outBusy&&window.__outBusy()))setTimeout(go,2500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
+/* SHORT KAPAK KARTI: videonun ilk ~4.5 sn'sinde baslik buyuk gorunur (kapak gorseliyle ayni dil), sonra demo baslar */
+const INTRO=SHORT?4500:0;
+if(SHORT){const q=/[?&]baslik=([^&]+)/.exec(location.search),idx=SEL>=0?SEL:5,ttl=q?decodeURIComponent(q[1].replace(/\\+/g," ")):(HOOKS[idx]||HOOKS[5]);
+ const iv=document.createElement("div");iv.id="intro";iv.style.cssText="position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 7vw;background:radial-gradient(circle at 50% 40%,#0a4a63 0,#041019 62%,#02060b 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+ iv.innerHTML='<div style="font-size:64px;margin-bottom:22px">🧠</div><div style="font-size:min(40px,7.6vw);font-weight:800;line-height:1.22;text-shadow:0 3px 18px rgba(0,0,0,.6)"></div><div style="margin-top:26px;font-size:min(20px,4vw);color:#7fd8ff;font-weight:600;letter-spacing:.5px">Watch it think — step by step</div><div style="position:absolute;bottom:9%;font-size:min(22px,4.4vw);font-weight:800;letter-spacing:3px;color:rgba(255,255,255,.55)">@mindenginecore</div>';
+ iv.children[1].textContent=ttl;document.body.appendChild(iv);
+ setTimeout(()=>{let o=1;const f=setInterval(()=>{o-=.125;iv.style.opacity=Math.max(0,o);if(o<=0){clearInterval(f);iv.remove()}},100)},INTRO-800)}
+setTimeout(play,1500+INTRO);
 setTimeout(()=>feed("📊 tap: size = usage. 🎥: camera follow","#8b93a7"),3000);
 })();
 </script></body></html>'''
