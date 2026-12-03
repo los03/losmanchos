@@ -15,6 +15,13 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 5. **Token tasarrufu:** `state/`, `CODEMAP.md`, `*.json` önbelleklerine `grep -r`/`cat` ATMA (devasa çıktı);
    dosya yerine graf sorgusu, dosya içinde `file_map`/`read_range` kullan.
 
+## TOKEN BİTEBİLİR — HER OTURUM (zorunlu)
+Oturum her an kesilebilir; yarım iş kaybolmasın.
+1. Başla: `git pull --ff-only` + `python -m agent.durum`. HANDOFF'u baştan sona OKUMA (yalnız `[~]` açık satırlar; kapananlar docs/HANDOFF_ARSIV.md, okunmaz).
+2. Küçük parça → test (`agent.hizli test`) → ayrı commit → HANDOFF'a 1-2 satır. Büyük işi tek commit'e bırakma.
+3. Pahalı çıktılar yasak: ham `pytest`/`pip`/`git clone` çıktısı yerine `agent.hizli` veya `| tail -5`; tam pytest yalnız push öncesi bir kez.
+4. Push token'ı kullanıcıdan istenir; yoksa yerel commit + `git format-patch` yedeği, HANDOFF'a yaz.
+
 ## ORTAK PANO + OTOPİLOT (git = sunucu; Termux, Claude, her ajan aynı yerden çalışır)
 Direktifler `board/events.jsonl` panosunda (append-only; çakışmaz). Oturum başında HANDOFF'tan ÖNCE:
 `python -m agent.autopilot status` → açık/sahiplenilmiş görevler. Çalışmadan önce `claim`, bitince `done <id> "not"`
