@@ -5,7 +5,7 @@
 
 ## Soru
 
-Merhaba! Kendini tek cümleyle tanıt ve hangi model olduğunu söyle. (deneme 2)
+Merhaba! Kendini tek cümleyle tanıt. (deneme 3)
 
 ## Cevap
 
