@@ -5,7 +5,12 @@
 
 ## Soru
 
-Merhaba! Kendini tek cümleyle tanıt ve hangi model olduğunu söyle.
+Merhaba! Kendini tek cümleyle tanıt ve hangi model olduğunu söyle. (deneme 2)
 
 ## Cevap
 
+(metin cikmadi, ham yanit:)
+```json
+OK
+
+```
