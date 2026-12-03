@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # YouTube/Shorts videosu üret: Actions'ta render edilir, telefona iner.
 #   bash scripts/video.sh liste
-#   bash scripts/video.sh <senaryo> [saniye=56] [hiz=0.6] ["özel görev mesajı"] ["üst başlık"]
+#   bash scripts/video.sh <senaryo> [saniye=150] [hiz=0.6] ["özel görev mesajı"] ["üst başlık"]
 #   bash scripts/video.sh seri [saniye] [hiz]         # 10 videoluk YouTube serisi (baslik .txt ile)
 #   bash scripts/video.sh hepsi [saniye] [hiz]        # tüm senaryolar sırayla
 # Token: $GH_TOKEN, yoksa state/gh_token, yoksa sorar (ekranda görünmez).
@@ -15,7 +15,7 @@ command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
 H="Authorization: Bearer $GH_TOKEN"
 BASE=~/storage/downloads; [ -d "$BASE" ] || { termux-setup-storage; sleep 3; [ -d "$BASE" ] || BASE=~; }
 OUTD=$BASE/video; mkdir -p "$OUTD"   # tum mp4 + baslik .txt dosyalari Download/video/ icine
-SEC=${2:-56}; HIZ=${3:-0.6}; GOREV=${4:-}; BASLIK=${5:-}
+SEC=${2:-150}; HIZ=${3:-0.6}; GOREV=${4:-}; BASLIK=${5:-}
 
 uret() {   # $1 = senaryo adi
   local S=$1 PREV ID ST TOT DON CUR P F B E J T0 NAME
