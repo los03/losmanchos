@@ -134,6 +134,9 @@ class SelfEditor:
     def propose(self, rel: str, new_content: str,
                 reason: str = "", require_approval: bool = None) -> PatchResult:
         rel = rel.strip().lstrip("/")
+        from agent import showmode as _sm
+        if _sm.active():
+            return PatchResult(False, rel, "blocked", error=_sm.MSG)
         if ".." in rel:
             return PatchResult(False, rel, "blocked", error=".. yasak")
 

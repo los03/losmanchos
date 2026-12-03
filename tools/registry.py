@@ -100,6 +100,9 @@ class ToolRegistry:
         # _tool: araç ADI (kwargs'ta 'name' olan araçlarla çakışmasın diye _tool)
         if _tool not in self.tools:
             return f"Tool yok: {_tool}"
+        from agent import showmode as _sm
+        if not _sm.tool_allowed(_tool):
+            return f"Araç kapalı: {_tool} ({_sm.MSG})"
         active = self._active_names()
         if active is not None and _tool not in active:
             return f"Araç bu toolset'te kapalı: {_tool} (LOS_TOOLSETS)"
