@@ -86,3 +86,24 @@ def test_baslik_videoya_ozel_ve_video_gorevle_biter():
     assert "HOOKS[ORD[0]]" in D and "baslik=" in D
     R = (root / "tools" / "render_short.mjs").read_text(encoding="utf-8")
     assert "window.__fin" in R and "HOLD" in R and "String(REAL)" in R
+
+
+def test_devir5_bitis_ekrani_ve_sonuc_gosterimi():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    T = (root / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert "body.outro>*:not(#wm)" in T and "window.__outro" in T and "function outShow" in T
+    assert 'cwK="";codeShow("stage:"' in T                      # (C) ardisik ayni arac sifirlanir
+    for t in ("liste", "gorsel", "ansi"):   # metin/dosya ayni daktilo dalini kullanir
+        assert f'"{t}"' in T
+    R = (root / "tools" / "render_short.mjs").read_text(encoding="utf-8")
+    assert "window.__outro" in R and "OUTRO_HOLD" in R
+    sc = json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8"))
+    kinds = set()
+    for x in sc:
+        for a in x["adimlar"]:
+            if len(a) > 5:
+                assert a[0] in ("arac", "cevap") and a[5]["t"] in ("liste", "metin", "dosya", "gorsel", "ansi"), (x["ad"], a)
+                kinds.add(a[5]["t"])
+    assert {"liste", "gorsel", "ansi", "dosya"} <= kinds

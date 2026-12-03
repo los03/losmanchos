@@ -34,13 +34,15 @@ if (PREVIEW) {                                   // hizli kontrol: yalniz birkac
   }
   await b.close(); console.log("onizleme kareleri hazir"); process.exit(0);
 }
-const N = SECS * FPS, HOLD = parseFloat(process.env.VIDEO_HOLD || "3.5");   // gorev bitince (bitis bandi) HOLD sn sonra video BITER
-let used = N, finAt = -1;
+const N = SECS * FPS, HOLD = parseFloat(process.env.VIDEO_HOLD || "3.5"), OUTRO_HOLD = parseFloat(process.env.VIDEO_OUTRO || "2.5");   // gorev bitince (bitis bandi) HOLD sn sonra video BITER
+let used = N, finAt = -1, fin0 = -1;
 for (let i = 0; i < N; i++) {
   await pg.clock.runFor(1000 / FPS);
   await pg.screenshot({ path: `${DIR}/f${String(i).padStart(4, "0")}.jpg`, type: "jpeg", quality: 92 });
-  if (finAt < 0 && i % 4 === 0 && await pg.evaluate(() => !!(window.__fin && window.__fin()))) finAt = i;
-  if (finAt >= 0 && i >= finAt + Math.round(HOLD * FPS)) { used = i + 1; break; }
+  if (finAt < 0 && i % 4 === 0 && await pg.evaluate(() => !!(window.__outro && window.__outro()))) finAt = i;   // bitis ekrani (yalniz filigran) basladi
+  if (finAt >= 0 && i >= finAt + Math.round(OUTRO_HOLD * FPS)) { used = i + 1; break; }
+  if (fin0 < 0 && i % 4 === 0 && await pg.evaluate(() => !!(window.__fin && window.__fin()))) fin0 = i;   // yedek: bitis bandi var ama bitis ekrani gelmediyse HOLD+8 sn sonra kes
+  if (finAt < 0 && fin0 >= 0 && i >= fin0 + Math.round((HOLD + 8) * FPS)) { used = i + 1; break; }
 }
 const REAL = Math.ceil(used / FPS);
 const SFX = await pg.evaluate(() => window.__sfx || []);   // sayfa sesi (sanal saat ms)
