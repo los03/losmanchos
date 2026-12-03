@@ -485,6 +485,9 @@ def _retry_missing_module(command, out, cwd, timeout, timed_out, backups, result
 
 def run(command: str, cwd: Path = None, timeout: int = None,
         dry_run: bool = False) -> ExecResult:
+    from agent import showmode as _sm
+    if _sm.active():
+        return ExecResult(command, _sm.MSG, 126, skipped=_sm.MSG)
     command, early, _confirm_note = _gate(command, dry_run)
     if early is not None:
         return early

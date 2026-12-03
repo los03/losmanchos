@@ -50,7 +50,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
 - evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
 - evolve_diag.py (98) ←1 Evrimin GÖZÜ + HAFIZASI: boşta oto-evrim LLM'ine uydurma fikir yerine
-- executor.py (567) ←7
+- executor.py (570) ←7
 - expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
 - ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
 - failover.py (117) ←1 Yedek saglayici zinciri + devre kesici: ana istemci hata verirse sirad
@@ -98,13 +98,14 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - router.py🔒 (130) ←2
 - safety.py (116) ←4
 - scanner.py (959) ←2 Losmanchos - Genel guvenlik tarayici
-- self_editor.py (210) ←2 Kendi kodunu güvenli şekilde düzenle
+- self_editor.py (213) ←2 Kendi kodunu güvenli şekilde düzenle
 - self_model.py (139) ←2 Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir
 - self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
 - self_tools.py🔒 (288) ←3 LLM'in kendi kodunu düzenlemek için kullandığı araçlar
 - selfknow.py (91) ←1 Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
+- showmode.py (52) ←4 Güvenli gösteri modu: canlı yayında izleyici mesajı araç/shell/dosya y
 - skillbook.py (317) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
 - strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
@@ -116,7 +117,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←2
 - toolsets.py (177) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (759) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (786) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - live_guard_check.py (52) ←0 Canlı Guard LLM onarım doğrulaması (CI/dev). Geçici repo kopyasında ka
@@ -127,7 +128,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_demo.py⚡ (110) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
+- beyin_demo.py⚡ (117) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
 - beyin_graph.py⚡ (872) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
@@ -154,7 +155,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (138) ←8
+- registry.py⚡ (141) ←8
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
@@ -177,4 +178,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 168 kaynak, 221 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 169 kaynak, 222 test.
