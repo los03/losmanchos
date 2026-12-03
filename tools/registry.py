@@ -14,7 +14,7 @@ TOOLS_INDEX = CONFIG.state_dir / "tools_index.json"
 # Araç DEĞİL, sadece içeriden import edilen yardımcı modüller (agent/*, selfheal).
 # LLM araç listesine girmez: her istekte boşuna prompt şişirir ve modele
 # çağrılamaz/anlamsız araçlar gösterir. Modüller doğrudan import edilmeye devam eder.
-NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py", "beyin_graph.py", "beyin_events.py", "beyin_demo.py", "youtube_upload.py"})
+NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py", "beyin_graph.py", "beyin_events.py", "beyin_demo.py", "youtube_upload.py", "yt_paket.py"})
 
 
 
