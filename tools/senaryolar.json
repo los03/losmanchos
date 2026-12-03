@@ -734,5 +734,723 @@
    ]
   ],
   "hook": "What happens inside an AI's brain when it teaches itself a skill?"
+ },
+ {
+  "ad": "ai-vs-hata",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when it gets 3 tries to fix a bug?",
+  "baslik": "AI vs Bug: it gets 3 tries to fix a failing test #Shorts",
+  "aciklama": "We gave an AI agent a failing test and just 3 attempts. Watch every step it takes inside its brain: reading the error, patching code, re-running the tests.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Debugging",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Same task, two methods: which is faster?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "fix the failing test, you have 3 tries"
+   ],
+   [
+    "niyet",
+    "debugging task with a retry budget: 3 attempts"
+   ],
+   [
+    "arac",
+    "affected_tests: test_cart → FAILED: KeyError 'price' (try 1)",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "arac",
+    "patch_file: cart.py → default price (try 1) ✗ still fails",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "llm",
+    "new idea: the key is renamed upstream, not missing"
+   ],
+   [
+    "arac",
+    "patch_file: cart.py → read 'unit_price' (try 2)",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "arac",
+    "affected_tests → 9 passed ✓ (solved in 2 tries)",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Try",
+       "Change",
+       "Result"
+      ],
+      [
+       "1",
+       "default price",
+       "✗ failed"
+      ],
+      [
+       "2",
+       "use unit_price",
+       "✓ 9 passed"
+      ],
+      [
+       "3",
+       "not needed",
+       "—"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "bug fixed in 2 of 3 tries",
+    "Fixed: the field was renamed to unit_price. 9 tests pass, 1 try left unused.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "iki-yontem",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when it solves one task in two different ways?",
+  "baslik": "Same task, two methods: which one is faster for an AI? #Shorts",
+  "aciklama": "One question, two search strategies: plain text grep vs a code graph. We time both inside the AI's brain.",
+  "etiketler": [
+   "AI",
+   "CodeSearch",
+   "Benchmark",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "A full minute inside the brain",
+  "adimlar": [
+   [
+    "mesaj",
+    "a task, two methods",
+    "where is the login function used?"
+   ],
+   [
+    "niyet",
+    "same question, test two strategies and compare"
+   ],
+   [
+    "arac",
+    "grep_symbol: scanning every file for 'login' (method A)",
+    null,
+    null,
+    "tool:grep_symbol"
+   ],
+   [
+    "llm",
+    "method A found 41 text matches, many are comments"
+   ],
+   [
+    "arac",
+    "file_map: asking the code graph instead (method B)",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "find_in_file: 4 real callers, no noise",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "grafik",
+     "b": "time to answer (ms)",
+     "g": " ms",
+     "l": [
+      [
+       "grep text",
+       1240
+      ],
+      [
+       "code graph",
+       180
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "method B is 7x faster",
+    "The code graph found the 4 real callers in 180 ms; plain grep took 1240 ms and drowned in noise.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "beyin-60sn",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain during one busy minute?",
+  "baslik": "60 seconds inside an AI's brain: which parts work hardest? #Shorts",
+  "aciklama": "A busy minute of an AI agent, visualized: which modules light up the most while it works on a task.",
+  "etiketler": [
+   "AI",
+   "Neuroscience",
+   "AIAgent",
+   "Visualization",
+   "Shorts"
+  ],
+  "next": "AI vs Bug: 3 tries",
+  "adimlar": [
+   [
+    "mesaj",
+    "one busy minute",
+    "summarize this repo and list the risky files"
+   ],
+   [
+    "niyet",
+    "big task: read, analyze, report"
+   ],
+   [
+    "llm",
+    "planning: map the repo, read the biggest files, score risk"
+   ],
+   [
+    "arac",
+    "file_map: 384 nodes mapped",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "read_file: reading 6 large files",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "scoring files by size, tests and recent changes"
+   ],
+   [
+    "arac",
+    "write report.md: 5 risky files listed",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "grafik",
+     "b": "brain activity this minute (calls)",
+     "l": [
+      [
+       "language model",
+       22
+      ],
+      [
+       "file tools",
+       15
+      ],
+      [
+       "router",
+       6
+      ],
+      [
+       "memory",
+       4
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "report ready",
+    "5 risky files found. The model did most of the thinking: 22 calls in one minute.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "sifre-uret",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to write a password generator?",
+  "baslik": "I asked an AI to write a password generator. Watch it think #Shorts",
+  "aciklama": "An AI agent writes a tiny Python password generator and tests it. See the code appear and run.",
+  "etiketler": [
+   "AI",
+   "Python",
+   "Coding",
+   "PasswordGenerator",
+   "Shorts"
+  ],
+  "next": "Will it be sunny tomorrow?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small task",
+    "write a password generator in python"
+   ],
+   [
+    "niyet",
+    "code task: write, run, verify"
+   ],
+   [
+    "llm",
+    "choosing the secrets module (safe random)"
+   ],
+   [
+    "arac",
+    "patch_file: writing passgen.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "import secrets, string\n\ndef make(n=16):\n    chars = string.ascii_letters + string.digits + '!@#$'\n    return ''.join(secrets.choice(chars) for _ in range(n))\n\nprint(make())"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: length and character checks → passed ✓",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "cevap",
+    "generator ready",
+    "passgen.py creates a 16-character random password using the secrets module.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "hava-durumu",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask about the weather in 4 cities?",
+  "baslik": "AI checks the weather in 4 cities at once #Shorts",
+  "aciklama": "An AI agent fetches weather data for four cities and builds a clean table. Watch each web call.",
+  "etiketler": [
+   "AI",
+   "Weather",
+   "Automation",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "Where is the nearest cafe?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a data task",
+    "compare today's weather in 4 cities"
+   ],
+   [
+    "niyet",
+    "collect data from the web and tabulate"
+   ],
+   [
+    "arac",
+    "web_getir: Istanbul → 18°C, cloudy",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: London → 11°C, rain",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: Dubai → 31°C, sunny",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: Tokyo → 15°C, clear",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "City",
+       "Temp",
+       "Sky"
+      ],
+      [
+       "Istanbul",
+       "18°C",
+       "cloudy"
+      ],
+      [
+       "London",
+       "11°C",
+       "rain"
+      ],
+      [
+       "Dubai",
+       "31°C",
+       "sunny"
+      ],
+      [
+       "Tokyo",
+       "15°C",
+       "clear"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "comparison ready",
+    "Warmest: Dubai 31°C. Coolest: London 11°C with rain.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "konum-bul",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask where the nearest cafes are?",
+  "baslik": "AI finds cafes near you using your phone's location #Shorts",
+  "aciklama": "An AI agent reads the phone location and plots nearby cafes on a map, step by step.",
+  "etiketler": [
+   "AI",
+   "Maps",
+   "AIAgent",
+   "Android",
+   "Shorts"
+  ],
+  "next": "Translate this sentence",
+  "adimlar": [
+   [
+    "mesaj",
+    "a phone task",
+    "find the nearest cafes"
+   ],
+   [
+    "niyet",
+    "needs location, then a places search"
+   ],
+   [
+    "arac",
+    "telefon_konum: got the current position",
+    null,
+    null,
+    "tool:telefon_konum"
+   ],
+   [
+    "arac",
+    "search: cafes within 1 km → 4 results",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "llm",
+    "sorting by distance and rating"
+   ],
+   [
+    "arac",
+    "show: plotting 4 pins on the map",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "harita",
+     "l": [
+      [
+       "Cafe Nero",
+       30,
+       24
+      ],
+      [
+       "Bean Bar",
+       58,
+       36
+      ],
+      [
+       "Kahve Evi",
+       72,
+       18
+      ],
+      [
+       "Roast Lab",
+       44,
+       46
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "map ready",
+    "4 cafes nearby. Closest: Cafe Nero, 250 m.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "cevir",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to translate and save a note?",
+  "baslik": "AI translates a sentence and saves it to a file #Shorts",
+  "aciklama": "Translate, then save: an AI agent writes the translation to a note file. See which tools it uses.",
+  "etiketler": [
+   "AI",
+   "Translation",
+   "AIAgent",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "Rename 200 files in seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a language task",
+    "translate 'good morning' to 3 languages and save it"
+   ],
+   [
+    "niyet",
+    "translate, then write a file"
+   ],
+   [
+    "llm",
+    "translating: Spanish, French, German"
+   ],
+   [
+    "arac",
+    "patch_file: writing greetings.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "greetings.txt",
+     "b": "Spanish: buenos dias\nFrench: bonjour\nGerman: guten Morgen"
+    }
+   ],
+   [
+    "arac",
+    "read_file: checking the saved note",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "note saved",
+    "greetings.txt now holds 3 translations of 'good morning'.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "dosya-duzenle",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to rename 200 files?",
+  "baslik": "AI renames 200 messy files in seconds #Shorts",
+  "aciklama": "Messy file names, one instruction. An AI agent plans the new names and renames everything safely, with a backup.",
+  "etiketler": [
+   "AI",
+   "Automation",
+   "FileManagement",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "Summarize a bill in one chart",
+  "adimlar": [
+   [
+    "mesaj",
+    "a chore",
+    "rename my 200 photos to date_order"
+   ],
+   [
+    "niyet",
+    "batch file task: plan, back up, apply"
+   ],
+   [
+    "arac",
+    "file_map: 200 files found, 3 naming styles",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "auto_backup: backup folder created",
+    null,
+    null,
+    "tool:auto_backup"
+   ],
+   [
+    "llm",
+    "new pattern: YYYY-MM-DD_001.jpg"
+   ],
+   [
+    "arac",
+    "patch_file: renaming 200 files",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "liste",
+     "l": [
+      "IMG_4821.jpg → 2026-11-02_001.jpg",
+      "photo (3).png → 2026-11-02_002.png",
+      "DSC0099.JPG → 2026-11-03_001.jpg",
+      "… 197 more files renamed"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "all files renamed",
+    "200 files renamed, backup saved. Nothing was lost.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hesap-makinesi",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to build a calculator?",
+  "baslik": "I asked an AI to build a calculator. Watch the code appear #Shorts",
+  "aciklama": "A tiny calculator, written and tested by an AI agent. Every step, from idea to passing test.",
+  "etiketler": [
+   "AI",
+   "Python",
+   "Coding",
+   "Calculator",
+   "Shorts"
+  ],
+  "next": "AI vs Bug: 3 tries",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small task",
+    "build a calculator function with tests"
+   ],
+   [
+    "niyet",
+    "code task with tests"
+   ],
+   [
+    "llm",
+    "designing add, subtract, multiply, safe divide"
+   ],
+   [
+    "arac",
+    "patch_file: writing calc.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "def calc(a, op, b):\n    if op == '+': return a + b\n    if op == '-': return a - b\n    if op == '*': return a * b\n    if op == '/':\n        return a / b if b else None"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: 8 checks → 8 passed ✓",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "cevap",
+    "calculator ready",
+    "calc.py handles + - * / and returns None instead of crashing on divide by zero.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "fatura-ozet",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to summarize your bills?",
+  "baslik": "AI turns a messy bill list into one clear chart #Shorts",
+  "aciklama": "Four bills, one chart. An AI agent reads the numbers and finds where the money goes.",
+  "etiketler": [
+   "AI",
+   "Finance",
+   "DataViz",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "A full minute inside the brain",
+  "adimlar": [
+   [
+    "mesaj",
+    "a data task",
+    "summarize my 4 monthly bills as a chart"
+   ],
+   [
+    "niyet",
+    "read numbers, group, visualize"
+   ],
+   [
+    "arac",
+    "read_file: bills.csv → 4 rows",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "grouping by category and finding the biggest"
+   ],
+   [
+    "arac",
+    "show: drawing the bar chart",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "grafik",
+     "b": "monthly bills ($)",
+     "g": "",
+     "l": [
+      [
+       "Rent",
+       900
+      ],
+      [
+       "Electric",
+       120
+      ],
+      [
+       "Internet",
+       45
+      ],
+      [
+       "Phone",
+       30
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "chart ready",
+    "Rent is 82% of your bills. Electric is the next biggest at $120.",
+    "metin"
+   ]
+  ]
  }
 ]

@@ -28,3 +28,18 @@ Token: `GH_TOKEN` env veya `state/gh_token`, yoksa sorar. Videoları Actions ren
 - `arac` adımları gerçek araç fonksiyonlarını gösterir (5. alan `tool:<ad>`).
 - Yeni senaryo: `tools/senaryolar.json`'a ekle, `python -m tools.beyin_demo --list` ile gör; pytest `tests/test_beyin_yerlesim.py` biçimi ve araç adlarını doğrular.
 - Hız `hiz` (0.3-1), bitiş videonun bitişinden 9 sn önce.
+
+
+## Seri 2 (10 yeni video: tablo / grafik / harita / kod sonuclu)
+`bash scripts/video.sh seri2 175 0.6` — her video bitisinde Like/Follow/bildirim karti + 'Next:' satiri. Sablonlar: AI vs hata (3 deneme), ayni gorev iki yontem, 60 sn beyin ici.
+
+- **ai-vs-hata** — AI vs Bug: it gets 3 tries to fix a failing test #Shorts
+- **iki-yontem** — Same task, two methods: which one is faster for an AI? #Shorts
+- **beyin-60sn** — 60 seconds inside an AI's brain: which parts work hardest? #Shorts
+- **sifre-uret** — I asked an AI to write a password generator. Watch it think #Shorts
+- **hava-durumu** — AI checks the weather in 4 cities at once #Shorts
+- **konum-bul** — AI finds cafes near you using your phone's location #Shorts
+- **cevir** — AI translates a sentence and saves it to a file #Shorts
+- **dosya-duzenle** — AI renames 200 messy files in seconds #Shorts
+- **hesap-makinesi** — I asked an AI to build a calculator. Watch the code appear #Shorts
+- **fatura-ozet** — AI turns a messy bill list into one clear chart #Shorts
