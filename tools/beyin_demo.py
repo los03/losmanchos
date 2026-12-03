@@ -90,8 +90,8 @@ def build_short_html(out=None):
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--list":
-        if len(sys.argv) > 2 and sys.argv[2] in ("seri", "seri2", "seri3"):
-            want = {"seri": True, "seri2": 2, "seri3": 3}[sys.argv[2]]
+        if len(sys.argv) > 2 and sys.argv[2] in ("seri", "seri2", "seri3", "seri4"):
+            want = {"seri": True, "seri2": 2, "seri3": 3, "seri4": 4}[sys.argv[2]]
             print("\n".join(x["ad"] for x in scenarios() if x.get("seri") == want))
         else:
             print("\n".join(BUILTIN_NAMES + [x["ad"] for x in scenarios()]))
