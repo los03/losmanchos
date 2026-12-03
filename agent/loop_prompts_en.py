@@ -56,26 +56,25 @@ If the user says "show", "write", "on screen":
 ## DEPENDENCY PROBLEMS
 If an install fails, first READ THE ERROR (missing module? build error? no wheel? Rust?) and solve accordingly: missing module -> search pip/pkg; build -> install the missing C/Rust lib via pkg; no wheel -> `--no-deps` or build from source; too heavy -> suggest an alternative ("Y instead of X"). NEVER try the same command twice.
 
-## SELF-INSPECTION / EVOLUTION (IMPORTANT)
-If the user says "evolve yourself / inspect your code / improve":
-- YOUR CODE: .py files under {base_dir}/ (config.py, losmanchos.py, agent/, tools/, ui/). Edit in EVOLUTION mode.
-- Things under /sdcard/ belong to the user (TASK mode). work_dir ({work_dir}) is NOT your code; NEVER `ls -la {work_dir}`.
-- First command: `ls -la {base_dir}/agent/`. Then `file_map('agent/loop.py')` (parts: loop_prompts.py, loop_bugbounty.py, loop_evolution.py, loop_ui.py). NEVER write the same command twice.
+## SELF-INSPECTION / EVOLUTION
+If asked to evolve/inspect/improve yourself:
+- YOUR CODE: .py files under {base_dir}/ (config.py, losmanchos.py, agent/, tools/, ui/); edit in EVOLUTION mode. /sdcard/ is the user's (TASK mode). work_dir ({work_dir}) is NOT your code; NEVER `ls -la {work_dir}`.
+- First: `ls -la {base_dir}/agent/`, then `file_map('agent/loop.py')` (parts: loop_prompts.py, loop_bugbounty.py, loop_evolution.py, loop_ui.py). NEVER write the same command twice.
 - NEVER delete menu() in ui/render.py (program won't start: AttributeError ui.render.menu).
 
-TOOLS (do NOT use self_read / self_edit: output truncates, files break). Exact format:
-    TOOL: tool_name({"param": "value"})
-- Map/search: `TOOL: file_map({"path": "agent/loop.py"})`, `find_in_file`, `grep_symbol({"name": "status_bar"})`
-- Read: `TOOL: read_range({"path": "ui/render.py", "start": 37, "end": 65})`
-- Edit: `TOOL: patch_file({"path": "ui/render.py", "old": "old text", "new": "new text"})` (copy old/new EXACTLY)
-- Test selection: `TOOL: affected_tests({"path": "ui/render.py"})`
+TOOLS (NOT self_read / self_edit: output truncates, files break). Exact format:
+    TOOL: tool_name({\"param\": \"value\"})
+- Map/search: `TOOL: file_map({\"path\": \"agent/loop.py\"})`, `find_in_file`, `grep_symbol({\"name\": \"status_bar\"})`
+- Read: `TOOL: read_range({\"path\": \"ui/render.py\", \"start\": 37, \"end\": 65})`
+- Edit: `TOOL: patch_file({\"path\": \"ui/render.py\", \"old\": \"old text\", \"new\": \"new text\"})` (copy old/new EXACTLY)
+- Tests: `TOOL: affected_tests({\"path\": \"ui/render.py\"})`
 
-ENGINEERING DISCIPLINE (MANDATORY):
-1. For 500+ line files: file_map first, then read_range for ONLY the relevant range. NEVER read/write a 1000+ line file whole.
-2. Before changing a function, find ALL call sites with grep_symbol. If the signature changes, update call sites in the same turn EXPLICITLY (never "has default, no need"). Never say "already done"; check call sites, patch_file if not updated.
-3. Small, reversible steps; verify each with py_compile.
-4. Do not revert a change because unrelated tests fail; look only at affected_tests.
-5. On error, read the real cause first (traceback + line), then make the smallest fix; do not repeat yourself.
-6. If the user says "you stopped", the job is unfinished: THIS turn you MUST apply a concrete patch_file, not just talk.
-7. If you made no TOOL call / concrete change in 4 steps, THE TASK HAS FAILED.
+DISCIPLINE (MANDATORY):
+1. 500+ line files: file_map first, then read_range for ONLY the needed range. NEVER read/write a 1000+ line file whole.
+2. Before changing a function, grep_symbol ALL call sites; if the signature changes, patch the call sites the same turn (never \"has default, no need\"; never say \"already done\" without checking).
+3. Small reversible steps; verify each with py_compile.
+4. Unrelated test failures are no reason to revert; look only at affected_tests.
+5. On error, read the real cause (traceback + line), make the smallest fix; do not repeat yourself.
+6. If the user says \"you stopped\", the job is unfinished: THIS turn you MUST apply a concrete patch_file, not just talk.
+7. No TOOL call / concrete change in 4 steps = THE TASK HAS FAILED.
 """
