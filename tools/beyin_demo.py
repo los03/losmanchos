@@ -35,7 +35,7 @@ const GOREV=((/[?&]gorev=([^&]+)/.exec(location.search)||[0,""])[1]);
 function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();let i=0;
  const hkE=document.getElementById("hook"),BQ=/[?&]baslik=([^&]+)/.exec(location.search);if(SHORT&&hkE)hkE.textContent="🧠 "+(BQ?decodeURIComponent(BQ[1].replace(/\+/g," ")):(HOOKS[ORD[0]]||HOOKS[5]));
  const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])codeShow(k)}if(a[5]&&window.outShow)outShow(a[5]);const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(1800,Math.min(14000,(DL-s0)/rem-1500)):ST;
-  const late=SHORT&&rem>0&&(DL-s0)/rem<5800;
+  const late=false;   /* kod yazimi/okuma bitmeden sonraki adima GECME (geride kalsa da) */
   (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY)&&!(window.__outBusy&&window.__outBusy()))setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 setTimeout(play,1500);
 setTimeout(()=>feed("📊 tap: size = usage. 🎥: camera follow","#8b93a7"),3000);

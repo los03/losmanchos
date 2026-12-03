@@ -7,7 +7,7 @@ on:
     paths: [".github/workflows/short.yml", "tools/render_short.mjs", "tools/beyin_template.html", "tools/beyin_demo.py"]
   workflow_dispatch:
     inputs:
-      seconds: { description: "Süre (sn, en çok 58)", default: "56" }
+      seconds: { description: "Süre (sn, en çok 175)", default: "150" }
       senaryo: { description: "Senaryo adı (python -m tools.beyin_demo --list)", default: "" }
       hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.6" }
       gorev: { description: "Özel kullanıcı mesajı (1. adımda gösterilir)", default: "" }
@@ -44,7 +44,7 @@ jobs:
         run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 40 onizleme
       - name: Video (commit mesajında [video] varsa)
         if: ${{ contains(github.event.head_commit.message, '[video]') || github.event_name == 'workflow_dispatch' }}
-        run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 ${{ github.event.inputs.seconds || 56 }}
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 ${{ github.event.inputs.seconds || 150 }}
       - uses: actions/upload-artifact@v4
         with:
           name: beyin-short
