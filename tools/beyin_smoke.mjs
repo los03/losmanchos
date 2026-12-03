@@ -230,7 +230,7 @@ try {
   if (ex.stageShow) {                                     // mesaj hikâyesi: 6 adımın hepsi hatasız çalışmalı
     for (const st of ["mesaj", "niyet", "yonlendirici", "llm", "arac", "cevap"])
       ex.stageShow({ kind: "stage", step: st, why: "neden " + st, turn: 1, preview: "merhaba" });
-    if (!elements["story"] || !String(elements["story"].innerHTML || "").includes("Cevap hazır"))
+    if (!elements["story"] || !String(elements["story"].innerHTML || "").includes("Reply ready"))
       throw new Error("hikaye kartı render edilmedi");
   }
   // B (bitiş animasyonu): sanal saatle cevap sonrası yeşil dalga + banner (FIN) kurulmalı, çizim hatasız

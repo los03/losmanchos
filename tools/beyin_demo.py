@@ -11,22 +11,23 @@ DEMO_JS = r'''<script>
 /* DEMO: sahte mesaj yolculukları (gerçek sistemde bu olaylar agent/loop.py'den gelir) */
 (function(){
 const J=[
- [["mesaj","kullanıcıdan yeni mesaj geldi","merhaba"],["niyet","mesajın ne istediği sınıflandırıldı"],["llm","cevap için dil modeline soruluyor"],["cevap","sohbet yanıtı hazır","Merhaba! Nasıl yardımcı olabilirim?","metin"]],
- [["mesaj","kullanıcıdan yeni mesaj geldi","loop.py kime bağlı?"],["niyet","görev olarak sınıflandırıldı"],["yonlendirici","benzer görev daha önce çözülmüş → LLM'e gitmeden öğrenilen komutlar"],["arac","find_nodes çalışıyor"],["cevap","yanıt hazır","loop.py’yi 17 modül kullanıyor.","metin"]],
- [["mesaj","kullanıcıdan yeni mesaj geldi","1'den 5'e for döngüsü yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kodu modele yazdırıyor"],["arac","dosya yazılıyor: dongu.py"],["arac","test çalıştı → HATA: IndentationError ✗"],["llm","hata mesajı modele geri verildi"],["arac","dosya düzeltildi, test geçti ✓"],["cevap","kod hazır","for i in range(1, 6):\n    print(i)","kod"]],
- [["mesaj","kullanıcıdan zor görev","example.com'u tara, açık uçları bul, rapor yaz"],["niyet","çok adımlı görev: keşif + tarama + rapor"],["llm","plan çıkarılıyor: 1) alt alan 2) uç tarama 3) rapor"],["arac","web_getir: robots.txt + sitemap okundu → 14 uç"],["arac","tarama: /api/v1/users → 401, /admin → 403, /debug → 200 ⚠"],["arac","test → HATA: zaman aşımı (ağ koptu) ✗"],["llm","hata modele verildi → net.wait_online + yeniden dene"],["arac","yeniden tarama tamam ✓ 1 bulgu: /debug açık"],["llm","bulgu doğrulanıyor, önem: orta"],["arac","dosya yazılıyor: rapor.md"],["cevap","rapor hazır","1 bulgu: /debug herkese açık (orta). Öneri: üretimde kapat.","dosya"]],
- [["mesaj","kullanıcıdan yeni mesaj geldi","bir python betiği yaz"],["niyet","görev olarak sınıflandırıldı"],["llm","kod yazması için dil modeline soruluyor"],["arac","dosya yazılıyor"],["cevap","kod hazır","print('merhaba tiktok')","kod"]]
+ [["mesaj","new message from the user","hello"],["niyet","classified what the message wants"],["llm","asking the language model for a reply"],["cevap","chat reply ready","Hello! How can I help you?","metin"]],
+ [["mesaj","new message from the user","what does loop.py depend on?"],["niyet","classified as a task"],["yonlendirici","similar task solved before → reuse learned commands, skip the LLM"],["arac","find_nodes running"],["cevap","reply ready","17 modules use loop.py.","metin"]],
+ [["mesaj","new message from the user","write a for loop from 1 to 5"],["niyet","classified as a task"],["llm","model is writing the code"],["arac","writing file: loop.py"],["arac","test ran → FAILED: IndentationError ✗"],["llm","error message fed back to the model"],["arac","file fixed, test passed ✓"],["cevap","code ready","for i in range(1, 6):\n    print(i)","kod"]],
+ [["mesaj","a hard task","scan example.com, find exposed endpoints, write a report"],["niyet","multi-step task: discovery + scan + report"],["llm","drafting a plan: 1) subdomains 2) endpoint scan 3) report"],["arac","web_fetch: read robots.txt + sitemap → 14 endpoints"],["arac","scan: /api/v1/users → 401, /admin → 403, /debug → 200 ⚠"],["arac","test → FAILED: timeout (network dropped) ✗"],["llm","error fed to the model → net.wait_online + retry"],["arac","rescan done ✓ 1 finding: /debug is open"],["llm","verifying the finding, severity: medium"],["arac","writing file: report.md"],["cevap","report ready","1 finding: /debug is open to everyone (medium). Advice: close it in production.","dosya"]],
+ [["mesaj","new message from the user","write a python script"],["niyet","classified as a task"],["llm","asking the language model to write code"],["arac","writing file"],["cevap","code ready","print('hello world')","kod"]],
+ [["mesaj","a hard task","scan example.com, find exposed endpoints, write a report"],["llm","drafting a plan: 1) subdomains 2) endpoint scan 3) report"],["arac","scan: /api/v1/users → 401, /debug → 200 ⚠ then test → FAILED: timeout ✗"],["arac","error fed back → retry succeeded ✓ 1 finding: /debug is open"],["cevap","report ready","1 finding: /debug is open to everyone (medium). Advice: close it in production.","dosya"]]
 ];
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 /* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
-function play(){const ORD=SHORT?[3,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();let i=0;
+function play(){const ORD=SHORT?[5,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();let i=0;
  const go=()=>{if(i>=j.length){setTimeout(play,SHORT?3000:9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});const s0=Date.now();
   (function w(){if(Date.now()-s0>=ST&&!window.CW_BUSY)setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 setTimeout(play,1500);
-setTimeout(()=>feed("📊 düğmesine bas: boyut = kullanım. 🎥: kamera takibi","#8b93a7"),3000);
+setTimeout(()=>feed("📊 tap: size = usage. 🎥: camera follow","#8b93a7"),3000);
 })();
 </script></body></html>'''
 
