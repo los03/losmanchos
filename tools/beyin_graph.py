@@ -633,7 +633,7 @@ def code_index(tool_names=(), cap=140_000):
 def render(data, live=False):
     tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
     data_js = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    code_js = json.dumps(code_index([str(n.get("id"))[5:] for n in data.get("nodes", []) if str(n.get("id", "")).startswith("tool:")]), ensure_ascii=False).replace("<", "\\u003c")
+    code_js = json.dumps(code_index([str(n.get("id"))[5:] for n in (data or {}).get("nodes", []) if str(n.get("id", "")).startswith("tool:")]), ensure_ascii=False).replace("<", "\\u003c")
     # Tek geçişte, SIRAYLA ve YALNIZ şablondaki sentinel'leri değiştir. Enjekte edilen
     # JSON (ör. exec.src içindeki bu dosyanın kaynağı) aynı sentinel metnini içerebilir;
     # re.sub değiştirilen metni yeniden taramadığından bu güvenli (zincirleme replace bozuyordu).
