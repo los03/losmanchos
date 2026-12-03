@@ -1,0 +1,65 @@
+name: Short
+# Dikey (9:16) YouTube Short mp4: demo sayfası -> chromium (sanal saat, 30 fps) -> ffmpeg.
+# Çıktı: artifact `beyin-short` + `short-out` dalı (mp4 + önizleme kareleri).
+on:
+  push:
+    branches: [claude/continue]
+    paths: [".github/workflows/short.yml", "tools/render_short.mjs", "tools/beyin_template.html", "tools/beyin_demo.py"]
+  workflow_dispatch:
+    inputs:
+      seconds: { description: "Süre (sn, en çok 178)", default: "175" }
+      senaryo: { description: "Senaryo adı (python -m tools.beyin_demo --list)", default: "" }
+      hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.6" }
+      gorev: { description: "Özel kullanıcı mesajı (1. adımda gösterilir)", default: "" }
+      baslik: { description: "Üstteki başlık (boşsa senaryonun kendi başlığı)", default: "" }
+permissions:
+  contents: write
+concurrency:
+  group: short
+  cancel-in-progress: false
+jobs:
+  short:
+    runs-on: ubuntu-latest
+    env:
+      NAME: ${{ github.event.inputs.senaryo && format('short-{0}', github.event.inputs.senaryo) || 'beyin-short' }}
+      VIDEO_S: ${{ github.event.inputs.senaryo }}
+      VIDEO_HIZ: ${{ github.event.inputs.hiz }}
+      VIDEO_GOREV: ${{ github.event.inputs.gorev }}
+      VIDEO_BASLIK: ${{ github.event.inputs.baslik }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/continue }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt
+      - run: python -m tools.beyin_demo reports/beyin-demo.html
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.49.1-${{ runner.os }}
+      - run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji
+      - name: Hızlı önizleme (yalnız kareler)
+        if: ${{ github.event_name != 'workflow_dispatch' && !contains(github.event.head_commit.message, '[video]') }}
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 40 onizleme
+      - name: Video (commit mesajında [video] varsa)
+        if: ${{ contains(github.event.head_commit.message, '[video]') || github.event_name == 'workflow_dispatch' }}
+        run: node tools/render_short.mjs reports/beyin-demo.html reports/$NAME.mp4 ${{ github.event.inputs.seconds || 175 }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beyin-${{ env.NAME }}
+          path: |
+            reports/${{ env.NAME }}.mp4
+            reports/kare*.png
+          if-no-files-found: ignore
+      - name: short-out dalına yaz (temiz klasör, tek commit)
+        run: |
+          set -e
+          d=$(mktemp -d); cp reports/kare*.png "$d"/; cp reports/$NAME.mp4 "$d"/ 2>/dev/null || true
+          cd "$d"; git init -q; git config user.name github-actions; git config user.email actions@users.noreply.github.com
+          git add -A; git commit -qm "short ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/short-out
