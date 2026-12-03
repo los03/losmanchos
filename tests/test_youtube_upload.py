@@ -94,3 +94,16 @@ def test_ag_kopunca_tekrar_dener(env, monkeypatch):
     monkeypatch.setattr(yt.requests, "post", post)
     monkeypatch.setattr(yt.requests, "put", put)
     assert yt.upload(str(env / "v.mp4"), yt.parse_meta(INFO), _sleep=lambda s: None) == "V2"
+
+
+def test_ask_client_sorar_ve_yazar(tmp_path, monkeypatch):
+    st = tmp_path / "state"
+    monkeypatch.setattr(yt, "STATE", st)
+    monkeypatch.setattr(yt, "CLIENT_F", st / "yt_client.json")
+    answers = iter([" CID.apps.googleusercontent.com ", " SEC "])
+    yt.ask_client(_input=lambda p: next(answers))
+    assert json.loads((st / "yt_client.json").read_text()) == {
+        "client_id": "CID.apps.googleusercontent.com", "client_secret": "SEC"}
+    yt.ask_client(_input=lambda p: pytest.fail("dosya varken sormamali"))
+    with pytest.raises(SystemExit):
+        yt.ask_client(yeni=True, _input=lambda p: "")

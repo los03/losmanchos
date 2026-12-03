@@ -47,7 +47,7 @@ Token: `GH_TOKEN` env veya `state/gh_token`, yoksa sorar. Videoları Actions ren
 ## YouTube'a oto-yukleme (tools/youtube_upload.py)
 Baslik/aciklama/etiket zaten `senaryolar.json`'dan gelir; `video.sh` indirdigi her mp4'u `.txt`'siyle yukler.
 1. Google Cloud: YouTube Data API v3 ac, OAuth istemcisi olustur (tur: **TV ve sinirli girisli cihazlar**), `state/yt_client.json` = `{"client_id":"...","client_secret":"..."}`. Onay ekranini "Production"a al (Testing'de refresh token 7 gunde olur).
-2. Tek sefer: `python -m tools.youtube_upload auth` (telefonda kodu gir).
+2. Tek sefer: `python -m tools.youtube_upload auth` (Client ID/secret sorar, yapistir; sonra telefonda kodu gir). yt_client.json elle yazmak gerekmez.
 3. Sonra `bash scripts/video.sh seri2 175 0.6` her videoyu indirir + yukler. Kapat: `LOS_YT=0`. Gizlilik: `LOS_YT_PRIVACY=public|unlisted|private` (vars. private).
 4. Kota: ~6 video/gun. Dolunca durur; ertesi gun `python -m tools.youtube_upload bekleyen`.
 Not: dogrulanmamis API projesinde yuklenen videolar audit'e kadar private kilitli kalabilir. Gercek yuklemede DENENMEDI (sandbox'ta Google hesabi yok).

@@ -1,7 +1,8 @@
 """Uretilen videoyu YouTube'a otomatik yukle (YouTube Data API v3, saf `requests`).
 
 Termux'ta ek paket gerekmez. Kullanim:
-  python -m tools.youtube_upload auth                      # TEK SEFER: telefondan kod gir, yetki ver
+  python -m tools.youtube_upload auth                      # TEK SEFER: Client ID/secret'i sorar (yapistir), sonra kod gir, yetki ver
+  python -m tools.youtube_upload auth yeni                 # Client ID/secret'i yeniden sor
   python -m tools.youtube_upload upload video.mp4 [video.txt]
   python -m tools.youtube_upload bekleyen [klasor]         # yuklenmemis mp4'leri sirayla yukle
 
@@ -132,8 +133,24 @@ def upload_file(mp4: str, txt: str | None = None) -> str | None:
     return vid
 
 
-def auth(_sleep=time.sleep) -> None:
+def ask_client(yeni: bool = False, _input=input) -> None:
+    """Client ID/secret yoksa (veya `auth yeni`) bir kez sor, state/yt_client.json'a yaz."""
+    if CLIENT_F.exists() and not yeni:
+        return
+    print("Google Cloud > Credentials'tan kopyala, buraya yapistir:")
+    cid = _input("Client ID: ").strip()
+    sec = _input("Client secret: ").strip()
+    if not cid or not sec:
+        raise SystemExit("Client ID ve secret bos olamaz")
+    STATE.mkdir(parents=True, exist_ok=True)
+    CLIENT_F.write_text(json.dumps({"client_id": cid, "client_secret": sec}))
+    os.chmod(CLIENT_F, 0o600)
+    print("Kaydedildi: state/yt_client.json")
+
+
+def auth(_sleep=time.sleep, yeni: bool = False) -> None:
     """Cihaz akisi: telefonda kodu gir, yetkiyi ver; refresh_token state/'e yazilir."""
+    ask_client(yeni)
     client = _load(CLIENT_F)
     r = requests.post(DEVICE_URL, data={"client_id": client["client_id"], "scope": SCOPE}, timeout=30)
     r.raise_for_status()
@@ -167,7 +184,7 @@ def main(argv: list[str]) -> int:
     cmd = argv[0] if argv else ""
     try:
         if cmd == "auth":
-            auth()
+            auth(yeni=len(argv) > 1 and argv[1] == "yeni")
         elif cmd == "upload" and len(argv) >= 2:
             upload_file(argv[1], argv[2] if len(argv) > 2 else None)
         elif cmd == "bekleyen":
