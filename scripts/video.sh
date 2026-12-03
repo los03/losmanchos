@@ -13,7 +13,8 @@ command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
 [ -z "${GH_TOKEN:-}" ] && [ -f state/gh_token ] && GH_TOKEN=$(cat state/gh_token)
 [ -z "${GH_TOKEN:-}" ] && { read -rs -p "GitHub token: " GH_TOKEN; echo; }
 H="Authorization: Bearer $GH_TOKEN"
-OUTD=~/storage/downloads; [ -d "$OUTD" ] || { termux-setup-storage; OUTD=~; }
+BASE=~/storage/downloads; [ -d "$BASE" ] || { termux-setup-storage; sleep 3; [ -d "$BASE" ] || BASE=~; }
+OUTD=$BASE/video; mkdir -p "$OUTD"   # tum mp4 + baslik .txt dosyalari Download/video/ icine
 SEC=${2:-56}; HIZ=${3:-0.6}; GOREV=${4:-}
 
 uret() {   # $1 = senaryo adi

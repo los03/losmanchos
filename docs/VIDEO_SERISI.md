@@ -5,7 +5,7 @@
 ## Üretim (Termux)
 ```bash
 cd ~/losmanchos && git pull
-bash scripts/video.sh seri 56 0.6      # 10 video sırayla (her biri ~5-10 dk), mp4 + .txt (başlık/açıklama) Download/'a iner
+bash scripts/video.sh seri 56 0.6      # 10 video sırayla (her biri ~5-10 dk), mp4 + .txt (başlık/açıklama) Download/video/ klasörüne iner
 bash scripts/video.sh tarayici-arama 56 0.6   # tek video
 bash scripts/video.sh liste
 ```
