@@ -45,3 +45,11 @@ def test_dosya_gezgini_ve_ortali_etiket():
     assert "function fileTree(act)" in T and "function markFile(f)" in T and "function openFile(f)" in T
     assert "window._goT=setTimeout(go,1100)" in T and "clearTimeout(window._goT)" in T   # önce işaretle → aç → yaz
     assert "VIS[c.f]=1" in T and "LABCEN" in T
+
+
+def test_bitis_animasyonu_kalici_kart_parcalanma():
+    assert "BİTİŞ v8-B" in T and "function finStart()" in T and "function frag()" in T
+    assert "if(!busyC()&&LASTC){var nd=byId[LASTC.nid]" in T and "1800" not in T.split("function cards()")[1].split("var of0=frame")[0]   # kart kalıcı, zaman sınırı yok
+    assert "function toks(t)" in T and "slice(i,i+3)" in T                      # token/kelime parçalanması
+    assert "✔ Görev tamamlandı · " in T and "n.fin=t+(n.nl||0)*FIN.D" in T      # katman katman yeşil dalga + banner
+    assert 'e.step==="cevap")FINP=true' in T and 'e.step==="mesaj"){LASTC=null;FIN=null' in T
