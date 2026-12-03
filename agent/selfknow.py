@@ -20,6 +20,23 @@ def _git(*args, cwd=None) -> str:
         return ""
 
 
+_HEAD_TTL = 30.0
+_head_cache: dict = {}
+
+
+def _head() -> tuple:
+    """(dal, commit) — 30 sn onbellekli; her istemde 2 git alt sureci baslatmasin.
+    `_git` degistirilirse (test/monkeypatch) onbellek atlanir."""
+    import time
+    c = _head_cache.get("v")
+    if c and c[0] is _git and time.monotonic() - c[1] < _HEAD_TTL:
+        return c[2], c[3]
+    branch = _git("rev-parse", "--abbrev-ref", "HEAD") or "?"
+    commit = _git("rev-parse", "--short", "HEAD") or "?"
+    _head_cache["v"] = (_git, time.monotonic(), branch, commit)
+    return branch, commit
+
+
 def _ortam_ozet() -> str:
     """Canlı ortam/yetenek özeti; sonda hatası öz-bilgiyi düşürmesin."""
     try:
@@ -44,15 +61,29 @@ def model_label() -> str:
     return f"{prov}/{CONFIG.model}"
 
 
-def self_knowledge() -> str:
-    branch = _git("rev-parse", "--abbrev-ref", "HEAD") or "?"
-    commit = _git("rev-parse", "--short", "HEAD") or "?"
+def self_knowledge(compact: bool = False) -> str:
+    """compact=True: sohbet onekine giden KISA blok (~1/3 token); ayrintilar tam blokta."""
+    branch, commit = _head()
     try:
         from agent import skillbook
         n_skill = len(skillbook._usable())
     except Exception:
         n_skill = 0
     judges = ", ".join(Path(j).name for j in getattr(CONFIG, "judge_files", ()))
+    if compact:
+        return (
+            "## OZ-BILGI (canli)\n"
+            f"- LLM tabanli ajanim ({model_label()}); eli-ayagim Termux/kod. Yanilabilirim, emin "
+            "olmadigimi dogrularim, uydurmam. Adim Los; arkadaki modeli soran olursa dogru soylerim.\n"
+            f"- Kod: git deposu {CONFIG.base_dir} (dal {branch}, commit {commit}); {n_skill} skill, kod grafi.\n"
+            "- Claude Code ayni dalda pano+senkronla benimle calisir. Beyin sayfasi kod grafinin "
+            "gorsellestirmesi, bilinc degil. Internet ortama bagli (Termux acik, sandbox allowlist). "
+            "Ekrani ekran_oku/ekran_anlat ile okurum. 'Kendini gelistir' -> EVOLUTION modu "
+            "(test + geri alma); guncelleme `git pull --ff-only`.\n"
+            f"- SU AN BURADA: {_ortam_ozet()}\n"
+            f"- SINIR: hakem dosyalarini ({judges}) degistiremem; testsiz degisiklik yapmam; "
+            "token/gizli anahtari loglamam ya da commit etmem."
+        )
     return (
         "## OZ-BILGI (canli)\n"
         f"- Ben bir LLM (buyuk dil modeli) tabanli ajanim: dusunen kisim modeldir ({model_label()}), "
