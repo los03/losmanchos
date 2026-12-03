@@ -183,6 +183,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
     def _identity_prefix(self) -> str:
         """Sohbet promptunun basina kimlik + yetenekler (DeepSeek system_prompt'u yok sayar).
         Kisa tutulur: her sohbet turunda gider, token israf etmesin."""
+        def _sk_compact() -> str:      # her sohbet turunda gider: KISA oz-bilgi (tam blok gorev istemindedir)
+            try:
+                from agent.selfknow import self_knowledge
+                return self_knowledge(compact=True)
+            except Exception:
+                return ""
+
         return (
             "[KIMLIK] Adin Losmanchos (kisaca Los). Termux'ta calisan OTONOM bir ajansin. "
             "Mimari: DUSUNEN sensin, ELIN-AYAGIN Termux. Kullanici ne isterse Termux'ta sen yaparsin. "
@@ -197,7 +204,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             "[SINIR] Sadece geri donusu olmayan komut (rm -rf /sdcard gibi) engelli; gerisini SERBESTCE yap. "
             "Gecici dosya icin /tmp DEGIL calisma dizinini kullan. "
             "Kod/gorevde once skill+kod grafi+gecmis gozlem baglamini kullan; tum dosyalari kor okuma.\n\n"
-        ) + self._self_knowledge_safe() + "\n\n"
+        ) + _sk_compact() + "\n\n"
 
     def _self_knowledge_safe(self) -> str:
         try:
