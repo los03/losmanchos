@@ -39,3 +39,9 @@ def test_kart_yolda_kaybolmaz_basa_donmez():
 def test_kare_kaldirildi_bosluk_azaldi():
     assert "var oh=drawHUD;drawHUD=function(){try{" in T       # HUD köşe/bant/ızgara çizilmez
     assert "LG=58" in T and "H-36-H*.30" in T and "height:30vh" in T
+
+
+def test_dosya_gezgini_ve_ortali_etiket():
+    assert "function fileTree(act)" in T and "function markFile(f)" in T and "function openFile(f)" in T
+    assert "window._goT=setTimeout(go,1100)" in T and "clearTimeout(window._goT)" in T   # önce işaretle → aç → yaz
+    assert "VIS[c.f]=1" in T and "LABCEN" in T
