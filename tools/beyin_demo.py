@@ -17,7 +17,9 @@ const J=[
  [["mesaj","a hard task","scan example.com, find exposed endpoints, write a report"],["niyet","multi-step task: discovery + scan + report"],["llm","drafting a plan: 1) subdomains 2) endpoint scan 3) report"],["arac","web_fetch: read robots.txt + sitemap → 14 endpoints"],["arac","scan: /api/v1/users → 401, /admin → 403, /debug → 200 ⚠"],["arac","test → FAILED: timeout (network dropped) ✗"],["llm","error fed to the model → net.wait_online + retry"],["arac","rescan done ✓ 1 finding: /debug is open"],["llm","verifying the finding, severity: medium"],["arac","writing file: report.md"],["cevap","report ready","1 finding: /debug is open to everyone (medium). Advice: close it in production.","dosya"]],
  [["mesaj","new message from the user","write a python script"],["niyet","classified as a task"],["llm","asking the language model to write code"],["arac","writing file"],["cevap","code ready","print('hello world')","kod"]],
  [["mesaj","a hard task","scan example.com, find exposed endpoints, write a report"],["llm","drafting a plan: 1) subdomains 2) endpoint scan 3) report"],["arac","scan: /api/v1/users → 401, /debug → 200 ⚠ then test → FAILED: timeout ✗"],["arac","error fed back → retry succeeded ✓ 1 finding: /debug is open"],["cevap","report ready","1 finding: /debug is open to everyone (medium). Advice: close it in production.","dosya"]]
+,%%EXTRA%%
 ];
+const NAMES=%%NAMES%%;
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
 /* SHORT: video suresine gore zamanla. ?dur=SN (render_short.mjs verir). Son adim (cevap) videonun bitisinden TAIL once gelir; kalan sure bitis dalgasi+banner icin */
@@ -25,13 +27,29 @@ const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Dat
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 /* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
-function play(){const ORD=SHORT?[5,0]:[3,0,1,2,4],j=J[ORD[ji%J.length]];ji++;turn++;t0=Date.now();let i=0;
- const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(2200,Math.min(14000,(DL-s0)/rem-1500)):ST;
-  (function w(){if(Date.now()-s0>=ST2&&!window.CW_BUSY)setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
+/* arac adimi -> GERCEK arac fonksiyonu (farkli dosyalar acilir; stage:arac icin kod yok, panel loop.py'de takili kaliyordu). 5. alan [4] ile elle verilebilir: "tool:ad" */
+const TK=[[/writing file|file fixed|patch/,"tool:patch_file"],[/fetch|robots/,"tool:web_getir"],[/read_file/,"tool:read_file"],[/scan/,"tool:web_ac"],[/test|passed/,"tool:affected_tests"],[/find_nodes|extracted|grouping|grep/,"tool:file_map"]];
+function toolKey(a){if(a[4])return a[4];const t=String(a[1]).toLowerCase();for(const r of TK)if(r[0].test(t))return r[1];return"tool:file_info"}
+const SELQ=(/[?&]s=([^&]+)/.exec(location.search)||[0,""])[1],SELI=NAMES.indexOf(decodeURIComponent(SELQ)),SEL=SELI>=0?SELI:(/^\d+$/.test(SELQ)&&+SELQ<J.length?+SELQ:-1);
+const GOREV=((/[?&]gorev=([^&]+)/.exec(location.search)||[0,""])[1]);
+function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();let i=0;
+ const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])codeShow(k)}const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(1800,Math.min(14000,(DL-s0)/rem-1500)):ST;
+  const late=SHORT&&rem>0&&(DL-s0)/rem<5800;
+  (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY))setTimeout(go,1500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 setTimeout(play,1500);
 setTimeout(()=>feed("📊 tap: size = usage. 🎥: camera follow","#8b93a7"),3000);
 })();
 </script></body></html>'''
+
+
+BUILTIN_NAMES = ["selam", "bagimlilik", "dongu", "tarama-uzun", "script", "tarama"]
+
+
+def scenarios():
+    """tools/senaryolar.json: ek videolar [{ad, adimlar:[[adim, neden, onizleme?, cikti?],...]}]."""
+    import json
+    f = ROOT / "tools" / "senaryolar.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
 
 
 def inject(html):
@@ -40,7 +58,12 @@ def inject(html):
     i = html.rstrip().rfind(tail)
     if i < 0:
         raise ValueError("</body></html> bulunamadı")
-    return html[:i] + DEMO_JS
+    import json
+    sc = scenarios()
+    names = BUILTIN_NAMES + [x["ad"] for x in sc]
+    extra = ",\n ".join(json.dumps(x["adimlar"], ensure_ascii=False) for x in sc)
+    js = DEMO_JS.replace(",%%EXTRA%%", ("," + extra) if extra else "").replace("%%NAMES%%", json.dumps(names))
+    return html[:i] + js
 
 
 def build_demo(out=None):
@@ -61,6 +84,9 @@ def build_short_html(out=None):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--list":
+        print("\n".join(BUILTIN_NAMES + [x["ad"] for x in scenarios()]))
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "--short":
         print(build_short_html(sys.argv[2] if len(sys.argv) > 2 else None))
     else:

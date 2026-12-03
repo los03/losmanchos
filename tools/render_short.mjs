@@ -19,7 +19,11 @@ const b = await chromium.launch({ args: ["--force-color-profile=srgb"] });
 const pg = await b.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 2 });   // 1080x1920 çıktı
 await pg.emulateMedia({ colorScheme: "dark" });
 await pg.clock.install({ time: 0 });
-await pg.goto("file://" + HTML + "?short&dur=" + SECS);
+const Q = ["short", "dur=" + SECS];
+if (process.env.VIDEO_S) Q.push("s=" + encodeURIComponent(process.env.VIDEO_S));
+if (process.env.VIDEO_HIZ) Q.push("hiz=" + encodeURIComponent(process.env.VIDEO_HIZ));
+if (process.env.VIDEO_GOREV) Q.push("gorev=" + encodeURIComponent(process.env.VIDEO_GOREV));
+await pg.goto("file://" + HTML + "?" + Q.join("&"));
 await pg.clock.runFor(1800);
 if (PREVIEW) {                                   // hizli kontrol: yalniz birkac kare, video yok
   let at = 0;

@@ -32,3 +32,27 @@ def test_bitis_video_suresine_gore():
     assert "TAIL=9000" in D and "DL=Date.now()+1800+DUR*1000-TAIL" in D and "ST2" in D
     R = (Path(__file__).resolve().parent.parent / "tools" / "render_short.mjs").read_text(encoding="utf-8")
     assert '"?short&dur=" + SECS' in R
+
+
+def test_arac_adimi_gercek_arac_dosyasini_acar():
+    assert "function toolKey(a)" in D and "tool:patch_file" in D and "codeShow(k)" in D
+
+def test_hiz_katsayisi_ve_senaryo_secimi():
+    assert "var HIZ=SHORT" in T and "PS=.55*HIZ" in T
+    assert "SELQ" in D and "?gorev" not in D and "GOREV" in D
+
+
+def test_video_hatti_coklu_senaryo():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    sc = json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8"))
+    assert sc and all(x["ad"] and x["adimlar"][-1][0] == "cevap" for x in sc)
+    wf = (root / ".github" / "workflows" / "short.yml").read_text(encoding="utf-8")
+    assert "senaryo:" in wf and "VIDEO_S" in wf and "env.NAME" in wf
+    assert (root / "scripts" / "video.sh").exists()
+    assert "VIDEO_HIZ" in (root / "tools" / "render_short.mjs").read_text(encoding="utf-8")
+
+
+def test_bitis_video_suresine_gore():
+    assert "TAIL=9000" in D and "DL=Date.now()+1800+DUR*1000-TAIL" in D and "late=" in D
