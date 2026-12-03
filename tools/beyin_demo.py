@@ -24,7 +24,7 @@ const NAMES=%%NAMES%%,HOOKS=%%HOOKS%%,NEXTS=%%NEXTS%%;
 const MOD={mesaj:"agent.loop",niyet:"agent.intent",yonlendirici:"agent.learned_router",llm:"agent.client",arac:"agent.loop",cevap:"agent.loop"};
 let turn=100,ji=0,t0=0;const ST=SHORT?6000:4000;
 /* SHORT: video suresine gore zamanla. ?dur=SN (render_short.mjs verir). Son adim (cevap) videonun bitisinden TAIL once gelir; kalan sure bitis dalgasi+banner icin */
-const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Date.now()+1800+DUR*1000-TAIL+(SHORT?4500:0);
+const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Date.now()+1800+DUR*1000-TAIL+(SHORT?6500:0);
 /* demoda gercek commit/gorev yazilari gorunmesin */
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 /* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
@@ -39,7 +39,7 @@ function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length
   const late=false;   /* kod yazimi/okuma bitmeden sonraki adima GECME (geride kalsa da) */
   (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY)&&!(window.__outBusy&&window.__outBusy()))setTimeout(go,2500);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 /* SHORT KAPAK KARTI: videonun ilk ~4.5 sn'sinde baslik buyuk gorunur (kapak gorseliyle ayni dil), sonra demo baslar */
-const INTRO=SHORT?4500:0;
+const INTRO=SHORT?6500:0;
 if(SHORT){const q=/[?&]baslik=([^&]+)/.exec(location.search),idx=SEL>=0?SEL:5,ttl=q?decodeURIComponent(q[1].replace(/\\+/g," ")):(HOOKS[idx]||HOOKS[5]);
  const iv=document.createElement("div");iv.id="intro";iv.style.cssText="position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 7vw;background:radial-gradient(circle at 50% 40%,#0a4a63 0,#041019 62%,#02060b 100%);color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
  iv.innerHTML='<div style="font-size:64px;margin-bottom:22px">🧠</div><div style="font-size:min(40px,7.6vw);font-weight:800;line-height:1.22;text-shadow:0 3px 18px rgba(0,0,0,.6)"></div><div style="margin-top:26px;font-size:min(20px,4vw);color:#7fd8ff;font-weight:600;letter-spacing:.5px">Watch it think — step by step</div><div style="position:absolute;bottom:9%;font-size:min(22px,4.4vw);font-weight:800;letter-spacing:3px;color:rgba(255,255,255,.55)">@mindenginecore</div>';
