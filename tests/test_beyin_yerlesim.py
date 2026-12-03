@@ -65,7 +65,8 @@ def test_seri_senaryolari_gecerli_ve_araclar_var():
     sys.path.insert(0, str(root))
     from tools import beyin_graph
     sc = [x for x in json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8")) if x.get("seri")]
-    assert len(sc) == 10 and len({x["ad"] for x in sc}) == 10
+    assert len(sc) == 20 and len({x["ad"] for x in sc}) == 20          # seri 1 (True) + seri 2 (2)
+    assert sum(1 for x in sc if x["seri"] is True) == 10 and sum(1 for x in sc if x["seri"] == 2) == 10
     names = [str(n.get("id"))[5:] for n in beyin_graph.build()["nodes"] if str(n.get("id", "")).startswith("tool:")]
     idx = beyin_graph.code_index(names)
     for x in sc:
@@ -104,9 +105,9 @@ def test_devir5_bitis_ekrani_ve_sonuc_gosterimi():
     for x in sc:
         for a in x["adimlar"]:
             if len(a) > 5:
-                assert a[0] in ("arac", "cevap") and a[5]["t"] in ("liste", "metin", "dosya", "gorsel", "ansi"), (x["ad"], a)
+                assert a[0] in ("arac", "cevap") and a[5]["t"] in ("liste", "metin", "dosya", "gorsel", "ansi", "tablo", "grafik", "harita", "kod"), (x["ad"], a)
                 kinds.add(a[5]["t"])
-    assert {"liste", "gorsel", "ansi", "dosya"} <= kinds
+    assert {"liste", "gorsel", "ansi", "dosya", "tablo", "grafik", "harita", "kod"} <= kinds
 
 
 def test_kod_paneli_sirali_yazim_yarida_kesilmez():
@@ -123,3 +124,10 @@ def test_cta_bitis_karti():
     assert "Following" in T and "Turn on notifications" in T and "window.__next" in T
     assert ":not(#cta)" in T
     assert "NEXTS" in (root / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+
+
+def test_sonuc_turleri_sayfada_var():
+    from pathlib import Path
+    T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    for t in ("tablo", "grafik", "harita", "kod"):
+        assert f'tp==="{t}"' in T

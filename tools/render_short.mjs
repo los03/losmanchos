@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
-const SECS = Math.min(175, parseInt(process.argv[4] || "40", 10));   // Shorts: 60 sn altı
+const SECS = Math.min(178, parseInt(process.argv[4] || "40", 10));   // en cok 178 sn (Shorts 3 dk altinda)
 const PREVIEW = process.argv[5] === "onizleme";
 const FPS = 30, DIR = "/tmp/beyin_frames";
 rmSync(DIR, { recursive: true, force: true });
