@@ -69,7 +69,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - livesync.py (209) ←11 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1492) ←2
+- loop.py (1507) ←2
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (894) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_prompts.py (190) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
@@ -127,8 +127,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_events.py⚡ (45) ←2 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (813) ←1 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_demo.py⚡ (110) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
+- beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
+- beyin_graph.py⚡ (872) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
@@ -145,6 +146,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - github_search.py⚡ (94) ←0 GitHub'da depo ara. Ihtiyac duydugun araci bulmak icin kullan
 - goruntu.py⚡ (199) ←2 Goruntu anlama — ajanin 'gorme' ve 'yazi okuma' yetileri
 - kaggle_tools.py⚡ (31) ←0 LOSMANCHOS araçları: ağır işleri Kaggle'a devret (agent/kaggle_job.py
+- kapak.py⚡ (115) ←0 tools/kapak: senaryonun kancasindan (hook) kapak/thumbnail PNG uretir
 - logs.py⚡ (48) ←0 Log rotation — 1MB üzeri otomatik yedekle
 - mcp_tools.py⚡ (58) ←1
 - memory_tools.py⚡ (26) ←0 Aranabilir hafıza araçları (kademeli erişim: önce ara, sonra detay çek
@@ -156,14 +158,19 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
+- sfx_render.py⚡ (87) ←0 tools/sfx_render: sayfanın window.__sfx kaydını (beyin_template.html'd
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
 - skill_tools.py⚡ (46) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
 - stats.py⚡ (71) ←1
 - tarayici.py⚡ (218) ←2 Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntu
 - telefon.py⚡ (151) ←2 Telefon kontrolu (Termux API) — ortam.probe()'un tespit ettigi yetenek
 - trace.py⚡ (60) ←1 Hata traceback — son N komutu göster
+- tracer.py⚡ (181) ←0 Gerçek yürütme izleyici — beyin short videosu için "canlı kod" verisi
+- video_kontrol.py⚡ (112) ←0 tools/video_kontrol: uretilen Shorts mp4'ini ffprobe/ffmpeg ile otomat
 - web.py⚡ (174) ←1 Web erisimi — ajan bulundugu ortamda internete DOKUNUR (ortamin sundug
 - websearch.py⚡ (43) ←0
+- youtube_upload.py⚡ (207) ←0 Uretilen videoyu YouTube'a otomatik yukle (YouTube Data API v3, saf `r
+- yt_paket.py⚡ (165) ←1 Elle YouTube yuklemesi icin hazir paket: baslik, aciklama, hashtag, et
 
 ## ui
 - code_display.py (232) ←7 Kod/renkli gosterim yardimcilari — agent calisirken ne yaptigini goste
@@ -171,4 +178,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 162 kaynak, 215 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 169 kaynak, 222 test.

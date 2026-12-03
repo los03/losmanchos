@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import vm from "node:vm";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const VCLK = { on: false, t: 0 };
 const FRAMES = parseInt(process.argv[2] || "240", 10);
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -53,11 +54,11 @@ function el(tag) {
       add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); },
       toggle(c, f) { const has = this._s.has(c); const want = f === undefined ? !has : !!f; want ? this._s.add(c) : this._s.delete(c); return want; },
       contains(c) { return this._s.has(c); } },
-    appendChild(c) { this.children.push(c); return c; },
-    append(...cs) { for (const c of cs) this.children.push(c); },
-    prepend(c) { this.children.unshift(c); return c; },
+    appendChild(c) { if (c && typeof c === "object") c._p = this; this.children.push(c); return c; },
+    append(...cs) { for (const c of cs) { if (c && typeof c === "object") c._p = this; this.children.push(c); } },
+    prepend(c) { if (c && typeof c === "object") c._p = this; this.children.unshift(c); return c; },
     removeChild(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); return c; },
-    remove() {}, removeAttribute: noop, setAttribute: noop, setPointerCapture: noop, releasePointerCapture: noop,
+    remove() { if (this._p) this._p.removeChild(this); }, removeAttribute: noop, setAttribute: noop, setPointerCapture: noop, releasePointerCapture: noop,
     addEventListener: noop, removeEventListener: noop, focus: noop,
     setProperty(k, v) { this.style[k] = v; }, getContext() { return ctxStub(); },
     querySelector() { return el("div"); }, querySelectorAll() { return []; },
@@ -78,14 +79,23 @@ elements["c"] = canvasEl;
 let rafCb = null;
 const sandbox = {
   console, Math, Date, JSON, Object, Array, Set, Map, String, Number, Boolean,
-  isFinite, isNaN, parseInt, parseFloat, performance: { now: () => Date.now() },
+  isFinite, isNaN, parseInt, parseFloat, performance: { now: () => (VCLK.on ? VCLK.t : Date.now()) },
   requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
   setInterval: () => 0, setTimeout: (fn) => 0, clearInterval: noop, clearTimeout: noop,
   devicePixelRatio: 2, innerWidth: 800, innerHeight: 600,
   addEventListener: noop, removeEventListener: noop,
   matchMedia: () => ({ matches: false, addEventListener: noop }),
   getComputedStyle: () => ({ color: "#e8eaf0" }),
-  Path2D: function Path2D() { return { moveTo: noop, lineTo: noop, ellipse: noop, arc: noop }; },
+  Path2D: function Path2D() { return {
+    moveTo(x, y) { if (!num(x) || !num(y)) throw new Error("Path2D.moveTo NaN"); },
+    lineTo(x, y) { if (!num(x) || !num(y)) throw new Error("Path2D.lineTo NaN"); },
+    quadraticCurveTo(a, b, c, d) { for (const v of [a, b, c, d]) if (!num(v)) throw new Error("Path2D.quadraticCurveTo NaN"); },
+    bezierCurveTo(a, b, c, d, e, f) { for (const v of [a, b, c, d, e, f]) if (!num(v)) throw new Error("Path2D.bezierCurveTo NaN"); },
+    arc(x, y, r) { if (!num(x) || !num(y) || !num(r)) throw new Error("Path2D.arc NaN"); if (r < 0) throw new Error("Path2D.arc negatif yarıçap: " + r); },
+    ellipse(x, y, rx, ry) { for (const v of [x, y, rx, ry]) if (!num(v)) throw new Error("Path2D.ellipse NaN"); if (rx < 0 || ry < 0) throw new Error("Path2D.ellipse negatif yarıçap"); },
+    rect(x, y, w, h) { for (const v of [x, y, w, h]) if (!num(v)) throw new Error("Path2D.rect NaN"); },
+    closePath: noop,
+  }; },
   Option: function Option() { return { style: { color: "" } }; },
   TextDecoder: function TextDecoder() { return { decode: () => "" }; },
   fetch: () => Promise.resolve({ ok: false, status: 0, json: () => Promise.resolve({}), body: null }),
@@ -196,7 +206,8 @@ code += "\n;try{globalThis.__N=N;globalThis.__draw=draw;globalThis.__ex={" +
   "updateOrt:typeof updateOrt==='function'?updateOrt:null," +
   "updateCam:typeof updateCam==='function'?updateCam:null," +
   "camRes:typeof camRes==='function'?camRes:null," +
-  "camOp:typeof camOp==='function'?camOp:null};}catch(_){}";
+  "camOp:typeof camOp==='function'?camOp:null," +
+  "stageShow:typeof stageShow==='function'?stageShow:null};}catch(_){}";
 
 try {
   vm.createContext(sandbox);
@@ -216,6 +227,24 @@ try {
   // zaman tüneli + replay: olay kaydı + panel render + oynat
   if (ex.emit) { ex.emit({ in: 900, out: 300, ok: true, purpose: "plan", model: "deepseek" }); ex.emit({ in: 200, out: 50, ok: false, purpose: "x" }); }
   if (ex.toolEv) ex.toolEv({ name: "find_nodes", ok: true, secs: 0.2 });
+  if (ex.stageShow) {                                     // mesaj hikâyesi: 6 adımın hepsi hatasız çalışmalı
+    for (const st of ["mesaj", "niyet", "yonlendirici", "llm", "arac", "cevap"])
+      ex.stageShow({ kind: "stage", step: st, why: "neden " + st, turn: 1, preview: "merhaba" });
+    if (!elements["story"] || !String(elements["story"].innerHTML || "").includes("Reply ready"))
+      throw new Error("hikaye kartı render edilmedi");
+  }
+  // B (bitiş animasyonu): sanal saatle cevap sonrası yeşil dalga + banner (FIN) kurulmalı, çizim hatasız
+  if (ex.stageShow && sandbox.__fin) {
+    VCLK.on = true; VCLK.t = Date.now();
+    for (const st of ["mesaj", "niyet", "yonlendirici", "llm", "arac", "cevap"])
+      ex.stageShow({ kind: "stage", step: st, why: "neden " + st, turn: 2, preview: "merhaba" });
+    for (let f = 0; f < 3000 && !sandbox.__fin(); f++) { VCLK.t += 16; rafCb(VCLK.t); }
+    const fin = sandbox.__fin();
+    if (!fin || !(fin.nodes >= 1) || fin.sec == null) throw new Error("bitiş animasyonu (FIN) başlamadı");
+    for (let f = 0; f < 120; f++) { VCLK.t += 16; rafCb(VCLK.t); }
+    if (sandbox.__draw && sandbox.__draw.err) throw new Error("bitiş animasyonu çizim hatası");
+    VCLK.on = false;
+  }
   elements["tl"].hidden = false;
   if (ex.renderTL) ex.renderTL();
   elements["evp"].hidden = false;

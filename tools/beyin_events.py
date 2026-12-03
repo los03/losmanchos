@@ -42,3 +42,29 @@ def read(limit=40):
         except ValueError:
             pass
     return out
+
+
+# --- Mesaj hikâyesi: bir kullanıcı mesajının adım adım yolculuğu (canlı yayın / TikTok görünümü) ---
+# Adımlar: mesaj → niyet → yonlendirici → llm → arac → cevap. Her adım "neden" etiketi taşır.
+# Gizlilik: varsayılan YALNIZ adım/neden/süre. Mesaj ve cevap önizlemesi yalnız LOS_BEYIN_SHOW=1 ile (canlı gösteri).
+STEPS = ("mesaj", "niyet", "yonlendirici", "llm", "arac", "cevap")
+_turn = [0]
+
+
+def _preview(text, n=80):
+    return " ".join(str(text or "").split())[:n]
+
+
+def stage(step, why="", preview=None, **kw):
+    """Adım olayı yaz. step STEPS içinden; 'mesaj' yeni bir tur (turn) başlatır. Hata ASLA çağıranı bozmaz."""
+    try:
+        if step not in STEPS:
+            return
+        if step == "mesaj":
+            _turn[0] += 1
+        extra = dict(kw)
+        if preview is not None and os.environ.get("LOS_BEYIN_SHOW", "0") == "1":
+            extra["preview"] = _preview(preview)
+        log("stage", step=step, why=_preview(why, 90), turn=_turn[0], t=round(time.time(), 2), **extra)
+    except Exception:  # noqa: BLE001
+        pass

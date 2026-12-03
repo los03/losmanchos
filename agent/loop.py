@@ -4,6 +4,15 @@ from dataclasses import dataclass, field
 from typing import List, Optional, Callable
 from pathlib import Path
 
+
+def _stage(step, why="", preview=None, **kw):
+    """Beyin sayfası mesaj-hikâyesi olayı (adım/neden; hata sessiz, akışı asla bozmaz)."""
+    try:
+        from tools.beyin_events import stage
+        stage(step, why, preview=preview, **kw)
+    except Exception:  # noqa: BLE001
+        pass
+
 from config import CONFIG
 from agent.client import DeepSeekClient, DeepSeekError
 from agent import executor, parser, memory as mem_mod, planner, reflector
@@ -239,6 +248,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             return ""
 
     def _ask(self, prompt: str, task_type: str = "chat") -> str:
+        _stage("llm", "cevap için dil modeline soruluyor", task=str(task_type), chars=len(prompt or ""))
         chunks = []
         buffer = ""
         _spinner = activity(f"LLM: {task_type}")
@@ -388,6 +398,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
         # forma sokunca _try_oneshot guard'ları takılıyordu — orijinali kullan).
         self._original_message = (user_message or "").strip()
         user_message = self._prepare_turn(user_message)
+        _stage("mesaj", "kullanıcıdan yeni mesaj geldi", preview=user_message, n=len(user_message))
         self.timeline.add("user", user_message)
         self.bus.emit("task_start", message=user_message)
         report = TaskReport(request=user_message)
@@ -411,6 +422,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             from agent.intent import classify_intent
             intent = classify_intent(user_message, client=self.client)
             self._last_intent = intent          # TASK gövdesi bunu okur
+            _stage("niyet", "mesajın ne istediği LLM ile sınıflandırıldı", intent=str(intent))
             self.on_info(f"🎯 Niyet: {intent}")
 
             # UI komutlari: ekran temizle, cik, durdur
@@ -524,6 +536,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
             return None
         if not sol:
             return None
+        _stage("yonlendirici", "benzer görev daha önce çözülmüş → LLM'e gitmeden öğrenilen komutlar", score=int(sol["score"] * 100))
         self.on_info(f"🧠 Öğrenilen katman (LLM'siz) — benzer geçmiş görev %{int(sol['score']*100)}: "
                      f"{sol['past_task'][:60]}")
         outs, ok_any = [], False
@@ -687,7 +700,9 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin):
                 self._distill_end(failed=False)
                 return "🤔 Boş yanıt aldım."
             self._distill_end(failed=False)
-            return _final_clean(raw, user_message)
+            _out = _final_clean(raw, user_message)
+            _stage("cevap", "sohbet yanıtı hazır", preview=_out, out="metin", chars=len(_out or ""))
+            return _out
 
         # --- GÖREV ---
         # Yeni gorev: evrim bayragini sifirla

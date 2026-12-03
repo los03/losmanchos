@@ -1,0 +1,5101 @@
+[
+ {
+  "ad": "hata-avi",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "find why the login test fails and fix it"
+   ],
+   [
+    "niyet",
+    "multi-step task: reproduce + diagnose + fix"
+   ],
+   [
+    "llm",
+    "reading the failing test output"
+   ],
+   [
+    "arac",
+    "run_tests: test_login → FAILED: KeyError 'token'",
+    null,
+    null,
+    null,
+    {
+     "t": "metin",
+     "b": "FAILED tests/test_login.py::test_login\nKeyError: 'token'  (auth.py, line 41)"
+    }
+   ],
+   [
+    "arac",
+    "read_file: auth.py → token key set only on success"
+   ],
+   [
+    "llm",
+    "drafting a fix: default value + test case"
+   ],
+   [
+    "arac",
+    "writing file: auth.py (3 lines changed)"
+   ],
+   [
+    "arac",
+    "run_tests → 14 passed ✓"
+   ],
+   [
+    "cevap",
+    "bug fixed",
+    "Login crashed when 'token' was missing. Fixed in auth.py, 14 tests pass.",
+    "dosya"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it hunts down a bug?"
+ },
+ {
+  "ad": "arastirma",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "compare 3 caching strategies and write a summary"
+   ],
+   [
+    "niyet",
+    "research task: gather + compare + summarize"
+   ],
+   [
+    "llm",
+    "drafting a plan: 1) list strategies 2) tradeoffs 3) summary"
+   ],
+   [
+    "arac",
+    "web_fetch: read 3 articles on caching",
+    null,
+    null,
+    null,
+    {
+     "t": "liste",
+     "l": [
+      "LRU: evict the least recently used",
+      "TTL: expire after a fixed time",
+      "Write-through: write cache and store together"
+     ]
+    }
+   ],
+   [
+    "arac",
+    "extracted: LRU, TTL, write-through"
+   ],
+   [
+    "llm",
+    "comparing speed, memory, consistency"
+   ],
+   [
+    "arac",
+    "writing file: caching.md"
+   ],
+   [
+    "cevap",
+    "summary ready",
+    "LRU is simple, TTL fits stale-ok data, write-through keeps data consistent.",
+    "dosya"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it researches a topic?"
+ },
+ {
+  "ad": "refactor",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "split the 600-line utils.py into modules"
+   ],
+   [
+    "niyet",
+    "code task: analyze + refactor + verify"
+   ],
+   [
+    "llm",
+    "grouping functions by responsibility"
+   ],
+   [
+    "arac",
+    "find_nodes: 31 functions, 4 groups"
+   ],
+   [
+    "arac",
+    "writing files: text.py, files.py, net.py, misc.py"
+   ],
+   [
+    "arac",
+    "run_tests → FAILED: ImportError ✗"
+   ],
+   [
+    "llm",
+    "error fed to the model → fix imports"
+   ],
+   [
+    "arac",
+    "imports fixed, 212 tests passed ✓"
+   ],
+   [
+    "cevap",
+    "refactor done",
+    "utils.py split into 4 modules, all tests pass.",
+    "dosya"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it refactors your code?"
+ },
+ {
+  "ad": "tarayici-arama",
+  "seri": true,
+  "baslik": "I told my AI to open a browser and search by itself #Shorts",
+  "aciklama": "Watch the message travel through the agent's real modules until it opens a browser, types a query and reads the result.",
+  "etiketler": [
+   "AI agent",
+   "browser automation",
+   "python",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "open a browser and search for northern lights"
+   ],
+   [
+    "niyet",
+    "task: browser control"
+   ],
+   [
+    "llm",
+    "planning: open → type → click → read"
+   ],
+   [
+    "arac",
+    "tarayici_git: opening the search page",
+    null,
+    null,
+    "tool:tarayici_git"
+   ],
+   [
+    "arac",
+    "tarayici_yaz: typing 'northern lights' in the box",
+    null,
+    null,
+    "tool:tarayici_yaz"
+   ],
+   [
+    "arac",
+    "tarayici_tikla: clicking Search",
+    null,
+    null,
+    "tool:tarayici_tikla"
+   ],
+   [
+    "arac",
+    "tarayici_bak: reading the first results",
+    null,
+    null,
+    "tool:tarayici_bak",
+    {
+     "t": "liste",
+     "l": [
+      "Aurora borealis - Wikipedia",
+      "Northern lights forecast tonight",
+      "Best places to see the aurora (2026)",
+      "How the northern lights form - NASA",
+      "Aurora photography tips for beginners"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "browser task done",
+    "Opened the page, searched 'northern lights', read 10 results.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it opens a browser and searches?"
+ },
+ {
+  "ad": "tarayici-form",
+  "seri": true,
+  "baslik": "My AI filled a web form without any help #Shorts",
+  "aciklama": "A step by step look at how an agent finds form fields, types into them and presses submit.",
+  "etiketler": [
+   "AI agent",
+   "automation",
+   "web form",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "fill the contact form on the page and send it"
+   ],
+   [
+    "niyet",
+    "task: browser form"
+   ],
+   [
+    "llm",
+    "planning: look → fill name, email, message → submit"
+   ],
+   [
+    "arac",
+    "tarayici_git: opening the contact page",
+    null,
+    null,
+    "tool:tarayici_git"
+   ],
+   [
+    "arac",
+    "tarayici_bak: found 3 fields and a button",
+    null,
+    null,
+    "tool:tarayici_bak"
+   ],
+   [
+    "arac",
+    "tarayici_yaz: filling name and email",
+    null,
+    null,
+    "tool:tarayici_yaz"
+   ],
+   [
+    "arac",
+    "tarayici_yaz: writing the message text",
+    null,
+    null,
+    "tool:tarayici_yaz"
+   ],
+   [
+    "arac",
+    "tarayici_tikla: pressing Submit",
+    null,
+    null,
+    "tool:tarayici_tikla"
+   ],
+   [
+    "arac",
+    "tarayici_kapat: closing the browser",
+    null,
+    null,
+    "tool:tarayici_kapat"
+   ],
+   [
+    "cevap",
+    "form sent",
+    "Form submitted: name, email and message filled automatically.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it fills in a web form?"
+ },
+ {
+  "ad": "resim-bul",
+  "seri": true,
+  "baslik": "My AI found a picture and drew it in the terminal #Shorts",
+  "aciklama": "The agent searches for an image, downloads it and renders it as colored text in the terminal.",
+  "etiketler": [
+   "AI agent",
+   "image",
+   "terminal art",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "show me a picture of the Eiffel Tower"
+   ],
+   [
+    "niyet",
+    "task: find and show an image"
+   ],
+   [
+    "llm",
+    "planning: search → download → render in terminal"
+   ],
+   [
+    "arac",
+    "wikipedia_image: looking for a free image",
+    null,
+    null,
+    "tool:wikipedia_image",
+    {
+     "t": "gorsel",
+     "g": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20320%20200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23050a1c%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%230b2a4a%22/%3E%3C/linearGradient%3E%3ClinearGradient%20id%3D%22a%22%20x1%3D%220%22%20x2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2330d158%22%20stop-opacity%3D%22.0%22/%3E%3Cstop%20offset%3D%22.5%22%20stop-color%3D%22%2330d158%22%20stop-opacity%3D%22.8%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%235ac8fa%22%20stop-opacity%3D%22.0%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22320%22%20height%3D%22200%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M0%20110%20C80%2040%20140%20140%20220%2060%20S300%2090%20320%2070%20L320%20120%20C250%20150%20160%2070%2090%20150%20S20%20130%200%20140Z%22%20fill%3D%22url%28%23a%29%22/%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2230%22%20r%3D%221.2%22/%3E%3Ccircle%20cx%3D%22120%22%20cy%3D%2218%22%20r%3D%221%22/%3E%3Ccircle%20cx%3D%22210%22%20cy%3D%2228%22%20r%3D%221.4%22/%3E%3Ccircle%20cx%3D%22280%22%20cy%3D%2214%22%20r%3D%221%22/%3E%3C/g%3E%3Cpath%20d%3D%22M0%20200V165L60%20150%20120%20170%20190%20145%20260%20168%20320%20152V200Z%22%20fill%3D%22%2302060f%22/%3E%3C/svg%3E",
+     "f": "images/aurora.svg",
+     "b": "aurora.svg · free license (CC BY-SA)"
+    }
+   ],
+   [
+    "arac",
+    "google_images: second source as backup",
+    null,
+    null,
+    "tool:google_images"
+   ],
+   [
+    "arac",
+    "render_ansi: turning pixels into colored text",
+    null,
+    null,
+    "tool:render_ansi",
+    {
+     "t": "ansi",
+     "b": "\u001b[38;2;40;60;200m██\u001b[38;2;46;61;195m██\u001b[38;2;52;65;190m██\u001b[38;2;58;71;186m██\u001b[38;2;64;80;181m██\u001b[38;2;70;90;177m██\u001b[38;2;76;102;172m██\u001b[38;2;82;116;168m██\u001b[38;2;88;129;163m██\u001b[38;2;94;143;159m██\u001b[38;2;100;157;154m██\u001b[38;2;106;170;150m██\u001b[38;2;112;182;145m██\u001b[38;2;118;192;140m██\u001b[38;2;124;200;136m██\u001b[38;2;130;206;131m██\u001b[38;2;136;209;127m██\u001b[38;2;143;209;122m██\u001b[38;2;149;207;118m██\u001b[38;2;155;203;113m██\u001b[38;2;161;196;109m██\u001b[38;2;167;187;104m██\u001b[38;2;173;176;100m██\u001b[38;2;179;163;95m██\u001b[38;2;185;150;90m██\u001b[38;2;191;136;86m██\u001b[38;2;197;122;81m██\u001b[38;2;203;108;77m██\u001b[38;2;209;95;72m██\u001b[38;2;215;84;68m██\u001b[38;2;221;75;63m██\u001b[38;2;227;67;59m██\u001b[38;2;233;62;54m██\u001b[38;2;240;60;50m██\u001b[0m\n\u001b[38;2;40;69;210m██\u001b[38;2;46;77;205m██\u001b[38;2;52;86;200m██\u001b[38;2;58;98;196m██\u001b[38;2;64;111;191m██\u001b[38;2;70;125;187m██\u001b[38;2;76;139;182m██\u001b[38;2;82;153;178m██\u001b[38;2;88;166;173m██\u001b[38;2;94;178;169m██\u001b[38;2;100;189;164m██\u001b[38;2;106;197;160m██\u001b[38;2;112;204;155m██\u001b[38;2;118;208;150m██\u001b[38;2;124;209;146m██\u001b[38;2;130;208;141m██\u001b[38;2;136;205;137m██\u001b[38;2;143;198;132m██\u001b[38;2;149;190;128m██\u001b[38;2;155;179;123m██\u001b[38;2;161;167;119m██\u001b[38;2;167;154;114m██\u001b[38;2;173;140;110m██\u001b[38;2;179;126;105m██\u001b[38;2;185;113;100m██\u001b[38;2;191;100;96m██\u001b[38;2;197;88;91m██\u001b[38;2;203;78;87m██\u001b[38;2;209;70;82m██\u001b[38;2;215;64;78m██\u001b[38;2;221;60;73m██\u001b[38;2;227;60;69m██\u001b[38;2;233;61;64m██\u001b[38;2;240;66;60m██\u001b[0m\n\u001b[38;2;40;94;220m██\u001b[38;2;46;106;215m██\u001b[38;2;52;120;210m██\u001b[38;2;58;134;206m██\u001b[38;2;64;148;201m██\u001b[38;2;70;162;197m██\u001b[38;2;76;174;192m██\u001b[38;2;82;185;188m██\u001b[38;2;88;195;183m██\u001b[38;2;94;202;179m██\u001b[38;2;100;207;174m██\u001b[38;2;106;209;170m██\u001b[38;2;112;209;165m██\u001b[38;2;118;206;160m██\u001b[38;2;124;201;156m██\u001b[38;2;130;193;151m██\u001b[38;2;136;183;147m██\u001b[38;2;143;172;142m██\u001b[38;2;149;159;138m██\u001b[38;2;155;145;133m██\u001b[38;2;161;131;129m██\u001b[38;2;167;117;124m██\u001b[38;2;173;104;120m██\u001b[38;2;179;92;115m██\u001b[38;2;185;81;110m██\u001b[38;2;191;72;106m██\u001b[38;2;197;65;101m██\u001b[38;2;203;61;97m██\u001b[38;2;209;60;92m██\u001b[38;2;215;61;88m██\u001b[38;2;221;64;83m██\u001b[38;2;227;70;79m██\u001b[38;2;233;79;74m██\u001b[38;2;240;89;70m██\u001b[0m\n\u001b[38;2;40;129;230m██\u001b[38;2;46;143;225m██\u001b[38;2;52;157;220m██\u001b[38;2;58;170;216m██\u001b[38;2;64;182;211m██\u001b[38;2;70;192;207m██\u001b[38;2;76;200;202m██\u001b[38;2;82;206;198m██\u001b[38;2;88;209;193m██\u001b[38;2;94;209;189m██\u001b[38;2;100;207;184m██\u001b[38;2;106;203;180m██\u001b[38;2;112;196;175m██\u001b[38;2;118;187;170m██\u001b[38;2;124;176;166m██\u001b[38;2;130;163;161m██\u001b[38;2;136;150;157m██\u001b[38;2;143;136;152m██\u001b[38;2;149;122;148m██\u001b[38;2;155;108;143m██\u001b[38;2;161;96;139m██\u001b[38;2;167;84;134m██\u001b[38;2;173;75;130m██\u001b[38;2;179;67;125m██\u001b[38;2;185;62;120m██\u001b[38;2;191;60;116m██\u001b[38;2;197;60;111m██\u001b[38;2;203;63;107m██\u001b[38;2;209;68;102m██\u001b[38;2;215;75;98m██\u001b[38;2;221;85;93m██\u001b[38;2;227;97;89m██\u001b[38;2;233;109;84m██\u001b[38;2;240;123;80m██\u001b[0m\n\u001b[38;2;40;166;240m██\u001b[38;2;46;178;235m██\u001b[38;2;52;189;230m██\u001b[38;2;58;197;226m██\u001b[38;2;64;204;221m██\u001b[38;2;70;208;217m██\u001b[38;2;76;209;212m██\u001b[38;2;82;208;208m██\u001b[38;2;88;205;203m██\u001b[38;2;94;198;199m██\u001b[38;2;100;190;194m██\u001b[38;2;106;180;190m██\u001b[38;2;112;168;185m██\u001b[38;2;118;155;180m██\u001b[38;2;124;141;176m██\u001b[38;2;130;127;171m██\u001b[38;2;136;113;167m██\u001b[38;2;143;100;162m██\u001b[38;2;149;88;158m██\u001b[38;2;155;78;153m██\u001b[38;2;161;70;149m██\u001b[38;2;167;64;144m██\u001b[38;2;173;60;140m██\u001b[38;2;179;60;135m██\u001b[38;2;185;61;130m██\u001b[38;2;191;66;126m██\u001b[38;2;197;73;121m██\u001b[38;2;203;82;117m██\u001b[38;2;209;93;112m██\u001b[38;2;215;105;108m██\u001b[38;2;221;118;103m██\u001b[38;2;227;132;99m██\u001b[38;2;233;146;94m██\u001b[38;2;240;160;90m██\u001b[0m\n\u001b[38;2;40;195;250m██\u001b[38;2;46;202;245m██\u001b[38;2;52;207;240m██\u001b[38;2;58;209;236m██\u001b[38;2;64;209;231m██\u001b[38;2;70;206;227m██\u001b[38;2;76;201;222m██\u001b[38;2;82;193;218m██\u001b[38;2;88;183;213m██\u001b[38;2;94;172;209m██\u001b[38;2;100;159;204m██\u001b[38;2;106;145;200m██\u001b[38;2;112;131;195m██\u001b[38;2;118;117;190m██\u001b[38;2;124;104;186m██\u001b[38;2;130;92;181m██\u001b[38;2;136;81;177m██\u001b[38;2;143;72;172m██\u001b[38;2;149;65;168m██\u001b[38;2;155;61;163m██\u001b[38;2;161;60;159m██\u001b[38;2;167;60;154m██\u001b[38;2;173;64;150m██\u001b[38;2;179;70;145m██\u001b[38;2;185;78;140m██\u001b[38;2;191;89;136m██\u001b[38;2;197;101;131m██\u001b[38;2;203;114;127m██\u001b[38;2;209;128;122m██\u001b[38;2;215;142;118m██\u001b[38;2;221;155;113m██\u001b[38;2;227;168;109m██\u001b[38;2;233;180;104m██\u001b[38;2;240;191;100m██\u001b[0m\n\u001b[38;2;40;209;255m██\u001b[38;2;46;209;255m██\u001b[38;2;52;207;250m██\u001b[38;2;58;203;246m██\u001b[38;2;64;196;241m██\u001b[38;2;70;187;237m██\u001b[38;2;76;176;232m██\u001b[38;2;82;164;228m██\u001b[38;2;88;150;223m██\u001b[38;2;94;136;219m██\u001b[38;2;100;122;214m██\u001b[38;2;106;108;210m██\u001b[38;2;112;96;205m██\u001b[38;2;118;84;200m██\u001b[38;2;124;75;196m██\u001b[38;2;130;67;191m██\u001b[38;2;136;62;187m██\u001b[38;2;143;60;182m██\u001b[38;2;149;60;178m██\u001b[38;2;155;63;173m██\u001b[38;2;161;68;169m██\u001b[38;2;167;75;164m██\u001b[38;2;173;85;160m██\u001b[38;2;179;96;155m██\u001b[38;2;185;109;150m██\u001b[38;2;191;123;146m██\u001b[38;2;197;137;141m██\u001b[38;2;203;151;137m██\u001b[38;2;209;164;132m██\u001b[38;2;215;177;128m██\u001b[38;2;221;187;123m██\u001b[38;2;227;196;119m██\u001b[38;2;233;203;114m██\u001b[38;2;240;208;110m██\u001b[0m\n\u001b[38;2;40;205;255m██\u001b[38;2;46;199;255m██\u001b[38;2;52;190;255m██\u001b[38;2;58;180;255m██\u001b[38;2;64;168;251m██\u001b[38;2;70;155;247m██\u001b[38;2;76;141;242m██\u001b[38;2;82;127;238m██\u001b[38;2;88;113;233m██\u001b[38;2;94;100;229m██\u001b[38;2;100;88;224m██\u001b[38;2;106;78;220m██\u001b[38;2;112;70;215m██\u001b[38;2;118;64;210m██\u001b[38;2;124;60;206m██\u001b[38;2;130;60;201m██\u001b[38;2;136;61;197m██\u001b[38;2;143;66;192m██\u001b[38;2;149;73;188m██\u001b[38;2;155;82;183m██\u001b[38;2;161;92;179m██\u001b[38;2;167;105;174m██\u001b[38;2;173;118;170m██\u001b[38;2;179;132;165m██\u001b[38;2;185;146;160m██\u001b[38;2;191;160;156m██\u001b[38;2;197;172;151m██\u001b[38;2;203;184;147m██\u001b[38;2;209;194;142m██\u001b[38;2;215;201;138m██\u001b[38;2;221;206;133m██\u001b[38;2;227;209;129m██\u001b[38;2;233;209;124m██\u001b[38;2;240;207;120m██\u001b[0m\n\u001b[38;2;40;184;255m██\u001b[38;2;46;172;255m██\u001b[38;2;52;159;255m██\u001b[38;2;58;146;255m██\u001b[38;2;64;132;255m██\u001b[38;2;70;118;255m██\u001b[38;2;76;104;252m██\u001b[38;2;82;92;248m██\u001b[38;2;88;81;243m██\u001b[38;2;94;72;239m██\u001b[38;2;100;66;234m██\u001b[38;2;106;61;230m██\u001b[38;2;112;60;225m██\u001b[38;2;118;60;220m██\u001b[38;2;124;64;216m██\u001b[38;2;130;70;211m██\u001b[38;2;136;78;207m██\u001b[38;2;143;89;202m██\u001b[38;2;149;100;198m██\u001b[38;2;155;113;193m██\u001b[38;2;161;127;189m██\u001b[38;2;167;141;184m██\u001b[38;2;173;155;180m██\u001b[38;2;179;168;175m██\u001b[38;2;185;180;170m██\u001b[38;2;191;190;166m██\u001b[38;2;197;199;161m██\u001b[38;2;203;205;157m██\u001b[38;2;209;208;152m██\u001b[38;2;215;209;148m██\u001b[38;2;221;208;143m██\u001b[38;2;227;204;139m██\u001b[38;2;233;197;134m██\u001b[38;2;240;188;130m██\u001b[0m\n\u001b[38;2;40;150;255m██\u001b[38;2;46;136;255m██\u001b[38;2;52;122;255m██\u001b[38;2;58;109;255m██\u001b[38;2;64;96;255m██\u001b[38;2;70;85;255m██\u001b[38;2;76;75;255m██\u001b[38;2;82;68;255m██\u001b[38;2;88;62;253m██\u001b[38;2;94;60;249m██\u001b[38;2;100;60;244m██\u001b[38;2;106;62;240m██\u001b[38;2;112;68;235m██\u001b[38;2;118;75;230m██\u001b[38;2;124;85;226m██\u001b[38;2;130;96;221m██\u001b[38;2;136;109;217m██\u001b[38;2;143;123;212m██\u001b[38;2;149;137;208m██\u001b[38;2;155;151;203m██\u001b[38;2;161;164;199m██\u001b[38;2;167;176;194m██\u001b[38;2;173;187;190m██\u001b[38;2;179;196;185m██\u001b[38;2;185;203;180m██\u001b[38;2;191;208;176m██\u001b[38;2;197;209;171m██\u001b[38;2;203;209;167m██\u001b[38;2;209;205;162m██\u001b[38;2;215;199;158m██\u001b[38;2;221;191;153m██\u001b[38;2;227;181;149m██\u001b[38;2;233;169;144m██\u001b[38;2;240;156;140m██\u001b[0m\n\u001b[38;2;40;113;255m██\u001b[38;2;46;100;255m██\u001b[38;2;52;88;255m██\u001b[38;2;58;78;255m██\u001b[38;2;64;70;255m██\u001b[38;2;70;64;255m██\u001b[38;2;76;60;255m██\u001b[38;2;82;60;255m██\u001b[38;2;88;61;255m██\u001b[38;2;94;66;255m██\u001b[38;2;100;72;254m██\u001b[38;2;106;81;250m██\u001b[38;2;112;92;245m██\u001b[38;2;118;104;240m██\u001b[38;2;124;118;236m██\u001b[38;2;130;132;231m██\u001b[38;2;136;146;227m██\u001b[38;2;143;160;222m██\u001b[38;2;149;172;218m██\u001b[38;2;155;184;213m██\u001b[38;2;161;193;209m██\u001b[38;2;167;201;204m██\u001b[38;2;173;206;200m██\u001b[38;2;179;209;195m██\u001b[38;2;185;209;190m██\u001b[38;2;191;207;186m██\u001b[38;2;197;202;181m██\u001b[38;2;203;194;177m██\u001b[38;2;209;185;172m██\u001b[38;2;215;174;168m██\u001b[38;2;221;161;163m██\u001b[38;2;227;147;159m██\u001b[38;2;233;133;154m██\u001b[38;2;240;119;150m██\u001b[0m\n\u001b[38;2;40;81;255m██\u001b[38;2;46;72;255m██\u001b[38;2;52;66;255m██\u001b[38;2;58;61;255m██\u001b[38;2;64;60;255m██\u001b[38;2;70;60;255m██\u001b[38;2;76;64;255m██\u001b[38;2;82;70;255m██\u001b[38;2;88;78;255m██\u001b[38;2;94;88;255m██\u001b[38;2;100;100;255m██\u001b[38;2;106;113;255m██\u001b[38;2;112;127;255m██\u001b[38;2;118;141;250m██\u001b[38;2;124;155;246m██\u001b[38;2;130;168;241m██\u001b[38;2;136;180;237m██\u001b[38;2;143;190;232m██\u001b[38;2;149;199;228m██\u001b[38;2;155;205;223m██\u001b[38;2;161;208;219m██\u001b[38;2;167;209;214m██\u001b[38;2;173;208;210m██\u001b[38;2;179;204;205m██\u001b[38;2;185;197;200m██\u001b[38;2;191;188;196m██\u001b[38;2;197;178;191m██\u001b[38;2;203;165;187m██\u001b[38;2;209;152;182m██\u001b[38;2;215;138;178m██\u001b[38;2;221;124;173m██\u001b[38;2;227;110;169m██\u001b[38;2;233;97;164m██\u001b[38;2;240;86;160m██\u001b[0m",
+     "f": "aurora.ansi"
+    }
+   ],
+   [
+    "cevap",
+    "image shown",
+    "Eiffel Tower drawn as 80x40 colored characters.",
+    "dosya"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it finds and draws an image?"
+ },
+ {
+  "ad": "yazi-yaz",
+  "seri": true,
+  "baslik": "I asked my AI to write an article and save it as a file #Shorts",
+  "aciklama": "Research, outline and write: the agent collects facts first, then writes the file itself.",
+  "etiketler": [
+   "AI agent",
+   "writing",
+   "automation",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "write a short article about how bees make honey"
+   ],
+   [
+    "niyet",
+    "task: research + write a file"
+   ],
+   [
+    "llm",
+    "planning: 1) search 2) outline 3) write article.md"
+   ],
+   [
+    "arac",
+    "search: collecting facts about honey bees",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "web_getir: reading one article in full",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "llm",
+    "outline: nectar → enzymes → fanning → capping"
+   ],
+   [
+    "arac",
+    "writing file: article.md (320 words)",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "article.md",
+     "b": "# Honey bees\n\nA hive works like one animal: ~50,000 workers share jobs by age.\nThey dance to tell each other where the flowers are.\n..."
+    }
+   ],
+   [
+    "cevap",
+    "article ready",
+    "article.md saved: 4 sections, 320 words.",
+    "dosya"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it writes an article?"
+ },
+ {
+  "ad": "gorev-zamanla",
+  "seri": true,
+  "baslik": "My AI runs a task every morning while I sleep #Shorts",
+  "aciklama": "Scheduling a repeating job: the agent writes the task, sets the timer and notifies the phone.",
+  "etiketler": [
+   "AI agent",
+   "cron",
+   "automation",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "every morning at 8 check my site and notify me"
+   ],
+   [
+    "niyet",
+    "task: schedule a repeating job"
+   ],
+   [
+    "llm",
+    "planning: 1) check script 2) cron entry 3) test notification"
+   ],
+   [
+    "arac",
+    "writing file: check_site.py",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "arac",
+    "cron_manage: added '0 8 * * *'",
+    null,
+    null,
+    "tool:cron_manage"
+   ],
+   [
+    "arac",
+    "notify: sending a test notification",
+    null,
+    null,
+    "tool:notify"
+   ],
+   [
+    "cevap",
+    "job scheduled",
+    "Runs daily at 08:00, notifies the phone when the site is down.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it schedules a task for you?"
+ },
+ {
+  "ad": "renk-degistir",
+  "seri": true,
+  "baslik": "I told my AI to change its own color #Shorts",
+  "aciklama": "A live node of the agent's brain map changes color from a chat message.",
+  "etiketler": [
+   "AI agent",
+   "visualization",
+   "python",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "make the llm neuron pink and let it glow"
+   ],
+   [
+    "niyet",
+    "task: change the map"
+   ],
+   [
+    "llm",
+    "planning: update node style, keep the rest"
+   ],
+   [
+    "arac",
+    "patch_file: llm node color → #ff2dff, glow on",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "arac",
+    "read_file: checking the saved style",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "color changed",
+    "The LLM neuron is now pink and glowing.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when you tell it to change its own color?"
+ },
+ {
+  "ad": "telefon-kontrol",
+  "seri": true,
+  "baslik": "My AI turned on my phone's flashlight and vibration #Shorts",
+  "aciklama": "Phone tools in action: battery, flashlight and vibration, all driven by one sentence.",
+  "etiketler": [
+   "AI agent",
+   "termux",
+   "android",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "check my battery, then flash the light and vibrate"
+   ],
+   [
+    "niyet",
+    "task: phone control"
+   ],
+   [
+    "llm",
+    "planning: battery → flashlight → vibrate"
+   ],
+   [
+    "arac",
+    "telefon_pil: battery 64%, not charging",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "telefon_fener: flashlight ON",
+    null,
+    null,
+    "tool:telefon_fener"
+   ],
+   [
+    "arac",
+    "telefon_titret: vibrating 500 ms",
+    null,
+    null,
+    "tool:telefon_titret"
+   ],
+   [
+    "cevap",
+    "phone done",
+    "Battery 64%. Light and vibration worked.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it controls your phone?"
+ },
+ {
+  "ad": "kamera-anlat",
+  "seri": true,
+  "baslik": "My AI took a photo with my phone and described it #Shorts",
+  "aciklama": "The agent takes a picture with the phone camera and explains what it sees.",
+  "etiketler": [
+   "AI agent",
+   "camera",
+   "vision",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "take a photo and tell me what you see"
+   ],
+   [
+    "niyet",
+    "task: camera + vision"
+   ],
+   [
+    "llm",
+    "planning: capture → describe"
+   ],
+   [
+    "arac",
+    "telefon_kamera: photo saved",
+    null,
+    null,
+    "tool:telefon_kamera"
+   ],
+   [
+    "arac",
+    "goru_anlat: describing the photo",
+    null,
+    null,
+    "tool:goru_anlat"
+   ],
+   [
+    "cevap",
+    "photo described",
+    "A desk with a laptop, a cup and a plant by a window.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it looks through your camera?"
+ },
+ {
+  "ad": "ekran-oku",
+  "seri": true,
+  "baslik": "My AI reads my screen and explains it #Shorts",
+  "aciklama": "Screen reading: the agent captures the screen, reads the text and answers what is on it.",
+  "etiketler": [
+   "AI agent",
+   "screen reader",
+   "accessibility",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "read my screen and tell me what this error means"
+   ],
+   [
+    "niyet",
+    "task: screen reading"
+   ],
+   [
+    "llm",
+    "planning: read screen text → explain"
+   ],
+   [
+    "arac",
+    "ekran_oku: reading the text on the screen",
+    null,
+    null,
+    "tool:ekran_oku"
+   ],
+   [
+    "arac",
+    "ekran_anlat: explaining the error",
+    null,
+    null,
+    "tool:ekran_anlat"
+   ],
+   [
+    "cevap",
+    "error explained",
+    "'No space left on device': the disk is full. Delete old downloads.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it reads your screen?"
+ },
+ {
+  "ad": "yeni-beceri",
+  "seri": true,
+  "baslik": "My AI taught itself a new skill #Shorts",
+  "aciklama": "The agent writes a skill file, saves it and loads it back to use next time.",
+  "etiketler": [
+   "AI agent",
+   "self learning",
+   "skills",
+   "#Shorts"
+  ],
+  "adimlar": [
+   [
+    "mesaj",
+    "new message from the user",
+    "learn how to summarize a web page in 3 bullets"
+   ],
+   [
+    "niyet",
+    "task: learn a reusable skill"
+   ],
+   [
+    "llm",
+    "planning: write steps → save skill → test it"
+   ],
+   [
+    "arac",
+    "web_getir: reading a page to practice",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "save_skill: saved 'summarize-3-bullets'",
+    null,
+    null,
+    "tool:save_skill"
+   ],
+   [
+    "arac",
+    "load_skill: loaded it back, test passed ✓",
+    null,
+    null,
+    "tool:load_skill"
+   ],
+   [
+    "cevap",
+    "skill learned",
+    "New skill saved. Next time it takes one step.",
+    "metin"
+   ]
+  ],
+  "hook": "What happens inside an AI's brain when it teaches itself a skill?"
+ },
+ {
+  "ad": "ai-vs-hata",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when it gets 3 tries to fix a bug?",
+  "baslik": "AI vs Bug: it gets 3 tries to fix a failing test #Shorts",
+  "aciklama": "We gave an AI agent a failing test and just 3 attempts. Watch every step it takes inside its brain: reading the error, patching code, re-running the tests.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Debugging",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Same task, two methods: which is faster?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard task",
+    "fix the failing test, you have 3 tries"
+   ],
+   [
+    "niyet",
+    "debugging task with a retry budget: 3 attempts"
+   ],
+   [
+    "arac",
+    "affected_tests: test_cart → FAILED: KeyError 'price' (try 1)",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "arac",
+    "patch_file: cart.py → default price (try 1) ✗ still fails",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "llm",
+    "new idea: the key is renamed upstream, not missing"
+   ],
+   [
+    "arac",
+    "patch_file: cart.py → read 'unit_price' (try 2)",
+    null,
+    null,
+    "tool:patch_file"
+   ],
+   [
+    "arac",
+    "affected_tests → 9 passed ✓ (solved in 2 tries)",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Try",
+       "Change",
+       "Result"
+      ],
+      [
+       "1",
+       "default price",
+       "✗ failed"
+      ],
+      [
+       "2",
+       "use unit_price",
+       "✓ 9 passed"
+      ],
+      [
+       "3",
+       "not needed",
+       "—"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "bug fixed in 2 of 3 tries",
+    "Fixed: the field was renamed to unit_price. 9 tests pass, 1 try left unused.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "iki-yontem",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when it solves one task in two different ways?",
+  "baslik": "Same task, two methods: which one is faster for an AI? #Shorts",
+  "aciklama": "One question, two search strategies: plain text grep vs a code graph. We time both inside the AI's brain.",
+  "etiketler": [
+   "AI",
+   "CodeSearch",
+   "Benchmark",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "A full minute inside the brain",
+  "adimlar": [
+   [
+    "mesaj",
+    "a task, two methods",
+    "where is the login function used?"
+   ],
+   [
+    "niyet",
+    "same question, test two strategies and compare"
+   ],
+   [
+    "arac",
+    "grep_symbol: scanning every file for 'login' (method A)",
+    null,
+    null,
+    "tool:grep_symbol"
+   ],
+   [
+    "llm",
+    "method A found 41 text matches, many are comments"
+   ],
+   [
+    "arac",
+    "file_map: asking the code graph instead (method B)",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "find_in_file: 4 real callers, no noise",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "grafik",
+     "b": "time to answer (ms)",
+     "g": " ms",
+     "l": [
+      [
+       "grep text",
+       1240
+      ],
+      [
+       "code graph",
+       180
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "method B is 7x faster",
+    "The code graph found the 4 real callers in 180 ms; plain grep took 1240 ms and drowned in noise.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "beyin-60sn",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain during one busy minute?",
+  "baslik": "60 seconds inside an AI's brain: which parts work hardest? #Shorts",
+  "aciklama": "A busy minute of an AI agent, visualized: which modules light up the most while it works on a task.",
+  "etiketler": [
+   "AI",
+   "Neuroscience",
+   "AIAgent",
+   "Visualization",
+   "Shorts"
+  ],
+  "next": "AI vs Bug: 3 tries",
+  "adimlar": [
+   [
+    "mesaj",
+    "one busy minute",
+    "summarize this repo and list the risky files"
+   ],
+   [
+    "niyet",
+    "big task: read, analyze, report"
+   ],
+   [
+    "llm",
+    "planning: map the repo, read the biggest files, score risk"
+   ],
+   [
+    "arac",
+    "file_map: 384 nodes mapped",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "read_file: reading 6 large files",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "scoring files by size, tests and recent changes"
+   ],
+   [
+    "arac",
+    "write report.md: 5 risky files listed",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "grafik",
+     "b": "brain activity this minute (calls)",
+     "l": [
+      [
+       "language model",
+       22
+      ],
+      [
+       "file tools",
+       15
+      ],
+      [
+       "router",
+       6
+      ],
+      [
+       "memory",
+       4
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "report ready",
+    "5 risky files found. The model did most of the thinking: 22 calls in one minute.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "sifre-uret",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to write a password generator?",
+  "baslik": "I asked an AI to write a password generator. Watch it think #Shorts",
+  "aciklama": "An AI agent writes a tiny Python password generator and tests it. See the code appear and run.",
+  "etiketler": [
+   "AI",
+   "Python",
+   "Coding",
+   "PasswordGenerator",
+   "Shorts"
+  ],
+  "next": "Will it be sunny tomorrow?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small task",
+    "write a password generator in python"
+   ],
+   [
+    "niyet",
+    "code task: write, run, verify"
+   ],
+   [
+    "llm",
+    "choosing the secrets module (safe random)"
+   ],
+   [
+    "arac",
+    "patch_file: writing passgen.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "import secrets, string\n\ndef make(n=16):\n    chars = string.ascii_letters + string.digits + '!@#$'\n    return ''.join(secrets.choice(chars) for _ in range(n))\n\nprint(make())"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: length and character checks → passed ✓",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "cevap",
+    "generator ready",
+    "passgen.py creates a 16-character random password using the secrets module.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "hava-durumu",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask about the weather in 4 cities?",
+  "baslik": "AI checks the weather in 4 cities at once #Shorts",
+  "aciklama": "An AI agent fetches weather data for four cities and builds a clean table. Watch each web call.",
+  "etiketler": [
+   "AI",
+   "Weather",
+   "Automation",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "Where is the nearest cafe?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a data task",
+    "compare today's weather in 4 cities"
+   ],
+   [
+    "niyet",
+    "collect data from the web and tabulate"
+   ],
+   [
+    "arac",
+    "web_getir: Istanbul → 18°C, cloudy",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: London → 11°C, rain",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: Dubai → 31°C, sunny",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: Tokyo → 15°C, clear",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "City",
+       "Temp",
+       "Sky"
+      ],
+      [
+       "Istanbul",
+       "18°C",
+       "cloudy"
+      ],
+      [
+       "London",
+       "11°C",
+       "rain"
+      ],
+      [
+       "Dubai",
+       "31°C",
+       "sunny"
+      ],
+      [
+       "Tokyo",
+       "15°C",
+       "clear"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "comparison ready",
+    "Warmest: Dubai 31°C. Coolest: London 11°C with rain.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "konum-bul",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask where the nearest cafes are?",
+  "baslik": "AI finds cafes near you using your phone's location #Shorts",
+  "aciklama": "An AI agent reads the phone location and plots nearby cafes on a map, step by step.",
+  "etiketler": [
+   "AI",
+   "Maps",
+   "AIAgent",
+   "Android",
+   "Shorts"
+  ],
+  "next": "Translate this sentence",
+  "adimlar": [
+   [
+    "mesaj",
+    "a phone task",
+    "find the nearest cafes"
+   ],
+   [
+    "niyet",
+    "needs location, then a places search"
+   ],
+   [
+    "arac",
+    "telefon_konum: got the current position",
+    null,
+    null,
+    "tool:telefon_konum"
+   ],
+   [
+    "arac",
+    "search: cafes within 1 km → 4 results",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "llm",
+    "sorting by distance and rating"
+   ],
+   [
+    "arac",
+    "show: plotting 4 pins on the map",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "harita",
+     "l": [
+      [
+       "Cafe Nero",
+       30,
+       24
+      ],
+      [
+       "Bean Bar",
+       58,
+       36
+      ],
+      [
+       "Kahve Evi",
+       72,
+       18
+      ],
+      [
+       "Roast Lab",
+       44,
+       46
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "map ready",
+    "4 cafes nearby. Closest: Cafe Nero, 250 m.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "cevir",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to translate and save a note?",
+  "baslik": "AI translates a sentence and saves it to a file #Shorts",
+  "aciklama": "Translate, then save: an AI agent writes the translation to a note file. See which tools it uses.",
+  "etiketler": [
+   "AI",
+   "Translation",
+   "AIAgent",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "Rename 200 files in seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a language task",
+    "translate 'good morning' to 3 languages and save it"
+   ],
+   [
+    "niyet",
+    "translate, then write a file"
+   ],
+   [
+    "llm",
+    "translating: Spanish, French, German"
+   ],
+   [
+    "arac",
+    "patch_file: writing greetings.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "greetings.txt",
+     "b": "Spanish: buenos dias\nFrench: bonjour\nGerman: guten Morgen"
+    }
+   ],
+   [
+    "arac",
+    "read_file: checking the saved note",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "note saved",
+    "greetings.txt now holds 3 translations of 'good morning'.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "dosya-duzenle",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to rename 200 files?",
+  "baslik": "AI renames 200 messy files in seconds #Shorts",
+  "aciklama": "Messy file names, one instruction. An AI agent plans the new names and renames everything safely, with a backup.",
+  "etiketler": [
+   "AI",
+   "Automation",
+   "FileManagement",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "Summarize a bill in one chart",
+  "adimlar": [
+   [
+    "mesaj",
+    "a chore",
+    "rename my 200 photos to date_order"
+   ],
+   [
+    "niyet",
+    "batch file task: plan, back up, apply"
+   ],
+   [
+    "arac",
+    "file_map: 200 files found, 3 naming styles",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "auto_backup: backup folder created",
+    null,
+    null,
+    "tool:auto_backup"
+   ],
+   [
+    "llm",
+    "new pattern: YYYY-MM-DD_001.jpg"
+   ],
+   [
+    "arac",
+    "patch_file: renaming 200 files",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "liste",
+     "l": [
+      "IMG_4821.jpg → 2026-11-02_001.jpg",
+      "photo (3).png → 2026-11-02_002.png",
+      "DSC0099.JPG → 2026-11-03_001.jpg",
+      "… 197 more files renamed"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "all files renamed",
+    "200 files renamed, backup saved. Nothing was lost.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hesap-makinesi",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to build a calculator?",
+  "baslik": "I asked an AI to build a calculator. Watch the code appear #Shorts",
+  "aciklama": "A tiny calculator, written and tested by an AI agent. Every step, from idea to passing test.",
+  "etiketler": [
+   "AI",
+   "Python",
+   "Coding",
+   "Calculator",
+   "Shorts"
+  ],
+  "next": "AI vs Bug: 3 tries",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small task",
+    "build a calculator function with tests"
+   ],
+   [
+    "niyet",
+    "code task with tests"
+   ],
+   [
+    "llm",
+    "designing add, subtract, multiply, safe divide"
+   ],
+   [
+    "arac",
+    "patch_file: writing calc.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "def calc(a, op, b):\n    if op == '+': return a + b\n    if op == '-': return a - b\n    if op == '*': return a * b\n    if op == '/':\n        return a / b if b else None"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: 8 checks → 8 passed ✓",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "cevap",
+    "calculator ready",
+    "calc.py handles + - * / and returns None instead of crashing on divide by zero.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "fatura-ozet",
+  "seri": 2,
+  "hook": "What happens inside an AI's brain when you ask it to summarize your bills?",
+  "baslik": "AI turns a messy bill list into one clear chart #Shorts",
+  "aciklama": "Four bills, one chart. An AI agent reads the numbers and finds where the money goes.",
+  "etiketler": [
+   "AI",
+   "Finance",
+   "DataViz",
+   "AIAgent",
+   "Shorts"
+  ],
+  "next": "A full minute inside the brain",
+  "adimlar": [
+   [
+    "mesaj",
+    "a data task",
+    "summarize my 4 monthly bills as a chart"
+   ],
+   [
+    "niyet",
+    "read numbers, group, visualize"
+   ],
+   [
+    "arac",
+    "read_file: bills.csv → 4 rows",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "grouping by category and finding the biggest"
+   ],
+   [
+    "arac",
+    "show: drawing the bar chart",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "grafik",
+     "b": "monthly bills ($)",
+     "g": "",
+     "l": [
+      [
+       "Rent",
+       900
+      ],
+      [
+       "Electric",
+       120
+      ],
+      [
+       "Internet",
+       45
+      ],
+      [
+       "Phone",
+       30
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "chart ready",
+    "Rent is 82% of your bills. Electric is the next biggest at $120.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "5-gorev-60sn",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it has 60 seconds to do 5 tasks on my phone?",
+  "baslik": "5 phone tasks in 60 seconds: watch the AI do all of them #Shorts",
+  "aciklama": "One message, five phone tasks: battery, flashlight, location, vibration and a notification. Watch every tool call in order.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Phone",
+   "Automation",
+   "Android",
+   "Shorts"
+  ],
+  "next": "What's for dinner? The AI checks the fridge",
+  "adimlar": [
+   [
+    "mesaj",
+    "a speed challenge",
+    "do 5 things on my phone, fast"
+   ],
+   [
+    "niyet",
+    "run 5 phone tools back to back"
+   ],
+   [
+    "arac",
+    "telefon_pil: battery 64%, not charging",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "telefon_fener: flashlight on",
+    null,
+    null,
+    "tool:telefon_fener"
+   ],
+   [
+    "arac",
+    "telefon_konum: got my position",
+    null,
+    null,
+    "tool:telefon_konum"
+   ],
+   [
+    "arac",
+    "telefon_titret: short buzz",
+    null,
+    null,
+    "tool:telefon_titret"
+   ],
+   [
+    "arac",
+    "notify: 'all 5 tasks done'",
+    null,
+    null,
+    "tool:notify",
+    {
+     "t": "liste",
+     "l": [
+      "✓ battery: 64%",
+      "✓ flashlight: on",
+      "✓ location: found",
+      "✓ vibration: done",
+      "✓ notification: sent"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "5/5 done",
+    "All five phone tasks finished. Battery 64%, light on, location found, buzz and notification sent.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "buzdolabi-yemek",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it looks into my fridge and plans dinner?",
+  "baslik": "I showed my AI my fridge. It planned dinner #Shorts",
+  "aciklama": "The agent takes a photo, describes what it sees and turns the leftovers into a simple dinner plan. Watch each step.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Cooking",
+   "Camera",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "Is your password safe? The AI checks",
+  "adimlar": [
+   [
+    "mesaj",
+    "a kitchen question",
+    "what can I cook with what's in the fridge?"
+   ],
+   [
+    "niyet",
+    "take a photo, understand it, suggest a meal"
+   ],
+   [
+    "arac",
+    "telefon_kamera: photo of the open fridge",
+    null,
+    null,
+    "tool:telefon_kamera"
+   ],
+   [
+    "arac",
+    "goru_anlat: eggs, spinach, cheese, half an onion",
+    null,
+    null,
+    "tool:goru_anlat"
+   ],
+   [
+    "arac",
+    "search: simple recipe with eggs, spinach, cheese",
+    null,
+    null,
+    "tool:search",
+    {
+     "t": "liste",
+     "l": [
+      "Spinach & cheese omelette",
+      "10 minutes, 1 pan",
+      "Add onion for flavor"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "dinner planned",
+    "Tonight: spinach and cheese omelette with sauteed onion. Ready in about 10 minutes.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sifre-guc",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it tests how strong a password really is?",
+  "baslik": "Is your password safe? An AI tests 3 of them #Shorts",
+  "aciklama": "The agent writes a tiny strength checker and scores three sample passwords by length and character mix. Watch the code appear.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Security",
+   "Python",
+   "Passwords",
+   "Shorts"
+  ],
+  "next": "My phone flashlight sends a secret code",
+  "adimlar": [
+   [
+    "mesaj",
+    "a safety question",
+    "is this password strong? test 3 samples"
+   ],
+   [
+    "niyet",
+    "write a small checker, run it on 3 samples"
+   ],
+   [
+    "llm",
+    "score = length + character variety"
+   ],
+   [
+    "arac",
+    "patch_file: writing check.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "def score(p):\n    s = min(len(p), 16)\n    s += 4 * len({c.isdigit() for c in p} | {c.isupper() for c in p} | {c.isalpha() for c in p})\n    return s\n\nfor p in ['123456', 'sunshine', 'T7#kQ9!vLm2x']:\n    print(p, score(p))"
+    }
+   ],
+   [
+    "arac",
+    "read_file: reading the results",
+    null,
+    null,
+    "tool:read_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Password",
+       "Score",
+       "Verdict"
+      ],
+      [
+       "123456",
+       "10",
+       "✗ weak"
+      ],
+      [
+       "sunshine",
+       "12",
+       "✗ weak"
+      ],
+      [
+       "T7#kQ9!vLm2x",
+       "28",
+       "✓ strong"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "checked 3 passwords",
+    "Short and plain passwords score low. Long mixed ones win. Never reuse a real password in a demo.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "ekran-hata-coz",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reads an error on my screen and fixes it?",
+  "baslik": "I showed my AI an error screen. It fixed the bug #Shorts",
+  "aciklama": "The agent reads the screen, finds the error, searches for the cause and patches the file. Follow it from screenshot to fix.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Debugging",
+   "Coding",
+   "Screen",
+   "Shorts"
+  ],
+  "next": "A battery at 5%. Can the AI save it?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a stuck moment",
+    "this error is on my screen, fix it"
+   ],
+   [
+    "niyet",
+    "read the screen, find the cause, patch it"
+   ],
+   [
+    "arac",
+    "ekran_oku: 'ModuleNotFoundError: requests'",
+    null,
+    null,
+    "tool:ekran_oku"
+   ],
+   [
+    "arac",
+    "ekran_anlat: missing package in a Python script",
+    null,
+    null,
+    "tool:ekran_anlat"
+   ],
+   [
+    "arac",
+    "search: how to install a missing module",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "patch_file: adding requests to requirements.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "requirements.txt",
+     "b": "httpx>=0.27.0\nrequests>=2.31.0"
+    }
+   ],
+   [
+    "cevap",
+    "error fixed",
+    "The script was missing the requests package. Added it to requirements.txt, so the error is gone.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "fener-mors",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it sends a secret message with my flashlight?",
+  "baslik": "My AI sends a message with my phone flashlight #Shorts",
+  "aciklama": "The agent turns the word HI into flashlight blinks (Morse code) and vibrates once when it is done. Watch the signal pattern.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Morse",
+   "Phone",
+   "Creative",
+   "Shorts"
+  ],
+  "next": "Cat vs dog: the AI settles it with data",
+  "adimlar": [
+   [
+    "mesaj",
+    "a fun idea",
+    "blink HI in morse code with the flashlight"
+   ],
+   [
+    "niyet",
+    "translate to morse, blink, then buzz"
+   ],
+   [
+    "llm",
+    "H = · · · ·   I = · ·"
+   ],
+   [
+    "arac",
+    "telefon_fener: blink pattern · · · ·   · ·",
+    null,
+    null,
+    "tool:telefon_fener",
+    {
+     "t": "liste",
+     "l": [
+      "H → · · · ·",
+      "I → · ·",
+      "Signal sent"
+     ]
+    }
+   ],
+   [
+    "arac",
+    "telefon_titret: one buzz = done",
+    null,
+    null,
+    "tool:telefon_titret"
+   ],
+   [
+    "cevap",
+    "signal sent",
+    "HI sent as 6 short flashes. Then one buzz to confirm.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "pil-kurtar",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when my battery hits 5% and it has to act?",
+  "baslik": "Battery at 5%: watch my AI save my phone #Shorts",
+  "aciklama": "The agent checks the battery, schedules a reminder, turns off the flashlight and notifies you. A calm look at a small emergency.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Battery",
+   "Phone",
+   "Tips",
+   "Shorts"
+  ],
+  "next": "I showed my AI a messy email",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small emergency",
+    "my battery is almost dead, help"
+   ],
+   [
+    "niyet",
+    "check the battery, cut waste, remind me"
+   ],
+   [
+    "arac",
+    "telefon_pil: 5%, not charging",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "telefon_fener: turning the flashlight off",
+    null,
+    null,
+    "tool:telefon_fener"
+   ],
+   [
+    "arac",
+    "cron_manage: reminder in 10 min: plug in charger",
+    null,
+    null,
+    "tool:cron_manage"
+   ],
+   [
+    "arac",
+    "notify: 'Battery 5%. Charger reminder set.'",
+    null,
+    null,
+    "tool:notify",
+    {
+     "t": "liste",
+     "l": [
+      "✓ battery checked",
+      "✓ flashlight off",
+      "✓ reminder in 10 min",
+      "✓ notification sent"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "phone protected",
+    "Battery was at 5%. The flashlight is off and a charger reminder is set for 10 minutes.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kedi-kopek",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it settles cats vs dogs with real numbers?",
+  "baslik": "Cat vs dog: an AI settles it with data #Shorts",
+  "aciklama": "The agent fetches two numbers for each pet and draws one chart. Approximate figures, just a fun demo of how an agent builds a chart.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Data",
+   "Chart",
+   "Fun",
+   "Shorts"
+  ],
+  "next": "One typo crashed my project",
+  "adimlar": [
+   [
+    "mesaj",
+    "an old debate",
+    "cats or dogs? use data"
+   ],
+   [
+    "niyet",
+    "fetch numbers, draw one chart"
+   ],
+   [
+    "arac",
+    "web_getir: dogs, typical lifespan 10–13 years",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: cats, typical lifespan 12–18 years",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "grafik",
+     "b": "typical lifespan (years, approx.)",
+     "g": " y",
+     "l": [
+      [
+       "dog",
+       12
+      ],
+      [
+       "cat",
+       15
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "chart ready",
+    "On lifespan, cats win by about 3 years. Numbers are rough averages.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hata-3-satir",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when one typo crashes my whole project?",
+  "baslik": "One typo crashed my project. AI found it in 3 steps #Shorts",
+  "aciklama": "A single wrong name broke the app. See how the agent searches the code, patches the line and runs only the affected tests.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Debugging",
+   "Python",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Why does a smart AI back up first?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a bad morning",
+    "the app crashes on start"
+   ],
+   [
+    "niyet",
+    "find the cause, patch it, test it"
+   ],
+   [
+    "arac",
+    "grep_symbol: 'usrname' used in 1 place",
+    null,
+    null,
+    "tool:grep_symbol"
+   ],
+   [
+    "arac",
+    "patch_file: usrname → username",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "- user = get(usrname)\n+ user = get(username)"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: 6 related tests",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Test",
+       "Result"
+      ],
+      [
+       "test_login",
+       "✓"
+      ],
+      [
+       "test_profile",
+       "✓"
+      ],
+      [
+       "test_start",
+       "✓"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "crash fixed",
+    "One misspelled variable. Patched it, 6 related tests pass.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "yedek-once",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it backs up everything before a risky change?",
+  "baslik": "Why my AI makes a backup before every change #Shorts",
+  "aciklama": "Before editing a file the agent saves a copy, makes the change and checks the tests. If something breaks, rolling back takes one step.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Safety",
+   "Backup",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Good morning: the AI briefs me before I wake up",
+  "adimlar": [
+   [
+    "mesaj",
+    "a risky edit",
+    "rename the main function everywhere"
+   ],
+   [
+    "niyet",
+    "backup first, then change, then verify"
+   ],
+   [
+    "arac",
+    "auto_backup: copy saved before editing",
+    null,
+    null,
+    "tool:auto_backup"
+   ],
+   [
+    "arac",
+    "patch_file: renaming run → start",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "- def run():\n+ def start():"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: checking what could break",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "liste",
+     "l": [
+      "✓ 9 tests pass",
+      "✓ backup available",
+      "↩ rollback = 1 step"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "safe change",
+    "Renamed the function with a backup in place. All 9 tests pass.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "gunluk-brifing",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it prepares my morning before I wake up?",
+  "baslik": "Good morning: my AI briefs me before I wake up #Shorts",
+  "aciklama": "The agent checks weather and battery, builds a short morning list and sends it as a notification. Watch the full chain.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Routine",
+   "Productivity",
+   "Automation",
+   "Shorts"
+  ],
+  "next": "A messy email, fixed in 5 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a morning routine",
+    "prepare my day at 7:00"
+   ],
+   [
+    "niyet",
+    "weather + battery + to-do, then notify"
+   ],
+   [
+    "arac",
+    "web_getir: 14°C, light rain",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "telefon_pil: 91%",
+    null,
+    null,
+    "tool:telefon_pil"
+   ],
+   [
+    "arac",
+    "cron_manage: daily at 07:00",
+    null,
+    null,
+    "tool:cron_manage"
+   ],
+   [
+    "arac",
+    "notify: morning brief sent",
+    null,
+    null,
+    "tool:notify",
+    {
+     "t": "liste",
+     "l": [
+      "☔ 14°C, take an umbrella",
+      "🔋 phone at 91%",
+      "📌 3 tasks today"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "brief sent",
+    "Rain expected, battery 91%, three tasks on the list. Sent at 7:00 every day.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "mail-duzelt",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it fixes my messy email in seconds?",
+  "baslik": "A messy email fixed in 5 seconds by an AI #Shorts",
+  "aciklama": "The agent rewrites a rushed email into a clear, polite one and saves it to a file. See what changes line by line.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Writing",
+   "Email",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "200 duplicate files eating my storage",
+  "adimlar": [
+   [
+    "mesaj",
+    "a rushed draft",
+    "make this email clear and polite"
+   ],
+   [
+    "niyet",
+    "rewrite, then save as a file"
+   ],
+   [
+    "llm",
+    "shorter sentences, clear ask, polite tone"
+   ],
+   [
+    "arac",
+    "patch_file: saving email.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "email.txt",
+     "b": "Hi Sam,\n\nCould you send me the report by Friday?\nThanks a lot,\nAlex"
+    }
+   ],
+   [
+    "arac",
+    "read_file: checking tone and length",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "email ready",
+    "Cut from 9 lines to 4. Clear request, clear deadline, polite tone.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "kopya-dosya",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it hunts duplicate files eating my storage?",
+  "baslik": "Why is my storage full? My AI found duplicates #Shorts",
+  "aciklama": "The agent maps a folder, groups identical files and shows the space it can free. It lists first and deletes nothing without you.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Storage",
+   "Files",
+   "Cleanup",
+   "Shorts"
+  ],
+  "next": "3 phone prices, one clear chart",
+  "adimlar": [
+   [
+    "mesaj",
+    "a full phone",
+    "find what is eating my storage"
+   ],
+   [
+    "niyet",
+    "scan the folder, find copies, report"
+   ],
+   [
+    "arac",
+    "file_map: 1,240 files scanned",
+    null,
+    null,
+    "tool:file_map"
+   ],
+   [
+    "arac",
+    "find_in_file: matching file sizes",
+    null,
+    null,
+    "tool:find_in_file"
+   ],
+   [
+    "arac",
+    "show: duplicate groups",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "File",
+       "Copies",
+       "Wasted"
+      ],
+      [
+       "trip.mp4",
+       "3",
+       "1.2 GB"
+      ],
+      [
+       "notes.pdf",
+       "4",
+       "180 MB"
+      ],
+      [
+       "photo_edit.png",
+       "2",
+       "95 MB"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "report ready",
+    "About 1.5 GB is wasted on copies. Nothing deleted yet. You decide.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "fiyat-karsilastir",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it compares three prices and draws a chart?",
+  "baslik": "3 phone prices, one clear chart: an AI does it #Shorts",
+  "aciklama": "The agent reads three web pages and turns the prices into one chart. Example numbers, just to show how the pipeline works.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Shopping",
+   "Data",
+   "Chart",
+   "Shorts"
+  ],
+  "next": "40 messy notes become one to-do list",
+  "adimlar": [
+   [
+    "mesaj",
+    "a shopping task",
+    "compare three phones by price"
+   ],
+   [
+    "niyet",
+    "read 3 pages, extract prices, chart them"
+   ],
+   [
+    "arac",
+    "web_getir: model A → $299",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: model B → $349",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "arac",
+    "web_getir: model C → $279",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "grafik",
+     "b": "price (example data)",
+     "g": " $",
+     "l": [
+      [
+       "A",
+       299
+      ],
+      [
+       "B",
+       349
+      ],
+      [
+       "C",
+       279
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "chart ready",
+    "Model C is the cheapest at $279 in this example. B costs $70 more.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "not-todo",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when I hand it 40 messy notes?",
+  "baslik": "40 messy notes became one clean to-do list #Shorts",
+  "aciklama": "The agent reads a pile of notes, groups them and writes a short to-do file. Watch it sort chaos into three tasks.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Notes",
+   "Productivity",
+   "Organization",
+   "Shorts"
+  ],
+  "next": "A walk planned by an AI",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy week",
+    "turn my notes into a to-do list"
+   ],
+   [
+    "niyet",
+    "read, group, prioritize, save"
+   ],
+   [
+    "arac",
+    "read_file: notes.txt (40 lines)",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "3 groups: work, home, errands"
+   ],
+   [
+    "arac",
+    "patch_file: writing todo.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "todo.md",
+     "b": "# Today\n- [ ] Send the report\n- [ ] Pay the bill\n- [ ] Buy milk"
+    }
+   ],
+   [
+    "cevap",
+    "list ready",
+    "40 notes became 3 clear tasks for today, saved in todo.md.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "yuruyus-rota",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it plans a walk through 4 nearby parks?",
+  "baslik": "My AI planned a walk through 4 nearby parks #Shorts",
+  "aciklama": "The agent reads your location, finds parks nearby and draws a simple map. Example data, to show how location tools work.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Maps",
+   "Walking",
+   "Location",
+   "Shorts"
+  ],
+  "next": "Is my code hiding 3 bad habits?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a free evening",
+    "plan a short walk through parks"
+   ],
+   [
+    "niyet",
+    "get location, find parks, map them"
+   ],
+   [
+    "arac",
+    "telefon_konum: got my position",
+    null,
+    null,
+    "tool:telefon_konum"
+   ],
+   [
+    "arac",
+    "search: parks within 1 km",
+    null,
+    null,
+    "tool:search",
+    {
+     "t": "harita",
+     "l": [
+      [
+       "Park A",
+       28,
+       22
+      ],
+      [
+       "Park B",
+       55,
+       38
+      ],
+      [
+       "Park C",
+       70,
+       20
+      ],
+      [
+       "Park D",
+       44,
+       48
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "route ready",
+    "Four parks within 1 km. Walking route is about 3 km, around 40 minutes.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kod-guvenlik",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reviews my code like a senior developer?",
+  "baslik": "My AI reviewed my code and found 3 bad habits #Shorts",
+  "aciklama": "The agent loads a code-quality skill, scans a file and lists three habits to fix. Watch each check.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "CodeReview",
+   "Python",
+   "Quality",
+   "Shorts"
+  ],
+  "next": "Watch an AI read Wikipedia for you",
+  "adimlar": [
+   [
+    "mesaj",
+    "a code review",
+    "review this file for bad habits"
+   ],
+   [
+    "niyet",
+    "load the quality skill, scan, list"
+   ],
+   [
+    "arac",
+    "load_skill: kod-kalite",
+    null,
+    null,
+    "tool:load_skill"
+   ],
+   [
+    "arac",
+    "read_file: scanning app.py",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "arac",
+    "grep_symbol: found 3 patterns",
+    null,
+    null,
+    "tool:grep_symbol",
+    {
+     "t": "liste",
+     "l": [
+      "1. a 90-line function",
+      "2. a silent except: pass",
+      "3. a magic number: 86400"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "review done",
+    "Three habits to fix: split the long function, never hide errors, name the constants.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "haber-ozet",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reads 5 headlines and writes one paragraph?",
+  "baslik": "5 headlines, one paragraph: an AI reads them for me #Shorts",
+  "aciklama": "The agent opens a news source, reads five headlines and writes one neutral paragraph. Watch the read-then-write flow.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "News",
+   "Summary",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "An AI tests its own code first",
+  "adimlar": [
+   [
+    "mesaj",
+    "a busy day",
+    "what's the news? keep it short"
+   ],
+   [
+    "niyet",
+    "read 5 headlines, write 1 paragraph"
+   ],
+   [
+    "arac",
+    "web_getir: 5 headlines",
+    null,
+    null,
+    "tool:web_getir"
+   ],
+   [
+    "llm",
+    "group by topic, remove the noise"
+   ],
+   [
+    "arac",
+    "show: one-paragraph summary",
+    null,
+    null,
+    "tool:show"
+   ],
+   [
+    "cevap",
+    "summary ready",
+    "Five stories in four lines: topics grouped, no opinion, sources listed.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "wikipedia-ozet",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it reads Wikipedia so I don't have to?",
+  "baslik": "I asked my AI to read Wikipedia for me #Shorts",
+  "aciklama": "The agent finds an article, pulls the key facts and an image, and gives you a short summary. Watch each source it touches.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Wikipedia",
+   "Learning",
+   "Summary",
+   "Shorts"
+  ],
+  "next": "An AI teaches recursion in 60 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a curious moment",
+    "tell me about octopuses, fast"
+   ],
+   [
+    "niyet",
+    "search, read, summarize"
+   ],
+   [
+    "arac",
+    "search: octopus, key facts",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "wikipedia_image: octopus photo",
+    null,
+    null,
+    "tool:wikipedia_image"
+   ],
+   [
+    "arac",
+    "web_getir: reading the article",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "liste",
+     "l": [
+      "3 hearts",
+      "blue blood",
+      "8 arms, no bones"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "summary ready",
+    "Octopuses have three hearts, blue blood and eight arms. All from one article, in seconds.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kendini-test",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it tests its own code before showing me?",
+  "baslik": "My AI tests its own code before showing me #Shorts",
+  "aciklama": "The agent writes a function, runs the tests, sees one fail, fixes it and runs them again. Follow the red-to-green loop.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Testing",
+   "Python",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Watch an AI show every step",
+  "adimlar": [
+   [
+    "mesaj",
+    "a coding task",
+    "write a function that doubles a number"
+   ],
+   [
+    "niyet",
+    "write, test, fix, test again"
+   ],
+   [
+    "arac",
+    "patch_file: writing double()",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "def double(x):\n    return x * 3   # oops"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: 1 failed",
+    null,
+    null,
+    "tool:affected_tests"
+   ],
+   [
+    "arac",
+    "patch_file: x * 3 → x * 2",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Try",
+       "Change",
+       "Result"
+      ],
+      [
+       "1",
+       "x * 3",
+       "✗ failed"
+      ],
+      [
+       "2",
+       "x * 2",
+       "✓ passed"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "tests green",
+    "Second try passed. The AI only shows code after the tests are green.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "ai-ogretmen",
+  "seri": 3,
+  "hook": "What happens inside an AI's brain when it has 60 seconds to teach a hard idea?",
+  "baslik": "An AI teaches me recursion in 60 seconds #Shorts",
+  "aciklama": "The agent explains recursion with a tiny countdown example and shows the code. Short, visual, easy to follow.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Learning",
+   "Python",
+   "Recursion",
+   "Shorts"
+  ],
+  "next": "5 phone tasks in 60 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard topic",
+    "explain recursion simply"
+   ],
+   [
+    "niyet",
+    "one tiny example, then the code"
+   ],
+   [
+    "llm",
+    "a function that calls itself, with a stop rule"
+   ],
+   [
+    "arac",
+    "show: countdown(3) → 3, 2, 1",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "kod",
+     "b": "def countdown(n):\n    if n == 0:\n        print('go!')\n        return\n    print(n)\n    countdown(n - 1)\n\ncountdown(3)"
+    }
+   ],
+   [
+    "cevap",
+    "lesson done",
+    "Recursion = a function that calls itself until a stop rule says enough.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "gorsel-nasil",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it turns words into a picture?",
+  "baslik": "How does AI make an image? Watch it appear from noise #Shorts",
+  "aciklama": "A chat AI writes the prompt, then a separate image model starts from random noise and removes it step by step. See noise turn into a sunset.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "ImageGeneration",
+   "Diffusion",
+   "HowAIWorks",
+   "Shorts"
+  ],
+  "next": "AI builds the Snake game in 60 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a big question",
+    "how does an AI turn words into a picture?"
+   ],
+   [
+    "niyet",
+    "show it step by step, from noise to image"
+   ],
+   [
+    "llm",
+    "step 1: the chat AI writes a detailed prompt"
+   ],
+   [
+    "arac",
+    "search: prompt = 'calm sunset over dark hills, soft light'",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "llm",
+    "step 2: a text encoder turns the words into numbers"
+   ],
+   [
+    "arac",
+    "show: step 0 of 30: pure random noise",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "gorsel",
+     "g": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20320%20200%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28165%2C%20165%2C%20165%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2877%2C%2077%2C%2077%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28202%2C%20202%2C%20202%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2824%2C%2024%2C%2024%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2837%2C%2037%2C%2037%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2848%2C%2048%2C%2048%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28187%2C%20187%2C%20187%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2829%2C%2029%2C%2029%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28109%2C%20109%2C%20109%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2819%2C%2019%2C%2019%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2844%2C%2044%2C%2044%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28222%2C%20222%2C%20222%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28214%2C%20214%2C%20214%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2835%2C%2035%2C%2035%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28123%2C%20123%2C%20123%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2846%2C%2046%2C%2046%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28217%2C%20217%2C%20217%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2830%2C%2030%2C%2030%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2863%2C%2063%2C%2063%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28114%2C%20114%2C%20114%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2831%2C%2031%2C%2031%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28203%2C%20203%2C%20203%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2825%2C%2025%2C%2025%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28113%2C%20113%2C%20113%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2823%2C%2023%2C%2023%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2868%2C%2068%2C%2068%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28148%2C%20148%2C%20148%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28214%2C%20214%2C%20214%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2873%2C%2073%2C%2073%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2860%2C%2060%2C%2060%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28157%2C%20157%2C%20157%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2892%2C%2092%2C%2092%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2852%2C%2052%2C%2052%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2896%2C%2096%2C%2096%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28190%2C%20190%2C%20190%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2849%2C%2049%2C%2049%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2832%2C%2032%2C%2032%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2830%2C%2030%2C%2030%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28105%2C%20105%2C%20105%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28254%2C%20254%2C%20254%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28218%2C%20218%2C%20218%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28160%2C%20160%2C%20160%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28238%2C%20238%2C%20238%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28232%2C%20232%2C%20232%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28185%2C%20185%2C%20185%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28153%2C%20153%2C%20153%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28127%2C%20127%2C%20127%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2892%2C%2092%2C%2092%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28124%2C%20124%2C%20124%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2841%2C%2041%2C%2041%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28153%2C%20153%2C%20153%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28253%2C%20253%2C%20253%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28175%2C%20175%2C%20175%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28229%2C%20229%2C%20229%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28147%2C%20147%2C%20147%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2837%2C%2037%2C%2037%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2860%2C%2060%2C%2060%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28214%2C%20214%2C%20214%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2884%2C%2084%2C%2084%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28175%2C%20175%2C%20175%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2877%2C%2077%2C%2077%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28250%2C%20250%2C%20250%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28215%2C%20215%2C%20215%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2820%2C%2020%2C%2020%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2839%2C%2039%2C%2039%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28160%2C%20160%2C%20160%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28174%2C%20174%2C%20174%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28179%2C%20179%2C%20179%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28254%2C%20254%2C%20254%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28233%2C%20233%2C%20233%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2835%2C%2035%2C%2035%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2847%2C%2047%2C%2047%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28138%2C%20138%2C%20138%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28242%2C%20242%2C%20242%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2833%2C%2033%2C%2033%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2831%2C%2031%2C%2031%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28158%2C%20158%2C%20158%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28228%2C%20228%2C%20228%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28145%2C%20145%2C%20145%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28197%2C%20197%2C%20197%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28177%2C%20177%2C%20177%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2811%2C%2011%2C%2011%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28236%2C%20236%2C%20236%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28181%2C%20181%2C%20181%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2886%2C%2086%2C%2086%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2859%2C%2059%2C%2059%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28252%2C%20252%2C%20252%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2830%2C%2030%2C%2030%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28111%2C%20111%2C%20111%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28147%2C%20147%2C%20147%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2866%2C%2066%2C%2066%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28126%2C%20126%2C%20126%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28203%2C%20203%2C%20203%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28200%2C%20200%2C%20200%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28254%2C%20254%2C%20254%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2841%2C%2041%2C%2041%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2885%2C%2085%2C%2085%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28229%2C%20229%2C%20229%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28205%2C%20205%2C%20205%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28142%2C%20142%2C%20142%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2870%2C%2070%2C%2070%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28220%2C%20220%2C%20220%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28142%2C%20142%2C%20142%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28212%2C%20212%2C%20212%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28183%2C%20183%2C%20183%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28194%2C%20194%2C%20194%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28118%2C%20118%2C%20118%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2877%2C%2077%2C%2077%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2842%2C%2042%2C%2042%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2890%2C%2090%2C%2090%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2877%2C%2077%2C%2077%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28118%2C%20118%2C%20118%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28119%2C%20119%2C%20119%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%286%2C%206%2C%206%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28248%2C%20248%2C%20248%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2893%2C%2093%2C%2093%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28134%2C%20134%2C%20134%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28144%2C%20144%2C%20144%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%282%2C%202%2C%202%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2874%2C%2074%2C%2074%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28214%2C%20214%2C%20214%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28189%2C%20189%2C%20189%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28163%2C%20163%2C%20163%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2864%2C%2064%2C%2064%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2827%2C%2027%2C%2027%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28233%2C%20233%2C%20233%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28200%2C%20200%2C%20200%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28203%2C%20203%2C%20203%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28204%2C%20204%2C%20204%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28201%2C%20201%2C%20201%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2853%2C%2053%2C%2053%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28246%2C%20246%2C%20246%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28205%2C%20205%2C%20205%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2831%2C%2031%2C%2031%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2897%2C%2097%2C%2097%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2834%2C%2034%2C%2034%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28106%2C%20106%2C%20106%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28225%2C%20225%2C%20225%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2883%2C%2083%2C%2083%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2856%2C%2056%2C%2056%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28174%2C%20174%2C%20174%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2826%2C%2026%2C%2026%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2852%2C%2052%2C%2052%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%280%2C%200%2C%200%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2877%2C%2077%2C%2077%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2851%2C%2051%2C%2051%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28186%2C%20186%2C%20186%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2813%2C%2013%2C%2013%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2836%2C%2036%2C%2036%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28106%2C%20106%2C%20106%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28192%2C%20192%2C%20192%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2876%2C%2076%2C%2076%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28129%2C%20129%2C%20129%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28177%2C%20177%2C%20177%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28186%2C%20186%2C%20186%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28242%2C%20242%2C%20242%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2862%2C%2062%2C%2062%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2859%2C%2059%2C%2059%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28249%2C%20249%2C%20249%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28238%2C%20238%2C%20238%29%22/%3E%3C/svg%3E"
+    }
+   ],
+   [
+    "arac",
+    "show: step 15 of 30: colors and shapes appear",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "gorsel",
+     "g": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20320%20200%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28252%2C%20178%2C%20129%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28252%2C%20179%2C%20130%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28226%2C%20152%2C%20103%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28191%2C%20117%2C%2068%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28200%2C%20126%2C%2077%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28194%2C%20120%2C%2071%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28231%2C%20157%2C%20108%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28219%2C%20145%2C%2096%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28252%2C%20178%2C%20129%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28203%2C%20129%2C%2080%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28181%2C%20108%2C%2059%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28210%2C%20136%2C%2087%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28234%2C%20160%2C%20111%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28201%2C%20127%2C%2078%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28182%2C%20108%2C%2059%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28224%2C%20150%2C%20101%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28183%2C%20113%2C%2076%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28210%2C%20140%2C%20102%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28226%2C%20156%2C%20118%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28195%2C%20125%2C%2087%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28224%2C%20154%2C%20116%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28204%2C%20134%2C%2096%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28220%2C%20150%2C%20112%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28204%2C%20134%2C%2096%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28199%2C%20129%2C%2092%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28206%2C%20136%2C%2098%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28231%2C%20161%2C%20123%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28204%2C%20134%2C%2097%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28200%2C%20130%2C%2092%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28245%2C%20175%2C%20137%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28224%2C%20154%2C%20116%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2220%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28174%2C%20104%2C%2066%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28165%2C%2099%2C%2072%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28204%2C%20138%2C%20111%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28234%2C%20167%2C%20140%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28201%2C%20134%2C%20108%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28191%2C%20124%2C%2098%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28214%2C%20148%2C%20121%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28230%2C%20163%2C%20137%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28215%2C%20148%2C%20122%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28217%2C%20151%2C%20124%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28174%2C%20107%2C%2080%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28195%2C%20128%2C%20102%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28177%2C%20110%2C%2084%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28196%2C%20130%2C%20103%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28233%2C%20167%2C%20140%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28191%2C%20125%2C%2098%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2240%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28213%2C%20146%2C%20120%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28184%2C%20121%2C%20106%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28227%2C%20164%2C%20149%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28153%2C%2090%2C%2074%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28226%2C%20163%2C%20148%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28206%2C%20143%2C%20127%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28166%2C%20103%2C%2087%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28171%2C%20108%2C%2093%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28212%2C%20149%2C%20134%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28183%2C%20120%2C%20105%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28226%2C%20163%2C%20148%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28180%2C%20117%2C%20102%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28219%2C%20156%2C%20141%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28204%2C%20141%2C%20125%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28166%2C%20103%2C%2088%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28213%2C%20150%2C%20135%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2260%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28224%2C%20161%2C%20146%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28206%2C%20146%2C%20142%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28157%2C%2098%2C%2094%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28169%2C%20109%2C%20105%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28170%2C%20111%2C%20107%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28164%2C%20104%2C%20100%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28149%2C%2089%2C%2085%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28167%2C%20108%2C%20104%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28216%2C%20156%2C%20152%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28167%2C%20107%2C%20103%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28217%2C%20158%2C%20153%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28198%2C%20139%2C%20134%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28168%2C%20109%2C%20104%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28164%2C%20105%2C%20101%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28147%2C%2088%2C%2084%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28146%2C%2087%2C%2083%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%2280%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28160%2C%20101%2C%2096%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28157%2C%20101%2C%20108%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28203%2C%20147%2C%20154%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28166%2C%20110%2C%20117%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28168%2C%20112%2C%20119%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28140%2C%2084%2C%2091%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28174%2C%20118%2C%20125%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28168%2C%20112%2C%20119%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28181%2C%20125%2C%20132%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28173%2C%20117%2C%20124%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28186%2C%20130%2C%20137%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28176%2C%20120%2C%20127%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28200%2C%20144%2C%20151%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28156%2C%20100%2C%20107%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28145%2C%2089%2C%2096%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28190%2C%20134%2C%20141%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22100%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28206%2C%20150%2C%20157%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28192%2C%20140%2C%20158%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28147%2C%2095%2C%20113%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28151%2C%2098%2C%20116%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28130%2C%2078%2C%2096%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28195%2C%20143%2C%20161%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28156%2C%20103%2C%20121%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28128%2C%2076%2C%2094%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28150%2C%2098%2C%20116%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28154%2C%20102%2C%20120%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28149%2C%2097%2C%20115%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28200%2C%20148%2C%20166%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28146%2C%2093%2C%20112%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28137%2C%2084%2C%20103%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28177%2C%20125%2C%20143%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28202%2C%20149%2C%20167%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22120%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28144%2C%2091%2C%20110%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28128%2C%2079%2C%20108%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28157%2C%20108%2C%20138%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28148%2C%2099%2C%20129%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28162%2C%20113%2C%20142%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28125%2C%2076%2C%20106%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28134%2C%2085%2C%20115%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28189%2C%20140%2C%20169%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28123%2C%2074%2C%20104%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28129%2C%2080%2C%20109%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28187%2C%20138%2C%20167%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28169%2C%20120%2C%20149%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28150%2C%20101%2C%20130%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28162%2C%20113%2C%20142%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28189%2C%20140%2C%20169%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28192%2C%20143%2C%20173%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22140%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28157%2C%20108%2C%20137%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2867%2C%2081%2C%2088%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2858%2C%2072%2C%2079%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2896%2C%20110%2C%20117%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2849%2C%2063%2C%2070%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2891%2C%20105%2C%20112%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2846%2C%2060%2C%2067%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2888%2C%20102%2C%20109%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2895%2C%20109%2C%20116%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2876%2C%2090%2C%2097%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2839%2C%2053%2C%2060%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2864%2C%2078%2C%2085%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2893%2C%20107%2C%20114%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2839%2C%2053%2C%2060%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2860%2C%2074%2C%2081%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2874%2C%2088%2C%2095%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22160%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2846%2C%2060%2C%2067%29%22/%3E%3Crect%20x%3D%220%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2851%2C%2065%2C%2072%29%22/%3E%3Crect%20x%3D%2220%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2884%2C%2098%2C%20105%29%22/%3E%3Crect%20x%3D%2240%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2849%2C%2063%2C%2070%29%22/%3E%3Crect%20x%3D%2260%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2866%2C%2080%2C%2087%29%22/%3E%3Crect%20x%3D%2280%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2849%2C%2063%2C%2070%29%22/%3E%3Crect%20x%3D%22100%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2899%2C%20113%2C%20120%29%22/%3E%3Crect%20x%3D%22120%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2861%2C%2075%2C%2082%29%22/%3E%3Crect%20x%3D%22140%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2842%2C%2056%2C%2063%29%22/%3E%3Crect%20x%3D%22160%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2888%2C%20102%2C%20109%29%22/%3E%3Crect%20x%3D%22180%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%28102%2C%20116%2C%20123%29%22/%3E%3Crect%20x%3D%22200%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2852%2C%2066%2C%2073%29%22/%3E%3Crect%20x%3D%22220%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2862%2C%2076%2C%2083%29%22/%3E%3Crect%20x%3D%22240%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2852%2C%2066%2C%2073%29%22/%3E%3Crect%20x%3D%22260%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2894%2C%20108%2C%20115%29%22/%3E%3Crect%20x%3D%22280%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2889%2C%20103%2C%20110%29%22/%3E%3Crect%20x%3D%22300%22%20y%3D%22180%22%20width%3D%2220%22%20height%3D%2220%22%20fill%3D%22rgb%2879%2C%2093%2C%20100%29%22/%3E%3C/svg%3E"
+    }
+   ],
+   [
+    "arac",
+    "show: step 30 of 30: the noise is gone",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "gorsel",
+     "g": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20320%20200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%235b3a8c%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%23ff8a4c%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22320%22%20height%3D%22200%22%20fill%3D%22url%28%23s%29%22/%3E%3Ccircle%20cx%3D%22220%22%20cy%3D%22120%22%20r%3D%2226%22%20fill%3D%22%23ffd36b%22/%3E%3Cpath%20d%3D%22M0%20160%20Q80%20110%20160%20150%20T320%20140%20V200%20H0Z%22%20fill%3D%22%2328383f%22/%3E%3Cpath%20d%3D%22M0%20180%20Q100%20150%20200%20175%20T320%20170%20V200%20H0Z%22%20fill%3D%22%231b262b%22/%3E%3C/svg%3E"
+    }
+   ],
+   [
+    "cevap",
+    "picture made",
+    "The chat AI writes the prompt. A separate image model starts with noise and removes it step by step, guided by your words.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "yilan-oyunu",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it builds the Snake game from scratch?",
+  "baslik": "AI builds the Snake game in 60 seconds #Shorts",
+  "aciklama": "The agent writes the game loop: moving, eating, growing and crashing. Watch the code appear and the rules take shape.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Game",
+   "Python",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "An AI writes a 30 second short film",
+  "adimlar": [
+   [
+    "mesaj",
+    "a game idea",
+    "make me the Snake game"
+   ],
+   [
+    "niyet",
+    "write the loop, the rules, then check it"
+   ],
+   [
+    "llm",
+    "rules: move, eat, grow, crash on wall or self"
+   ],
+   [
+    "arac",
+    "patch_file: writing snake.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "import random\nsnake = [(5, 5)]; d = (1, 0); food = (8, 5)\nwhile True:\n    h = (snake[0][0] + d[0], snake[0][1] + d[1])\n    if h in snake or not (0 <= h[0] < 20 and 0 <= h[1] < 12):\n        break\n    snake.insert(0, h)\n    if h == food:\n        food = (random.randrange(20), random.randrange(12))\n    else:\n        snake.pop()"
+    }
+   ],
+   [
+    "arac",
+    "read_file: checking the loop",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "game ready",
+    "snake.py has movement, food, growth and game over. Add keys to steer and it is playable.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "kisa-film",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it writes a whole 30-second short film?",
+  "baslik": "An AI writes a 30-second short film #Shorts",
+  "aciklama": "The agent writes a logline, three scenes and a shot list. It plans the film; cameras and actors would make it real.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "ShortFilm",
+   "Storytelling",
+   "Creative",
+   "Shorts"
+  ],
+  "next": "An AI turns a story into a storyboard",
+  "adimlar": [
+   [
+    "mesaj",
+    "a film idea",
+    "write a 30-second short film"
+   ],
+   [
+    "niyet",
+    "logline, three scenes, then a shot list"
+   ],
+   [
+    "llm",
+    "logline: a lighthouse keeper saves a small boat"
+   ],
+   [
+    "arac",
+    "patch_file: writing film.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "film.md",
+     "b": "# The Last Lighthouse (30 s)\n1. Dusk. The keeper lights the lamp.\n2. Storm. The beam guides a small boat.\n3. Dawn. The boat waves back."
+    }
+   ],
+   [
+    "arac",
+    "show: shot list",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "liste",
+     "l": [
+      "Wide: lighthouse at dusk",
+      "Close: hand on the switch",
+      "Wide: boat in the storm",
+      "Close: a wave at dawn"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "film plan ready",
+    "Script and four shots, 30 seconds total. An AI can plan a film like this. Cameras and actors make it real.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "llm-nasil-yazar",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it picks the next word of a sentence?",
+  "baslik": "How does a chat AI choose each word? Real chances shown #Shorts",
+  "aciklama": "A language model does not know the answer in advance. It scores every possible next word and picks one. Example numbers, to show the idea.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "LLM",
+   "HowAIWorks",
+   "Language",
+   "Shorts"
+  ],
+  "next": "Tic-tac-toe: an AI that never loses",
+  "adimlar": [
+   [
+    "mesaj",
+    "a simple sentence",
+    "The cat sat on the ..."
+   ],
+   [
+    "niyet",
+    "score every possible next word"
+   ],
+   [
+    "llm",
+    "turn the sentence into numbers, then score each word"
+   ],
+   [
+    "arac",
+    "show: chances for the next word (example)",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "grafik",
+     "b": "next-word chances (example)",
+     "g": "%",
+     "l": [
+      [
+       "mat",
+       62
+      ],
+      [
+       "sofa",
+       18
+      ],
+      [
+       "roof",
+       11
+      ],
+      [
+       "moon",
+       2
+      ]
+     ]
+    }
+   ],
+   [
+    "llm",
+    "pick one word, add it, repeat"
+   ],
+   [
+    "cevap",
+    "word chosen",
+    "The AI picks 'mat' most often, but not always. It repeats this for every word.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "xox-yenilmez",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it plays tic-tac-toe and never loses?",
+  "baslik": "Tic-tac-toe: an AI that never loses #Shorts",
+  "aciklama": "The agent tries every possible move and assumes you play your best. See why it can only win or draw. Example results.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Game",
+   "Strategy",
+   "Minimax",
+   "Shorts"
+  ],
+  "next": "Same question, bad prompt vs good prompt",
+  "adimlar": [
+   [
+    "mesaj",
+    "a game challenge",
+    "beat me at tic-tac-toe"
+   ],
+   [
+    "niyet",
+    "try every move, assume the opponent plays best"
+   ],
+   [
+    "llm",
+    "look ahead to the end of the game from each move"
+   ],
+   [
+    "arac",
+    "show: 100 example games vs a human",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Games",
+       "AI wins",
+       "Draws",
+       "AI loses"
+      ],
+      [
+       "100",
+       "31",
+       "69",
+       "0"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "unbeatable",
+    "By checking every future move, the AI never loses. The best you can get is a draw.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "prompt-fark",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when the same question is asked two different ways?",
+  "baslik": "Same question, bad prompt vs good prompt #Shorts",
+  "aciklama": "Two prompts for the same task. The more exact one gets a far better answer. Watch the difference side by side.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Prompting",
+   "HowAIWorks",
+   "Tips",
+   "Shorts"
+  ],
+  "next": "Why does an AI sometimes make things up?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a prompt test",
+    "fix my code. Versus: fix the KeyError in auth.py line 41"
+   ],
+   [
+    "niyet",
+    "run both and compare"
+   ],
+   [
+    "arac",
+    "read_file: answer to the vague prompt",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "arac",
+    "read_file: answer to the exact prompt",
+    null,
+    null,
+    "tool:read_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Prompt",
+       "Answer"
+      ],
+      [
+       "fix my code",
+       "vague advice"
+      ],
+      [
+       "Fix the KeyError in auth.py line 41",
+       "exact patch"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "clear wins",
+    "Say what is wrong, where, and what you want. A clear prompt gets a clear answer.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "halusinasyon",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it is not sure but still answers?",
+  "baslik": "Why does an AI sometimes make things up? #Shorts",
+  "aciklama": "A language model predicts likely text, so it can sound sure and still be wrong. See how to catch it with a source.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Hallucination",
+   "HowAIWorks",
+   "AISafety",
+   "Shorts"
+  ],
+  "next": "How an AI sees your sentence",
+  "adimlar": [
+   [
+    "mesaj",
+    "a tricky question",
+    "who won an obscure local race in 1987?"
+   ],
+   [
+    "niyet",
+    "answer, then check with a source"
+   ],
+   [
+    "llm",
+    "I predict likely text. I may not know this."
+   ],
+   [
+    "arac",
+    "search: looking for a real source",
+    null,
+    null,
+    "tool:search"
+   ],
+   [
+    "arac",
+    "show: how to catch it",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "liste",
+     "l": [
+      "Ask for the source",
+      "Check one fact yourself",
+      "Be careful with exact numbers"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "honest answer",
+    "I'm not sure. An AI can sound confident and be wrong, so always verify important facts.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "token-nedir",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it reads your sentence as small pieces?",
+  "baslik": "How an AI sees your sentence: tokens #Shorts",
+  "aciklama": "An AI does not read letters or whole words. It reads small pieces called tokens. Example splits, to show the idea.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Tokens",
+   "LLM",
+   "HowAIWorks",
+   "Shorts"
+  ],
+  "next": "AI draws a logo in seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a curious question",
+    "what does an AI actually read?"
+   ],
+   [
+    "niyet",
+    "split the text into tokens"
+   ],
+   [
+    "arac",
+    "show: text → tokens (example)",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Text",
+       "Tokens (example)"
+      ],
+      [
+       "unbelievable",
+       "un · believ · able"
+      ],
+      [
+       "Hello world",
+       "Hello · world"
+      ],
+      [
+       "strawberry",
+       "straw · berry"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "tokens, not letters",
+    "The AI sees small pieces, not letters. That is why counting letters in a word can trip it up.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "logo-ciz",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it draws a logo from a few words?",
+  "baslik": "AI draws a logo in seconds #Shorts",
+  "aciklama": "The agent writes a small SVG drawing from a one-line idea. Code in, logo out, no design tool.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Logo",
+   "Design",
+   "SVG",
+   "Shorts"
+  ],
+  "next": "A color palette from a single mood",
+  "adimlar": [
+   [
+    "mesaj",
+    "a design idea",
+    "make a logo: a ring, a peak and a dot"
+   ],
+   [
+    "niyet",
+    "write SVG shapes, then show them"
+   ],
+   [
+    "llm",
+    "circle ring + triangle + center dot"
+   ],
+   [
+    "arac",
+    "patch_file: writing logo.svg",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "<circle r=\"58\" fill=\"none\" stroke=\"#4fd1c5\"/>\n<path d=\"M135 120 L160 70 L185 120Z\"/>\n<circle r=\"8\" fill=\"#fff\"/>"
+    }
+   ],
+   [
+    "arac",
+    "show: the logo",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "gorsel",
+     "g": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20320%20200%22%3E%3Crect%20width%3D%22320%22%20height%3D%22200%22%20fill%3D%22%230b1b33%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%22100%22%20r%3D%2258%22%20fill%3D%22none%22%20stroke%3D%22%234fd1c5%22%20stroke-width%3D%2210%22/%3E%3Cpath%20d%3D%22M135%20120%20L160%2070%20L185%20120Z%22%20fill%3D%22%23f6ad55%22/%3E%3Ccircle%20cx%3D%22160%22%20cy%3D%22100%22%20r%3D%228%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E"
+    }
+   ],
+   [
+    "cevap",
+    "logo ready",
+    "Three shapes made a logo. SVG is just text, so an AI can write it directly.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "renk-paleti",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it turns a mood into colors?",
+  "baslik": "A color palette from a single mood: calm ocean #Shorts",
+  "aciklama": "The agent turns one mood into five matching colors and shows them side by side.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Colors",
+   "Design",
+   "Creative",
+   "Shorts"
+  ],
+  "next": "An AI turns a story into a storyboard",
+  "adimlar": [
+   [
+    "mesaj",
+    "a design mood",
+    "give me a palette for 'calm ocean'"
+   ],
+   [
+    "niyet",
+    "pick 5 colors: deep, mid, light, sand, accent"
+   ],
+   [
+    "llm",
+    "blues and teal, a soft sand, one warm accent"
+   ],
+   [
+    "arac",
+    "show: the palette",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "gorsel",
+     "g": "data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20320%20200%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2264%22%20height%3D%22200%22%20fill%3D%22%230B3954%22/%3E%3Crect%20x%3D%2264%22%20y%3D%220%22%20width%3D%2264%22%20height%3D%22200%22%20fill%3D%22%23087E8B%22/%3E%3Crect%20x%3D%22128%22%20y%3D%220%22%20width%3D%2264%22%20height%3D%22200%22%20fill%3D%22%23BFD7EA%22/%3E%3Crect%20x%3D%22192%22%20y%3D%220%22%20width%3D%2264%22%20height%3D%22200%22%20fill%3D%22%23F5F1E3%22/%3E%3Crect%20x%3D%22256%22%20y%3D%220%22%20width%3D%2264%22%20height%3D%22200%22%20fill%3D%22%23FF8552%22/%3E%3C/svg%3E"
+    }
+   ],
+   [
+    "cevap",
+    "palette ready",
+    "Five colors for a calm ocean: deep blue, teal, light blue, sand and a warm coral accent.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "storyboard",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it turns a story into four pictures?",
+  "baslik": "An AI turns a short story into a storyboard #Shorts",
+  "aciklama": "The agent splits a story into four panels with a shot and an action each. This is how films get planned.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Storyboard",
+   "Film",
+   "Creative",
+   "Shorts"
+  ],
+  "next": "A tiny web page in 10 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a story",
+    "a robot learns to paint"
+   ],
+   [
+    "niyet",
+    "split into 4 panels"
+   ],
+   [
+    "arac",
+    "show: the storyboard",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Panel",
+       "Shot",
+       "Action"
+      ],
+      [
+       "1",
+       "Wide",
+       "Robot sees an empty wall"
+      ],
+      [
+       "2",
+       "Close",
+       "It picks up a brush"
+      ],
+      [
+       "3",
+       "Medium",
+       "First messy stroke"
+      ],
+      [
+       "4",
+       "Wide",
+       "Wall full of color"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "storyboard ready",
+    "Four panels: wall, brush, first stroke, finished mural. Ready to shoot or animate.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "web-sayfa",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it builds a web page in one go?",
+  "baslik": "A tiny web page built by an AI in 10 seconds #Shorts",
+  "aciklama": "The agent writes a page with a title and a working button. Open the file and it runs.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Web",
+   "HTML",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "AI builds a number guessing game",
+  "adimlar": [
+   [
+    "mesaj",
+    "a web idea",
+    "make a page with a button that says hi"
+   ],
+   [
+    "niyet",
+    "write one small HTML file"
+   ],
+   [
+    "arac",
+    "patch_file: writing index.html",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "index.html",
+     "b": "<h1>Hello!</h1>\n<button onclick=\"alert('Hi')\">Click me</button>"
+    }
+   ],
+   [
+    "arac",
+    "read_file: checking the page",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "cevap",
+    "page ready",
+    "index.html has a title and a button that shows a greeting. Open it in any browser.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "sayi-tahmin",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it builds a number guessing game?",
+  "baslik": "AI builds a number guessing game in 10 lines #Shorts",
+  "aciklama": "The agent picks a secret number and says higher or lower after each guess. Short code, real game.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Game",
+   "Python",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Rock, paper, scissors: the AI learns your habit",
+  "adimlar": [
+   [
+    "mesaj",
+    "a game idea",
+    "guess my number between 1 and 100"
+   ],
+   [
+    "niyet",
+    "secret number, 7 tries, higher or lower"
+   ],
+   [
+    "arac",
+    "patch_file: writing guess.py",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "import random\nn = random.randint(1, 100)\nfor tries in range(1, 8):\n    g = int(input('Guess: '))\n    if g == n:\n        print('You win in', tries)\n        break\n    print('higher' if g < n else 'lower')"
+    }
+   ],
+   [
+    "cevap",
+    "game ready",
+    "guess.py gives you 7 tries and a hint each time. Ten lines, a full game.",
+    "kod"
+   ]
+  ]
+ },
+ {
+  "ad": "tas-kagit-makas",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it learns your habit in a game?",
+  "baslik": "Rock, paper, scissors: the AI learns your habit #Shorts",
+  "aciklama": "The agent counts your past moves and plays against your favorite. It is simple counting, not mind reading.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Game",
+   "Patterns",
+   "HowAIWorks",
+   "Shorts"
+  ],
+  "next": "How does an AI learn from examples?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a game",
+    "rock paper scissors, best of 10"
+   ],
+   [
+    "niyet",
+    "count my moves, play against my favorite"
+   ],
+   [
+    "arac",
+    "show: your moves so far",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Move",
+       "Times"
+      ],
+      [
+       "rock",
+       "6"
+      ],
+      [
+       "paper",
+       "2"
+      ],
+      [
+       "scissors",
+       "2"
+      ]
+     ]
+    }
+   ],
+   [
+    "llm",
+    "you pick rock most often, so I play paper"
+   ],
+   [
+    "cevap",
+    "pattern found",
+    "You pick rock 60% of the time, so the AI plays paper. It is just counting your habit.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "ogrenme-nasil",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it learns from examples?",
+  "baslik": "How does an AI learn? Watch the mistakes shrink #Shorts",
+  "aciklama": "A model makes guesses, measures how wrong it is and adjusts. Over rounds its error drops. Example numbers, to show the idea.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "MachineLearning",
+   "HowAIWorks",
+   "Training",
+   "Shorts"
+  ],
+  "next": "A quiz made by an AI",
+  "adimlar": [
+   [
+    "mesaj",
+    "a big question",
+    "how does an AI learn?"
+   ],
+   [
+    "niyet",
+    "guess, measure the error, adjust, repeat"
+   ],
+   [
+    "llm",
+    "each round: guess → how wrong? → small fix"
+   ],
+   [
+    "arac",
+    "show: error after each round (example)",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "grafik",
+     "b": "error after each round (example)",
+     "g": "%",
+     "l": [
+      [
+       "1",
+       90
+      ],
+      [
+       "2",
+       52
+      ],
+      [
+       "3",
+       24
+      ],
+      [
+       "4",
+       9
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "it learned",
+    "Each round the AI is a little less wrong. After many rounds it gets good.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "quiz-yap",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it makes a quiz from a topic?",
+  "baslik": "An AI makes a 3-question quiz in seconds #Shorts",
+  "aciklama": "The agent turns a topic into three clear questions with answers. Handy for study, a class or a game night.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Quiz",
+   "Learning",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "An AI writes a bedtime story",
+  "adimlar": [
+   [
+    "mesaj",
+    "a study task",
+    "make a 3-question quiz about the solar system"
+   ],
+   [
+    "niyet",
+    "3 questions, 1 answer each"
+   ],
+   [
+    "arac",
+    "show: the quiz",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "liste",
+     "l": [
+      "1. Biggest planet? Jupiter",
+      "2. Closest to the sun? Mercury",
+      "3. Planet with rings? Saturn"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "quiz ready",
+    "Three questions with answers, ready to use. Ask for harder ones any time.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hikaye-yaz",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it writes a bedtime story?",
+  "baslik": "An AI writes a tiny bedtime story and saves it #Shorts",
+  "aciklama": "The agent writes a short story with a beginning, a problem and a happy end, then saves it as a file.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Story",
+   "Creative",
+   "Writing",
+   "Shorts"
+  ],
+  "next": "An AI explains black holes to a 5 year old",
+  "adimlar": [
+   [
+    "mesaj",
+    "a cozy request",
+    "a 4-line bedtime story about a sleepy robot"
+   ],
+   [
+    "niyet",
+    "beginning, problem, happy end, then save"
+   ],
+   [
+    "arac",
+    "patch_file: writing story.txt",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "dosya",
+     "f": "story.txt",
+     "b": "Robo could not sleep.\nHis lamp was too bright.\nHe dimmed it, hugged his blanket,\nand dreamed of stars."
+    }
+   ],
+   [
+    "cevap",
+    "story saved",
+    "Four lines: a sleepy robot, a bright lamp, a fix, and sweet dreams.",
+    "dosya"
+   ]
+  ]
+ },
+ {
+  "ad": "acikla-5-yas",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it explains a huge idea to a child?",
+  "baslik": "An AI explains black holes to a 5 year old #Shorts",
+  "aciklama": "The agent turns a hard topic into one simple picture a child can hold in mind. Short, clear and friendly.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Explained",
+   "Learning",
+   "Space",
+   "Shorts"
+  ],
+  "next": "How does AI make an image?",
+  "adimlar": [
+   [
+    "mesaj",
+    "a hard topic",
+    "explain black holes to a 5 year old"
+   ],
+   [
+    "niyet",
+    "one simple picture, no jargon"
+   ],
+   [
+    "llm",
+    "a very heavy ball on a trampoline"
+   ],
+   [
+    "cevap",
+    "explained",
+    "A black hole is like a super heavy ball on a trampoline. Things roll toward it and cannot climb out.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "oyun-fikri",
+  "seri": 4,
+  "hook": "What happens inside an AI's brain when it invents a brand new game?",
+  "baslik": "An AI invents a new game with just 3 rules #Shorts",
+  "aciklama": "The agent invents a tiny game you can play with a coin and a friend. Three rules, no setup.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Game",
+   "Creative",
+   "Ideas",
+   "Shorts"
+  ],
+  "next": "AI builds the Snake game in 60 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a fun request",
+    "invent a new game for two people, no equipment"
+   ],
+   [
+    "niyet",
+    "3 simple rules, easy to explain"
+   ],
+   [
+    "arac",
+    "show: the game: Mirror Moves",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "liste",
+     "l": [
+      "1. Both stand facing each other",
+      "2. One makes a move, the other copies it",
+      "3. Mess up and you swap roles"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "game invented",
+    "Mirror Moves: copy each other's moves. Whoever slips up swaps roles.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "mail-karar",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it reads a 40-email thread to find one decision?",
+  "baslik": "AI reads 40 emails and finds the one decision #Shorts",
+  "aciklama": "A long email chain, one question: what was decided? The agent searches, groups and answers.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Email",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "Messy meeting notes become 3 action items",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy inbox",
+    "what did we decide about the launch date?"
+   ],
+   [
+    "niyet",
+    "search a long thread for one decision"
+   ],
+   [
+    "arac",
+    "read_file: thread.txt → 40 messages, 3 people",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "grouping messages by topic: budget, date, design"
+   ],
+   [
+    "arac",
+    "find_in_file: 'launch' → 11 hits, the last one is the decision",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "liste",
+     "l": [
+      "Mon: Anna proposes June 3",
+      "Tue: Ben says design is not ready",
+      "Thu: everyone agrees on June 17 ✓"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "decision found",
+    "Launch is June 17. Agreed on Thursday after the design slipped.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "toplanti-notu",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it turns messy meeting notes into action items?",
+  "baslik": "AI turns a messy meeting into 3 action items #Shorts",
+  "aciklama": "600 words of rambling notes become a clean who-does-what-by-when table.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Meeting",
+   "Productivity",
+   "Shorts"
+  ],
+  "next": "AI sorts a shopping list by store aisle",
+  "adimlar": [
+   [
+    "mesaj",
+    "meeting notes",
+    "turn these notes into a to-do list"
+   ],
+   [
+    "niyet",
+    "extract who does what, and by when"
+   ],
+   [
+    "llm",
+    "reading 600 words of rambling notes"
+   ],
+   [
+    "arac",
+    "patch_file: writing todo.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Who",
+       "Task",
+       "When"
+      ],
+      [
+       "Anna",
+       "send the budget",
+       "Fri"
+      ],
+      [
+       "Ben",
+       "fix the login page",
+       "Wed"
+      ],
+      [
+       "Cem",
+       "book the venue",
+       "Mon"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "3 action items",
+    "Anna: budget by Friday. Ben: login page by Wednesday. Cem: venue on Monday.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "alisveris-sirala",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it sorts a shopping list by store aisle?",
+  "baslik": "AI sorts your shopping list by store aisle #Shorts",
+  "aciklama": "One messy list, sorted so you walk the store in a single loop.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Shopping",
+   "LifeHack",
+   "Shorts"
+  ],
+  "next": "7 days, 20 minutes a day: AI builds a workout plan",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy list",
+    "milk, peas, apples, bread, eggs, bananas"
+   ],
+   [
+    "niyet",
+    "group items by aisle, shortest walk first"
+   ],
+   [
+    "llm",
+    "matching each item to a store section"
+   ],
+   [
+    "arac",
+    "patch_file: writing list.txt (6 items, 4 aisles)",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "liste",
+     "l": [
+      "Aisle 1 Fruit: apples, bananas",
+      "Aisle 2 Dairy: milk, eggs",
+      "Aisle 4 Bakery: bread",
+      "Aisle 7 Frozen: peas"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "list sorted",
+    "Fruit, dairy, bakery, then frozen last so the peas stay cold.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "spor-plani",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it builds a 7-day workout plan from 20 minutes a day?",
+  "baslik": "7 days, 20 minutes a day: AI builds a workout plan #Shorts",
+  "aciklama": "No gym, no equipment, 20 minutes. The agent lays out a simple week.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Fitness",
+   "Plan",
+   "Shorts"
+  ],
+  "next": "Where did your money go? AI charts the month",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small goal",
+    "I have 20 minutes a day and no equipment"
+   ],
+   [
+    "niyet",
+    "alternate hard and easy days, no equipment"
+   ],
+   [
+    "llm",
+    "choosing moves: squats, push-ups, plank, walking"
+   ],
+   [
+    "arac",
+    "patch_file: writing plan.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Day",
+       "Workout",
+       "Time"
+      ],
+      [
+       "Mon",
+       "squats + push-ups",
+       "20 min"
+      ],
+      [
+       "Tue",
+       "brisk walk",
+       "20 min"
+      ],
+      [
+       "Wed",
+       "plank + lunges",
+       "20 min"
+      ],
+      [
+       "Thu",
+       "rest + stretch",
+       "10 min"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "plan ready",
+    "Hard, easy, hard, rest. Start with Monday and keep the rest day.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "para-nereye",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds where your money went this month?",
+  "baslik": "Where did your money go? AI charts the month #Shorts",
+  "aciklama": "Four spending categories, one bar chart, one simple saving idea.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Money",
+   "Budget",
+   "Shorts"
+  ],
+  "next": "AI makes a CV line 3x stronger",
+  "adimlar": [
+   [
+    "mesaj",
+    "a money question",
+    "where did my money go this month?"
+   ],
+   [
+    "niyet",
+    "sum spending by category, then compare"
+   ],
+   [
+    "arac",
+    "read_file: expenses.csv → 63 rows",
+    null,
+    null,
+    "tool:read_file"
+   ],
+   [
+    "llm",
+    "grouping rows into rent, food, transport, fun"
+   ],
+   [
+    "arac",
+    "show: spending by category",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "grafik",
+     "b": "this month's spending ($)",
+     "g": " $",
+     "l": [
+      [
+       "Rent",
+       900
+      ],
+      [
+       "Food",
+       320
+      ],
+      [
+       "Transport",
+       110
+      ],
+      [
+       "Fun",
+       85
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "biggest flexible cost",
+    "Food is the biggest cost you can change. Cut 15% and you save 48 a month.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "cv-guclendir",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it makes a CV line 3x stronger?",
+  "baslik": "AI makes a CV line 3x stronger #Shorts",
+  "aciklama": "Vague duties become results with numbers. Before and after, side by side.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Career",
+   "CV",
+   "Shorts"
+  ],
+  "next": "5 travel phrases for Italy in 10 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a weak CV",
+    "make these two lines stronger"
+   ],
+   [
+    "niyet",
+    "turn duties into results with numbers"
+   ],
+   [
+    "llm",
+    "asking: what changed because of you?"
+   ],
+   [
+    "arac",
+    "patch_file: rewriting cv.md (2 lines)",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Before",
+       "After"
+      ],
+      [
+       "Did customer support",
+       "Resolved 40 tickets a day"
+      ],
+      [
+       "Worked on website",
+       "Rebuilt checkout, loads 2s faster"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "lines rewritten",
+    "Results beat duties. Use real numbers from your own work.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "seyahat-cumleler",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it picks 5 travel phrases for a trip to Italy?",
+  "baslik": "5 travel phrases for Italy in 10 seconds #Shorts",
+  "aciklama": "The five phrases that cover coffee, directions, prices and the bill.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Travel",
+   "Italian",
+   "Shorts"
+  ],
+  "next": "A 3-day trip, pinned on a map",
+  "adimlar": [
+   [
+    "mesaj",
+    "a trip is coming",
+    "teach me 5 phrases for Italy"
+   ],
+   [
+    "niyet",
+    "pick the most useful phrases, short and easy"
+   ],
+   [
+    "llm",
+    "choosing: food, directions, prices, thanks"
+   ],
+   [
+    "arac",
+    "patch_file: writing phrases.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "liste",
+     "l": [
+      "Dov'è la stazione? = Where is the station?",
+      "Un caffè, per favore = A coffee, please",
+      "Quanto costa? = How much is it?",
+      "Il conto, per favore = The bill, please",
+      "Grazie mille = Thanks a lot"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "5 phrases",
+    "Start with 'Un caffè, per favore'. You will use it every morning.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "trip-3-gun",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it plans a 3-day trip and pins it on a map?",
+  "baslik": "A 3-day trip, pinned on a map #Shorts",
+  "aciklama": "Four stops placed on a map, ordered so you never walk back.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Travel",
+   "Map",
+   "Shorts"
+  ],
+  "next": "AI explains a scary regex in plain English",
+  "adimlar": [
+   [
+    "mesaj",
+    "a short trip",
+    "plan day 1 of my city trip, walkable"
+   ],
+   [
+    "niyet",
+    "pick 4 stops close to each other"
+   ],
+   [
+    "llm",
+    "ordering stops so the walk never doubles back"
+   ],
+   [
+    "arac",
+    "show: plotting 4 pins on the map",
+    null,
+    null,
+    "tool:show",
+    {
+     "t": "harita",
+     "l": [
+      [
+       "Old Town",
+       20,
+       30
+      ],
+      [
+       "Museum",
+       42,
+       18
+      ],
+      [
+       "Park",
+       55,
+       34
+      ],
+      [
+       "Harbor",
+       70,
+       40
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "day 1 planned",
+    "Old Town, museum, park, then sunset at the harbor. One straight line.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "regex-acikla",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it explains a scary regex in plain English?",
+  "baslik": "AI explains a scary regex in plain English #Shorts",
+  "aciklama": "One unreadable pattern, five plain lines. Now you can read it.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Coding",
+   "Regex",
+   "Shorts"
+  ],
+  "next": "AI writes the SQL for your top 3 customers",
+  "adimlar": [
+   [
+    "mesaj",
+    "a scary pattern",
+    "what does ^[\\w.+-]+@[\\w-]+\\.[\\w.]+$ mean?"
+   ],
+   [
+    "niyet",
+    "explain a regex piece by piece"
+   ],
+   [
+    "llm",
+    "splitting the pattern into 5 parts"
+   ],
+   [
+    "arac",
+    "find_in_file: parts of the pattern",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "liste",
+     "l": [
+      "^ = start of the text",
+      "[\\w.+-]+ = the name part",
+      "@ = a real at sign",
+      "[\\w-]+\\. = domain, then a dot",
+      "[\\w.]+$ = ending like com or co.uk"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "explained",
+    "It checks that a text looks like an email address: name, @, domain, ending.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sql-top3",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it writes the SQL for your top 3 customers?",
+  "baslik": "AI writes the SQL for your top 3 customers #Shorts",
+  "aciklama": "A plain question becomes a 5-line query and a result table.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Coding",
+   "SQL",
+   "Shorts"
+  ],
+  "next": "AI rescues a deleted git branch",
+  "adimlar": [
+   [
+    "mesaj",
+    "a data question",
+    "who are my top 3 customers by spending?"
+   ],
+   [
+    "niyet",
+    "write a query: sum, group, sort, limit 3"
+   ],
+   [
+    "llm",
+    "checking table: orders(name, total)"
+   ],
+   [
+    "arac",
+    "patch_file: writing top3.sql",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "SELECT name, SUM(total) AS spent\nFROM orders\nGROUP BY name\nORDER BY spent DESC\nLIMIT 3;"
+    }
+   ],
+   [
+    "arac",
+    "affected_tests: query ran on sample data ✓",
+    null,
+    null,
+    "tool:affected_tests",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "name",
+       "spent"
+      ],
+      [
+       "Ayla",
+       "4200"
+      ],
+      [
+       "Marco",
+       "3650"
+      ],
+      [
+       "Lena",
+       "2980"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "query ready",
+    "Group by customer, sort by total, keep 3. Ayla leads with 4200.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "git-geri-al",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it rescues a deleted git branch?",
+  "baslik": "AI rescues a deleted git branch #Shorts",
+  "aciklama": "Deleted by mistake? The commits are still in git's reflog. The agent finds them.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Git",
+   "Coding",
+   "Shorts"
+  ],
+  "next": "Sleep plan: AI counts 90-minute cycles",
+  "adimlar": [
+   [
+    "mesaj",
+    "oh no",
+    "I deleted my branch by mistake!"
+   ],
+   [
+    "niyet",
+    "deleted branch commits usually survive in the reflog"
+   ],
+   [
+    "arac",
+    "find_in_file: git reflog → feature-login found",
+    null,
+    null,
+    "tool:find_in_file",
+    {
+     "t": "metin",
+     "b": "a1b2c3d HEAD@{3}: commit: add login form\n9f8e7d6 HEAD@{4}: commit: add validation"
+    }
+   ],
+   [
+    "arac",
+    "patch_file: restoring the branch",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "kod",
+     "b": "git branch feature-login a1b2c3d\ngit switch feature-login"
+    }
+   ],
+   [
+    "cevap",
+    "branch restored",
+    "Your work was never gone. The reflog still had the commit.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "uyku-plani",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it counts sleep cycles to plan your bedtime?",
+  "baslik": "Sleep plan: AI counts 90-minute cycles #Shorts",
+  "aciklama": "Wake up at 06:30? Here are the two bedtimes that fit whole 90-minute cycles.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Sleep",
+   "Health",
+   "Shorts"
+  ],
+  "next": "A weekly dinner plan in 15 seconds",
+  "adimlar": [
+   [
+    "mesaj",
+    "a sleep question",
+    "I wake up at 06:30. When should I sleep?"
+   ],
+   [
+    "niyet",
+    "count back in 90-minute cycles"
+   ],
+   [
+    "llm",
+    "5 cycles = 7.5 hours, 6 cycles = 9 hours"
+   ],
+   [
+    "arac",
+    "calculator: counting back from 06:30",
+    null,
+    null,
+    "tool:file_info",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Wake up",
+       "5 cycles",
+       "6 cycles"
+      ],
+      [
+       "06:30",
+       "23:00",
+       "21:30"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "bedtimes found",
+    "Sleep at 23:00 for 5 cycles. Waking between cycles feels lighter.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "haftalik-menu",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it plans a week of easy dinners?",
+  "baslik": "A weekly dinner plan in 15 seconds #Shorts",
+  "aciklama": "Three fast dinners, each under 20 minutes.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Food",
+   "Cooking",
+   "Shorts"
+  ],
+  "next": "Meeting time across 4 cities, solved",
+  "adimlar": [
+   [
+    "mesaj",
+    "what's for dinner?",
+    "easy dinners, 15 minutes each"
+   ],
+   [
+    "niyet",
+    "pick simple meals with few ingredients"
+   ],
+   [
+    "llm",
+    "choosing meals that reuse the same vegetables"
+   ],
+   [
+    "arac",
+    "patch_file: writing menu.md",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Day",
+       "Dinner",
+       "Prep"
+      ],
+      [
+       "Mon",
+       "lentil soup",
+       "20 min"
+      ],
+      [
+       "Tue",
+       "veggie pasta",
+       "15 min"
+      ],
+      [
+       "Wed",
+       "egg fried rice",
+       "15 min"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "menu ready",
+    "Three dinners, one shopping trip, no stress.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "saat-farki",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds one meeting time across 4 cities?",
+  "baslik": "Meeting time across 4 cities, solved #Shorts",
+  "aciklama": "9 in the morning in New York is late evening in Tokyo. The agent checks all four.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Time",
+   "Remote",
+   "Shorts"
+  ],
+  "next": "AI sets a daily reminder",
+  "adimlar": [
+   [
+    "mesaj",
+    "a global team",
+    "find a time that works for NY, London, Istanbul, Tokyo"
+   ],
+   [
+    "niyet",
+    "convert one start time to every city"
+   ],
+   [
+    "llm",
+    "start at 09:00 New York (winter time)"
+   ],
+   [
+    "arac",
+    "calculator: converting 09:00 New York",
+    null,
+    null,
+    "tool:file_info",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "City",
+       "Local time"
+      ],
+      [
+       "New York",
+       "09:00"
+      ],
+      [
+       "London",
+       "14:00"
+      ],
+      [
+       "Istanbul",
+       "17:00"
+      ],
+      [
+       "Tokyo",
+       "23:00"
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "time checked",
+    "09:00 in New York. Tokyo is at 23:00, so keep it short.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "hatirlatici-kur",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it sets a daily reminder for you?",
+  "baslik": "AI sets a daily reminder #Shorts",
+  "aciklama": "One sentence becomes a scheduled job. It starts off until you switch it on.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Automation",
+   "Reminder",
+   "Shorts"
+  ],
+  "next": "AI hunts duplicate files before deleting",
+  "adimlar": [
+   [
+    "mesaj",
+    "a small habit",
+    "remind me to drink water every day at 08:30"
+   ],
+   [
+    "niyet",
+    "create a scheduled task"
+   ],
+   [
+    "arac",
+    "cron_manage: add daily 08:30",
+    null,
+    null,
+    "tool:cron_manage",
+    {
+     "t": "metin",
+     "b": "daily 08:30  drink water\nstatus: OFF until you enable it"
+    }
+   ],
+   [
+    "cevap",
+    "reminder created",
+    "Done. It is off until you enable it, so nothing runs by surprise.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kopya-ara",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it hunts duplicate files before deleting anything?",
+  "baslik": "AI hunts duplicate files before deleting #Shorts",
+  "aciklama": "Backup first, then flag copies. Nothing is deleted without you.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Files",
+   "Safety",
+   "Shorts"
+  ],
+  "next": "Why is my WiFi slow? AI finds the real cause",
+  "adimlar": [
+   [
+    "mesaj",
+    "a messy folder",
+    "find duplicate files, but delete nothing"
+   ],
+   [
+    "niyet",
+    "compare files by content, not by name"
+   ],
+   [
+    "arac",
+    "auto_backup: copying the folder first",
+    null,
+    null,
+    "tool:auto_backup"
+   ],
+   [
+    "arac",
+    "file_map: comparing 214 files",
+    null,
+    null,
+    "tool:file_map",
+    {
+     "t": "liste",
+     "l": [
+      "photo_01.jpg = photo_01 (copy).jpg",
+      "notes.txt = notes_old.txt",
+      "video.mp4 = video_final.mp4"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "3 duplicates found",
+    "Backed up first, then flagged 3 duplicates. Nothing deleted until you say so.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "wifi-yavas",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds why your WiFi feels slow?",
+  "baslik": "Why is my WiFi slow? AI finds the real cause #Shorts",
+  "aciklama": "Router, DNS, website: three timings, one clear culprit.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "WiFi",
+   "Network",
+   "Shorts"
+  ],
+  "next": "AI spots a fake bank email",
+  "adimlar": [
+   [
+    "mesaj",
+    "so slow",
+    "my WiFi feels slow, why?"
+   ],
+   [
+    "niyet",
+    "measure each hop: router, DNS, website"
+   ],
+   [
+    "arac",
+    "web_getir: timing 3 steps",
+    null,
+    null,
+    "tool:web_getir",
+    {
+     "t": "grafik",
+     "b": "response time (ms)",
+     "g": " ms",
+     "l": [
+      [
+       "router",
+       3
+      ],
+      [
+       "DNS lookup",
+       420
+      ],
+      [
+       "website",
+       55
+      ]
+     ]
+    }
+   ],
+   [
+    "llm",
+    "DNS is 100x slower than the router"
+   ],
+   [
+    "cevap",
+    "culprit found",
+    "Your WiFi is fine. DNS is slow: switch to 1.1.1.1 or 8.8.8.8.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sahte-mail",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it spots a fake bank email?",
+  "baslik": "AI spots a fake bank email #Shorts",
+  "aciklama": "Four red flags in one message. Learn them once, stay safe.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Security",
+   "Phishing",
+   "Shorts"
+  ],
+  "next": "AI checks its own answer with a calculator",
+  "adimlar": [
+   [
+    "mesaj",
+    "suspicious email",
+    "is this email from my bank real?"
+   ],
+   [
+    "niyet",
+    "check sender, link, tone and request"
+   ],
+   [
+    "arac",
+    "web_baslik: reading the link target",
+    null,
+    null,
+    "tool:web_baslik",
+    {
+     "t": "liste",
+     "l": [
+      "Sender: support@bank-secure-login.xyz ✗",
+      "Urgent: account closes in 2 hours ✗",
+      "Link opens a different site ✗",
+      "Asks for your password ✗"
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "it's phishing",
+    "Fake. Do not click. Open your bank app yourself and report the email.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "kendini-kontrol",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it double-checks its own answer?",
+  "baslik": "AI checks its own answer with a calculator #Shorts",
+  "aciklama": "The first guess was 79. A calculator said 78. The agent fixed it before replying.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Trust",
+   "Accuracy",
+   "Shorts"
+  ],
+  "next": "AI finds why a page loads slowly",
+  "adimlar": [
+   [
+    "mesaj",
+    "a date question",
+    "how many days from March 3 to May 20?"
+   ],
+   [
+    "llm",
+    "first guess: 79 days"
+   ],
+   [
+    "niyet",
+    "don't trust a guess, verify with a tool"
+   ],
+   [
+    "arac",
+    "calculator: 28 (Mar) + 30 (Apr) + 20 (May) = 78",
+    null,
+    null,
+    "tool:file_info",
+    {
+     "t": "tablo",
+     "l": [
+      [
+       "Source",
+       "Answer"
+      ],
+      [
+       "My guess",
+       "79 ✗"
+      ],
+      [
+       "Calculator",
+       "78 ✓"
+      ]
+     ]
+    }
+   ],
+   [
+    "llm",
+    "answer corrected before replying"
+   ],
+   [
+    "cevap",
+    "checked",
+    "78 days. My first guess was 79, so I verified it with a calculator.",
+    "metin"
+   ]
+  ]
+ },
+ {
+  "ad": "sayfa-yavas",
+  "seri": 5,
+  "hook": "What happens inside an AI's brain when it finds why a web page loads slowly?",
+  "baslik": "AI finds why your page loads slowly #Shorts",
+  "aciklama": "One 4 MB image was the whole problem. Fixed in one step.",
+  "etiketler": [
+   "AI",
+   "AIAgent",
+   "Web",
+   "Speed",
+   "Shorts"
+  ],
+  "next": "AI reads a 40-email thread and finds the decision",
+  "adimlar": [
+   [
+    "mesaj",
+    "slow page",
+    "why does my page take almost 2 seconds to load?"
+   ],
+   [
+    "niyet",
+    "measure what is heavy on the page"
+   ],
+   [
+    "arac",
+    "find_in_file: hero.jpg is 4 MB",
+    null,
+    null,
+    "tool:find_in_file"
+   ],
+   [
+    "llm",
+    "a hero image 10x bigger than the screen needs"
+   ],
+   [
+    "arac",
+    "patch_file: resizing hero.jpg to 200 KB",
+    null,
+    null,
+    "tool:patch_file",
+    {
+     "t": "grafik",
+     "b": "page load (ms)",
+     "g": " ms",
+     "l": [
+      [
+       "before",
+       1800
+      ],
+      [
+       "after",
+       240
+      ]
+     ]
+    }
+   ],
+   [
+    "cevap",
+    "page fixed",
+    "One oversized image. Resized, and the page loads about 7x faster.",
+    "metin"
+   ]
+  ]
+ }
+]
