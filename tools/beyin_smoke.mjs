@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import vm from "node:vm";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
+const VCLK = { on: false, t: 0 };
 const FRAMES = parseInt(process.argv[2] || "240", 10);
 
 const HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
@@ -78,7 +79,7 @@ elements["c"] = canvasEl;
 let rafCb = null;
 const sandbox = {
   console, Math, Date, JSON, Object, Array, Set, Map, String, Number, Boolean,
-  isFinite, isNaN, parseInt, parseFloat, performance: { now: () => Date.now() },
+  isFinite, isNaN, parseInt, parseFloat, performance: { now: () => (VCLK.on ? VCLK.t : Date.now()) },
   requestAnimationFrame: (cb) => { rafCb = cb; return 1; },
   setInterval: () => 0, setTimeout: (fn) => 0, clearInterval: noop, clearTimeout: noop,
   devicePixelRatio: 2, innerWidth: 800, innerHeight: 600,
@@ -231,6 +232,18 @@ try {
       ex.stageShow({ kind: "stage", step: st, why: "neden " + st, turn: 1, preview: "merhaba" });
     if (!elements["story"] || !String(elements["story"].innerHTML || "").includes("Cevap hazır"))
       throw new Error("hikaye kartı render edilmedi");
+  }
+  // B (bitiş animasyonu): sanal saatle cevap sonrası yeşil dalga + banner (FIN) kurulmalı, çizim hatasız
+  if (ex.stageShow && sandbox.__fin) {
+    VCLK.on = true; VCLK.t = Date.now();
+    for (const st of ["mesaj", "niyet", "yonlendirici", "llm", "arac", "cevap"])
+      ex.stageShow({ kind: "stage", step: st, why: "neden " + st, turn: 2, preview: "merhaba" });
+    for (let f = 0; f < 3000 && !sandbox.__fin(); f++) { VCLK.t += 16; rafCb(VCLK.t); }
+    const fin = sandbox.__fin();
+    if (!fin || !(fin.nodes >= 1) || fin.sec == null) throw new Error("bitiş animasyonu (FIN) başlamadı");
+    for (let f = 0; f < 120; f++) { VCLK.t += 16; rafCb(VCLK.t); }
+    if (sandbox.__draw && sandbox.__draw.err) throw new Error("bitiş animasyonu çizim hatası");
+    VCLK.on = false;
   }
   elements["tl"].hidden = false;
   if (ex.renderTL) ex.renderTL();
