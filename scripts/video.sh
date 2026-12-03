@@ -68,12 +68,9 @@ uret() {   # $1 = senaryo adi
     sleep 15
   done
   [ $OK = 1 ] && echo "Indi: $F.mp4" || { rm -f "$F.mp4"; echo "Indirilemedi: $S"; return 1; }
+  curl -fL -s -H "$H" -o "$F-kapak.png" "https://raw.githubusercontent.com/$R/${SHA:-short-out}/kapak-$S.png" && echo "Kapak: $F-kapak.png" || rm -f "$F-kapak.png"
   python -m tools.beyin_demo --info "$S" > "$F.txt" 2>/dev/null && echo "Yukleme paketi (baslik/aciklama/hashtag/etiket): $F.txt"
   echo "Elle yukle: python -m tools.yt_paket kopyala $F.mp4"
-  # Oto-yukleme: yalniz state/yt_token.json varsa (python -m tools.youtube_upload auth). Kapat: LOS_YT=0
-  if [ "${LOS_YT:-1}" = 1 ] && [ -f state/yt_token.json ] && [ -f "$F.txt" ]; then
-    python -m tools.youtube_upload upload "$F.mp4" "$F.txt"
-  fi
 }
 
 if [ "$1" = seri5 ]; then

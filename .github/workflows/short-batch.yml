@@ -70,6 +70,7 @@ jobs:
             python3 -m tools.beyin_demo --info "$s" > "out/short-$s.txt" || true
             pip install -q pillow && python3 -m tools.kapak "$s" "out/kapak-$s.png" || echo "::warning::kapak uretilemedi: $s"
             python3 -m tools.video_kontrol "out/short-$s.mp4" --gha || echo "::warning::video_kontrol HATA: $s"
+            [ -f "out/kapak-$s.png" ] && { python3 -m tools.kapak --gom "out/short-$s.mp4" "out/kapak-$s.png" || echo "::warning::kapak gomulemedi: $s"; }
             rm -f out/kare*.png
           done
           ls -la out
