@@ -5,12 +5,22 @@
 #   bash scripts/video.sh seri [saniye] [hiz]         # 10 videoluk YouTube serisi (baslik .txt ile)
 #   bash scripts/video.sh seri2 [saniye] [hiz]        # 10 yeni video (tablo/grafik/harita/kod sonuclu)
 #   bash scripts/video.sh hepsi [saniye] [hiz]        # tüm senaryolar sırayla
+#   bash scripts/video.sh kalan                       # hangileri uretildi / ne kaldi
+#   Daha once uretilmis senaryolar atlanir (Download/video/); zorla: LOS_FORCE=1 bash scripts/video.sh ...
 # Token: $GH_TOKEN, yoksa state/gh_token, yoksa sorar (ekranda görünmez).
 set -u
 cd "$(dirname "$0")/.." || exit 1
 R=${LOS_REPO:-los03/losmanchos}; A=https://api.github.com/repos/$R
 command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
 [ "${1:-}" = liste ] || [ -z "${1:-}" ] && { echo "Senaryolar:"; python -m tools.beyin_demo --list | sed 's/^/  /'; echo; echo "Kullanim: bash scripts/video.sh <senaryo|hepsi> [saniye] [hiz] [\"gorev\"]"; exit 0; }
+if [ "${1:-}" = kalan ]; then   # hangi videolar uretildi / ne kaldi (token gerekmez)
+  B=~/storage/downloads; [ -d "$B" ] || B=~; D=$B/video; n=0; t=0
+  for s in $(python -m tools.beyin_demo --list seri) $(python -m tools.beyin_demo --list seri2); do
+    t=$((t+1))
+    if ls "$D"/short-"$s"-[0-9][0-9][0-9][0-9][0-9][0-9].mp4 >/dev/null 2>&1; then echo "  [x] $s"; n=$((n+1)); else echo "  [ ] $s"; fi
+  done
+  echo "Uretilen: $n / $t   (kalan: $((t-n)))"; exit 0
+fi
 [ -z "${GH_TOKEN:-}" ] && [ -f state/gh_token ] && GH_TOKEN=$(cat state/gh_token)
 [ -z "${GH_TOKEN:-}" ] && { read -rs -p "GitHub token: " GH_TOKEN; echo; }
 H="Authorization: Bearer $GH_TOKEN"
@@ -20,6 +30,9 @@ SEC=${2:-175}; HIZ=${3:-0.6}; GOREV=${4:-}; BASLIK=${5:-}
 
 uret() {   # $1 = senaryo adi
   local S=$1 PREV ID ST TOT DON CUR P F B E J T0 NAME
+  if [ "${LOS_FORCE:-0}" != 1 ] && ls "$OUTD"/short-"$S"-[0-9][0-9][0-9][0-9][0-9][0-9].mp4 >/dev/null 2>&1; then
+    echo "[$S] zaten uretilmis, atlandi (zorla yeniden: LOS_FORCE=1)"; return 0
+  fi
   PREV=$(curl -s -H "$H" "$A/actions/workflows/short.yml/runs?per_page=1" | jq -r '.workflow_runs[0].id // 0')
   curl -s -o /dev/null -w "tetik: %{http_code}\n" -X POST -H "$H" $A/actions/workflows/short.yml/dispatches \
     -d "$(jq -n --arg s "$S" --arg sec "$SEC" --arg h "$HIZ" --arg g "$GOREV" --arg b "$BASLIK" '{ref:"claude/continue",inputs:{seconds:$sec,senaryo:$s,hiz:$h,gorev:$g,baslik:$b}}')"
