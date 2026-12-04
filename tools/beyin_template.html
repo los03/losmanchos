@@ -557,13 +557,13 @@ setInterval(function(){if(SHORT&&CSQ&&!CW_BUSY){var q=CSQ;CSQ=null;cs0(q)}},120)
 
 /* KOD ONCE, ISLEM SONRA: arac/LLM olayinda once kod paneli yazilir (codeShow), dugum nabzi/ok/feed ancak yazim bitince (CW_BUSY dusunce, kuyruk bos) calisir; olaylar FIFO, en fazla 9 sn bekler, replay'de beklemez. */
 var AQ=[],AQR=false;function aqOk(k){return !k||!CODE[k]||!cwOn||(cwK===k&&CW_TY&&!CSQ)||(!CW_BUSY&&!CSQ)}
-function aqRun(){if(!AQ.length){AQR=false;return}AQR=true;var j=AQ[0];if(aqOk(j.k)||Date.now()-j.t>12000||replaying){AQ.shift();try{j.f()}catch(_){}setTimeout(aqRun,0)}else setTimeout(aqRun,100)}
+function aqRun(){if(!AQ.length){AQR=false;return}AQR=true;var j=AQ[0];if((aqOk(j.k)&&!JMP_ON)||Date.now()-j.t>14000||replaying){AQ.shift();try{j.f()}catch(_){}setTimeout(aqRun,0)}else setTimeout(aqRun,100)}
 function afterCode(f,k){if(replaying&&!AQ.length){f();return}AQ.push({t:Date.now(),f:f,k:k});if(!AQR)aqRun()}
 var te0=toolEv,em0=emit;window.__dbg=function(){return[AQ.length,AQ[0]&&AQ[0].k,!!CW_BUSY,!!CW_TY,cwK,CSQ,OUTP,QUE.length].join("|")};
 /* ATLAMA: kod yazimi bitince kamera hedef noron'a ATLAR; kart: yol (gelinen->gidilen), ne yapiyor, kollar (gelen/giden), noronun kodu. 650 ms sonra nabiz baslar, 3 sn sonra kamera geri doner. */
-var JMP_T=0,JMP_PREV=null;
-function jmpHide(){clearTimeout(JMP_T);var j=$("jmp");if(j)j.hidden=true;if(JMP_PREV){V.x=JMP_PREV.x;V.y=JMP_PREV.y;JMP_PREV=null}}
-function jumpTo(id,from,doing,ck){var n=byId[id],j=$("jmp");if(!n||!j||replaying)return false;jmpHide();var sh=typeof SHORT!=="undefined"&&SHORT,col=nc(n);
+var JMP_T=0,JMP_PREV=null,JMP_ON=false,JMP_LAST="",JMP_LT=0;
+function jmpHide(){JMP_ON=false;clearTimeout(JMP_T);var j=$("jmp");if(j)j.hidden=true;if(JMP_PREV){V.x=JMP_PREV.x;V.y=JMP_PREV.y;JMP_PREV=null}}
+function jumpTo(id,from,doing,ck){var n=byId[id],j=$("jmp");if(!n||!j||replaying||JMP_ON||(id===JMP_LAST&&Date.now()-JMP_LT<5000))return false;jmpHide();JMP_LAST=id;JMP_LT=Date.now();var sh=typeof SHORT!=="undefined"&&SHORT,col=nc(n);
 JMP_PREV={x:V.x,y:V.y};V.x=-n.x*V.k;V.y=-n.y*V.k;try{camT=null}catch(_){}light(id,4500);
 var ins=E.filter(function(e){return e.b===n}).map(function(e){return e.a.id}),outs=E.filter(function(e){return e.a===n}).map(function(e){return e.b.id});ins.concat(outs).slice(0,10).forEach(function(i){light(i,2500)});
 var pth=(from&&byId[from]?bfs(from,id):[]).map(function(i){return i.replace("tool:","")});
@@ -574,14 +574,14 @@ if(pth.length>1)row(sh?"route":"yol",pth.join(" → "));
 row(sh?"doing":"ne yapıyor",doing);
 var sf=function(a){return a.length?a.slice(0,4).map(function(i){return i.replace("tool:","")}).join(", ")+(a.length>4?" +"+(a.length-4):""):"-"};
 row(sh?"arms in":"kollar ←",sf(ins));row(sh?"arms out":"kollar →",sf(outs));
-var c=CODE[ck];if(!c){var fk=id.replace(/^tool:/,"").replace(/\./g,"/")+".py",ks=Object.keys(CODE);for(var q=0;q<ks.length;q++)if(CODE[ks[q]].f===fk||CODE[ks[q]].f.slice(-fk.length)===fk){c=CODE[ks[q]];break}}if(!c)c=CODE["stage:llm"];if(c&&c.t){var tx=c.t;try{if(sh&&typeof en==="function")tx=en(tx)}catch(_){}var ls=tx.split("\n").filter(function(x){return x.trim()}).slice(0,5),pr=document.createElement("pre");pr.textContent=c.f+(c.h?":"+c.h:"")+"\n"+ls.join("\n");j.appendChild(pr)}else if(n.doc&&!sh)row("ne işe yarar",String(n.doc).slice(0,120));
-j.hidden=false;JMP_T=setTimeout(jmpHide,2600);return true}
-toolEv=function(e){jmpHide();codeShow("tool:"+e.name);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=(sh?"running tool ":"araç çalışıyor: ")+e.name+(e.ok?"":(sh?" ✗ FAILED":" ✗ HATA"))+(e.secs!=null?" · "+e.secs+(sh?"s":" sn"):"");if(jumpTo("tool:"+e.name,"agent.loop",dn,"tool:"+e.name))setTimeout(function(){te0(e)},650);else te0(e)},"tool:"+e.name)};
+var c=CODE[ck]||CODE["node:"+id];if(!c){var fk=id.replace(/^tool:/,"").replace(/\./g,"/")+".py",ks=Object.keys(CODE);for(var q=0;q<ks.length;q++)if(CODE[ks[q]].f===fk||CODE[ks[q]].f.slice(-fk.length)===fk){c=CODE[ks[q]];break}}if(!c)c=CODE["stage:llm"];if(c&&c.t){var tx=c.t;try{if(sh&&typeof en==="function")tx=en(tx)}catch(_){}var ls=tx.split("\n").filter(function(x){return x.trim()}).slice(0,5),pr=document.createElement("pre");pr.textContent=c.f+(c.h?":"+c.h:"")+"\n"+ls.join("\n");j.appendChild(pr)}else if(n.doc&&!sh)row("ne işe yarar",String(n.doc).slice(0,120));
+j.hidden=false;JMP_ON=true;JMP_T=setTimeout(jmpHide,2600);return true}
+toolEv=function(e){codeShow("tool:"+e.name);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=(sh?"running tool ":"araç çalışıyor: ")+e.name+(e.ok?"":(sh?" ✗ FAILED":" ✗ HATA"))+(e.secs!=null?" · "+e.secs+(sh?"s":" sn"):"");if(jumpTo("tool:"+e.name,"agent.loop",dn,"tool:"+e.name))setTimeout(function(){te0(e)},650);else te0(e)},"tool:"+e.name)};
 emit=function(s){codeShow("stage:llm");em0(s)};
 /* ATLAMA, hikaye adimlari (mesaj/niyet/yonlendirici/llm/arac/cevap): ayni sira. stageShow icindeki ikinci codeShow (cwK sifirlanip kodu bastan yazdirirdi) tek seferlik atlanir. */
 var CS_SKIP=null,cs1=codeShow;codeShow=function(k){if(CS_SKIP===k){CS_SKIP=null;return}return cs1(k)};
 var ss0=stageShow;
-stageShow=function(e){var m=STGM[e.step];if(!m||replaying)return ss0(e);jmpHide();var tn=e.step==="arac"&&e.why?"tool:"+((String(e.why).match(/^[\w.]+/)||[""])[0]):"",tk=tn&&byId[tn]&&CODE[tn]?tn:"";codeShow(tk||"stage:"+e.step);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=String(m[2]).replace(/^\S+\s/,"")+(e.why?" · "+e.why:"");var go=function(){CS_SKIP="stage:"+e.step;try{ss0(e)}finally{CS_SKIP=null}};if(jumpTo(tk||m[1],m[0],dn,tk||"stage:"+e.step))setTimeout(go,650);else go()},tk||"stage:"+e.step)};
+stageShow=function(e){var m=STGM[e.step];if(!m||replaying)return ss0(e);var tn=e.step==="arac"&&e.why?"tool:"+((String(e.why).match(/^[\w.]+/)||[""])[0]):"",tk=tn&&byId[tn]&&CODE[tn]?tn:"";codeShow(tk||"stage:"+e.step);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=String(m[2]).replace(/^\S+\s/,"")+(e.why?" · "+e.why:"");var go=function(){CS_SKIP="stage:"+e.step;try{ss0(e)}finally{CS_SKIP=null}};if(jumpTo(tk||m[1],m[0],dn,tk||"stage:"+e.step))setTimeout(go,650);else go()},tk||"stage:"+e.step)};
 /* DEVIR #6-1: CTA BITIS KARTI (yalniz SHORT): outro'da Like / Follow(->Following ✓) / bildirim zili + 'Next:' (senaryo 'next' alani, window.__next). Ses yok. */
 if(SHORT){var cta=document.createElement("div");cta.id="cta";cta.innerHTML='<div class="q">Enjoyed it?</div><div class="row"><span class="b like">👍 Like</span><span class="b fol" id="ctaf">➕ Follow</span><span class="b bell"><i>🔔</i> Turn on notifications</span></div><div class="nx" id="ctan"></div>';document.body.appendChild(cta)}
 var os0=outroStart;outroStart=function(){os0();if(!SHORT)return;var n=$("ctan"),f=$("ctaf");if(n)n.textContent=window.__next?"Next: "+window.__next:"New AI brain video every week";if(f){f.textContent="➕ Follow";setTimeout(function(){f.textContent="✔ Following"},2300)}};
