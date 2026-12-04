@@ -20,11 +20,11 @@ def test_mercek_hata_yutar_ana_sayfayi_bozmaz():
 
 
 def test_video_modu_beyin_silueti_ve_bolge_renkleri():
-    """Video: silüet yok (arka plan + HUD), nöronlar bölge renginde, bölge halkaları açık."""
+    """Video: silüet ve halo yok; sinematik tek renk turkuaz ağ."""
     assert "function drawBrain(){if(SHORT)return drawHUD();if(BRAIN3D)return drawBrain3D();" in T   # videoda silüet (iki yarım küre) yok
     assert "KK=.9*rh" not in T                       # videoda beyin silüeti çizilmez
-    assert 'n.kind==="ext"?onc(n):"#8fdcff"' not in T  # tek renk düzleştirme kalktı
-    assert "if(SHORT)LENS=3;" in T                   # bölge halkaları videoda açık
+    assert 'n.kind==="ext"?onc(n):"#8fdcff"' in T   # video: sinematik tek renk turkuaz ag geri (bolge renkleri bozuyordu)
+    assert "if(SHORT)LENS=3;" not in T               # videoda bolge halkasi yok
 
 
 def test_video_etiketleri_ingilizce_ve_okunur_panel():
@@ -46,3 +46,16 @@ def test_video_kod_paneli_goreve_ait():
         assert k in D, k
     assert "if(c.pre)for(let q=0;q<c.pre" in T                        # onceki satirlar aninda gorunur
     assert 'SHORT?[...new Set(["task.py"].concat(Object.keys(VIS),[act]))]' in T   # agac: yalniz acilan dosyalar
+
+
+def test_video_sakin_kod_yazimi_ve_kisa_kapak():
+    D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+    assert "const INTRO=SHORT?3500:0;" in D and "setTimeout(play,600+INTRO);" in D
+    assert 'CODE["task:0"]' in D and "calm:1" in D                    # panel bos baslamaz: baslik satirlari
+    assert "const cps=c.calm?24:" in T and "&&!c.calm" in T           # sabit hiz, yazim-hatasi ve okuma atlamasi yok
+
+
+def test_video_sakin_mod_bekleme_kisa():
+    assert "setTimeout(go,c.calm?150:1100)" in T and "c.calm?1200:Math.max(4000" in T
+    D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+    assert "pre:HDR.length-1,calm:1" in D                              # baslik satirlari yazilmadan aninda gorunur
