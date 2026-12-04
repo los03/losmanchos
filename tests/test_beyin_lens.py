@@ -59,3 +59,17 @@ def test_video_sakin_mod_bekleme_kisa():
     assert "setTimeout(go,c.calm?150:1100)" in T and "c.calm?1200:Math.max(4000" in T
     D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
     assert "pre:HDR.length-1,calm:1" in D                              # baslik satirlari yazilmadan aninda gorunur
+
+
+def test_video_editor_v2_ve_hareketli_noktalar():
+    D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+    # editor: sekmeler + durum cubugu + kirpma + jargonsuz baslik
+    for k in ("function edDecor", "function edTrim", "if(SHORT)edDecor(c,k);", "if(c&&SHORT&&!c.calm)c=edTrim(c);",
+              "body.short #cw .tabs{", "body.short #cw .sb{", "body.short #cw .ft{display:none}", '"agent plan"'):
+        assert k in T, k
+    # acilista sizan sahte olaylar (list_skills/mcp_listele) videoda kapali
+    assert "if(SHORT)evq.length=0;" in T
+    # hareketli noktalar: iz (comet) + surekli kivilcim. Kivilcim pulse() sarmalayicisindan GECMEMELI (aktif kart yapisir -> busyC kilitlenir, hikaye donar)
+    assert "const ff=f-kk*.06" in T and "q.spark" in T
+    assert "P.push({p:[e.a.id,e.b.id],t:0,c:\"#7fe3ff\"" in D and "spark:1" in D
+    assert "pulse([e.a.id,e.b.id]" not in D
