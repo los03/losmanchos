@@ -80,6 +80,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             get_store().begin_task()
         except Exception:
             pass
+        try:                                # token olcumu: gorev basi
+            from tools.meter import get_meter
+            get_meter().begin_task(getattr(self, "_original_message", "")
+                                   or getattr(self, "_last_user_message", "") or "task")
+        except Exception:
+            pass
         try:
             from agent.context_pack import observe
             msg = getattr(self, "_original_message", "") or getattr(self, "_last_user_message", "") or ""
@@ -109,6 +115,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         try:
             from tools.distill import get_store
             get_store().end_task(failed=failed)
+        except Exception:
+            pass
+        try:                                # token olcumu: gorev sonu -> state/meter.jsonl
+            from tools.meter import get_meter
+            get_meter().end_task()
         except Exception:
             pass
         try:
