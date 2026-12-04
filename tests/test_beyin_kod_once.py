@@ -17,4 +17,4 @@ def test_atlama_karti():
     # kod bitince kamera noron'a atlar; kart: yol, ne yapiyor, kollar, kod
     assert '<div id="jmp" hidden></div>' in T and "function jumpTo(id,from,doing,ck)" in T
     assert "V.x=-n.x*V.k;V.y=-n.y*V.k" in T and "setTimeout(function(){te0(e)},650)" in T
-    assert 'row(sh?"arms in":"kollar ←"' in T and "JMP_T=setTimeout(jmpHide,3000)" in T
+    assert 'row(sh?"arms in":"kollar ←"' in T and "JMP_T=setTimeout(jmpHide,2600)" in T
