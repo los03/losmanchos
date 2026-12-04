@@ -594,7 +594,31 @@ def _win(lines, i, rel, before=5, after=9):
     return {"f": rel, "a": a + 1, "h": i + 1, "t": "\n".join(l.rstrip()[:110] for l in lines[a:b])}
 
 
-def code_index(tool_names=(), cap=140_000):
+_TOP_RE = re.compile(r"^(?:async\s+def|def|class)\s+\w+")
+
+
+def _node_code(node_ids, cap=120_000):
+    """Kendi kodu olmayan her modul noronu icin gercek kaynaktan kisa parca (ilk sinif/fonksiyon). Yalniz okur."""
+    out, size = {}, 0
+    for nid in node_ids:
+        nid = str(nid)
+        if nid.startswith(("tool:", "ext:", "nokta:", "ajan:")) or not re.fullmatch(r"[\w.]+", nid):
+            continue
+        rel = nid.replace(".", "/") + ".py"
+        try:
+            ls = (ROOT / rel).read_text(encoding="utf-8").split("\n")
+        except (OSError, UnicodeDecodeError):
+            continue
+        i = next((k for k, l in enumerate(ls) if _TOP_RE.match(l)), 0)
+        w = _win(ls, i, rel, 0, 10)
+        size += len(w["t"])
+        if size > cap:
+            break
+        out["node:" + nid] = w
+    return out
+
+
+def code_index(tool_names=(), cap=140_000, node_ids=()):
     """Kod penceresi için GERÇEK kaynak parçaları: stage kancaları (agent/loop.py) + araç fonksiyonları.
     Sayfa yalnız gösterir; dosya yazmaz/çalıştırmaz. Boyut cap'i ile sınırlı (token/sayfa tedbiri)."""
     out = {}
@@ -626,6 +650,7 @@ def code_index(tool_names=(), cap=140_000):
         size += len(out[k]["t"])
         if size > cap:
             del out[k]
+    out.update(_node_code(node_ids))
     return out
 
 
@@ -633,7 +658,7 @@ def code_index(tool_names=(), cap=140_000):
 def render(data, live=False):
     tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
     data_js = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    code_js = json.dumps(code_index([str(n.get("id"))[5:] for n in (data or {}).get("nodes", []) if str(n.get("id", "")).startswith("tool:")]), ensure_ascii=False).replace("<", "\\u003c")
+    code_js = json.dumps(code_index([str(n.get("id"))[5:] for n in (data or {}).get("nodes", []) if str(n.get("id", "")).startswith("tool:")], node_ids=[n.get("id") for n in (data or {}).get("nodes", [])]), ensure_ascii=False).replace("<", "\\u003c")
     # Tek geçişte, SIRAYLA ve YALNIZ şablondaki sentinel'leri değiştir. Enjekte edilen
     # JSON (ör. exec.src içindeki bu dosyanın kaynağı) aynı sentinel metnini içerebilir;
     # re.sub değiştirilen metni yeniden taramadığından bu güvenli (zincirleme replace bozuyordu).
