@@ -25,3 +25,15 @@ def test_video_modu_beyin_silueti_ve_bolge_renkleri():
     assert "KK=.9*rh" not in T                       # videoda beyin silüeti çizilmez
     assert 'n.kind==="ext"?onc(n):"#8fdcff"' not in T  # tek renk düzleştirme kalktı
     assert "if(SHORT)LENS=3;" in T                   # bölge halkaları videoda açık
+
+
+def test_video_etiketleri_ingilizce_ve_okunur_panel():
+    """Video İngilizce: ajan:→agent:, çalıştı→ran, bölge etiketleri; kod panelinde dar dosya ağacı, küçük filigran."""
+    assert 'r.replace(/^ajan:/,"agent:")' in T and "'ran'" in T and "'ERROR'" in T
+    assert 'LBLE={agent:"agent",tools:"tool code",arac:"LLM tools"' in T and "SHORT&&LBLE[r]" in T
+    assert "body.short #cw .ft{flex:0 0 auto;width:auto;max-width:24%" in T
+    assert "body.short #wm{top:8.6%;font-size:min(18px,3.4vw)" in T
+
+
+def test_video_merkez_dugum_etiketleri_short_ile():
+    assert 't:(SHORT&&n.kind==="ext"?short(n.id)' in T

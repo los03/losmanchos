@@ -63,3 +63,4 @@ Parça biter bitmez buraya 1-2 satır yaz (token bitebilir).
 - [2026-12-04] [x] VIDEO BEYNI: SHORT modunda drawHUD'dan sonra beyin silueti de cizilir (video alanina sigdirilmis, KK=.9*rh/732), noronlar bolge renginde (eski tek renk #8fdcff kalkti), bolge halkalari acik (SHORT: hafif). node-canvas+jsdom ile gozle dogrulandi (Path2D=@napi-rs/canvas). Gercek mp4 Actions'ta denenmedi.
 - [2026-12-04] [x] VIDEO: beyincik halkalari + sap videodan kaldirildi (SHORT?[]:[P.cb,P.st]); silüet KK=.9*rh/560.
 - [2026-12-04] [x] VIDEO: beyin silueti (iki yarim kure) tamamen kaldirildi; video = HUD arka plani + bolge renkli noronlar + hafif bolge halkalari.
+- [2026-12-04] [x] VIDEO OKUNURLUK: ajan:->agent:, calisti->ran/ERROR, bolge etiketleri Ingilizce (LBLE), merkez dugum etiketleri short() ile, filigran kucuk (body.short #wm), kod panelinde dosya agaci %24 + pre 11px. DOM yerlesimi gercek tarayicida denenmedi (yalniz canvas dogrulandi).
