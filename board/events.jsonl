@@ -10,3 +10,6 @@
 {"ts": "2026-12-04T12:18:31+00:00", "ev": "claim", "id": "613a28", "who": "termux-vm-4865"}
 {"ts": "2026-12-04T12:18:32+00:00", "ev": "release", "id": "613a28", "who": "termux-vm-4865", "note": "yayınlanamadı"}
 {"ts": "2026-12-04T12:18:32+00:00", "ev": "done", "id": "613a28", "who": "termux-vm-4936", "note": "belirsiz/bos direktif; HANDOFF acik [~] isleri telefon dogrulamasi gerektirir, burada yapilacak is yok. Eski [~] DEVIR#4 + SINEMATIK v7 kapatildi"}
+{"ts": "2026-12-04T12:19:20+00:00", "ev": "done", "id": "4090f5", "who": "termux-localhost-11588", "note": "test_ekran + test_tarayici testleri geciyor (tam suit 2181 gecti); eski kirmizi giderilmis"}
+{"ts": "2026-12-04T12:19:20+00:00", "ev": "claim", "id": "613a28", "who": "claude-chat"}
+{"ts": "2026-12-04T12:19:20+00:00", "ev": "done", "id": "613a28", "who": "claude-chat", "note": "belirsiz/bos direktif; HANDOFF acik [~] isleri telefon dogrulamasi gerektirir. Bayat [~] satirlari kapatildi, HANDOFF 37->4.7 KB"}
