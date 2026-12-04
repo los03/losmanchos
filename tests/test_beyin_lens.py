@@ -22,6 +22,6 @@ def test_mercek_hata_yutar_ana_sayfayi_bozmaz():
 def test_video_modu_beyin_silueti_ve_bolge_renkleri():
     """Videoda beyin kayboluyordu: drawHUD'dan sonra silüet de çizilir, nöronlar bölge renginde kalır."""
     assert "function drawBrain(){if(SHORT)drawHUD();else if(BRAIN3D)return drawBrain3D();" in T
-    assert "KK=.9*rh/732" in T                       # silüet video alanına sığar
+    assert "KK=.9*rh/560" in T and "SHORT?[]:[P.cb,P.st]" in T   # silüet sığar; videoda beyincik/sap yok
     assert 'n.kind==="ext"?onc(n):"#8fdcff"' not in T  # tek renk düzleştirme kalktı
     assert "if(SHORT)LENS=3;" in T                   # bölge halkaları videoda açık
