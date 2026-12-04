@@ -548,13 +548,19 @@ var OUTRO=false;
 var sfx0=sfx;sfx=function(k,a){if(OUTRO)return;return sfx0(k,a)};
 function outroStart(){OUTRO=true;document.body.classList.add("outro");window.__outroAt=now()}
 window.__outro=function(){return OUTRO};
-var of9=frame;frame=function(ts){if(OUTRO){return}of9(ts);try{if(SHORT&&FIN&&!OUTRO&&now()-FIN.t0>2800&&!CW_BUSY&&!OUTP&&!CSQ&&!QUE.length)outroStart()}catch(_){}};
+var of9=frame;frame=function(ts){if(OUTRO){return}of9(ts);try{if(SHORT&&FIN&&!OUTRO&&now()-FIN.t0>2800&&!CW_BUSY&&!OUTP&&!CSQ&&!AQ.length&&!QUE.length)outroStart()}catch(_){}};
 
 /* SHORT v10: KOD PANELI SIRALI. Yazim/okuma (CW_BUSY) surerken gelen farkli codeShow istegi atlamaz: son istek CSQ'ya girer, CW_BUSY dusunce calisir (yazim yarida kesilmez). */
 var CSQ=null,cs0=codeShow;
 codeShow=function(k){if(SHORT&&CW_BUSY){if(k!==cwK)CSQ=k;return}return cs0(k)};
 setInterval(function(){if(SHORT&&CSQ&&!CW_BUSY){var q=CSQ;CSQ=null;cs0(q)}},120);
 
+/* KOD ONCE, ISLEM SONRA: arac/LLM olayinda once kod paneli yazilir (codeShow), dugum nabzi/ok/feed ancak yazim bitince (CW_BUSY dusunce, kuyruk bos) calisir; olaylar FIFO, en fazla 9 sn bekler, replay'de beklemez. */
+var AQ=[],AQR=false;function aqRun(){if(!AQ.length){AQR=false;return}AQR=true;var j=AQ[0];if((!CW_BUSY&&!CSQ)||Date.now()-j.t>9000||replaying){AQ.shift();try{j.f()}catch(_){}setTimeout(aqRun,0)}else setTimeout(aqRun,100)}
+function afterCode(f){if(replaying&&!AQ.length){f();return}AQ.push({t:Date.now(),f:f});if(!AQR)aqRun()}
+var te0=toolEv,em0=emit;
+toolEv=function(e){codeShow("tool:"+e.name);afterCode(function(){te0(e)})};
+emit=function(s){codeShow("stage:llm");afterCode(function(){em0(s)})};
 /* DEVIR #6-1: CTA BITIS KARTI (yalniz SHORT): outro'da Like / Follow(->Following ✓) / bildirim zili + 'Next:' (senaryo 'next' alani, window.__next). Ses yok. */
 if(SHORT){var cta=document.createElement("div");cta.id="cta";cta.innerHTML='<div class="q">Enjoyed it?</div><div class="row"><span class="b like">👍 Like</span><span class="b fol" id="ctaf">➕ Follow</span><span class="b bell"><i>🔔</i> Turn on notifications</span></div><div class="nx" id="ctan"></div>';document.body.appendChild(cta)}
 var os0=outroStart;outroStart=function(){os0();if(!SHORT)return;var n=$("ctan"),f=$("ctaf");if(n)n.textContent=window.__next?"Next: "+window.__next:"New AI brain video every week";if(f){f.textContent="➕ Follow";setTimeout(function(){f.textContent="✔ Following"},2300)}};
