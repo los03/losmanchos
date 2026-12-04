@@ -29,13 +29,27 @@ const DUR=+((/[?&]dur=(\d+)/.exec(location.search)||[0,56])[1]),TAIL=9000,DL=Dat
 setInterval(()=>{N.filter(n=>n.id.startsWith("ajan:")).forEach(n=>{n.task="boşta";n.on=false})},500);
 /* kod yazimi bitmeden sonraki dugume gecme: en az ST bekle, sonra CW_BUSY dusene kadar bekle */
 /* arac adimi -> GERCEK arac fonksiyonu (farkli dosyalar acilir; stage:arac icin kod yok, panel loop.py'de takili kaliyordu). 5. alan [4] ile elle verilebilir: "tool:ad" */
-const TK=[[/writing file|file fixed|patch/,"tool:patch_file"],[/fetch|robots/,"tool:web_getir"],[/read_file/,"tool:read_file"],[/scan/,"tool:web_ac"],[/test|passed/,"tool:affected_tests"],[/find_nodes|extracted|grouping|grep/,"tool:file_map"]];
+const TK=[[/writing file|file fixed|patch/,"tool:patch_file"],[/fetch|robots/,"tool:web_getir"],[/read_file/,"tool:read_file"],[/scan/,"tool:web_ac"],[/test|passed/,"tool:affected_tests"],[/find_nodes|extracted|grouping|grep/,"tool:file_map"],[/retry|error fed/,"tool:web_ac"]];
 function toolKey(a){if(a[4])return a[4];const t=String(a[1]).toLowerCase();for(const r of TK)if(r[0].test(t))return r[1];return"tool:file_info"}
 const SELQ=(/[?&]s=([^&]+)/.exec(location.search)||[0,""])[1],SELI=NAMES.indexOf(decodeURIComponent(SELQ)),SEL=SELI>=0?SELI:(/^\d+$/.test(SELQ)&&+SELQ<J.length?+SELQ:-1);
 const GOREV=((/[?&]gorev=([^&]+)/.exec(location.search)||[0,""])[1]);
-function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();let i=0;
+/* VIDEO: panelde GOREVE ait kod. loop.py ic kodu yerine bu kosunun kendi adimlarindan uretilen task.py buyur; arac adiminda gercek arac kodu acilir */
+const TL=[];function tq(s,n){s=String(s||"").replace(/ +/g," ").trim();return s.length>n?s.slice(0,n-1)+"...":s}
+function taskLine(a){const w=tq(a[1],40),p=tq(a[2]||a[1],40);switch(a[0]){
+ case"mesaj":return"task = "+JSON.stringify(tq(a[2]||a[1],60));
+ case"niyet":return"intent = classify(task)  # "+w;
+ case"yonlendirici":return"route = pick_route(intent)  # "+w;
+ case"llm":return"plan = llm.ask(task)  # "+p;
+ case"arac":return"res = "+toolKey(a).replace("tool:","")+"(...)  # "+w;
+ case"cevap":return"reply = write_reply(plan, res)  # "+w;
+ default:return"step("+JSON.stringify(a[0])+")  # "+w}}
+function taskCode(a){TL.push(taskLine(a));if(a[0]==="arac")return;const n=TL.length,key="task:"+n;CODE[key]={f:"task.py",a:1,h:n,t:TL.join("\n"),pre:n-1};okc(key)}
+window.__taskCode=taskCode;window.__TL=TL;
+if(SHORT){const _cs=codeShow;codeShow=function(k){if(!window.__okc)return;return _cs.apply(this,arguments)}}   /* panel yalniz oynatici kendi adimi icin acilir (acilis olaylari/loop.py kodu degil) */
+function okc(k){window.__okc=1;try{codeShow(k)}finally{window.__okc=0}}
+function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();TL.length=0;let i=0;
  const hkE=document.getElementById("hook"),BQ=/[?&]baslik=([^&]+)/.exec(location.search);window.__next=decodeURIComponent((/[?&]sonraki=([^&]+)/.exec(location.search)||[0,encodeURIComponent(NEXTS[ORD[0]]||"")])[1].replace(/\+/g," "));if(SHORT&&hkE)hkE.textContent="🧠 "+(BQ?decodeURIComponent(BQ[1].replace(/\+/g," ")):(HOOKS[ORD[0]]||HOOKS[5]));
- const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])codeShow(k)}if(a[5]&&window.outShow)outShow(a[5]);const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(9500,Math.min(20000,(DL-s0)/rem-4000)):ST;
+ const go=()=>{if(i>=j.length){if(!SHORT)setTimeout(play,9000);return}const a=j[i++];USE[MOD[a[0]]]=(USE[MOD[a[0]]]||0)+4;stageShow({kind:"stage",step:a[0],why:a[1],preview:a[2],out:a[3],turn,t:Date.now()/1000});if(SHORT)taskCode(a);if(a[0]==="arac"){const k=toolKey(a);if(k&&typeof CODE!=="undefined"&&CODE[k])okc(k)}if(a[5]&&window.outShow)outShow(a[5]);const s0=Date.now(),rem=j.length-i,ST2=SHORT&&rem>0?Math.max(9500,Math.min(20000,(DL-s0)/rem-4000)):ST;
   const late=false;   /* kod yazimi/okuma bitmeden sonraki adima GECME (geride kalsa da) */
   (function w(){if(Date.now()-s0>=ST2&&(late||!window.CW_BUSY)&&!(window.__outBusy&&window.__outBusy()))setTimeout(go,4000);else if(Date.now()-s0>60000)go();else setTimeout(w,200)})()};go()}
 /* SHORT KAPAK KARTI: videonun ilk ~4.5 sn'sinde baslik buyuk gorunur (kapak gorseliyle ayni dil), sonra demo baslar */

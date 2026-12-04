@@ -37,3 +37,12 @@ def test_video_etiketleri_ingilizce_ve_okunur_panel():
 
 def test_video_merkez_dugum_etiketleri_short_ile():
     assert 't:(SHORT&&n.kind==="ext"?short(n.id)' in T
+
+
+def test_video_kod_paneli_goreve_ait():
+    """Video: panel loop.py ic kodu yerine kosunun adimlarindan uretilen task.py + gercek arac kodu gosterir."""
+    D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+    for k in ("function taskCode", "function okc(k)", "if(SHORT)taskCode(a);", "window.__okc", "TL.length=0;", '[/retry|error fed/,"tool:web_ac"]'):
+        assert k in D, k
+    assert "if(c.pre)for(let q=0;q<c.pre" in T                        # onceki satirlar aninda gorunur
+    assert 'SHORT?[...new Set(["task.py"].concat(Object.keys(VIS),[act]))]' in T   # agac: yalniz acilan dosyalar
