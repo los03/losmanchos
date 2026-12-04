@@ -275,15 +275,29 @@ class DeepSeekClient:
         """Sarmalayici: damitma verisi (tools.distill) kaydeder; hata ajani ASLA bozmaz."""
         eff_system = with_command_rule(system_prompt, task_type)
         parts, ok, t0, err = [], False, time.time(), ""
+        try:                                # token olcumu (state/meter.jsonl); hata ajani bozmaz
+            from tools.meter import get_meter
+            _m = get_meter()
+            _h = _m.start(task_type, len(prompt or "") + len(eff_system or ""))
+            self._meter_h = _h
+        except Exception:
+            _m = _h = None
         try:
             for chunk in self._complete_raw(prompt, eff_system, parent_id, task_type):
                 parts.append(chunk)
+                if _m is not None:
+                    _m.add_out(_h, len(chunk))
                 yield chunk
             ok = True
         except BaseException as e:      # hata nedenini kaydet (kota mı, ağ mı?) sonra aynen fırlat
             err = f"{type(e).__name__}: {str(e)[:150]}"
             raise
         finally:
+            if _m is not None:
+                try:
+                    _m.finish(_h)
+                except Exception:
+                    pass
             try:
                 from tools.distill import get_store
                 get_store().record_call(task_type, eff_system, prompt, "".join(parts),
@@ -350,6 +364,11 @@ class DeepSeekClient:
                     d = json.loads(line[6:])
                 except json.JSONDecodeError:
                     continue
+                try:                        # akista gercek usage alani varsa kaydet
+                    from tools.meter import get_meter
+                    get_meter().note_usage(getattr(self, "_meter_h", None), d)
+                except Exception:
+                    pass
 
                 if d.get("type") == "error" or d.get("finish_reason") == "rate_limit_reached":
                     m = str(d.get("content") or d)
