@@ -56,7 +56,7 @@ def test_video_sakin_kod_yazimi_ve_kisa_kapak():
 
 
 def test_video_sakin_mod_bekleme_kisa():
-    assert "setTimeout(go,c.calm?150:1100)" in T and "c.calm?1200:Math.max(4000" in T
+    assert "setTimeout(go,c.calm?150:1100)" in T and "c.calm?1200:1800" in T   # atlama karti okuma suresini ustlenir
     D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
     assert "pre:HDR.length-1,calm:1" in D                              # baslik satirlari yazilmadan aninda gorunur
 
