@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
+Kapalı HANDOFF satırlarını arşive taşı: python -m agent.durum arsivle
 
 Çıktı ~25 satır: dal/commit/kirli dosya, son commitler, açık pano görevleri,
 HANDOFF'un kısa alanları. Ağ kullanmaz; hata verirse sessizce geçer.
@@ -63,7 +64,36 @@ def handoff_lines():
         mm = re.search(r"\*\*" + re.escape(k) + r":\*\*\s*(.+)", block)
         if mm:
             out.append(f"{k}: {_short(mm.group(1), 140)}")
+    if not out:                              # serbest biçim: tarihli '- [tarih] [~] ...' satirlari
+        for ln in (txt or "").splitlines():
+            mm = re.match(r"^- \[[\d-]+\] \[~\]\s*(.+)", ln)
+            if mm:
+                out.append("açık [~]: " + _short(mm.group(1), 110))
     return out or ["handoff: açık oturum yok"]
+
+
+_CLOSED = re.compile(r"^- \[[\d-]+\] \[x\]")
+
+
+def arsivle(handoff=None, arsiv=None):
+    """HANDOFF.md'deki kapali [x] satirlari docs/HANDOFF_ARSIV.md sonuna tasir; sayiyi dondurur.
+    Oturum basi okuma maliyeti dussun diye: HANDOFF yalniz acik [~] isleri tutar."""
+    import datetime
+    f = Path(handoff) if handoff else BASE / "HANDOFF.md"
+    a = Path(arsiv) if arsiv else BASE / "docs" / "HANDOFF_ARSIV.md"
+    lines = f.read_text(encoding="utf-8").splitlines(keepends=True)
+    kapali = [ln for ln in lines if _CLOSED.match(ln)]
+    if not kapali:
+        return 0
+    kalan = [ln for ln in lines if not _CLOSED.match(ln)]
+    old = a.read_text(encoding="utf-8") if a.exists() else ""
+    if old and not old.endswith("\n"):
+        old += "\n"
+    stamp = datetime.date.today().isoformat()
+    a.write_text(old + f"\n## Arşivlendi {stamp}\n" + "".join(
+        ln if ln.endswith("\n") else ln + "\n" for ln in kapali), encoding="utf-8")
+    f.write_text("".join(kalan), encoding="utf-8")
+    return len(kapali)
 
 
 def build():
@@ -72,6 +102,10 @@ def build():
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "arsivle":
+        print(f"arşivlendi: {arsivle()} kapalı satır -> docs/HANDOFF_ARSIV.md")
+        return 0
     print(build())
     return 0
 
