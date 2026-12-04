@@ -32,7 +32,7 @@ def test_video_etiketleri_ingilizce_ve_okunur_panel():
     assert 'r.replace(/^ajan:/,"agent:")' in T and "'ran'" in T and "'ERROR'" in T
     assert 'LBLE={agent:"agent",tools:"tool code",arac:"LLM tools"' in T and "SHORT&&LBLE[r]" in T
     assert "body.short #cw .ft{flex:0 0 auto;width:auto;max-width:24%" in T
-    assert "body.short #wm{top:8.6%;font-size:min(18px,3.4vw)" in T
+    assert "body.short #wm{top:auto;bottom:1.2%;font-size:min(18px,3.4vw)" in T
 
 
 def test_video_merkez_dugum_etiketleri_short_ile():
