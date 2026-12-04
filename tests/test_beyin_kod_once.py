@@ -15,13 +15,15 @@ def test_kod_once_islem_sonra_kuyrugu():
 
 def test_atlama_karti():
     # kod bitince kamera noron'a atlar; kart: yol, ne yapiyor, kollar, kod
-    assert '<div id="jmp" hidden></div>' in T and "function jumpTo(id,from,doing,ck)" in T
-    assert "V.x=-n.x*V.k;V.y=-n.y*V.k" in T and "setTimeout(function(){te0(e)},650)" in T
-    assert 'row(sh?"arms in":"kollar ←"' in T and "JMP_T=setTimeout(jmpHide,2600)" in T
+    assert '<div id="jmp" hidden></div>' in T and "function jumpTo(id,from,doing,ck,cb)" in T
+    assert "V.x=-n.x*V.k;V.y=-n.y*V.k" in T and "var cb=function(){te0(e)}" in T
+    # Termux fonksiyon listesi gibi: yol/dosya/ne ise yarar/gelen/giden/kod satir satir, sonra islem, sonra tamam
+    assert 'T=sh?["route","file","does","in","out","code"]' in T and 'ok.textContent="  ✓ "' in T and "JMP_T=setTimeout(jmpHide,1500)" in T
+    assert "pulse=function(){if(typeof SHORT" in T and "pulseNow(cb)" in T   # SHORT'ta yalniz sirasi gelen adimin nabzi
 
 
 def test_atlamalar_ust_uste_binmez_ve_her_noronun_kodu_var():
-    assert "JMP_ON=true" in T and "||JMP_ON||(id===JMP_LAST" in T      # tek atlama, kart bitmeden yenisi yok, ayni hedef 5 sn tekrar etmez
+    assert "JMP_ON=true" in T and "function pulseNow(fn)" in T and "||JMP_ON||(id===JMP_LAST" in T      # tek atlama, kart bitmeden yenisi yok, ayni hedef 5 sn tekrar etmez
     assert 'CODE[ck]||CODE["node:"+id]' in T                           # kendi kodu yoksa noronun gercek kodu
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
