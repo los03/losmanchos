@@ -45,6 +45,7 @@ function taskLine(a){const w=tq(a[1],30),p=tq(a[2]||a[1],30);switch(a[0]){
  default:return"step("+JSON.stringify(a[0])+")  # "+w}}
 function taskCode(a){TL.push(taskLine(a));if(a[0]==="arac")return;const n=TL.length,key="task:"+n;CODE[key]={f:"task.py",a:1,h:n,t:TL.join("\n"),pre:n-1,calm:1};okc(key)}
 window.__taskCode=taskCode;window.__TL=TL;
+if(SHORT)setInterval(function(){if(document.hidden||P.length>48)return;const es=E.filter(function(e){return e.k==="imp"});if(!es.length)return;const e=es[Math.random()*es.length|0];P.push({p:[e.a.id,e.b.id],t:0,c:"#7fe3ff",s:2.1,g:.3,sp:1,spark:1})},340);   /* pulse() sarmalayicisi aktif karti yapistirir -> dogrudan P.push (kart/busyC etkilenmez) */   /* ambient kivilcimlar: adim arasinda da hareket var */
 if(SHORT){const _cs=codeShow;codeShow=function(k){if(!window.__okc)return;return _cs.apply(this,arguments)}}   /* panel yalniz oynatici kendi adimi icin acilir (acilis olaylari/loop.py kodu degil) */
 function okc(k){window.__okc=1;try{codeShow(k)}finally{window.__okc=0}}
 function play(){const ORD=SHORT?[SEL>=0?SEL:5]:[3,0,1,2,4],j=J[ORD[ji%ORD.length]].map(function(a,x){return x===0&&GOREV?[a[0],a[1],decodeURIComponent(GOREV.replace(/\+/g," "))]:a});ji++;turn++;t0=Date.now();TL.length=0;HDR.forEach(function(x){TL.push(x)});CODE["task:0"]={f:"task.py",a:1,h:0,t:HDR.join("\n"),pre:HDR.length-1,calm:1};okc("task:0");let i=0;
