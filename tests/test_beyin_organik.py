@@ -117,3 +117,14 @@ def test_mobil_cift_dokun_yakinlas_ve_arama_sifirla_var():
     # zaten var olan mobil erişim korunur: düğüm arama paleti + görünümü sıfırla düğmesi
     assert "function palOpen(" in TPL
     assert '$("bf").onclick=fit' in TPL
+
+
+def test_kure_karakteri_ultron_nefes_ve_salinim():
+    # 3D kürelere karakter: yavaş nefes (faz düğüme özel) + boşta tedirgin salınım,
+    # aktif/odaklı kürede sakinleşir; ?nochar ile kapanır; hit-test bozulmaz (n.x atanmadan uygulanır)
+    assert "var CHAR=" in TPL and "?nochar" in TPL
+    assert "KARAKTER (Ultron)" in TPL
+    assert "breath=1+.045*Math.sin(T*1.05+n._ph)" in TPL     # nefes
+    assert 'CHAR&&n.kind!=="ext"' in TPL                      # ext küreler hariç, salınım
+    assert "*_rest" in TPL                                    # aktif/odakta salınım kesilir
+    assert "(CHAR?breath:1)" in TPL                           # yarıçapa nefes uygulanır
