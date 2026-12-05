@@ -34,7 +34,7 @@ def test_swarm_orb_ozellikleri_beyne_uygulandi():
     assert "X=function(n)" in src and "Y=function(n)" in src                    # yalnız ÇİZİM konumu (n.x/n.y'ye dokunmaz)
     kayma = src[:src.index("KURE YERLESIMI")]
     assert "n.x=" not in kayma and "n.y=" not in kayma                          # kayma katmanı fizik konumu yazmaz -> birikme yok
-    assert "n.x=q[0]" in src and "n._px=n.fx=n.x=q[0]" in src                   # yalnız küre yerleşimi tabanı yazar (sphereSet)
+    assert "n._px=n.fx=n.x=px" in src                                           # yalnız küre yerleşimi tabanı yazar (sphereSet; 3B döndürülmüş+odak konumu)
     assert "dragging(n)" in src                                                 # sürüklenen düğüm parmakla zıplamaz
 
 
@@ -106,7 +106,8 @@ sb.frame();                                     // sarmalanmış frame() küre t
 const R=sb.__swarm.RW;let maxr=0,minGap=1e9,fin=true,eq=true;
 for(const n of N){maxr=Math.max(maxr,Math.hypot(n.x,n.y));if(!isFinite(n.x+n.y))fin=false;if(n._px!==n.x||n.fx!==n.x||n.fy!==n.y)eq=false}
 const core=N.filter(n=>n.kind!=='ext');
-for(let i=0;i<core.length;i++)for(let j=i+1;j<core.length;j++)minGap=Math.min(minGap,Math.hypot(core[i].x-core[j].x,core[i].y-core[j].y));
+const SM=sb.__swarm.slotsM();   // 3B yuvalar (izdüşümde üst üste binmek 3B'de normal; asıl ölçü 3B aralık)
+for(let i=0;i<core.length;i++)for(let j=i+1;j<core.length;j++){const a=SM[core[i].id],b=SM[core[j].id];minGap=Math.min(minGap,Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}
 const mr=l=>{const q=core.filter(n=>n.nl===l);return q.reduce((s,n)=>s+Math.hypot(n.x,n.y),0)/q.length};
 const U=N.find(n=>n.id==='ext:KULLANICI'),L=N.find(n=>n.id==='ext:LLM');
 console.log(JSON.stringify({sph:sb.__SPH,maxr:maxr/R,minGap,fin,eq,mr1:mr(1),mr3:mr(3),mr5:mr(5),uy:U.y,ly:L.y,R}));
@@ -121,7 +122,7 @@ def test_swarm_kure_yerlesimi_katman_halkalari_ext_kenarda():
     m = json.loads(r.stdout.strip().splitlines()[-1])
     assert m["sph"] is True and m["fin"] and m["eq"]            # SHORT'ta küre modu açık, n.x=_px=fx (apply() ezse bile her karede geri yazılır)
     assert m["maxr"] <= 0.93                                    # hepsi cam kürenin içinde
-    assert m["minGap"] > 8                                      # noktalar üst üste binmiyor
+    assert m["minGap"] > 8                                      # noktalar 3B'de üst üste binmiyor
     assert m["mr1"] < m["mr3"] < m["mr5"]                       # katman derinliği merkezden dışa halkalar
     assert m["uy"] > 200 and m["ly"] < -200                     # KULLANICI altta, LLM üstte, kenarda
 
@@ -136,8 +137,69 @@ def test_swarm_kure_yapi_kapatma_ve_etiket_gizleme():
 def test_swarm_toz_bulutu_iz_tamponu_ve_sinirlar():
     src = _src()
     assert "function dust(dk)" in src and "destination-out" in src           # iz bırakan tampon (duman gibi yoğun akış)
-    assert "off(p.bx,p.by,TT,K,50,1.7)" in src                               # toz da aynı curl noise akışını paylaşır (komşular birlikte)
-    assert "Math.pow(u,1.55)" in src                                         # merkezde yoğun, kenarda seyrek bulut profili
+    assert "off(q[0],q[1],TT,K,50,1.7)" in src                                # toz da aynı curl noise akışını paylaşır (komşular birlikte; 3B döndürülmüş konum)
+    assert "Math.pow(u,.9)" in src and "bz:Math.sin(an)*sn*rd" in src         # merkezde yoğun, kenarda seyrek 3B bulut (küre hacmi)
     assert "window.__SPH?.022:.09" in T                                      # küre modunda kenarlar çok sönük (bulut görünümü)
     assert "DUST=sp?dust(dk):0" in src                                       # yalnız küre modunda
     assert "createElement('canvas')" in src and 'createElement("canvas")' not in src   # test_beyin_ag kuralı: çift tırnaklı yok
+
+
+def test_swarm_3b_yapi_donme_derinlik_odak_kapatma():
+    src = _src()
+    assert "no3d" in src and "D3=" in src                                     # ?no3d = önceki düz (2B) küre
+    assert "function rotP" in src and "Math.cbrt(u)" in src                   # Y ekseninde dönme + hacimli (3B) yerleşim
+    assert "function focusUpd" in src and "n._hu=tt+1.3" in src               # çalışan hücre odak (1.3 sn tutma)
+    assert "N=oN.slice().sort" in src and "finally{if(so)N=oN}" in src       # arkadan öne çizim; N her koşulda geri yüklenir
+    assert "dimK=function(n)" in src                                          # derinlik soluklaştırma
+
+
+SPH3_TEST = r"""
+const vm=require('vm');const src=__SRC__;
+const ctx={save(){},restore(){},drawImage(){},fillRect(){},createRadialGradient(){return{addColorStop(){}}},fillStyle:'',globalAlpha:1,globalCompositeOperation:''};
+const mkc=()=>({getContext:()=>ctx,width:0,height:0});
+const N=[];let id=0;
+for(let l=1;l<=5;l++)for(let i=0;i<l*14;i++)N.push({id:'m'+(id++),kind:'mod',nl:l,x:0,y:0,act:0});
+['ext:KULLANICI','ext:LLM','ext:GIT'].forEach(x=>N.push({id:x,kind:'ext',nl:0,x:0,y:0,act:0}));
+const sb={console,Math,Date,Uint8Array,N,SHORT:true,V:{k:1,x:0,y:0},DPR:1,cx:ctx,
+ X(n){return n.x},Y(n){return n.y},step(){},drawBrain(){},fit(){},frame(){},drag:null,
+ location:{search:''},matchMedia:()=>({matches:false}),
+ document:{createElement:()=>mkc(),documentElement:{getAttribute:()=>null},body:{classList:{add(){}}},getElementById:()=>({style:{}})},performance:{now:()=>0}};
+sb.window=sb;vm.createContext(sb);vm.runInContext(src+'/*SWARM:END*/',sb);
+const R=sb.__swarm.RW,SM=sb.__swarm.slotsM;
+let t=0;const tick=(sec)=>{const n=Math.round(sec*60);for(let f=0;f<n;f++){t+=1/60;sb.performance.now=()=>t*1000;sb.step();sb.frame()}};
+tick(.05);
+const w=N[40];                                    // sıradan bir çekirdek hücre
+const dist=n=>Math.hypot(n.x,n.y);
+const zs=N.filter(n=>n.kind!=='ext').map(n=>n._z);
+const zmin=Math.min(...zs),zmax=Math.max(...zs);   // derinlik: ön ve arka var
+const x0=w.x,y0=w.y;tick(6);                       // dönme: aynı hücrenin ekran konumu zamanla değişir
+const moved=Math.hypot(w.x-x0,w.y-y0);
+const rest=dist(w);
+w.act=1;tick(.9);                                  // çalışıyor -> ortaya gelir (0.9 sn)
+const mid=dist(w),fcMid=w._fc,rMid=w.r;
+tick(0.8);                                         // hâlâ tutuluyor (1.6 sn tutma, act sönse bile)
+const held=dist(w);
+w.act=0;tick(5);                                   // iş bitti -> yerine döner
+const back=dist(w),fcBack=w._fc;
+const p=sb.__swarm.rotP.apply(null,SM()[w.id]),pf=1+.1*p[2]/R,ex=Math.hypot(w.x-p[0]*pf,w.y-p[1]*pf);
+// 3 hücre birden: ortada küçük kümede, üst üste değil
+const a=[N[10],N[60],N[120]];a.forEach(n=>n.act=1);tick(2);
+const cl=a.map(n=>dist(n)),pair=Math.min(Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),Math.hypot(a[1].x-a[2].x,a[1].y-a[2].y),Math.hypot(a[0].x-a[2].x,a[0].y-a[2].y));
+console.log(JSON.stringify({zmin,zmax,moved,rest:rest/R,mid:mid/R,fcMid,rMid,held:held/R,back:back/R,fcBack,ex,cl:Math.max(...cl)/R,pair:pair/R,fin:N.every(n=>isFinite(n.x+n.y+n.r))}));
+"""
+
+
+@pytest.mark.skipif(not NODE, reason="node yok")
+def test_swarm_3b_calisan_hucre_ortaya_gelir_is_bitince_yerine_doner():
+    code = SPH3_TEST.replace("__SRC__", json.dumps(_src()))
+    r = subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    m = json.loads(r.stdout.strip().splitlines()[-1])
+    assert m["fin"]
+    assert m["zmin"] < -0.2 and m["zmax"] > 0.2            # gerçek derinlik: ön ve arka katman
+    assert m["moved"] > 5                                  # küre dönüyor (ekran konumu değişiyor)
+    assert m["mid"] < 0.05 and m["fcMid"] > 0.9            # çalışan hücre ortada
+    assert m["rMid"] > 2 * 3                               # ve büyüdü (yaklaştı)
+    assert m["held"] < 0.05                                # act sönse bile 1.3 sn ortada tutulur (gözden kaçmaz)
+    assert m["fcBack"] < 0.02 and m["ex"] < 1.0            # iş bitince tam kendi (dönen) yuvasına döner
+    assert m["cl"] < 0.3 and m["pair"] > 0.05              # 3 hücre ortada küçük kümede, üst üste değil
