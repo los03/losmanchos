@@ -216,7 +216,9 @@ def test_swarm_3b_calisan_hucre_ortaya_gelir_is_bitince_yerine_doner():
     assert m["mid"] < 0.05 and m["fcMid"] > 0.9            # çalışan hücre ortada
     assert m["rMid"] > 2 * 3                               # ve büyüdü (yaklaştı)
     assert m["held"] < 0.05                                # act sönse bile 1.3 sn ortada tutulur (gözden kaçmaz)
-    assert m["fcBack"] < 0.02 and m["ex"] < 1.0            # iş bitince tam kendi (dönen) yuvasına döner
+    # iş bitince kendi (dönen) yuvasına döner; boştaki kürelerde KARAKTER salınımı (Ultron)
+    # ~birkaç birim gezdirir ama "takılı kalma" (odak ofseti ~0.11*RW≈20) hâlâ yakalanır.
+    assert m["fcBack"] < 0.02 and m["ex"] < 6
     assert m["cl"] < 0.3 and m["pair"] > 0.05              # 3 hücre ortada küçük kümede, üst üste değil
 
 
