@@ -43,3 +43,5 @@
 {"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "5ab70e", "who": "termux-vm-211", "note": "web_search retry+DDG yedek regex"}
 {"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "439342", "who": "termux-vm-211"}
 {"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "439342", "who": "termux-vm-211", "note": "cift-dokun yakinlas; arama+sifirla vardi"}
+{"ts": "2026-12-05T17:55:37+00:00", "ev": "claim", "id": "145dd2", "who": "termux-vm-9660"}
+{"ts": "2026-12-05T17:55:37+00:00", "ev": "done", "id": "145dd2", "who": "termux-vm-9660", "note": "evrim paneli: nesil gecmisi+sparkline+streak vardi; kapi reddi istatistigi (hakem/test/degisiklik-yok) eklendi"}
