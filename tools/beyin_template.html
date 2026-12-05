@@ -407,7 +407,7 @@ if(LIVE){poll();setInterval(poll,3000);setInterval(fast,1000)}
 /* ÇEVRİMDIŞI ÖNİZLEME: canlı sayfa sunucusuz açıldıysa (statik dosya/claude.ai) ölü durmasın.
    poll hiç veri alamazsa (first hep true) ~7 sn sonra kendi kendine canlanır: örnek turlar — sinaps akışı + arada hata=mikrop ateşi, başarı=yeşil. Sunucu belirirse (first=false) durur, gerçek olaylar devralır. */
 var OFFLINE=false,_offI=null,_offTurn=0,_offSig=0;
-function offStory(){if(!OFFLINE||busy)return;var toolsL=N.filter(n=>n.kind==="tool"),tn=toolsL.length?toolsL[Math.random()*toolsL.length|0].id.replace("tool:",""):"shell",bad=Math.random()<.3,tr=++_offTurn;
+function offStory(){if(!OFFLINE||busy)return;if(_offTurn>=3){clearInterval(_offI);_offI=null;return}var toolsL=N.filter(n=>n.kind==="tool"),tn=toolsL.length?toolsL[Math.random()*toolsL.length|0].id.replace("tool:",""):"shell",bad=Math.random()<.3,tr=++_offTurn;
  stageEv({step:"mesaj",turn:tr});stageEv({step:"niyet",turn:tr});stageEv({step:"yonlendirici",turn:tr});stageEv({step:"llm",turn:tr});
  var sg=(DATA.signals&&DATA.signals.length)?DATA.signals[_offSig++%DATA.signals.length]:null;if(sg)try{emit(Object.assign({},sg,{ok:!bad}))}catch(e){}
  stageEv({step:"arac",turn:tr,why:tn+(bad?" ✗ HATA":"")});try{toolEv({name:tn,ok:!bad,secs:(Math.random()*2+.3).toFixed(1)})}catch(e){}
@@ -1035,7 +1035,8 @@ try{if(!CHOFF&&$("msgs")&&$("go")){var st9=document.createElement("style");st9.t
 window.__nano={chat:chScene,browse:browseStart,code:nanoCode,go:nanoGo,out:nanoOut,make:nanoMake,text:function(t,h){return nanoMake({t:"metin",b:t,hold:h})},busy:function(){return!!FORM},state:function(){return FORM?{kind:FORM.prio,K:FORM.K,t:T-FORM.t0,hold:FORM.hold,Fd:FORM.Fd,Dd:FORM.Dd}:null},codeCanvas:codeCanvas,pageCanvas:pageCanvas};
 /* ÇIKTI: kod/metin/resim artık ORTADA tanecik formasyonu DEĞİL, KOD EKRANINDA gösterilir (kullanıcı: 'eski halde, çıktılar kod ekranında daha iyi'). ?nano ile eski birleşme açılır. */
 try{if(typeof outShow==="function"){var oos=outShow;outShow=function(o){if(/[?&]nano\b/.test(location.search)){try{nanoOut(o)}catch(e){}}return oos.apply(this,arguments)};window.outShow=outShow}}catch(e){}
-try{if(typeof codeShow==="function"){var ocs3=codeShow;codeShow=function(k){var r=ocs3.apply(this,arguments);try{var c=typeof CODE!=="undefined"&&CODE[k];if(c&&c.t&&window.__SPH&&!/[?&]nonano/.test(location.search)){var c2=(typeof edTrim==="function"&&typeof SHORT!=="undefined"&&SHORT&&!c.calm)?edTrim(c):c;nanoCode(c2.t,2.4,1)}}catch(e){}return r}}}catch(e){}
+/* KOD KÜRE FORMASYONU İPTAL (kullanıcı: 'karelere birleşerek hâlâ kod sayfası yazıyor, iptal'): kod artık yalnız kod ekranında (ocs3) görünür, kürelerle yazılmaz. Eski formasyon yalnız ?nano ile. */
+try{if(typeof codeShow==="function"){var ocs3=codeShow;codeShow=function(k){var r=ocs3.apply(this,arguments);try{var c=typeof CODE!=="undefined"&&CODE[k];if(c&&c.t&&window.__SPH&&/[?&]nano\b/.test(location.search)){var c2=(typeof edTrim==="function"&&typeof SHORT!=="undefined"&&SHORT&&!c.calm)?edTrim(c):c;nanoCode(c2.t,2.4,1)}}catch(e){}return r}}}catch(e){}
 var odb=drawBrain;drawBrain=function(){var oN=N,sN=N,so=0,r;try{if(window.__SPH&&D3&&N.length>1){N=oN.slice().sort(function(a,b){return(a._z||0)-(b._z||0)});sN=N;so=1}}catch(e){}
  try{r=odb.apply(this,arguments)}finally{if(so)N=oN}
  try{var dk=true;try{var hh=document.documentElement,th=hh.getAttribute&&hh.getAttribute("data-theme");dk=th?th!=="light":!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)}catch(e){}

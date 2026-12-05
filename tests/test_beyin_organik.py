@@ -22,6 +22,9 @@ def test_nano_formasyon_varsayilan_kapali_kod_ekranina():
     assert "/[?&]nano\\b/.test(location.search)" in TPL
     # nanoOut hâlâ TANIMLI (dış __nano API / ?nano için) ama otomatik çağrılmaz
     assert "function nanoOut(" in TPL
+    # KOD KÜRE FORMASYONU da iptal: codeShow'da nanoCode yalnız ?nano ile (varsayılan kod ekranı)
+    assert "window.__SPH&&/[?&]nano\\b/.test(location.search)){var c2=" in TPL
+    assert "KOD KÜRE FORMASYONU İPTAL" in TPL
 
 
 def test_mikrop_atesi_yayilma_hata_kirmizi_basari_yesil():
