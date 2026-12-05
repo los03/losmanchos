@@ -716,6 +716,9 @@ def code_index(tool_names=(), cap=140_000, node_ids=(), edges=()):
 
 
 
+SHORT_LIVE = "SHORT=!/[?&](normal|klasik)/.test(location.search)"
+
+
 def render(data, live=False):
     tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
     data_js = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
@@ -725,7 +728,13 @@ def render(data, live=False):
     # re.sub değiştirilen metni yeniden taramadığından bu güvenli (zincirleme replace bozuyordu).
     subs = {"/*DATA*/null": data_js, "/*CODE*/{}": code_js, "/*LIVE*/false": ("true" if live else "false")}
     pat = re.compile("|".join(re.escape(k) for k in subs))
-    return pat.sub(lambda m: subs[m.group(0)], tpl)
+    out = pat.sub(lambda m: subs[m.group(0)], tpl)
+    if live:
+        # canli beyin de varsayilan video/SHORT yapisinda (beyin sekli yok, HUD+hikaye+kod paneli+film seridi); ?normal|?klasik = eski gorunum
+        det = "SHORT=/short/.test(location.search)"
+        assert det in out
+        out = out.replace(det, SHORT_LIVE, 1)
+    return out
 
 
 SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'beyin' sayfasındaki yardımcısın. "
