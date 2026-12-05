@@ -238,3 +238,34 @@ def test_koşucu_kendi_commitini_atip_kapi_kirmiziysa_head_geri_alinir(ortam):
     assert not (a / "k.py").exists()
     assert "evrim: k.py" not in sh(a, "git", "log", "-5", "--format=%s")
     assert head_once
+
+
+# ---------- token soğuması (DeepSeek tasarrufu) ----------
+def test_tokdead_cooldown_yardimcilari(ortam):
+    a, _, at = ortam
+    at(a)
+    assert ap._tokdead_active() is False
+    ap._mark_tokdead(600)
+    assert ap._tokdead_active() is True
+    ap._tokdead_path().write_text("1")          # 1970 -> geçmiş -> pasif
+    assert ap._tokdead_active() is False
+
+
+def test_run_once_invalid_token_isaretler_ve_birakir(ortam):
+    a, _, at = ortam
+    at(a)
+    tid = ap.add_task("iş")
+    runner = lambda p: (False, "hata: INVALID_TOKEN döndü")
+    r = ap.run_once(runner=runner, gate=lambda: (True, ""), who="A")
+    assert r["action"] == "atla"                 # token suçlu, görev değil
+    assert ap._tokdead_active() is True          # soğuma işaretlendi
+    assert ap.fold(ap.read_events())[tid]["status"] == "open"   # görev açık bırakıldı
+
+
+def test_run_once_soguma_varken_doomed_cagriyi_atlar(ortam):
+    a, _, at = ortam
+    at(a)
+    ap.add_task("iş")
+    ap._mark_tokdead(600)
+    r = ap.run_once(runner=None, who="A")        # gerçek yol: runner=None -> soğumada atla
+    assert r["action"] == "atla" and "soğuma" in r["msg"]
