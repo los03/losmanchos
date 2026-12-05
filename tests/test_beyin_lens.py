@@ -21,7 +21,7 @@ def test_mercek_hata_yutar_ana_sayfayi_bozmaz():
 
 def test_video_modu_beyin_silueti_ve_bolge_renkleri():
     """Video: silüet ve halo yok; sinematik tek renk turkuaz ağ."""
-    assert "function drawBrain(){if(SHORT)return drawHUD();if(BRAIN3D)return drawBrain3D();" in T   # videoda silüet (iki yarım küre) yok
+    assert "function drawBrain(){if(SHORT||window.__SPH)return drawHUD();if(BRAIN3D)return drawBrain3D();" in T   # videoda VE küre modunda silüet (iki yarım küre) yok
     assert "KK=.9*rh" not in T                       # videoda beyin silüeti çizilmez
     assert 'n.kind==="ext"?onc(n):"#8fdcff"' in T   # video: sinematik tek renk turkuaz ag geri (bolge renkleri bozuyordu)
     assert "if(SHORT)LENS=3;" not in T               # videoda bolge halkasi yok

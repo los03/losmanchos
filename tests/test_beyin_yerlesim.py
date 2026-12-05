@@ -21,7 +21,7 @@ def test_demo_yavas():
 
 def test_short_paneller_kompakt():
     assert "body.short #cw{left:10px;right:56px;bottom:36px!important;height:24vh;" in T
-    assert "SHORT?W*.99:W" in T and "lay.k=k;fit()" in T
+    assert "SHORT||sph?W*.99:W" in T and "lay.k=k;fit()" in T
 
 def test_short_paneller_altta_llm_buyuk():
     assert 'st.style.top="auto";st.style.bottom=' in T
