@@ -18,7 +18,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
 - async_exec.py (58) ←0 Async executor — paralel komut
-- autopilot.py (581) ←4 Otopilot + ortak görev panosu — GİT = SUNUCU
+- autopilot.py (622) ←4 Otopilot + ortak görev panosu — GİT = SUNUCU
 - autopull.py (109) ←1 OTO-ÇEKME — Termux, git'teki (claude/continue) değişiklikleri kendiliğ
 - budget.py (79) ←3 Gunluk token butcesi: state/meter.jsonl toplamindan TASARRUF/DUR durum
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
@@ -28,7 +28,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - claude_pulse.py (42) ←0 Claude'un o an ne yaptığını beyin sayfasına bildirir: boş 'pulse: ...'
 - client.py (585) ←18
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
-- codegraph.py (395) ←3 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
+- codegraph.py (395) ←6 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (29) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
 - compaction.py (85) ←2 Oturum özetleme (compaction): uzun konuşmalarda bağlamı sıkıştır
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
@@ -49,7 +49,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - evolution_engine.py (220) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
 - evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
-- evolve_diag.py (98) ←1 Evrimin GÖZÜ + HAFIZASI: boşta oto-evrim LLM'ine uydurma fikir yerine
+- evolve_diag.py (123) ←1 Evrimin GÖZÜ + HAFIZASI: boşta oto-evrim LLM'ine uydurma fikir yerine
 - executor.py (570) ←10
 - expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
 - ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
@@ -123,7 +123,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tokencheck.py (36) ←0 DeepSeek token on-kontrolu: LLM cagrisi YAPMAZ (yalniz oturum olusturu
 - tools.py (78) ←3
 - toolsets.py (177) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
-- web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
+- web_search.py (111) ←2 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
 - webterm.py (786) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
@@ -137,7 +137,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - backup.py⚡ (117) ←2
 - beyin_demo.py⚡ (151) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (967) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_graph.py⚡ (1154) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
@@ -162,7 +162,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
 - project.py⚡ (63) ←2 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (141) ←8
+- registry.py⚡ (164) ←8
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
@@ -185,4 +185,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 176 kaynak, 236 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 176 kaynak, 240 test.
