@@ -1,0 +1,106 @@
+# -*- coding: utf-8 -*-
+"""Organik beyin davranışları: çalışan düğüm esnek/sıvı dalga (wblob); çıktı ortada
+tanecik formasyonu DEĞİL kod ekranında (nano yalnız ?nano ile)."""
+from pathlib import Path
+
+from tools import beyin_graph as bg
+
+TPL = (Path(bg.__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
+
+
+def test_wblob_esnek_dalga_tanimli_ve_kullaniliyor():
+    assert "function wblob(" in TPL
+    # klasik düğüm çiziminde act>.1 iken wblob, değilse daire
+    assert "if(a>.1)wblob(x,y,r,a);else cx.arc(x,y,r,0,7)" in TPL
+    # küre modunda aktif düğüm wblob ile çizilir
+    assert "aa>.2&&typeof wblob===\"function\"" in TPL
+
+
+def test_nano_formasyon_varsayilan_kapali_kod_ekranina():
+    # outShow sarmalayıcı korunur (swarm testi) ama nanoOut yalnız ?nano ile
+    assert "outShow=function(o)" in TPL
+    assert "/[?&]nano\\b/.test(location.search)" in TPL
+    # nanoOut hâlâ TANIMLI (dış __nano API / ?nano için) ama otomatik çağrılmaz
+    assert "function nanoOut(" in TPL
+    # KOD KÜRE FORMASYONU da iptal: codeShow'da nanoCode yalnız ?nano ile (varsayılan kod ekranı)
+    assert "window.__SPH&&/[?&]nano\\b/.test(location.search)){var c2=" in TPL
+    assert "KOD KÜRE FORMASYONU İPTAL" in TPL
+
+
+def test_mikrop_atesi_yayilma_hata_kirmizi_basari_yesil():
+    # spread artık komşu flood DEĞİL, işin geçtiği çağrı ZİNCİRİNE yayılır
+    assert "function spread(chain,ok,opt)" in TPL
+    assert '"#30d158":"#ff453a"' in TPL              # ok=yeşil, hata=kırmızı
+    # düğüm rengi ateş (_fv) rengini öncelikler ve _fv zincire set edilir
+    assert "n._fv&&n._fv.u>now()" in TPL
+    assert "n._fv={c:col" in TPL
+    # hata: yalnız zincir ucunun DOĞRUDAN çağırdıkları (ilgili kareler) — komşu flood değil
+    assert "(dadj[last]||[]).slice(0,5)" in TPL
+    assert "dadj[e.s]=dadj[e.s]" in TPL              # yönlü komşuluk kurulur
+    # araç olayında gerçek zincir yayılır, LLM hatasında zincir kırmızı
+    assert "spread(_ch.length?_ch:['agent.loop','tool:'+e.name],!!e.ok)" in TPL
+    assert "if(!s.ok)spread(p,false)" in TPL
+    # kenar zinciri infekte renge yanar
+    assert "e.hot=now()+dur;e.hc=col" in TPL
+    # EVRENSEL: demoda değil ANA kodda — her stageShow'dan (küre+klasik, canlı+demo) geçer
+    assert "EVRENSEL KANCA" in TPL
+    # çift tetik koruması (toolEv + stage arac aynı anda yakmasın)
+    assert "spread._k===_key" in TPL
+
+
+def test_calisan_kure_buyur_ve_sample_dayanikli():
+    # küre modunda çalışan düğüm act + odak ile BÜYÜR (yarıçap ölçeklenir)
+    assert "gw=1+.95*Math.min(1,aa)+1.15*(nb._fc||0)" in TPL
+    assert "r2=(nb.r||2)*kk*1.2*gw" in TPL
+    # sample yolu: araç execute'u hata atsa bile sohbet çökmesin (sarmalanır)
+    assert "catch(e){return{hata:String((e&&e.message)||e)}}" in TPL
+    # boş/hatalı yanıtta balon silinmez, bilgi verir (yasak 'Yanıt alınamadı' ifadesi yok)
+    assert "Yanıt alınamadı" not in TPL
+    assert "bağlantı sorunu, tekrar dene" in TPL
+    # boş metinde araçsız takip çağrısı (garanti metin cevap)
+    assert "yalnız METİN olarak yanıtla (araç kullanma)" in TPL
+
+
+def test_kullanici_zoom_pan_kamerayi_duraklatir():
+    # pinch/pan/wheel kullanıcı etkileşimi kamerayı duraklatır (küre modunda V ezilmesin)
+    assert "let ptr={},moved=0,drag=null,UCAMT=0" in TPL
+    assert "if(ids.length===2||!drag)UCAMT=now()" in TPL          # pinch + pan damgası
+    assert "V.k*(e.deltaY<0?1.1:.9)));UCAMT=now()" in TPL         # wheel zoom damgası
+    assert "now()-UCAMT<6000){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # 6 sn kamera durur
+
+
+def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
+    # görev bitiş yeşili/bandı sürekli kalmaz: dalga sonrası söner ve FIN temizlenir
+    assert "if(ba<=0){FIN=null;}" in TPL
+    assert "holdEnd=waveEnd+2600" in TPL
+    # sohbet AYRI panel: canlı küre modunda tüm geçmiş kaydırılabilir (yalnız son mesaj değil)
+    assert "SOHBET AYRI PANEL" in TPL
+    assert "max-height:40vh" in TPL
+    assert "body.short.lv #dock .msgs .m{display:inline-block" in TPL
+    # sohbet aç/kapa düğmesi
+    assert 'ctg.classList.toggle("on")' in TPL
+
+
+def test_evrimles_mitoz_komutu():
+    # 'evrimleş' komutu tanınır ve mitoz/bölünme görselini tetikler
+    assert "evrimle[şs]|evrim\\s*mod|evolve" in TPL
+    assert "function evolveFx(" in TPL and "window.__evolve=evolveFx" in TPL
+    assert "function drawMitosis(" in TPL
+    assert "MIT.push({nid:n.id" in TPL                       # yavru küre efekti kuyruğa
+    assert "ofMit(ts);try{drawMitosis()}" in TPL             # her kare çizilir
+    # 'kendini geliştir' de tanınır: görsel + canlıda otopilota görev / artifact'ta Claude önerisi
+    assert "kendini?\\s*geli[şs]tir" in TPL
+    assert "Kendini geliştirme görevi otopilota bırakıldı" in TPL
+    # artifact önerisi: SORU SORMADAN kararlı tek somut adım
+    assert "SORU SORMA" in TPL and "SOMUT TEK bir iyileştirme adımı" in TPL
+    # kalıcı+sürekli evrim sunucuda: LOS_BEYIN_EVOLVE
+    assert "LOS_BEYIN_EVOLVE=1" in TPL
+
+
+def test_serve_surekli_evrim_opt_in():
+    # --serve'e eklenen sürekli öz-geliştirme: opt-in (LOS_BEYIN_EVOLVE=1), idle_evolve.start çağırır
+    src = (Path(bg.__file__)).read_text(encoding="utf-8")
+    assert "def _maybe_start_evolve(" in src
+    assert 'os.environ.get("LOS_BEYIN_EVOLVE", "0") != "1"' in src   # varsayılan KAPALI
+    assert "idle_evolve.start(" in src
+    assert "_maybe_start_evolve()" in src                             # main --serve içinde çağrılır

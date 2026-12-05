@@ -142,7 +142,7 @@ def test_swarm_toz_bulutu_nano_kureler_ve_sinirlar():
     assert "window.__SPH?.022:.09" in T                                      # küre modunda kenarlar çok sönük (bulut görünümü)
     assert "DUST=sp?dust(dk):0" in src                                       # yalnız küre modunda
     assert "createElement('canvas')" in src and 'createElement("canvas")' not in src   # test_beyin_ag kuralı: çift tırnaklı yok
-    assert 'CC=["#ffc83a","#2f8bff"' in src                                  # sarı + mavi nanobit
+    assert 'CC=["#ff8a1e","#19c3ff"' in src                                  # turuncu + cyan nanobit (canlı tema)
     assert "createRadialGradient(17,15,1,24,24,23)" in src                    # gölgeli (belirgin) küre sprite'ı
     assert "rr=RW*V.k*DPR,gr=cx.createRadialGradient" not in src             # cam küre (iç ışık + kenar çizgisi) kaldırıldı
 
@@ -251,6 +251,8 @@ def test_swarm_arac_olayi_url_ile_tarayici():
 def test_swarm_kure_sohbet_arayuzu():
     src = _src()
     assert "function chDraw(" in src and "function chRead(" in src and "function chScene(" in src and "chat:chScene" in src   # sohbet/gorev arayuzu kurelerle yazilir
-    assert "new MutationObserver(chUpdate)" in src and "body.nch #dock #msgs{display:none!important}" in src                 # #msgs balonlari DOM'da kalir, ekranda gizli (📜 / ?klasikchat)
-    assert "function liveNew(" in src and "(S.draw||brDraw)(S,t)" in src and "klasikchat" in src                              # tarayici + sohbet ayni canli formasyon motoru
+    assert "new MutationObserver(chUpdate)" in src and "body.nch #dock #msgs{display:none!important}" in src                 # kure-sohbet acikken #msgs balonlari DOM'da kalir, ekranda gizli
+    assert "function liveNew(" in src and "(S.draw||brDraw)(S,t)" in src                                                      # tarayici + sohbet ayni canli formasyon motoru
+    # kure-sohbet VARSAYILAN KAPALI: sohbet normal DOM balonlariyla gorunur, kure-metin-kutusu yalniz ?kurechat ile
+    assert "var CHOFF=!/[?&]kurechat/.test(location.search)" in src
     assert 'if(/(^| )a( |$)/.test(c.className)){a=c.textContent;break}' in src                                              # yanit: kullanicidan sonraki 'a' balonu (sistem notu yalniz yedek)
