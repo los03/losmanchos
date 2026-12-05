@@ -58,6 +58,53 @@ def test_web_hic_sonuc(monkeypatch):
     assert "sonuc yok" in W.search_web("hiç")
 
 
+def test_http_get_retry(monkeypatch):
+    """Gecici ag hatasinda _http_get yeniden dener (2 hata + 1 basari)."""
+    import urllib.request as U
+    calls = {"n": 0}
+
+    class _Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"OK-GOVDE"
+
+    def fake_urlopen(req, timeout=10):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise OSError("gecici ag hatasi")
+        return _Resp()
+
+    monkeypatch.setattr(U, "urlopen", fake_urlopen)
+    monkeypatch.setattr(W.time, "sleep", lambda s: None)
+    out = W._http_get("http://x", timeout=1, retries=2)
+    assert out == "OK-GOVDE" and calls["n"] == 3
+
+
+def test_http_get_retry_hepsi_basarisiz(monkeypatch):
+    import urllib.request as U
+    monkeypatch.setattr(U, "urlopen",
+                        lambda *a, **k: (_ for _ in ()).throw(OSError("x")))
+    monkeypatch.setattr(W.time, "sleep", lambda s: None)
+    assert W._http_get("http://x", retries=2) is None
+
+
+def test_web_ddg_href_once(monkeypatch):
+    """DDG HTML'i href'i class'tan ONCE koysa da genel yedek regex yakalar."""
+    html = '<a href="https://y.com/p" class="result-link">İkinci Düzen</a>'
+
+    def fake(url, timeout=10):
+        return json.dumps({"query": {"search": []}}) if "wikipedia" in url else html
+
+    monkeypatch.setattr(W, "_http_get", fake)
+    out = W.search_web("q")
+    assert "### Web: q" in out and "İkinci Düzen" in out and "https://y.com/p" in out
+
+
 def test_full_search_birlesik(monkeypatch):
     monkeypatch.setattr(W, "_http_get",
                         lambda url, timeout=10: json.dumps({"items": []}))
