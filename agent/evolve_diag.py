@@ -8,12 +8,13 @@ tekrar denenirdi. Şimdi (LLM çağrısı olmadan, ucuz, deterministik):
 Hakem dosyaları listeye GİRMEZ. Her yardımcı hata verirse sessizce boş döner (evrim asla bunun yüzünden düşmez).
 """
 import ast
+import re
 from pathlib import Path
 
 REFEREE = {"guard.py", "selfheal.py", "handoff.py", "self_test.py", "test_runner.py",
            "evolution_gate.py", "self_tools.py"}
 SCAN_DIRS = ("agent", "tools")
-MAX_CHARS = 900
+MAX_CHARS = 1200
 
 
 def _modules(root):
@@ -78,6 +79,30 @@ def long_functions(root, min_lines=100, limit=5):
     return [t for _, t in sorted(found, reverse=True)[:limit]]
 
 
+def dead_code(root, limit=5, nodes=None):
+    """codegraph öksüzleri (kimse import etmiyor, dinamik değil): ['agent/x.py', ...]. Hakem dosyaları hariç."""
+    if nodes is None:
+        from agent import codegraph
+        nodes = codegraph.load_nodes(Path(root))
+    from agent import codegraph as cg
+    return [o for o in cg.orphans(nodes) if Path(o).name not in REFEREE
+            and o.split("/")[0] in SCAN_DIRS][:limit]
+
+
+def open_handoff(root, limit=3):
+    """HANDOFF.md'deki açık '[ ]' / '[~]' maddelerinin ilk ~110 karakteri (en yeni üstte)."""
+    try:
+        txt = (Path(root) / "HANDOFF.md").read_text(encoding="utf-8")
+    except OSError:
+        return []
+    out = []
+    for ln in txt.splitlines():
+        m = re.match(r"\s*-\s*(?:\[[\d-]+\]\s*)?\[( |~)\]\s*(.+)", ln)
+        if m:
+            out.append(m.group(2).strip()[:110])
+    return out[:limit]
+
+
 def diagnose(root, rows=None):
     """LLM bağlamı için kısa KANIT metni (<= MAX_CHARS). Hiçbir alt kaynak yoksa ''."""
     parts = []
@@ -87,7 +112,7 @@ def diagnose(root, rows=None):
             parts.append("SON DENEMELER (tekrarlama): " + "; ".join(ls))
     except Exception:  # noqa: BLE001
         pass
-    for label, fn in (("TESTSİZ MODÜLLER", untested), ("UZUN FONKSİYONLAR", long_functions)):
+    for label, fn in (("AÇIK HANDOFF", open_handoff), ("ÖLÜ KOD (öksüz)", dead_code), ("TESTSİZ MODÜLLER", untested), ("UZUN FONKSİYONLAR", long_functions)):
         try:
             v = fn(root)
             if v:
