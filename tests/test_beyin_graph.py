@@ -592,3 +592,34 @@ def test_arac_olayi_url_temizlenir_sir_sizmaz(tmp_path, monkeypatch):
     assert "SIR" not in u and "pw" not in u and "frag" not in u
     assert _safe_url({"a": "url yok", "n": 3}) == ""
     assert _safe_url(None) == ""
+
+
+def test_web_ctx_tetikte_arama_bagsiz_degil(monkeypatch):
+    # Beyin sohbeti artık web aracını kullanır: tetik kelimede web_search çağrılır,
+    # sonuç prompt'a girer; tetiksizse ağa ÇIKMAZ (boş).
+    import agent.web_search as W
+    cagri = {"n": 0}
+
+    def fake(q, max_results=3):
+        cagri["n"] += 1
+        return "### Wikipedia: " + q + "\n- Bir: aciklama"
+
+    monkeypatch.setattr(W, "search_web", fake)
+    out = bg._web_ctx("Barış Manço kimdir")
+    assert "web_search" in out and "Wikipedia" in out and cagri["n"] == 1
+
+    # tetik kelimesi yok -> ağa çıkmaz
+    assert bg._web_ctx("merhaba nasılsın") == "" and cagri["n"] == 1
+
+    # ağ hatası sessiz (boş döner, çökmez)
+    monkeypatch.setattr(W, "search_web",
+                        lambda q, max_results=3: (_ for _ in ()).throw(OSError("x")))
+    assert bg._web_ctx("güncel haber ara") == ""
+
+
+def test_prompt_web_baglamini_enjekte_eder(monkeypatch):
+    import agent.web_search as W
+    monkeypatch.setattr(W, "search_web",
+                        lambda q, max_results=3: "### Web: " + q + "\n- X: http://y")
+    p = bg._prompt("python nedir", hist=None, node=None)
+    assert "web_search aracı" in p and "### Web:" in p and "Kullanıcı: python nedir" in p

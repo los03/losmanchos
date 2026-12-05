@@ -897,6 +897,29 @@ def _mentions(text, nodes, limit=8):
     return out
 
 
+_WEBQ = re.compile(
+    r"\b(ara|arat|bul|güncel|guncel|son dakika|haber|nedir|kimdir|kim|ne zaman|"
+    r"nerede|resim|görsel|gorsel|internet|web|fiyat|kaç|kac|wikipedia|site|link)\b",
+    re.I)
+
+
+def _web_ctx(q):
+    """Soru dış/güncel bilgi istiyorsa agent.web_search ile KISA web bağlamı getirir.
+    Beyin sohbeti artık düz LLM değil — gap görünce kendi web aracını kullanır
+    (yaparken öğrenme). Tetik kelime yoksa veya ağ hatasında sessizce boş döner."""
+    try:
+        if not q or not _WEBQ.search(q):
+            return ""
+        sys.path.insert(0, str(ROOT))
+        from agent import web_search
+        r = web_search.search_web(q, max_results=3)
+        if r and "sonuc yok" not in r:
+            return "İnternet araması (web_search aracı):\n" + r[:800]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
 def _prompt(q, hist, node=None):
     ctx = "".join(f"{'Kullanıcı' if h.get('role') == 'user' else 'Asistan'}: {str(h.get('content', ''))[:600]}\n"
                   for h in (hist or [])[-6:])
@@ -904,6 +927,9 @@ def _prompt(q, hist, node=None):
         extra = _node_ctx(node)
     except Exception:  # noqa: BLE001
         extra = ""
+    web = _web_ctx(q)
+    if web:
+        extra = (extra + "\n" if extra else "") + web
     return (extra + "\n" if extra else "") + f"{ctx}Kullanıcı: {q}"
 
 
