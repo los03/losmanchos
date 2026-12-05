@@ -91,4 +91,16 @@ def test_evrimles_mitoz_komutu():
     # 'kendini geliştir' de tanınır: görsel + canlıda otopilota görev / artifact'ta Claude önerisi
     assert "kendini?\\s*geli[şs]tir" in TPL
     assert "Kendini geliştirme görevi otopilota bırakıldı" in TPL
-    assert "KENDİNİ GELİŞTİRMESİ için SOMUT tek bir iyileştirme" in TPL
+    # artifact önerisi: SORU SORMADAN kararlı tek somut adım
+    assert "SORU SORMA" in TPL and "SOMUT TEK bir iyileştirme adımı" in TPL
+    # kalıcı+sürekli evrim sunucuda: LOS_BEYIN_EVOLVE
+    assert "LOS_BEYIN_EVOLVE=1" in TPL
+
+
+def test_serve_surekli_evrim_opt_in():
+    # --serve'e eklenen sürekli öz-geliştirme: opt-in (LOS_BEYIN_EVOLVE=1), idle_evolve.start çağırır
+    src = (Path(bg.__file__)).read_text(encoding="utf-8")
+    assert "def _maybe_start_evolve(" in src
+    assert 'os.environ.get("LOS_BEYIN_EVOLVE", "0") != "1"' in src   # varsayılan KAPALI
+    assert "idle_evolve.start(" in src
+    assert "_maybe_start_evolve()" in src                             # main --serve içinde çağrılır

@@ -1048,10 +1048,26 @@ def _start_fetcher(every=10):
     threading.Thread(target=loop, daemon=True).start()
 
 
+def _maybe_start_evolve():
+    """--serve: LOS_BEYIN_EVOLVE=1 ise SÜREKLI öz-geliştirme (agent.idle_evolve) arka planda çalışır;
+    her başarılı tur git'e commit'lenir (KALICI, livesync). Gated: test+hakem kapısı, saatlik sınır,
+    başarısızsa otomatik revert. Varsayılan KAPALI (otomatik commit açık rıza ister).
+    Hız: LOS_IDLE_SECS (boşta eşiği), LOS_IDLE_MAXHR (saatlik üst sınır)."""
+    import os
+    if os.environ.get("LOS_BEYIN_EVOLVE", "0") != "1":
+        return
+    try:
+        from agent import idle_evolve
+        idle_evolve.start(is_busy=lambda: False, write=lambda s: sys.stdout.write(s))
+    except Exception as e:  # noqa: BLE001
+        print("sürekli evrim başlatılamadı:", str(e)[:200])
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if a and a[0] == "--serve":
         _start_fetcher()
+        _maybe_start_evolve()
         serve(int(a[1]) if len(a) > 1 else 8099)
         return 0
     out = Path(a[0]) if a else ROOT / "reports" / "beyin.html"
