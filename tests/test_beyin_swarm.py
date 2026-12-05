@@ -234,3 +234,10 @@ def test_swarm_tarayici_sahnesi_canli_formasyon():
     assert "function browseStart(" in src and "browse:browseStart" in src and "function brLive(" in src   # __nano.browse({url,g}) / ?browse
     assert "g.roundRect" in src and "vis=u.slice(0,typed)" in src                                          # adres cubuguna URL harf harf yazilir
     assert "F.map[c]=b" in src and "F.live(F,t)" in src                                                    # her tane bir hucreye kalici baglanir (yalniz degisenler hareket eder)
+
+
+def test_swarm_gercek_olay_tarayici_ve_ince_detay():
+    src = _src()
+    assert "function brRun(" in src and "luGet(e&&(e.why||e.preview))" in src and "WEBT.test(String(e.name))" in src   # gercek stage/tool olaylarindan URL -> tarayici sahnesi
+    assert "ballSprite(F.col[i],1)" in src and "q=stride>>2" in src                                                    # duz (az golgeli) kucuk toplar + cok noktali ornekleme: ince yazi korunur
+    assert "if(FORM){FORM=null;PEND=null}" in src and "nobrowse" in src                                                # tarayici sahnesi dusuk oncelikli formasyonu keser; ?nobrowse
