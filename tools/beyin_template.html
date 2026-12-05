@@ -402,7 +402,7 @@ catch(e){if(e&&e.code==="not_granted")a.textContent="İzin verilmedi — soru so
 glow["ext:LLM"]=now()+1500;pulse(lp.slice().reverse(),LC,5);busy=false;$("go").disabled=false}
 async function task(q){bubble("u","📌 "+q);if(LIVE){try{const j=await post('/task',{text:q});if(j.error)throw 0;pulse(['ext:KULLANICI','losmanchos','agent.loop','agent.autopilot'].filter(i=>byId[i]),UC,5);light('agent.autopilot',4000);bubble('a','Panoya eklendi: #'+j.id+' (otopilot alır).')}catch(e){bubble('a','Panoya eklenemedi.')}return}if(!db){bubble("a","Görev kuyruğu bu görünümde yok (db). Sayfayı claude.ai'de aç.");return}
 try{const id="g"+Date.now().toString(36);await db.collection("gorevler").doc(id).set({text:q,ts:new Date().toISOString(),durum:"yeni"});pulse(["ext:KULLANICI","losmanchos","agent.loop","agent.autopilot"].filter(i=>byId[i]),UC,5);light("agent.autopilot",4000);bubble("a","Görev kuyruğa yazıldı (#"+id.slice(1)+"). Repoya geçmesi için Claude sohbetinde “kuyruktaki görevleri panoya al” de.")}catch(e){bubble("a","Kuyruğa yazılamadı: "+(e.code||"hata"))}}
-async function send(){const q=$("in").value.trim();if(!q||(busy&&!askWait))return;$("in").value="";$("in").style.height="auto";if(await showCmd(q))return;if(askWait){askWait=false;bubble("u",q);try{await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})})}catch(e){}return}if(mode==="task")return task(q);if(!sample&&!LIVE){bubble("a","Sohbet bu görünümde yok (Claude erişimi gerekir). Sayfayı claude.ai'de aç.");return}ask(q)}
+async function send(){const q=$("in").value.trim();if(!q||(busy&&!askWait))return;$("in").value="";$("in").style.height="auto";if(/^\s*(evrimle[şs]|evrim\s*mod|evolve|evrim\s*ge[çc]ir|b[öo]l[üu]n)\b/i.test(q)){bubble("u",q);try{evolveFx()}catch(e){}return}if(await showCmd(q))return;if(askWait){askWait=false;bubble("u",q);try{await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q})})}catch(e){}return}if(mode==="task")return task(q);if(!sample&&!LIVE){bubble("a","Sohbet bu görünümde yok (Claude erişimi gerekir). Sayfayı claude.ai'de aç.");return}ask(q)}
 $("go").onclick=send;$("in").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});$("in").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(90,e.target.scrollHeight)+"px"});
 async function poll(){try{const d=await (await fetch("/data.json",{cache:"no-store"})).json();const fresh=d.signals.filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>seen.add(s.ts+s.in+s.out));(d.events||[]).filter(e=>e.kind==='tool'&&!seen.has('e'+e.ts+e.name)).forEach(e=>{seen.add('e'+e.ts+e.name);if(!first)evq.push(e)});(d.events||[]).filter(e=>e.kind==='stage'&&!seen.has('g'+e.ts+e.step+e.turn)).forEach(e=>{seen.add('g'+e.ts+e.step+e.turn);if(!first)stageEv(e)});(first?(SHORT?[]:fresh.slice(-6)):fresh).forEach(s=>queue.push(s));onData(d,first);claudeSay(d.say,first);first=false;load(d,true)}catch(e){}}
 async function fast(){if(first)return;try{const d=await (await fetch("/events.json",{cache:"no-store"})).json();const fresh=(d.signals||[]).filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>{seen.add(s.ts+s.in+s.out);queue.push(s)});(d.events||[]).filter(e=>e.kind==="tool"&&!seen.has("e"+e.ts+e.name)).forEach(e=>{seen.add("e"+e.ts+e.name);evq.push(e)});(d.events||[]).filter(e=>e.kind==="stage"&&!seen.has("g"+e.ts+e.step+e.turn)).forEach(e=>{seen.add("g"+e.ts+e.step+e.turn);stageEv(e)})}catch(e){}}
@@ -1044,6 +1044,26 @@ try{if(!CHOFF&&$("msgs")&&$("go")){var st9=document.createElement("style");st9.t
 window.__nano={chat:chScene,browse:browseStart,code:nanoCode,go:nanoGo,out:nanoOut,make:nanoMake,text:function(t,h){return nanoMake({t:"metin",b:t,hold:h})},busy:function(){return!!FORM},state:function(){return FORM?{kind:FORM.prio,K:FORM.K,t:T-FORM.t0,hold:FORM.hold,Fd:FORM.Fd,Dd:FORM.Dd}:null},codeCanvas:codeCanvas,pageCanvas:pageCanvas};
 /* SOHBET AÇ/KAPA: sohbet panelini (ayrı kaydırılabilir geçmiş) gizle/göster — kullanıcı kontrolü */
 try{if($("go")&&$("msgs")){var ctg=document.createElement("button");ctg.textContent="💬";ctg.title="Sohbet panelini gizle/göster";ctg.style.cssText="border:1px solid #2a2f3a;background:transparent;color:inherit;border-radius:10px;padding:0 8px;cursor:pointer";ctg.onclick=function(){$("msgs").classList.toggle("hid");ctg.classList.toggle("on")};$("go").parentNode.insertBefore(ctg,$("go"))}}catch(e){}
+/* EVRİMLEŞ: 'evrimleş' yazınca MİTOZ/bölünme görseli — ilgili kürelerden yavru küre ayrılır, aktiflik+yeşil evrim dalgası, renk kısa süre kayar. window.__evolve ile dışarıdan da tetiklenir. */
+var MIT=[];
+function evolveFx(){try{
+  var pool=N.filter(function(n){return n.kind==="mod"&&(n.reg==="agent")});
+  if(pool.length<3)pool=N.filter(function(n){return n.kind==="mod"});
+  pool.sort(function(a,b){return (b.imp||0)-(a.imp||0)});
+  var pick=pool.slice(0,5);
+  pick.forEach(function(n,i){setTimeout(function(){n.act=1;n._ev=now()+2200;try{fire(n.id,1,{c:"#30d158"})}catch(e){}light(n.id,2600);MIT.push({nid:n.id,t0:now(),a:Math.random()*6.283})},i*200)});
+  feed("🧬 evrim: yeni nesil — küreler bölünüyor (mitoz)","#ff9f43");
+  try{bubble("s","🧬 Evrimleşiyorum: ilgili küreler bölünüyor, renkler kayıyor. (Gerçek oto-evrim verisi 🧬 nesil rozetinde.)")}catch(e){}
+  if(typeof spread==="function"&&pick[0]){var ch=bfs("agent.loop",pick[0].id);if(ch.length)spread(ch,true,{dur:2200})}
+}catch(e){}}
+window.__evolve=evolveFx;
+function drawMitosis(){if(!MIT.length||typeof cx==="undefined")return;var t=now();MIT=MIT.filter(function(m){return t-m.t0<1600});if(!MIT.length)return;cx.save();
+ MIT.forEach(function(m){var n=byId[m.nid];if(!n)return;var u=(t-m.t0)/1600,x=X(n),y=Y(n),kk=V.k*DPR,r=(n.r||3)*kk*1.3*(1+.6*(n.act||0)),sep=u*r*2.2,dx=Math.cos(m.a)*sep,dy=Math.sin(m.a)*sep,a=Math.max(0,1-u),col=(typeof nc==="function"?nc(n):"#30d158");
+  cx.globalAlpha=a*.9;cx.fillStyle=col;cx.shadowColor=col;cx.shadowBlur=10*DPR;
+  cx.beginPath();cx.arc(x+dx,y+dy,r*(1-.25*u),0,7);cx.fill();
+  cx.beginPath();cx.arc(x-dx*.4,y-dy*.4,r*(1-.25*u),0,7);cx.fill();cx.shadowBlur=0});
+ cx.globalAlpha=1;cx.restore()}
+try{var ofMit=frame;frame=function(ts){ofMit(ts);try{drawMitosis()}catch(_){}}}catch(e){}
 /* ÇIKTI: kod/metin/resim artık ORTADA tanecik formasyonu DEĞİL, KOD EKRANINDA gösterilir (kullanıcı: 'eski halde, çıktılar kod ekranında daha iyi'). ?nano ile eski birleşme açılır. */
 try{if(typeof outShow==="function"){var oos=outShow;outShow=function(o){if(/[?&]nano\b/.test(location.search)){try{nanoOut(o)}catch(e){}}return oos.apply(this,arguments)};window.outShow=outShow}}catch(e){}
 /* KOD KÜRE FORMASYONU İPTAL (kullanıcı: 'karelere birleşerek hâlâ kod sayfası yazıyor, iptal'): kod artık yalnız kod ekranında (ocs3) görünür, kürelerle yazılmaz. Eski formasyon yalnız ?nano ile. */

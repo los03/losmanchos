@@ -79,3 +79,12 @@ def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
     assert "body.short.lv #dock .msgs .m{display:inline-block" in TPL
     # sohbet aç/kapa düğmesi
     assert 'ctg.classList.toggle("on")' in TPL
+
+
+def test_evrimles_mitoz_komutu():
+    # 'evrimleş' komutu tanınır ve mitoz/bölünme görselini tetikler
+    assert "evrimle[şs]|evrim\\s*mod|evolve" in TPL
+    assert "function evolveFx(" in TPL and "window.__evolve=evolveFx" in TPL
+    assert "function drawMitosis(" in TPL
+    assert "MIT.push({nid:n.id" in TPL                       # yavru küre efekti kuyruğa
+    assert "ofMit(ts);try{drawMitosis()}" in TPL             # her kare çizilir
