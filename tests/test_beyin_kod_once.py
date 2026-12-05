@@ -14,12 +14,14 @@ def test_kod_once_islem_sonra_kuyrugu():
 
 
 def test_atlama_karti():
-    # kod bitince kamera noron'a atlar; kart: yol, ne yapiyor, kollar, kod
+    # FILM SERIDI: ana gorev hub'dan dallanir; kirmizi giden ok, dal bitince yesil donus oku; kamera sabit
     assert '<div id="jmp" hidden></div>' in T and "function jumpTo(id,from,doing,ck,cb)" in T
-    assert "V.x=-nd.x*V.k;V.y=-nd.y*V.k" in T and "var cb=function(){te0(e)}" in T
-    # Termux fonksiyon listesi gibi: yol/dosya/ne ise yarar/gelen/giden/kod satir satir, sonra islem, sonra tamam
-    assert 'step=function(i,pv)' in T and 'q===i?"["+nm(x)+"]"' in T and '✓ return' in T and "JMP_T=setTimeout(jmpHide,1500)" in T
-    assert "pulse=function(){if(typeof SHORT" in T and "pulseNow(cb)" in T   # SHORT'ta yalniz sirasi gelen adimin nabzi
+    assert 'RED="#ff453a",GRN="#30d158",HUB="agent.loop"' in T and "var ret=from===HUB&&full.length>1" in T
+    assert 'className="fr"' in T and 'm.className="fr mk"' in T and "pulse(rp,GRN,2.4)" in T and "pulse(bp,RED,2.4)" in T
+    assert 'CODE["edge:"+a+"|"+b]||CODE["edge:"+b+"|"+a]' in T and "var cb=function(){te0(e)}" in T
+    i = T.index("function jumpTo("); j = T.index("toolEv=function(e){")
+    assert "V.x=" not in T[i:j] and "camT" not in T[i:j]       # atlama kamerayi oynatmaz (arka plan sicramasi yok)
+    assert "pulse=function(){if(typeof SHORT" in T and "pulseNow(" in T   # SHORT'ta tek ok
 
 
 def test_atlamalar_ust_uste_binmez_ve_her_noronun_kodu_var():
@@ -30,3 +32,11 @@ def test_atlamalar_ust_uste_binmez_ve_her_noronun_kodu_var():
     from tools.beyin_graph import _node_code
     c = _node_code(["agent.loop", "ext:LLM", "tool:x"])
     assert "node:agent.loop" in c and c["node:agent.loop"]["f"] == "agent/loop.py" and not any(k.startswith(("node:ext", "node:tool")) for k in c)
+
+
+def test_ambient_kivilcim_varsayilan_kapali_ve_edge_kodu():
+    D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
+    assert "if(SHORT&&window.__SPARK)setInterval" in D          # rastgele sicrayan kivilcimlar acik kalmaz
+    from tools.beyin_graph import _edge_code
+    c = _edge_code([{"s": "agent.loop", "t": "agent.capabilities"}, {"s": "agent.capabilities", "t": "tools.registry"}])
+    assert "edge:agent.capabilities|tools.registry" in c and "registry" in c["edge:agent.capabilities|tools.registry"]["t"]
