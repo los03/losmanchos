@@ -75,7 +75,7 @@ def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
     assert "holdEnd=waveEnd+2600" in TPL
     # sohbet AYRI panel: canlı küre modunda tüm geçmiş kaydırılabilir (yalnız son mesaj değil)
     assert "SOHBET AYRI PANEL" in TPL
-    assert "max-height:40vh" in TPL
+    assert "max-height:46vh" in TPL
     assert "body.short.lv #dock .msgs .m{display:inline-block" in TPL
     # sohbet aç/kapa düğmesi
     assert 'ctg.classList.toggle("on")' in TPL
