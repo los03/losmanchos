@@ -131,3 +131,13 @@ def test_swarm_kure_yapi_kapatma_ve_etiket_gizleme():
     assert "nosphere|graf" in src                               # ?nosphere / ?graf = önceki ızgara
     assert "window.__SPH" in src and "window.__SPH)return;var py=Y({y:s.y0})" in T   # katman etiketleri küre modunda gizli
     assert "fit=function(){sphereSet()" in src and "frame=function(){sphereSet()" in src
+
+
+def test_swarm_toz_bulutu_iz_tamponu_ve_sinirlar():
+    src = _src()
+    assert "function dust(dk)" in src and "destination-out" in src           # iz bırakan tampon (duman gibi yoğun akış)
+    assert "off(p.bx,p.by,TT,K,50,1.7)" in src                               # toz da aynı curl noise akışını paylaşır (komşular birlikte)
+    assert "Math.pow(u,1.55)" in src                                         # merkezde yoğun, kenarda seyrek bulut profili
+    assert "window.__SPH?.022:.09" in T                                      # küre modunda kenarlar çok sönük (bulut görünümü)
+    assert "DUST=sp?dust(dk):0" in src                                       # yalnız küre modunda
+    assert "createElement('canvas')" in src and 'createElement("canvas")' not in src   # test_beyin_ag kuralı: çift tırnaklı yok
