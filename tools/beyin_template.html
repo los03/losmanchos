@@ -796,5 +796,77 @@ if(typeof raf==="function"){window.requestAnimationFrame=function(cb){return raf
 window.__orb={step:step,ps:ps,tick:tick};
 }catch(e){try{console.warn("orb hata:",e&&e.message)}catch(_){}}
 })();/*ORB:END*/
+</script><script>
+/*SWARM:BEGIN*/(function(){
+/* SWARM: orb'un sürü mantığı BEYİN düğümlerine. Fizik/konum (n.x,n.y) DEĞİŞMEZ; yalnız ÇİZİM konumuna (X/Y) küçük bir yer değiştirme biner:
+   curl noise (komşu düğümler aynı akışı paylaşır, konum biriktirilmez), ortak yavaş sürüklenen merkez (sürü bağı), yumuşak cam duvar
+   (yalnız yarıçap sıkışır; taban konumlar duvarın içinde), aktif düğümlere additive parıltı. Ek rAF YOK: step() sarmalanır. ?noswarm kapatır. */
+try{
+if(/[?&]noswarm/.test(location.search))return;
+if(typeof N==="undefined"||typeof X!=="function"||typeof Y!=="function"||typeof step!=="function"||typeof drawBrain!=="function")return;
+var G=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]],PM=new Uint8Array(512),sd=11;
+function rnd(){sd=(sd*16807)%2147483647;return sd/2147483647}
+var pm=[],i,j,t;for(i=0;i<256;i++)pm[i]=i;
+for(i=255;i>0;i--){j=Math.floor(rnd()*(i+1));t=pm[i];pm[i]=pm[j];pm[j]=t}
+for(i=0;i<512;i++)PM[i]=pm[i&255];
+var F2=.5*(Math.sqrt(3)-1),G2=(3-Math.sqrt(3))/6;
+function n2(x,y){var q=(x+y)*F2,a=Math.floor(x+q),b=Math.floor(y+q),r=(a+b)*G2,x0=x-(a-r),y0=y-(b-r),i1=x0>y0?1:0,j1=1-i1,
+x1=x0-i1+G2,y1=y0-j1+G2,x2=x0-1+2*G2,y2=y0-1+2*G2,ii=a&255,jj=b&255,n=0,w,g;
+w=.5-x0*x0-y0*y0;if(w>0){g=G[PM[ii+PM[jj]]&7];w*=w;n+=w*w*(g[0]*x0+g[1]*y0)}
+w=.5-x1*x1-y1*y1;if(w>0){g=G[PM[ii+i1+PM[jj+j1]]&7];w*=w;n+=w*w*(g[0]*x1+g[1]*y1)}
+w=.5-x2*x2-y2*y2;if(w>0){g=G[PM[ii+1+PM[jj+1]]&7];w*=w;n+=w*w*(g[0]*x2+g[1]*y2)}
+return 70*n}
+var E=.02,T=0,lastT=0,AMP=7,WALL=null,wallAt=-1,fr=0,aS=0,still=false;
+try{still=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){}
+/* duvar: tüm taban konumları saran elips (taban düğümler r<=.96); yalnız aşan yer değiştirme yarıçapta sıkışır */
+function wallCalc(){var mx=0,my=0,c=0,k,n,ax=0,ay=0,rx,ry,r,m=0;
+ for(k=0;k<N.length;k++){n=N[k];if(typeof n.x!=="number"||typeof n.y!=="number")continue;mx+=n.x;my+=n.y;c++}
+ if(!c){WALL=null;return}mx/=c;my/=c;
+ for(k=0;k<N.length;k++){n=N[k];if(typeof n.x!=="number")continue;ax=Math.max(ax,Math.abs(n.x-mx));ay=Math.max(ay,Math.abs(n.y-my))}
+ rx=Math.max(40,ax*1.04+AMP*.3);ry=Math.max(40,ay*1.04+AMP*.3);
+ for(k=0;k<N.length;k++){n=N[k];if(typeof n.x!=="number")continue;r=Math.hypot((n.x-mx)/rx,(n.y-my)/ry);if(r>m)m=r}
+ if(m>.96){rx*=m/.96;ry*=m/.96}
+ WALL={cx:mx,cy:my,rx:rx,ry:ry}}
+function wallFit(x,y){var W=WALL;if(!W)return[x,y];var ex=(x-W.cx)/W.rx,ey=(y-W.cy)/W.ry,r=Math.hypot(ex,ey);
+ if(r<=.96)return[x,y];var f=(.96+.12*(1-Math.exp(-(r-.96)/.12)))/r;return[W.cx+ex*f*W.rx,W.cy+ey*f*W.ry]}
+/* tek düğümün çizim kayması: base (bx,by) -> {x,y,b(0..2 renk kovası),fm} */
+function off(bx,by,Tm,K){var u,v,fx,fy,ex,ey,fa,cxn=n2(Tm*.05,1.3)*AMP*.55,cyn=n2(3.7,Tm*.05)*AMP*.55,s=.0021,w,X1,Y1;
+ u=bx*s*1.3+Tm*.12;v=by*s*1.3-Tm*.09;
+ fx=(n2(u,v+E)-n2(u,v-E))/(2*E);fy=-(n2(u+E,v)-n2(u-E,v))/(2*E);
+ u=bx*s*2.9+Tm*.2+7;v=by*s*2.9-Tm*.16;
+ ex=(n2(u,v+E)-n2(u,v-E))/(2*E);ey=-(n2(u+E,v)-n2(u-E,v))/(2*E);
+ fa=Math.atan2(fy,fx);
+ X1=bx+(fx*.34+ex*.07)*AMP*K+cxn;Y1=by+(fy*.34+ey*.07)*AMP*K+cyn;
+ w=wallFit(X1,Y1);
+ return{x:w[0]-bx,y:w[1]-by,b:Math.floor((((fa/6.2832)+1+Tm*.02)%1)*3)%3,fm:Math.min(1,Math.hypot(fx,fy)*.25+.35)}}
+function act(){var s=0,z;for(z=0;z<N.length;z++)s+=N[z].act||0;return N.length?Math.min(1,s/N.length*2.2):0}
+function update(Tm){var K,k,n,o;if(wallAt<0||(fr%90)===0){wallCalc();wallAt=fr}fr++;
+ aS+=(act()-aS)*.2;K=.7+.5*aS;
+ for(k=0;k<N.length;k++){n=N[k];if(typeof n.x!=="number"||typeof n.y!=="number"){n._sx=0;n._sy=0;continue}
+  o=off(n.x,n.y,Tm,K);n._sx=o.x;n._sy=o.y;n._sb=o.b;n._sf=o.fm}}
+function nowT(){var ts=(typeof performance!=="undefined"&&performance.now)?performance.now():Date.now();return ts/1000}
+/* step() her karede bir kez: kaymayı o karenin başında hesapla (fizik adımı aynen çalışır) */
+var ostep=step;step=function(){var r=ostep.apply(this,arguments);try{var tn=nowT();if(still)tn=lastT+(tn-lastT)*.35;lastT=tn;T=tn;update(T)}catch(e){}return r};
+/* çizim konumu = taban + kayma (sürüklenen düğümde kayma yok: parmakla birlikte zıplamasın) */
+function dragging(n){try{return typeof drag!=="undefined"&&drag===n}catch(e){return false}}
+var oX=X,oY=Y;
+X=function(n){return oX(n)+((n&&n._sx&&!dragging(n))?n._sx*V.k*DPR:0)};
+Y=function(n){return oY(n)+((n&&n._sy&&!dragging(n))?n._sy*V.k*DPR:0)};
+/* additive parıltı: düğümlerin ARKASINA (drawBrain graf çiziminden önce çağrılır) */
+var HUES=[188,236,292],SP=[];
+function mk(h){var k=document.createElement('canvas');k.width=k.height=64;var g=k.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
+ r.addColorStop(0,"hsla("+h+",100%,72%,.9)");r.addColorStop(.35,"hsla("+h+",100%,56%,.32)");r.addColorStop(1,"hsla("+h+",100%,50%,0)");g.fillStyle=r;g.fillRect(0,0,64,64);return k}
+for(i=0;i<3;i++)SP.push(mk(HUES[i]));
+var odb=drawBrain;drawBrain=function(){var r=odb.apply(this,arguments);
+ try{var dk=true;try{var hh=document.documentElement,th=hh.getAttribute&&hh.getAttribute("data-theme");dk=th?th!=="light":!(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)}catch(e){}
+  if(!dk||!SP[0]||!SP[0].width)return r;
+  cx.save();cx.globalCompositeOperation="lighter";
+  for(var k=0;k<N.length;k++){var n=N[k],a=n.act||0;if(a<.06)continue;var sz=(10+22*Math.min(1,a))*DPR*Math.max(.6,V.k);
+   cx.globalAlpha=Math.min(.55,.12+.5*a);cx.drawImage(SP[n._sb|0],X(n)-sz,Y(n)-sz,sz*2,sz*2)}
+  cx.restore()}catch(e){try{cx.restore()}catch(_){}}
+ return r};
+window.__swarm={off:off,update:update,wall:wallFit,wallCalc:wallCalc,n2:n2,AMP:AMP,setWall:function(w){WALL=w}};
+}catch(e){try{console.warn("swarm hata:",e&&e.message)}catch(_){}}
+})();/*SWARM:END*/
 </script>
 </body></html>
