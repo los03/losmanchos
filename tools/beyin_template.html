@@ -612,6 +612,61 @@ if(SHORT){var cta=document.createElement("div");cta.id="cta";cta.innerHTML='<div
 var os0=outroStart;outroStart=function(){os0();if(!SHORT)return;var n=$("ctan"),f=$("ctaf");if(n)n.textContent=window.__next?"Next: "+window.__next:"New AI brain video every week";if(f){f.textContent="➕ Follow";setTimeout(function(){f.textContent="✔ Following"},2300)}};
 
 })();
+/* CANLI MOD (LIVE, SHORT degil): FILM SERIDI canli beyinde de. Ayni atlama (jumpTo: kirmizi tek ok, yesil donus, ana gorev devam) + KOD ONCE/ISLEM SONRA kuyrugu (AQ, FIFO; JMP_ON bitmeden siradaki beklesin, en fazla 14 sn). Atlama surerken baska nabiz yok; yayilma (sp) ve dinlenme (rest) kivilcimlari canlida kapali. Asagidaki kod SHORT blogundaki film seridinin kopyasi (SHORT/video koduna dokunulmaz). */
+(function(){if(!LIVE||SHORT)return;var CSQ=null;window.__jmp=function(){return JMP_ON};
+/* KOD ONCE, ISLEM SONRA: arac/LLM olayinda once kod paneli yazilir (codeShow), dugum nabzi/ok/feed ancak yazim bitince (CW_BUSY dusunce, kuyruk bos) calisir; olaylar FIFO, en fazla 9 sn bekler, replay'de beklemez. */
+var AQ=[],AQR=false;function aqOk(k){return !k||!CODE[k]||!cwOn||(cwK===k&&CW_TY&&!CSQ)||(!CW_BUSY&&!CSQ)}
+function aqRun(){if(!AQ.length){AQR=false;return}AQR=true;var j=AQ[0];if((aqOk(j.k)&&!JMP_ON)||Date.now()-j.t>14000||replaying){AQ.shift();try{j.f()}catch(_){}setTimeout(aqRun,0)}else setTimeout(aqRun,100)}
+function afterCode(f,k){if(replaying&&!AQ.length){f();return}AQ.push({t:Date.now(),f:f,k:k});if(!AQR)aqRun()}
+var te0=toolEv,em0=emit;
+/* ATLAMA: kod yazimi bitince kamera hedef noron'a ATLAR; kart: yol (gelinen->gidilen), ne yapiyor, kollar (gelen/giden), noronun kodu. 650 ms sonra nabiz baslar, 3 sn sonra kamera geri doner. */
+var JMP_T=0,JMP_PREV=null,JMP_ON=false,JMP_LAST="",JMP_LT=0;
+function jmpHide(){JMP_ON=false;clearTimeout(JMP_T);var j=$("jmp");if(j)j.hidden=true;if(JMP_PREV){V.x=JMP_PREV.x;V.y=JMP_PREV.y;JMP_PREV=null}}
+var JMP_N=0,JMP_TK=0,PUL_ON=false,po0=pulse;
+/* tek seferde TEK islem: SHORT'ta nabiz yalniz sirasi gelen adimin kendi cagrisinda uretilir (arka plan/ust uste nabizlar elenir). */
+pulse=function(p,c,s,d,x){if(!PUL_ON&&!replaying&&(JMP_ON||(x&&(x.sp||x.rest))))return;return po0.apply(this,arguments)};var la0=arrive;arrive=function(q,i){if(JMP_ON&&q&&q.rest&&!replaying)return;return la0.apply(this,arguments)};
+function pulseNow(fn){PUL_ON=true;try{fn()}finally{PUL_ON=false}}
+/* ATLAMA = Termux'taki fonksiyon listesi gibi: sirayla, her adimda: yol, dosya, ne ise yarar, kollar, kod (satir satir yazilir); sonra islem (nabiz), sonra '✓ tamam', SONRA baska atlama. */
+function jumpTo(id,from,doing,ck,cb){var n=byId[id],j=$("jmp");if(!n||!j||replaying||JMP_ON||(id===JMP_LAST&&Date.now()-JMP_LT<5000))return false;jmpHide();JMP_LAST=id;JMP_LT=Date.now();JMP_ON=true;JMP_N++;
+var tk=++JMP_TK,sh=typeof SHORT!=="undefined"&&SHORT,RED="#ff453a",GRN="#30d158",HUB="agent.loop",bad=/✗/.test(doing);
+/* FILM SERIDI: ana gorev hub'dan (agent.loop) dallanir; dal kare kare gider (KIRMIZI ok = giden, TEK ok), dal bitince YESIL ok geri doner, ana gorev kaldigi yerden surer. Kamera sabit, arka plan kivilcimi yok. */
+var full=from&&byId[from]?bfs(from,id):[],ch=full.length<2?[id]:full.slice();if(ch.length>5)ch=[ch[0],ch[1],ch[2],ch[ch.length-2],ch[ch.length-1]];
+var ret=from===HUB&&full.length>1;
+j.textContent="";if(!sh){var d=$("dock");j.style.bottom=((d&&d.offsetHeight)||150)+8+"px"}
+var lb=document.createElement("div");lb.className="lb";var st=document.createElement("div");st.className="st";j.appendChild(lb);j.appendChild(st);
+var nm=function(x){return x.replace("tool:","")},ext={"ext:KULLANICI":"stage:mesaj","ext:LLM":"stage:llm"},ec=function(a,b){return CODE["edge:"+a+"|"+b]||CODE["edge:"+b+"|"+a]},
+codeOf=function(x,k){var c=CODE[k]||CODE["node:"+x];if(!c){var fk=x.replace(/^tool:/,"").replace(/\./g,"/")+".py",ks=Object.keys(CODE);for(var q=0;q<ks.length;q++)if(ks[q].indexOf("edge:")!==0&&(CODE[ks[q]].f===fk||CODE[ks[q]].f.slice(-fk.length)===fk)){c=CODE[ks[q]];break}}return c||CODE[ext[x]]||CODE["stage:llm"]},
+frs=[],lab=function(i){lb.innerHTML="";var b=document.createElement("b");b.textContent=(sh?"main ▸ ":"ana ▸ ")+(ret?HUB:nm(ch[0]));lb.appendChild(b);lb.appendChild(document.createTextNode((ret?"   ↳ "+(sh?"branch ":"dal ")+ch.slice(1).map(nm).join(" › "):(ch.length>1?" › "+ch.slice(1).map(nm).join(" › "):""))+"   ["+(i+1)+"/"+ch.length+"]"))},
+mkf=function(i,last){var nid=ch[i],nx=ch[i+1],c=last?codeOf(nid,ck):(ec(nid,nx)||codeOf(nid,"")),nd=byId[nid],f=document.createElement("div");f.className="fr";
+var doc=nd.doc&&!(sh&&/[çğıöşüÇĞİÖŞÜ]|\b(icin|ile|bir|ve|veya|bul|dosya|uzerinden)\b/i.test(String(nd.doc)))?String(nd.doc).slice(0,70):"",
+dz=last?(doc?doc+" — ":"")+doing:(ec(nid,nx)?(c&&c.f.slice(-(nid.replace(/\./g,"/")+".py").length)===nid.replace(/\./g,"/")+".py"?(sh?"calls ":"çağırır ")+nm(nx):(sh?"linked via ":"bağ: ")+nm(nx)+(sh?" (it references this)":" (bunu çağırır)")):(doc||(sh?"calls ":"çağırır ")+nm(nx)));
+function s(c,tx){var e=document.createElement("div");e.className=c;e.textContent=tx;f.appendChild(e);return e}
+s("t",(i+1)+" "+nm(nid));s("f",c?c.f+(c.h?":"+c.h:""):"");s("d",dz);
+if(c&&c.t){var tx=c.t;try{if(sh&&typeof en==="function")tx=en(tx)}catch(_){}var pr=document.createElement("pre");pr.textContent=tx.split("\n").filter(function(x){return x.trim()}).slice(0,sh?3:4).join("\n");f.appendChild(pr)}
+f.e=s("e","● "+(sh?"RUN":"ÇALIŞIYOR"));st.appendChild(f);st.scrollLeft=st.scrollWidth;frs.push(f);return f},
+okAll=function(){frs.forEach(function(f){if(f.mk||f.bad)return;f.className="fr ok"+(f.mk?" mk":"");f.e.textContent="✓"})},
+fin=function(){try{if(typeof FINP!=="undefined"&&FINP&&!FIN&&!QUE.length&&!busyC()){FINP=false;finStart()}}catch(_){}JMP_T=setTimeout(jmpHide,500)},
+/* hikaye karti tasiyan nabiz (busyC) bitmeden donus/bitis yok: BITIS (finStart) busyC dusen kenara bagli */
+wt=function(fn,t0){if(tk!==JMP_TK||!JMP_ON)return;if(typeof busyC==="function"&&busyC()&&Date.now()-t0<7000){setTimeout(function(){wt(fn,t0)},150);return}fn()},
+step=function(i,pv){if(tk!==JMP_TK||!JMP_ON)return;var nid=ch[i],last=i===ch.length-1;light(nid,9000);if(pv)glow[pv]=0;
+if(pv){var bp=bfs(pv,nid);pulseNow(function(){pulse(bp,RED,2.4)})}
+setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;lab(i);var f=mkf(i,last);
+setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;
+if(!last){f.e.textContent="→";step(i+1,nid);return}
+try{cb&&pulseNow(cb)}catch(_){}
+setTimeout(function(){wt(function(){if(tk!==JMP_TK||!JMP_ON)return;
+if(bad){f.bad=1;f.e.textContent="✗ "+(sh?"FAILED":"HATA");f.e.style.animation="none"}
+if(ret){var rp=full.slice().reverse();pulseNow(function(){pulse(rp,GRN,2.4)});
+setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;okAll();var m=document.createElement("div");m.className="fr mk";m.textContent="↩ "+(sh?"main":"ana")+"\n"+HUB;m.mk=1;st.appendChild(m);st.scrollLeft=st.scrollWidth;frs.push(m);lb.firstChild.textContent=(sh?"main ▸ ":"ana ▸ ")+HUB+(sh?"  (resumes)":"  (devam)");setTimeout(fin,1100)},Math.round((rp.length-1)/1.8*1000)+350)}
+else{okAll();setTimeout(fin,1000)}},Date.now())},1900)},pv?0:950)},pv?750:0)};
+j.hidden=false;step(0,"");return true}
+toolEv=function(e){codeShow("tool:"+e.name);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=(sh?"running tool ":"araç çalışıyor: ")+e.name+(e.ok?"":(sh?" ✗ FAILED":" ✗ HATA"))+(e.secs!=null?" · "+e.secs+(sh?"s":" sn"):"");var cb=function(){te0(e)};if(!jumpTo("tool:"+e.name,"agent.loop",dn,"tool:"+e.name,cb))cb()},"tool:"+e.name)};
+emit=function(s){codeShow("stage:llm");em0(s)};
+/* ATLAMA, hikaye adimlari (mesaj/niyet/yonlendirici/llm/arac/cevap): ayni sira. stageShow icindeki ikinci codeShow (cwK sifirlanip kodu bastan yazdirirdi) tek seferlik atlanir. */
+var CS_SKIP=null,cs1=codeShow;codeShow=function(k){if(CS_SKIP===k){CS_SKIP=null;return}return cs1(k)};
+var ss0=stageShow;
+stageShow=function(e){var m=STGM[e.step];if(!m||replaying)return ss0(e);var tn=e.step==="arac"&&e.why?"tool:"+((String(e.why).match(/^[\w.]+/)||[""])[0]):"",tk=tn&&byId[tn]&&CODE[tn]?tn:"";codeShow(tk||"stage:"+e.step);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=String(m[2]).replace(/^\S+\s/,"")+(e.why?" · "+e.why:"");var go=function(){CS_SKIP="stage:"+e.step;try{ss0(e)}finally{CS_SKIP=null}};if(!jumpTo(tk||m[1],m[0],dn,tk||"stage:"+e.step,go))go()},tk||"stage:"+e.step)};
+})();
 </script><script>
 /* MERCEK: Isı / Zayıflık / Bölge / Etki (ayrı blok: hata ana sayfayı bozmaz) */
 var LENS=0,IMP={},IMPD=0,LM={},REV={},LNAMES=["Normal","🔥 Isı (en çok değişen)","⚠ Zayıflık (şişkin, aşırı bağlı, döngü)","🗺 Bölge","💥 Etki (dokun: değişirse ne kırılır)"];

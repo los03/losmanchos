@@ -50,3 +50,15 @@ def test_bitis_icin_kart_nabzi_uretilir_ve_beklenir():
 def test_bitis_busyC_kenarina_bagimli_kalmaz():
     # cevap karti nabzi dusurulurse bile zincir bitince finStart cagrilir (video takili kalmaz)
     assert "FINP&&!FIN&&!QUE.length&&!busyC()){FINP=false;finStart()}" in T
+
+
+def test_canli_mod_film_seridi():
+    # B: film seridi CANLI beyinde de (SHORT blogunun disinda, ayri IIFE). Atlama surerken tek ok; yayilma/dinlenme kivilcimi kapali.
+    i = T.index("CANLI MOD (LIVE, SHORT degil)")
+    blk = T[i:T.index("</script>", i)]
+    assert "(function(){if(!LIVE||SHORT)return;" in blk and "function jumpTo(id,from,doing,ck,cb)" in blk
+    assert "if(!PUL_ON&&!replaying&&(JMP_ON||(x&&(x.sp||x.rest))))return" in blk       # atlamada tek ok; sp/rest canlida kapali
+    assert "if(JMP_ON&&q&&q.rest&&!replaying)return" in blk                          # atlamada dinlenme arrive'i sessiz
+    assert "(aqOk(j.k)&&!JMP_ON)||Date.now()-j.t>14000||replaying" in blk              # FIFO, en fazla 14 sn bekle
+    assert "toolEv=function(e){codeShow(" in blk and "stageShow=function(e){var m=STGM[e.step]" in blk
+    assert "window.__pp" not in blk                                                  # SHORT'a ozgu debug kopyalanmadi
