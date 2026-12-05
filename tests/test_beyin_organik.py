@@ -128,3 +128,10 @@ def test_kure_karakteri_ultron_nefes_ve_salinim():
     assert 'CHAR&&n.kind!=="ext"' in TPL                      # ext küreler hariç, salınım
     assert "*_rest" in TPL                                    # aktif/odakta salınım kesilir
     assert "(CHAR?breath:1)" in TPL                           # yarıçapa nefes uygulanır
+
+
+def test_evrimde_renk_kaymasi_hshift():
+    # #ac1b5b: evrim sırasında (n._ev aktif) düğüm rengi geçici hue döndürmesiyle kayar
+    assert "function hshift(" in TPL                 # hue döndürme yardımcısı
+    assert "n._ev>now())?hshift(" in TPL             # nc evrimde rengi kaydırır
+    assert "n._ev=now()+2200" in TPL                 # evolveFx damgası
