@@ -18,11 +18,34 @@ NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py", "beyin_graph.p
 
 
 
-def _beyin_log(name, ok, t0):
-    """Beyin sayfası için araç çağrısı olayı (ad/süre/durum; argüman YOK). Hata sessiz."""
+def _safe_url(kwargs):
+    """Araç argümanlarındaki ilk http(s) adresi, beyin sayfası için TEMİZLENMİŞ: yalnız
+    şema://host/yol (userinfo, sorgu ve #parça atılır: token/sır sızmasın). Yoksa ''."""
+    import re
+    from urllib.parse import urlsplit
+    try:
+        for v in (kwargs or {}).values():
+            if isinstance(v, str):
+                m = re.search(r"https?://[^\s\"'<>)\]]+", v)
+                if m:
+                    u = urlsplit(m.group(0))
+                    if u.hostname:
+                        host = u.hostname + (f":{u.port}" if u.port else "")
+                        return f"{u.scheme}://{host}{u.path}"[:200]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _beyin_log(name, ok, t0, kwargs=None):
+    """Beyin sayfası için araç çağrısı olayı (ad/süre/durum + temizlenmiş URL; başka argüman YOK). Hata sessiz."""
     try:
         from tools.beyin_events import log
-        log("tool", name=name, ok=bool(ok), secs=round(time.time() - t0, 3) if t0 else None)
+        extra = {}
+        u = _safe_url(kwargs)
+        if u:
+            extra["url"] = u
+        log("tool", name=name, ok=bool(ok), secs=round(time.time() - t0, 3) if t0 else None, **extra)
     except Exception:  # noqa: BLE001
         pass
 
@@ -119,10 +142,10 @@ class ToolRegistry:
                 return f"Fonksiyon yok: {_tool}"
             _t0 = time.time()
             result = fn(**kwargs)
-            _beyin_log(_tool, True, _t0)
+            _beyin_log(_tool, True, _t0, kwargs)
             return str(result) if result is not None else "OK"
         except Exception as e:
-            _beyin_log(_tool, False, locals().get("_t0"))
+            _beyin_log(_tool, False, locals().get("_t0"), kwargs)
             return f"Hata: {e}"
 
     def reload(self):
