@@ -3,7 +3,7 @@
 #   bash scripts/video_hizli.sh seri5            # bir serinin uretilmemis videolari
 #   bash scripts/video_hizli.sh hepsi            # tum serilerin kalanlari
 #   bash scripts/video_hizli.sh ad1,ad2,ad3      # belirli senaryolar
-#   Secenekler (env): SN=56 HIZ=0.6 GRUP=3 LOS_FORCE=1 (uretilmisleri de yap)
+#   Secenekler (env): SN=150 HIZ=0.3 GRUP=3 LOS_FORCE=1 (uretilmisleri de yap)
 # Token: $GH_TOKEN, yoksa state/gh_token, yoksa sorar (ekranda gorunmez). Izin: repo + workflow.
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -14,7 +14,7 @@ command -v jq >/dev/null || pkg install -y jq curl 2>/dev/null
 H="Authorization: Bearer $GH_TOKEN"
 BASE=~/storage/downloads; [ -d "$BASE" ] || { termux-setup-storage; sleep 3; [ -d "$BASE" ] || BASE=~; }
 OUTD=$BASE/video; mkdir -p "$OUTD"
-SN=${SN:-56}; HIZ=${HIZ:-0.6}; GRUP=${GRUP:-3}
+SN=${SN:-150}; HIZ=${HIZ:-0.3}; GRUP=${GRUP:-3}
 ARG=${1:-}; [ -z "$ARG" ] && { echo "Kullanim: bash scripts/video_hizli.sh <seriN|hepsi|ad1,ad2>"; exit 0; }
 
 case "$ARG" in
@@ -66,9 +66,6 @@ for row in $(curl -s -H "$H" "$A/actions/runs/$ID/artifacts?per_page=100" | jq -
     b=$(basename "$f" .mp4); T=$(date +%H%M%S); sleep 1
     mv "$f" "$OUTD/$b-$T.mp4"; [ -f "$TMP/$nm/$b.txt" ] && mv "$TMP/$nm/$b.txt" "$OUTD/$b-$T.txt"; kp="$TMP/$nm/kapak-${b#short-}.png"; [ -f "$kp" ] && mv "$kp" "$OUTD/$b-$T-kapak.png"
     echo "Indi: $OUTD/$b-$T.mp4"; n=$((n+1))
-    if [ "${LOS_YT:-1}" = 1 ] && [ -f state/yt_token.json ] && [ -f "$OUTD/$b-$T.txt" ]; then
-      python -m tools.youtube_upload upload "$OUTD/$b-$T.mp4" "$OUTD/$b-$T.txt"
-    fi
   done
 done
 rm -rf "$TMP"

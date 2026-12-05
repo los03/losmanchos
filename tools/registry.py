@@ -14,16 +14,38 @@ TOOLS_INDEX = CONFIG.state_dir / "tools_index.json"
 # Araç DEĞİL, sadece içeriden import edilen yardımcı modüller (agent/*, selfheal).
 # LLM araç listesine girmez: her istekte boşuna prompt şişirir ve modele
 # çağrılamaz/anlamsız araçlar gösterir. Modüller doğrudan import edilmeye devam eder.
-NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py", "beyin_graph.py", "beyin_events.py", "beyin_demo.py", "youtube_upload.py", "yt_paket.py",
-                              "kapak.py", "sfx_render.py", "video_kontrol.py"})
+NON_TOOL_MODULES = frozenset({"net.py", "distill.py", "meter.py", "beyin_graph.py", "beyin_events.py", "beyin_demo.py", "yt_paket.py", "kapak.py", "sfx_render.py", "video_kontrol.py", "youtube_upload.py"})
 
 
 
-def _beyin_log(name, ok, t0):
-    """Beyin sayfası için araç çağrısı olayı (ad/süre/durum; argüman YOK). Hata sessiz."""
+def _safe_url(kwargs):
+    """Araç argümanlarındaki ilk http(s) adresi, beyin sayfası için TEMİZLENMİŞ: yalnız
+    şema://host/yol (userinfo, sorgu ve #parça atılır: token/sır sızmasın). Yoksa ''."""
+    import re
+    from urllib.parse import urlsplit
+    try:
+        for v in (kwargs or {}).values():
+            if isinstance(v, str):
+                m = re.search(r"https?://[^\s\"'<>)\]]+", v)
+                if m:
+                    u = urlsplit(m.group(0))
+                    if u.hostname:
+                        host = u.hostname + (f":{u.port}" if u.port else "")
+                        return f"{u.scheme}://{host}{u.path}"[:200]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _beyin_log(name, ok, t0, kwargs=None):
+    """Beyin sayfası için araç çağrısı olayı (ad/süre/durum + temizlenmiş URL; başka argüman YOK). Hata sessiz."""
     try:
         from tools.beyin_events import log
-        log("tool", name=name, ok=bool(ok), secs=round(time.time() - t0, 3) if t0 else None)
+        extra = {}
+        u = _safe_url(kwargs)
+        if u:
+            extra["url"] = u
+        log("tool", name=name, ok=bool(ok), secs=round(time.time() - t0, 3) if t0 else None, **extra)
     except Exception:  # noqa: BLE001
         pass
 
@@ -101,6 +123,9 @@ class ToolRegistry:
         # _tool: araç ADI (kwargs'ta 'name' olan araçlarla çakışmasın diye _tool)
         if _tool not in self.tools:
             return f"Tool yok: {_tool}"
+        from agent import showmode as _sm
+        if not _sm.tool_allowed(_tool):
+            return f"Araç kapalı: {_tool} ({_sm.MSG})"
         active = self._active_names()
         if active is not None and _tool not in active:
             return f"Araç bu toolset'te kapalı: {_tool} (LOS_TOOLSETS)"
@@ -117,10 +142,10 @@ class ToolRegistry:
                 return f"Fonksiyon yok: {_tool}"
             _t0 = time.time()
             result = fn(**kwargs)
-            _beyin_log(_tool, True, _t0)
+            _beyin_log(_tool, True, _t0, kwargs)
             return str(result) if result is not None else "OK"
         except Exception as e:
-            _beyin_log(_tool, False, locals().get("_t0"))
+            _beyin_log(_tool, False, locals().get("_t0"), kwargs)
             return f"Hata: {e}"
 
     def reload(self):

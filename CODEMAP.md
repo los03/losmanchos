@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (159) ←70
+- config.py (159) ←75
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (681) ←1
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -13,7 +13,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## agent
 - about.py (27) ←1 Projeyi sade dille anlatan /hakkinda metni (kullanıcı kafası karışınca
 - acceptance.py (161) ←2 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
-- analyzer.py (184) ←2 LLM tabanlı analiz — sabit kategori yok, her seferinde yorum
+- analyzer.py (184) ←3 LLM tabanlı analiz — sabit kategori yok, her seferinde yorum
 - apk_navigator.py (285) ←0 APK navigator — büyük decompile dizininde hedefli gezinme
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
@@ -26,7 +26,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - claude_bridge.py (117) ←2 Claude köprüsü: ajan, LLM hatasında git üzerinden Claude'a (sohbetteki
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - claude_pulse.py (42) ←0 Claude'un o an ne yaptığını beyin sayfasına bildirir: boş 'pulse: ...'
-- client.py (566) ←17
+- client.py (585) ←18
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (395) ←3 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (29) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
@@ -34,7 +34,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - consistency.py (63) ←0 Self-consistency — 3 yaklaşım, en tutarlısı
 - context.py (74) ←2
 - context_files.py (67) ←3 Proje bağlam dosyaları (Hermes 'context files' esinli): .losmanchos.md
-- context_pack.py (116) ←5 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
+- context_pack.py (116) ←6 Görev bağlam paketi (superpowers + claude-mem + graphify esinli)
 - cron.py (350) ←3 Zamanlanmış görevler (Hermes 'cron scheduler' esinli) — cihazda daemon
 - crtcache.py (28) ←2 crt.sh sonuc onbellegi: recon_crtsh ve scan_subdomains ortak kullanir
 - curated_memory.py (173) ←7 Küçük, küratörlü kalıcı bellek + SOUL persona (Hermes Agent'taki MEMOR
@@ -42,15 +42,15 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
-- durum.py (81) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
+- durum.py (115) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
 - evalset.py (232) ←0 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
 - events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
-- evolution_engine.py (220) ←5 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
+- evolution_engine.py (220) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
 - evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
 - evolve_diag.py (98) ←1 Evrimin GÖZÜ + HAFIZASI: boşta oto-evrim LLM'ine uydurma fikir yerine
-- executor.py (567) ←7
+- executor.py (570) ←10
 - expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
 - ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
 - failover.py (117) ←1 Yedek saglayici zinciri + devre kesici: ana istemci hata verirse sirad
@@ -69,43 +69,51 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - livesync.py (209) ←11 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (1507) ←2
+- loop.py (740) ←3
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
-- loop_evolution.py (894) ←1 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
-- loop_prompts.py (190) ←3 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
-- loop_prompts_en.py (82) ←1 English (token-cheaper) twin of loop_prompts.SYSTEM_BASE. Internal lan
+- loop_evolution.py (23) ←2 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
+- loop_evolution_dialog.py (437) ←1 AgentLoop parcasi: Evrim diyalogu — baglam toplama, self_read/self_edi
+- loop_evolution_genetics.py (383) ←1 AgentLoop parcasi: Evrim motorunun NESIL/GEN dongusu (loop_evolution.p
+- loop_evolution_types.py (97) ←2 agent/loop_evolution.py'den ayrilan SAF fonksiyonlar (self'e bagli deg
+- loop_legacy.py (820) ←1 AgentLoop parcasi: eski durum-makinesi gorev dongusu (legacy fallback)
+- loop_prompts.py (190) ←4 AgentLoop sistem promptu ve yardimcilari (agent/loop.py'den ayrildi)
+- loop_prompts_en.py (81) ←1 English (token-cheaper) twin of loop_prompts.SYSTEM_BASE. Internal lan
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - mcp_client.py (156) ←1 LOSMANCHOS MCP istemcisi: bağımlılıksız, elle JSON-RPC 2.0 (stdio)
 - mcp_hub.py (114) ←1 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
 - memory.py (245) ←4
-- method.py (1467) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- method.py (876) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- method_exec.py (279) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
+- method_parse.py (226) ←1 MethodRunner parcasi: LLM cevabi ayristirma, gozlem sinyalleri ve rapo
+- method_types.py (137) ←3 MethodRunner veri yapilari ve saf yardimcilar (agent/method.py'den ayr
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (174) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - ortam.py (170) ←3 Ortam & yetenek sondası — ajan nerede çalışıyorsa oradaki yetenekleri
-- parser.py (306) ←3
+- parser.py (306) ←5
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
-- planner.py (119) ←1
+- planner.py (119) ←2
 - plugins.py (52) ←0
 - preflight.py (192) ←4 Losmanchos pre-flight self-check
 - prompt_engineer.py (77) ←1 Prompt mühendisi katmanı: kullanıcının HAM isteğini LLM'e uygun forma
 - purpose.py (25) ←2 Cagri AMACI: task_type cok kaba ('chat' = niyet siniflandirma + sohbet
-- quickcheck.py (55) ←1 Hedefli kontrol — LLM analizine göre hızlı ön kontrol
-- reflector.py (88) ←1
+- quickcheck.py (55) ←2 Hedefli kontrol — LLM analizine göre hızlı ön kontrol
+- reflector.py (88) ←2
 - replay.py (62) ←1
 - report.py (82) ←1 Görev raporu — analiz + komutlar + sonuç
 - route_gate.py🔒 (186) ←0 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
 - router.py🔒 (130) ←2
 - safety.py (116) ←4
-- scanner.py (959) ←2 Losmanchos - Genel guvenlik tarayici
-- self_editor.py (210) ←2 Kendi kodunu güvenli şekilde düzenle
+- scanner.py (1057) ←2 Losmanchos - Genel guvenlik tarayici
+- self_editor.py (213) ←2 Kendi kodunu güvenli şekilde düzenle
 - self_model.py (139) ←2 Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir
 - self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
 - self_tools.py🔒 (288) ←3 LLM'in kendi kodunu düzenlemek için kullandığı araçlar
-- selfknow.py (91) ←1 Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
+- selfknow.py (122) ←1 Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
-- skillbook.py (317) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
+- showmode.py (52) ←4 Güvenli gösteri modu: canlı yayında izleyici mesajı araç/shell/dosya y
+- skillbook.py (330) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
 - strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
 - tasktree.py (75) ←0 Görev ağacı — büyük görevi alt görevlere böl
@@ -113,10 +121,10 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - timeline.py (62) ←1
 - timing.py (152) ←0 LLM tabanli timeout stratejisi
 - tokencheck.py (36) ←0 DeepSeek token on-kontrolu: LLM cagrisi YAPMAZ (yalniz oturum olusturu
-- tools.py (78) ←2
+- tools.py (78) ←3
 - toolsets.py (177) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (99) ←1 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (759) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (786) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - live_guard_check.py (52) ←0 Canlı Guard LLM onarım doğrulaması (CI/dev). Geçici repo kopyasında ka
@@ -127,9 +135,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## tools
 - apk_tools.py⚡ (96) ←0 APK modding araçları
 - backup.py⚡ (117) ←2
-- beyin_demo.py⚡ (110) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
+- beyin_demo.py⚡ (151) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (872) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_graph.py⚡ (967) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
@@ -146,19 +154,19 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - github_search.py⚡ (94) ←0 GitHub'da depo ara. Ihtiyac duydugun araci bulmak icin kullan
 - goruntu.py⚡ (199) ←2 Goruntu anlama — ajanin 'gorme' ve 'yazi okuma' yetileri
 - kaggle_tools.py⚡ (31) ←0 LOSMANCHOS araçları: ağır işleri Kaggle'a devret (agent/kaggle_job.py
-- kapak.py⚡ (115) ←0 tools/kapak: senaryonun kancasindan (hook) kapak/thumbnail PNG uretir
+- kapak.py⚡ (140) ←0 tools/kapak: senaryonun kancasindan (hook) kapak/thumbnail PNG uretir
 - logs.py⚡ (48) ←0 Log rotation — 1MB üzeri otomatik yedekle
 - mcp_tools.py⚡ (58) ←1
 - memory_tools.py⚡ (26) ←0 Aranabilir hafıza araçları (kademeli erişim: önce ara, sonra detay çek
-- meter.py⚡ (183) ←2 Token/cagri sayaci: hangi degisiklik ne kadar tasarruf sagladi OLC
+- meter.py⚡ (183) ←4 Token/cagri sayaci: hangi degisiklik ne kadar tasarruf sagladi OLC
 - net.py⚡ (73) ←4
 - notify.py⚡ (26) ←0
-- project.py⚡ (63) ←1 Proje yönetimi — her görev için ayrı klasör
-- registry.py⚡ (138) ←8
+- project.py⚡ (63) ←2 Proje yönetimi — her görev için ayrı klasör
+- registry.py⚡ (141) ←8
 - sanitize.py⚡ (31) ←2
 - session_tools.py⚡ (53) ←0 Geçmiş oturum/gözlem araması (Hermes 'session search' esinli; LLM özet
 - setup_yfinance.py⚡ (164) ←0 setup_yfinance.py — yfinance'i Termux'ta saglam sekilde kurar
-- sfx_render.py⚡ (87) ←0 tools/sfx_render: sayfanın window.__sfx kaydını (beyin_template.html'd
+- sfx_render.py⚡ (98) ←0 tools/sfx_render: sayfanın window.__sfx kaydını (beyin_template.html'd
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
 - skill_tools.py⚡ (46) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
 - stats.py⚡ (71) ←1
@@ -169,7 +177,6 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - video_kontrol.py⚡ (112) ←0 tools/video_kontrol: uretilen Shorts mp4'ini ffprobe/ffmpeg ile otomat
 - web.py⚡ (174) ←1 Web erisimi — ajan bulundugu ortamda internete DOKUNUR (ortamin sundug
 - websearch.py⚡ (43) ←0
-- youtube_upload.py⚡ (207) ←0 Uretilen videoyu YouTube'a otomatik yukle (YouTube Data API v3, saf `r
 - yt_paket.py⚡ (165) ←1 Elle YouTube yuklemesi icin hazir paket: baslik, aciklama, hashtag, et
 
 ## ui
@@ -178,4 +185,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 169 kaynak, 222 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 176 kaynak, 236 test.

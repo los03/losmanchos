@@ -1,0 +1,2 @@
+- 2026-12-03T17:34:17Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-03 21:10:04 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`

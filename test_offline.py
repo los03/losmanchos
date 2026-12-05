@@ -13,15 +13,15 @@ def src(p): return open(os.path.join(ROOT, p)).read()
 
 @test("derleme")
 def _():
-    for f in ["selfheal.py", "agent/method.py", "agent/client.py", "agent/loop.py", "losmanchos.py"]:
+    for f in ["selfheal.py", "agent/method.py", "agent/method_exec.py", "agent/method_parse.py", "agent/method_types.py", "agent/client.py", "agent/loop.py", "agent/loop_legacy.py", "losmanchos.py"]:
         py_compile.compile(os.path.join(ROOT, f), doraise=True)
 
 for n, p, s in [("yama: selfheal review", "selfheal.py", "def review("),
                 ("yama: selfheal llm_safe", "selfheal.py", "def llm_safe("),
                 ("yama: client kota", "agent/client.py", "class QuotaExceeded"),
-                ("yama: method heredoc", "agent/method.py", '"<<" not in action'),
+                ("yama: method heredoc", "agent/method_exec.py", '"<<" not in action'),
                 ("yama: method User-Agent", "agent/method.py", "losmanchos-agent/1.0"),
-                ("yama: method dosya yolu", "agent/method.py", '"/" in op or "." in op'),
+                ("yama: method dosya yolu", "agent/method_exec.py", '"/" in op or "." in op'),
                 ("yama: method selfheal kancası", "agent/method.py", "import selfheal")]:
     def mk(p=p, s=s):
         def f():

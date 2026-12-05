@@ -1,0 +1,300 @@
+/home/claude:
+drwxr-xr-x 7 root root 4096 Nov 17 20:48 .
+drwxr-xr-x 4 root root 4096 Nov 17 20:39 ..
+drwxr-xr-x 4 root root 4096 Nov 17 20:50 .cache
+drwxr-xr-x 4 root root 4096 Nov 17 20:50 .config
+drwxr-xr-x 3 root root 4096 Nov 17 20:48 .local
+drwxr-xr-x 3 root root 4096 Nov 17 20:49 .npm
+drwxr-xr-x 4 root root 4096 Nov 17 20:49 .npm-global
+-rw-r--r-- 1 root root   74 Nov 17 20:48 .npmrc
+
+/home/claude/.cache:
+drwxr-xr-x 4 root root 4096 Nov 17 20:50 .
+drwxr-xr-x 7 root root 4096 Nov 17 20:48 ..
+drwx------ 2 root root 4096 Nov 17 20:49 dconf
+lrwxrwxrwx 1 root root   23 Nov 17 20:50 matplotlib -> /root/.cache/matplotlib
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 pip
+
+/home/claude/.cache/dconf:
+drwx------ 2 root root 4096 Nov 17 20:49 .
+drwxr-xr-x 4 root root 4096 Nov 17 20:50 ..
+-rw------- 1 root root    2 Nov 17 20:49 user
+
+/home/claude/.cache/pip:
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x  4 root root 4096 Nov 17 20:50 ..
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 http-v2
+
+/home/claude/.cache/pip/http-v2:
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 .
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x  5 root root 4096 Dec  3 18:22 0
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 1
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 2
+drwxr-xr-x  5 root root 4096 Dec  3 18:22 3
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 8
+drwxr-xr-x  6 root root 4096 Dec  3 18:22 9
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 a
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 b
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 c
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 e
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 f
+
+/home/claude/.cache/pip/http-v2/0:
+drwxr-xr-x  5 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 7
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 a
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 c
+
+/home/claude/.cache/pip/http-v2/0/7:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 5 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 5
+
+/home/claude/.cache/pip/http-v2/0/7/5:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 9
+
+/home/claude/.cache/pip/http-v2/0/7/5/9:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 3
+
+/home/claude/.cache/pip/http-v2/0/7/5/9/3:
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+-rw------- 1 root root 1880 Dec  3 18:22 07593bb905dded4b84aacb1d96c1e64704669d6bab658dcaeab79c36
+-rw------- 1 root root 2715 Dec  3 18:22 07593bb905dded4b84aacb1d96c1e64704669d6bab658dcaeab79c36.body
+
+/home/claude/.cache/pip/http-v2/0/a:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 5 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 e
+
+/home/claude/.cache/pip/http-v2/0/a/e:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 8
+
+/home/claude/.cache/pip/http-v2/0/a/e/8:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 4
+
+/home/claude/.cache/pip/http-v2/0/a/e/8/4:
+drwxr-xr-x 2 root root  4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root  4096 Dec  3 18:22 ..
+-rw------- 1 root root  1852 Dec  3 18:22 0ae84cda1068eb8069d0d031ff1b592b6ce0646c279bf59396ff2d05
+-rw------- 1 root root 19680 Dec  3 18:22 0ae84cda1068eb8069d0d031ff1b592b6ce0646c279bf59396ff2d05.body
+
+/home/claude/.cache/pip/http-v2/0/c:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 5 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 2
+
+/home/claude/.cache/pip/http-v2/0/c/2:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 1
+
+/home/claude/.cache/pip/http-v2/0/c/2/1:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 8
+
+/home/claude/.cache/pip/http-v2/0/c/2/1/8:
+drwxr-xr-x 2 root root  4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root  4096 Dec  3 18:22 ..
+-rw------- 1 root root  1849 Dec  3 18:22 0c218d526767991766d9b365a4f3e4449ce3579fd8b0f96a707d5a52
+-rw------- 1 root root 47058 Dec  3 18:22 0c218d526767991766d9b365a4f3e4449ce3579fd8b0f96a707d5a52.body
+
+/home/claude/.cache/pip/http-v2/1:
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 6
+
+/home/claude/.cache/pip/http-v2/1/6:
+drwxr-xr-x 4 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 0
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 2
+
+/home/claude/.cache/pip/http-v2/1/6/0:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 4 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 d
+
+/home/claude/.cache/pip/http-v2/1/6/0/d:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 3
+
+/home/claude/.cache/pip/http-v2/1/6/0/d/3:
+drwxr-xr-x 2 root root  4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root  4096 Dec  3 18:22 ..
+-rw------- 1 root root  1210 Dec  3 18:22 160d3e8f69a7eca4743b16bea3eecb80155f94e8435ce6481997004c
+-rw------- 1 root root 78784 Dec  3 18:22 160d3e8f69a7eca4743b16bea3eecb80155f94e8435ce6481997004c.body
+
+/home/claude/.cache/pip/http-v2/1/6/2:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 4 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 f
+
+/home/claude/.cache/pip/http-v2/1/6/2/f:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 0
+
+/home/claude/.cache/pip/http-v2/1/6/2/f/0:
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+-rw------- 1 root root 1253 Dec  3 18:22 162f02b59107f7f8725a208a8de4172a22557991b6f4dc5cc182b640
+-rw------- 1 root root 4966 Dec  3 18:22 162f02b59107f7f8725a208a8de4172a22557991b6f4dc5cc182b640.body
+
+/home/claude/.cache/pip/http-v2/2:
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 5
+
+/home/claude/.cache/pip/http-v2/2/5:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 6
+
+/home/claude/.cache/pip/http-v2/2/5/6:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 0
+
+/home/claude/.cache/pip/http-v2/2/5/6/0:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 3
+
+/home/claude/.cache/pip/http-v2/2/5/6/0/3:
+drwxr-xr-x 2 root root   4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root   4096 Dec  3 18:22 ..
+-rw------- 1 root root   1204 Dec  3 18:22 25603daf65c6bff9032b0bd6188db919b28c8f70c749b7077d1e2521
+-rw------- 1 root root 411776 Dec  3 18:22 25603daf65c6bff9032b0bd6188db919b28c8f70c749b7077d1e2521.body
+
+/home/claude/.cache/pip/http-v2/3:
+drwxr-xr-x  5 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 0
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 3
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 d
+
+/home/claude/.cache/pip/http-v2/3/0:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 5 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 e
+
+/home/claude/.cache/pip/http-v2/3/0/e:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 f
+
+/home/claude/.cache/pip/http-v2/3/0/e/f:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 1
+
+/home/claude/.cache/pip/http-v2/3/0/e/f/1:
+drwxr-xr-x 2 root root  4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root  4096 Dec  3 18:22 ..
+-rw------- 1 root root  1206 Dec  3 18:22 30ef132248ab98ab0a92d2d15ee6957bdad5542ffbb630d3a32f7721
+-rw------- 1 root root 37515 Dec  3 18:22 30ef132248ab98ab0a92d2d15ee6957bdad5542ffbb630d3a32f7721.body
+
+/home/claude/.cache/pip/http-v2/3/3:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 5 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 9
+
+/home/claude/.cache/pip/http-v2/3/3/9:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 7
+
+/home/claude/.cache/pip/http-v2/3/3/9/7:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 4
+
+/home/claude/.cache/pip/http-v2/3/3/9/7/4:
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+-rw------- 1 root root 1846 Dec  3 18:22 33974f84394d9a943f68359da08431dab4af9f86c33962982ea21b5f
+-rw------- 1 root root 7203 Dec  3 18:22 33974f84394d9a943f68359da08431dab4af9f86c33962982ea21b5f.body
+
+/home/claude/.cache/pip/http-v2/3/d:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 5 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 b
+
+/home/claude/.cache/pip/http-v2/3/d/b:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 a
+
+/home/claude/.cache/pip/http-v2/3/d/b/a:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 4
+
+/home/claude/.cache/pip/http-v2/3/d/b/a/4:
+drwxr-xr-x 2 root root  4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root  4096 Dec  3 18:22 ..
+-rw------- 1 root root  1878 Dec  3 18:22 3dba48e33e4deae5b8e0b5d8173f7d8b9ede86f6e2f3b423cb213061
+-rw------- 1 root root 15914 Dec  3 18:22 3dba48e33e4deae5b8e0b5d8173f7d8b9ede86f6e2f3b423cb213061.body
+
+/home/claude/.cache/pip/http-v2/8:
+drwxr-xr-x  4 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 13 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 8
+drwxr-xr-x  3 root root 4096 Dec  3 18:22 e
+
+/home/claude/.cache/pip/http-v2/8/8:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 4 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 f
+
+/home/claude/.cache/pip/http-v2/8/8/f:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 7
+
+/home/claude/.cache/pip/http-v2/8/8/f/7:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 d
+
+/home/claude/.cache/pip/http-v2/8/8/f/7/d:
+drwxr-xr-x 2 root root  4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root  4096 Dec  3 18:22 ..
+-rw------- 1 root root  1849 Dec  3 18:22 88f7d71f2d1361f8fb38230bb8ae05bdb624c08a2414e1c535731370
+-rw------- 1 root root 19912 Dec  3 18:22 88f7d71f2d1361f8fb38230bb8ae05bdb624c08a2414e1c535731370.body
+
+/home/claude/.cache/pip/http-v2/8/e:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 4 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 c
+
+/home/claude/.cache/pip/http-v2/8/e/c:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 f
+
+/home/claude/.cache/pip/http-v2/8/e/c/f:
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 f
+
+/home/claude/.cache/pip/http-v2/8/e/c/f/f:
+drwxr-xr-x 2 root root 4096 Dec  3 18:22 .
+drwxr-xr-x 3 root root 4096 Dec  3 18:22 ..
+-rw------- 1 root root 1250 Dec  3 18:22 8ecffcc7a3e38674c0b5a8addfcc2c1a5184431d21c3b57c81cc4a6d
+-rw------- 1 root root 8348 Dec  3 18:22 8ecffcc7a3e38674c0b5a8addfcc2c1a5184431d21c3b57c81cc4a6d.body
+
+/home/claude/.cache/pip/http-v2/9:

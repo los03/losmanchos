@@ -12,8 +12,20 @@ yapar: bug bounty, dosya/komut, Termux ayarı, ve **kendi kodunu geliştirme (ev
 4. **Dosyaları tek tek okuma — önce grafı sorgula:** `python -m agent.codegraph find <kelime>`,
    `show <dosya>`, `impact <dosya>`; tüm harita `CODEMAP.md`. Sıfırdan anlatım: `docs/NASIL_CALISIR.md`.
    Commit öncesi `python -m agent.codegraph build`. Ölü kod avı: `orphans`.
-5. **Token tasarrufu:** `state/`, `CODEMAP.md`, `*.json` önbelleklerine `grep -r`/`cat` ATMA (devasa çıktı);
+5. **Token tasarrufu:** `CODEMAP.md` (13 KB) ve `docs/HANDOFF_ARSIV.md` (56 KB) OKUMA, yalnız `grep`; `state/`, `*.json` önbelleklerine `grep -r`/`cat` ATMA (devasa çıktı);
    dosya yerine graf sorgusu, dosya içinde `file_map`/`read_range` kullan.
+
+## TOKEN BİTEBİLİR — HER OTURUM (zorunlu)
+Oturum her an kesilebilir; yarım iş kaybolmasın.
+1. Başla: `git pull --ff-only` + `python -m agent.durum`. HANDOFF'u baştan sona OKUMA (yalnız `[~]` açık satırlar; kapananlar docs/HANDOFF_ARSIV.md, okunmaz).
+2. Küçük parça → test (`agent.hizli test`) → ayrı commit → HANDOFF'a 1-2 satır. Büyük işi tek commit'e bırakma.
+
+## ACTIONS ÖNCE (kullanıcı kuralı, zorunlu)
+İşler GitHub Actions'ta yapılır; sonuç her zaman güncel ve tek yerde olsun.
+1. Tam test, video/Short render, build, ağır işler yerelde DEĞİL Actions'ta (`test.yml`, `short.yml`, `short-batch.yml`...). Yerelde yalnız hızlı hedefli test.
+2. Akış: küçük commit → push → workflow tetikle/bekle → **tek** sonuç oku (ara poll yok) → HANDOFF'a sonucu yaz.
+3. Yerel çıktıya değil Actions sonucuna güven; "geçti" demeden önce son çalışmanın durumunu oku.
+4. Push token'ı yoksa kullanıcıdan iste; yoksa yerel commit + patch yedeği, HANDOFF'a "Actions bekliyor" yaz.
 
 ## ORTAK PANO + OTOPİLOT (git = sunucu; Termux, Claude, her ajan aynı yerden çalışır)
 Direktifler `board/events.jsonl` panosunda (append-only; çakışmaz). Oturum başında HANDOFF'tan ÖNCE:

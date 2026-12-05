@@ -3,10 +3,14 @@ Kullanim:
   python -m tools.kapak <senaryo_adi> [out.png]        # 1080x1920 (Shorts)
   python -m tools.kapak --hook "metin" out.png [--yatay]  # 1280x720 (YouTube)
   python -m tools.kapak --hepsi reports/kapak            # tum senaryolar
+  python -m tools.kapak --gom video.mp4 kapak.png        # kapagi mp4'un ICINE gom (ffmpeg, yeniden kodlama yok)
 Gereken: pip install pillow (CI'da kurulur; Termux'ta istege bagli)."""
 import json
 import math
+import os
 import random
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -91,12 +95,33 @@ def render(hook, out, size=(1080, 1920), seed=7):
     return {"lines": lines, "font": fs, "size": size}
 
 
+def gom(mp4, png):
+    """Kapak PNG'sini mp4'un icine 'attached_pic' olarak gomer (video/ses kopyalanir, yeniden kodlama yok).
+    Basarisizsa dosyaya dokunmaz ve False doner."""
+    tmp = str(mp4) + ".kapak.tmp.mp4"
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(png),
+           "-map", "0", "-map", "1", "-c", "copy", "-disposition:v:1", "attached_pic", tmp]
+    try:
+        subprocess.run(cmd, check=True, timeout=300)
+        if os.path.getsize(tmp) < os.path.getsize(mp4) * 0.9:
+            raise RuntimeError("cikti beklenenden kucuk")
+        shutil.move(tmp, mp4)
+        return True
+    except (OSError, subprocess.SubprocessError, RuntimeError) as e:
+        print(f"kapak gomulemedi: {e}", file=sys.stderr)
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        return False
+
+
 def main(a):
     if not a:
         sys.exit(__doc__)
     yatay = "--yatay" in a
     a = [x for x in a if x != "--yatay"]
     size = (1280, 720) if yatay else (1080, 1920)
+    if a[0] == "--gom":
+        sys.exit(0 if gom(a[1], a[2]) else 1)
     if a[0] == "--hook":
         print(render(a[1], a[2], size))
     elif a[0] == "--hepsi":

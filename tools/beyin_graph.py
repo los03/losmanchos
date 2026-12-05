@@ -594,7 +594,91 @@ def _win(lines, i, rel, before=5, after=9):
     return {"f": rel, "a": a + 1, "h": i + 1, "t": "\n".join(l.rstrip()[:110] for l in lines[a:b])}
 
 
-def code_index(tool_names=(), cap=140_000):
+_TOP_RE = re.compile(r"^(?:async\s+def|def|class)\s+\w+")
+
+
+def _node_code(node_ids, cap=120_000):
+    """Kendi kodu olmayan her modul noronu icin gercek kaynaktan kisa parca (ilk sinif/fonksiyon). Yalniz okur."""
+    out, size = {}, 0
+    for nid in node_ids:
+        nid = str(nid)
+        if nid.startswith(("tool:", "ext:", "nokta:", "ajan:")) or not re.fullmatch(r"[\w.]+", nid):
+            continue
+        rel = nid.replace(".", "/") + ".py"
+        try:
+            ls = (ROOT / rel).read_text(encoding="utf-8").split("\n")
+        except (OSError, UnicodeDecodeError):
+            continue
+        i = next((k for k, l in enumerate(ls) if _TOP_RE.match(l)), 0)
+        w = _win(ls, i, rel, 0, 10)
+        size += len(w["t"])
+        if size > cap:
+            break
+        out["node:" + nid] = w
+    return out
+
+
+def _edge_code(edges, hub="agent.loop", cap=90_000):
+    """Ara halka: a modulunde b'ye atif yapan ILGILI fonksiyon (def satiri + atif satiri). CODE['edge:a|b'] (iki yon). hub'dan BFS agaci kenarlari once."""
+    adj, pairs = {}, []
+    for e in edges or []:
+        a, b = str(e.get("s")), str(e.get("t"))
+        adj.setdefault(a, []).append(b)
+        adj.setdefault(b, []).append(a)
+        pairs.append((a, b))
+    first, seen, q = [], {hub}, [hub]
+    while q:
+        x = q.pop(0)
+        for y in adj.get(x, []):
+            if y not in seen:
+                seen.add(y)
+                first.append((x, y))
+                q.append(y)
+    order, done = first + pairs, set()
+    cache, out, size = {}, {}, 0
+
+    def lines_of(nid):
+        if nid not in cache:
+            cache[nid] = None
+            if re.fullmatch(r"[\w.]+", nid) and not nid.startswith(("tool:", "ext:")):
+                try:
+                    cache[nid] = (nid.replace(".", "/") + ".py", (ROOT / (nid.replace(".", "/") + ".py")).read_text(encoding="utf-8").split("\n"))
+                except (OSError, UnicodeDecodeError):
+                    pass
+        return cache[nid]
+
+    def find(a, b):
+        fl = lines_of(a)
+        if not fl:
+            return None
+        name = re.escape(b.split(".")[-1].replace("tool:", ""))
+        ls = fl[1]
+        hit = next((i for i, l in enumerate(ls) if re.search(r"^\s*(?:from|import)\b.*\b" + name + r"\b", l)), None)
+        if hit is None:
+            hit = next((i for i, l in enumerate(ls) if re.search(r"\b" + name + r"\b", l) and not l.lstrip().startswith("#")), None)
+        if hit is None:
+            return None
+        ind = len(ls[hit]) - len(ls[hit].lstrip())
+        d = next((k for k in range(hit, -1, -1) if re.match(r"\s*(?:async\s+def|def|class)\s+\w+", ls[k]) and (len(ls[k]) - len(ls[k].lstrip()) < ind or k == hit)), None)
+        txt = ([ls[d].rstrip()[:100]] if d is not None and d != hit else []) + [ls[hit].rstrip()[:100]]
+        return {"f": fl[0], "h": hit + 1, "t": "\n".join(txt), "calm": 1}
+
+    for a, b in order:
+        k = frozenset((a, b))
+        if k in done or a == b:
+            continue
+        done.add(k)
+        w = find(a, b) or find(b, a)
+        if not w:
+            continue
+        size += len(w["t"])
+        if size > cap:
+            break
+        out["edge:%s|%s" % (a, b)] = w
+    return out
+
+
+def code_index(tool_names=(), cap=140_000, node_ids=(), edges=()):
     """Kod penceresi için GERÇEK kaynak parçaları: stage kancaları (agent/loop.py) + araç fonksiyonları.
     Sayfa yalnız gösterir; dosya yazmaz/çalıştırmaz. Boyut cap'i ile sınırlı (token/sayfa tedbiri)."""
     out = {}
@@ -626,20 +710,31 @@ def code_index(tool_names=(), cap=140_000):
         size += len(out[k]["t"])
         if size > cap:
             del out[k]
+    out.update(_node_code(node_ids))
+    out.update(_edge_code(edges))
     return out
 
+
+
+SHORT_LIVE = "SHORT=!/[?&](normal|klasik)/.test(location.search)"
 
 
 def render(data, live=False):
     tpl = (Path(__file__).parent / "beyin_template.html").read_text(encoding="utf-8")
     data_js = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
-    code_js = json.dumps(code_index([str(n.get("id"))[5:] for n in data.get("nodes", []) if str(n.get("id", "")).startswith("tool:")]), ensure_ascii=False).replace("<", "\\u003c")
+    code_js = json.dumps(code_index([str(n.get("id"))[5:] for n in (data or {}).get("nodes", []) if str(n.get("id", "")).startswith("tool:")], node_ids=[n.get("id") for n in (data or {}).get("nodes", [])], edges=(data or {}).get("edges", [])), ensure_ascii=False).replace("<", "\\u003c")
     # Tek geçişte, SIRAYLA ve YALNIZ şablondaki sentinel'leri değiştir. Enjekte edilen
     # JSON (ör. exec.src içindeki bu dosyanın kaynağı) aynı sentinel metnini içerebilir;
     # re.sub değiştirilen metni yeniden taramadığından bu güvenli (zincirleme replace bozuyordu).
     subs = {"/*DATA*/null": data_js, "/*CODE*/{}": code_js, "/*LIVE*/false": ("true" if live else "false")}
     pat = re.compile("|".join(re.escape(k) for k in subs))
-    return pat.sub(lambda m: subs[m.group(0)], tpl)
+    out = pat.sub(lambda m: subs[m.group(0)], tpl)
+    if live:
+        # canli beyin de varsayilan video/SHORT yapisinda (beyin sekli yok, HUD+hikaye+kod paneli+film seridi); ?normal|?klasik = eski gorunum
+        det = "SHORT=/short/.test(location.search)"
+        assert det in out
+        out = out.replace(det, SHORT_LIVE, 1)
+    return out
 
 
 SYS = ("Sen bu deponun (Losmanchos, Termux'ta çalışan otonom LLM ajanı) 'beyin' sayfasındaki yardımcısın. "

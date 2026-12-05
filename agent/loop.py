@@ -80,6 +80,12 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             get_store().begin_task()
         except Exception:
             pass
+        try:                                # token olcumu: gorev basi
+            from tools.meter import get_meter
+            get_meter().begin_task(getattr(self, "_original_message", "")
+                                   or getattr(self, "_last_user_message", "") or "task")
+        except Exception:
+            pass
         try:
             from agent.context_pack import observe
             msg = getattr(self, "_original_message", "") or getattr(self, "_last_user_message", "") or ""
@@ -111,6 +117,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             get_store().end_task(failed=failed)
         except Exception:
             pass
+        try:                                # token olcumu: gorev sonu -> state/meter.jsonl
+            from tools.meter import get_meter
+            get_meter().end_task()
+        except Exception:
+            pass
         try:
             from agent.context_pack import observe
             msg = getattr(self, "_original_message", "") or ""
@@ -135,7 +146,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         # Tembel skill index'i (sadece ad+açıklama; tam metin talep üzerine yüklenir)
         try:
             from agent import skillbook
-            _sk = skillbook.index()
+            _sk = skillbook.index(getattr(self, "_original_message", "") or "")
             if _sk and '{skills}' not in SYSTEM_BASE:
                 result += "\n\n" + _sk
         except Exception:
@@ -159,6 +170,13 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
     def _identity_prefix(self) -> str:
         """Sohbet promptunun basina kimlik + yetenekler (DeepSeek system_prompt'u yok sayar).
         Kisa tutulur: her sohbet turunda gider, token israf etmesin."""
+        def _sk_compact() -> str:      # her sohbet turunda gider: KISA oz-bilgi (tam blok gorev istemindedir)
+            try:
+                from agent.selfknow import self_knowledge
+                return self_knowledge(compact=True)
+            except Exception:
+                return ""
+
         return (
             "[KIMLIK] Adin Losmanchos (kisaca Los). Termux'ta calisan OTONOM bir ajansin. "
             "Mimari: DUSUNEN sensin, ELIN-AYAGIN Termux. Kullanici ne isterse Termux'ta sen yaparsin. "
@@ -173,7 +191,7 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             "[SINIR] Sadece geri donusu olmayan komut (rm -rf /sdcard gibi) engelli; gerisini SERBESTCE yap. "
             "Gecici dosya icin /tmp DEGIL calisma dizinini kullan. "
             "Kod/gorevde once skill+kod grafi+gecmis gozlem baglamini kullan; tum dosyalari kor okuma.\n\n"
-        ) + self._self_knowledge_safe() + "\n\n"
+        ) + _sk_compact() + "\n\n"
 
     def _self_knowledge_safe(self) -> str:
         try:
