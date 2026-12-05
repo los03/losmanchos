@@ -218,3 +218,12 @@ def test_swarm_3b_calisan_hucre_ortaya_gelir_is_bitince_yerine_doner():
     assert m["held"] < 0.05                                # act sönse bile 1.3 sn ortada tutulur (gözden kaçmaz)
     assert m["fcBack"] < 0.02 and m["ex"] < 1.0            # iş bitince tam kendi (dönen) yuvasına döner
     assert m["cl"] < 0.3 and m["pair"] > 0.05              # 3 hücre ortada küçük kümede, üst üste değil
+
+
+def test_swarm_nanobit_okunakli_adaptif_formasyon():
+    src = _src()
+    assert "DM=(window.innerWidth||800)<700?6200:9000" in src and "if(i>=DN&&i>=Kn)continue" in src   # havuz: fazla taneler yalniz formasyonda
+    assert "function fitN(" in src and "function cnt(" in src and "function textCanvas(" in src         # tane butcesine gore satir azalt, yuksek cozunurluk
+    assert "codeCanvas(txt,false,n,30,4)" in src and "pageCanvas(b,f,3,n)" in src                     # kod/sayfa 3-4x cizilir (glif ~8 ornek)
+    assert "F.step*.58" in src and "Math.sin(e*3.1416))" in src                                       # tane kendini hedefe gore kucultur/buyutur
+    assert "make:nanoMake" in src and "function nanoMake(" in src                                      # __nano.make({t:metin|kod|page|gorsel|svg})
