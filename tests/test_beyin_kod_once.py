@@ -62,3 +62,16 @@ def test_canli_mod_film_seridi():
     assert "(aqOk(j.k)&&!JMP_ON)||Date.now()-j.t>14000||replaying" in blk              # FIFO, en fazla 14 sn bekle
     assert "toolEv=function(e){codeShow(" in blk and "stageShow=function(e){var m=STGM[e.step]" in blk
     assert "window.__pp" not in blk                                                  # SHORT'a ozgu debug kopyalanmadi
+
+
+def test_canli_beyin_video_yapisinda():
+    # gercek calisan (LIVE) beyin de varsayilan video/SHORT yapisinda; video suslemeleri (hook/filigran/CTA/outro) canlida yok
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from tools import beyin_graph as G
+    live = G.render({"nodes": [], "edges": []}, live=True)
+    assert G.SHORT_LIVE in live and "SHORT=/short/.test(location.search)" not in live
+    assert "SHORT=/short/.test(location.search)" in G.render({"nodes": [], "edges": []}, live=False)   # bos demo/sablon degismedi
+    assert 'if(SHORT&&!LIVE){const hk=' in T and 'if(SHORT&&!LIVE){const w=document.createElement("div");w.id="wm"' in T
+    assert 'if(SHORT&&!LIVE){var cta=' in T and "if(SHORT&&!LIVE&&FIN&&!OUTRO" in T      # outro canlida ekrani kilitlemez
+    assert 'body.short.lv #dock{display:block!important' in T and 'document.body.classList.add("lv");rest=false' in T
