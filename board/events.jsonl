@@ -31,3 +31,15 @@
 {"ts": "2026-12-05T17:22:04+00:00", "ev": "done", "id": "3863d7", "who": "termux-vm-205", "note": "artifact v2'de db yetenegi acildi; ozel nokta/gorev kalici; yaz-oku-sil turu dogrulandi (Claude)"}
 {"ts": "2026-12-05T17:34:03+00:00", "ev": "done", "id": "59dcfe", "who": "termux-vm-8970", "note": "beyin sohbeti artik kod-graf (read-only) + web aracli; tam etkilesimli ajan webterm'de"}
 {"ts": "2026-12-05T17:34:05+00:00", "ev": "done", "id": "3863d7", "who": "termux-vm-8994", "note": "artifact v2 db yetenegi (daha once)"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "59dcfe", "who": "termux-vm-211"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "59dcfe", "who": "termux-vm-211", "note": "beyin sohbeti kod-graf(read-only)+web; tam ajan webterm'de"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "3863d7", "who": "termux-vm-211"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "3863d7", "who": "termux-vm-211", "note": "artifact v2 db yetenegi"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "ac1b5b", "who": "termux-vm-211"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "ac1b5b", "who": "termux-vm-211", "note": "evrimde hshift renk kaymasi"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "5a1e62", "who": "termux-vm-211"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "5a1e62", "who": "termux-vm-211", "note": "discover orphans+HANDOFF[~] onerir"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "5ab70e", "who": "termux-vm-211"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "5ab70e", "who": "termux-vm-211", "note": "web_search retry+DDG yedek regex"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "claim", "id": "439342", "who": "termux-vm-211"}
+{"ts": "2026-12-05T17:46:03+00:00", "ev": "done", "id": "439342", "who": "termux-vm-211", "note": "cift-dokun yakinlas; arama+sifirla vardi"}
