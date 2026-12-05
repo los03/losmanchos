@@ -241,3 +241,16 @@ def test_swarm_gercek_olay_tarayici_ve_ince_detay():
     assert "function brRun(" in src and "luGet(e&&(e.why||e.preview))" in src and "WEBT.test(String(e.name))" in src   # gercek stage/tool olaylarindan URL -> tarayici sahnesi
     assert "ballSprite(F.col[i],1)" in src and "q=stride>>2" in src                                                    # duz (az golgeli) kucuk toplar + cok noktali ornekleme: ince yazi korunur
     assert "if(FORM){FORM=null;PEND=null}" in src and "nobrowse" in src                                                # tarayici sahnesi dusuk oncelikli formasyonu keser; ?nobrowse
+
+
+def test_swarm_arac_olayi_url_ile_tarayici():
+    src = _src()
+    assert "if(e.url){LU=e.url;brRun(e.url)}" in src       # gercek arac olayindaki temiz URL tarayici sahnesini acar
+
+
+def test_swarm_kure_sohbet_arayuzu():
+    src = _src()
+    assert "function chDraw(" in src and "function chRead(" in src and "function chScene(" in src and "chat:chScene" in src   # sohbet/gorev arayuzu kurelerle yazilir
+    assert "new MutationObserver(chUpdate)" in src and "body.nch #dock #msgs{display:none!important}" in src                 # #msgs balonlari DOM'da kalir, ekranda gizli (📜 / ?klasikchat)
+    assert "function liveNew(" in src and "(S.draw||brDraw)(S,t)" in src and "klasikchat" in src                              # tarayici + sohbet ayni canli formasyon motoru
+    assert 'if(/(^| )a( |$)/.test(c.className)){a=c.textContent;break}' in src                                              # yanit: kullanicidan sonraki 'a' balonu (sistem notu yalniz yedek)

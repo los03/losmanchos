@@ -583,3 +583,12 @@ def test_render_data_none_canli_mod():
     """webterm _page B.render(None, live=True) cagirir; data=None cokmemeli (Termux 'NoneType has no get' hatasi)."""
     from tools import beyin_graph as B
     assert "<html" in B.render(None, live=True).lower()
+
+
+def test_arac_olayi_url_temizlenir_sir_sizmaz(tmp_path, monkeypatch):
+    from tools.registry import _safe_url
+    u = _safe_url({"x": 1, "u": "bak https://user:pw@example.com:8443/a/b.png?token=SIR#frag tamam"})
+    assert u == "https://example.com:8443/a/b.png"
+    assert "SIR" not in u and "pw" not in u and "frag" not in u
+    assert _safe_url({"a": "url yok", "n": 3}) == ""
+    assert _safe_url(None) == ""
