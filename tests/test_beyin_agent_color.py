@@ -32,19 +32,26 @@ def test_build_dugumlere_agc_iler():
     d = bg.build()
     mods = [n for n in d["nodes"] if n["kind"] == "mod" and not n.get("custom")]
     withc = [n for n in mods if "agc" in n]
-    # git varsa ÇOĞU modül renklenir; her agc düğümünde agent + amix de olmalı
+    # squash geçmişi yüzünden kapsama düşük olabilir; renklenenler GERÇEK commit'ten gelir
     if withc:
-        assert len(withc) >= len(mods) * 0.5
         for n in withc:
             assert n["agent"] in ("user", "claude", "termux")
             assert set(n["amix"]) == {"user", "claude", "termux"}
             assert abs(sum(n["amix"].values()) - 1.0) < 0.02
             assert n["agc"].startswith("#") and len(n["agc"]) == 7
+        # yüzdeler ANLAMLI olmalı: hepsi ~%33 (squash eşit-üçleme) OLMAMALI
+        uniform = sum(1 for n in withc
+                      if abs(n["amix"]["user"] - 1 / 3) < 0.03
+                      and abs(n["amix"]["claude"] - 1 / 3) < 0.03
+                      and abs(n["amix"]["termux"] - 1 / 3) < 0.03)
+        assert uniform <= len(withc) * 0.1  # neredeyse hiç biri sahte-33 değil
 
 
-def test_mega_commit_ortak_havuz_esit():
-    # _MEGA üstü dosya dokunan commit tek ajana yazılmaz (kodda share dalı)
-    assert "share = len(files) > _MEGA" in Path(bg.__file__).read_text(encoding="utf-8")
+def test_mega_commit_atlanir_esit_ucleme_yok():
+    # _MEGA üstü (squash/geçmiş sıkıştırma) commit TAMAMEN atlanır; eski 3-ajana-eşit mantığı kaldırıldı
+    src = Path(bg.__file__).read_text(encoding="utf-8")
+    assert "if len(files) > _MEGA:" in src and "return" in src
+    assert "for a in AG_COL:" not in src.split("def flush")[1].split("flush()")[0]  # eşit-üçleme döngüsü yok
 
 
 def test_sablon_ajan_rengi_ve_yanit_alinamadi_kaldirildi():

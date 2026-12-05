@@ -549,7 +549,7 @@ def _hexblend(mix):
     return "#%02x%02x%02x" % (int(r / tot), int(g / tot), int(b / tot))
 
 
-_MEGA = 60   # bu kadar çok dosyaya dokunan commit = squash/toplu refactor; atıf sinyali değil, atlanır
+_MEGA = 150  # bu kadar çok dosyaya dokunan commit = squash/geçmiş sıkıştırma; atıf sinyali değil, atlanır (gerçek büyük feature commit'leri ~100 dosya sayılır)
 
 
 def _contrib(mods):
@@ -580,19 +580,17 @@ def _contrib(mods):
         def flush():
             if not files:
                 return
-            # ORTAK HAVUZ: squash / toplu refactor (çok dosya) tek ajana yazılmaz -> 3 ajana EŞİT
-            # (o dosyalar "karışık" renk alır); normal commit yalnız kendi ajanına.
-            share = len(files) > _MEGA
+            # SQUASH/TOPLU REFACTOR (çok dosya) atıf sinyali DEĞİL -> TAMAMEN ATLA.
+            # (Eskiden 3 ajana eşit yazılıyordu ama bu her modülü ~%33'e çekip anlamsızlaştırıyordu.)
+            # Böylece yüzdeler gerçek, hedefli commit'lerden gelir; yalnız squash'ta geçen dosya renksiz kalır.
+            if len(files) > _MEGA:
+                return
             for pth in files:
                 m = path2mod.get(pth)
                 if not m:
                     continue
                 t = tally.setdefault(m, {})
-                if share:
-                    for a in AG_COL:
-                        t[a] = t.get(a, 0) + 1
-                else:
-                    t[cur] = t.get(cur, 0) + 1
+                t[cur] = t.get(cur, 0) + 1
 
         for line in r.stdout.split("\n"):
             if line.startswith("\x01"):

@@ -80,9 +80,13 @@ body.short{--bg:#0b0d12;--fg:#e8eaf0;--mut:#8b93a7;--bar:#141821ee;--ln:#2a3040;
 body.short.lv #dock{display:block!important;background:#0a0c10ee;border-top:1px solid #2a3040;z-index:60}
 body.short.lv #dock .tabs{display:none!important}
 body.short.lv #dock .row{display:flex!important}
-body.short.lv #dock .msgs{display:block!important;position:fixed;left:10px;right:56px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);max-height:16vh;overflow:auto;background:none;border:0;padding:0;z-index:61;pointer-events:none}
-body.short.lv #dock .msgs .m{display:none!important}
-body.short.lv #dock .msgs .m:last-child:not(.s){display:block!important;margin:0;background:#0a0c10f2;border:1px solid #2a2f3a;border-radius:10px;padding:6px 10px;color:#e8eaf0;font-size:13px;line-height:1.4;pointer-events:auto}
+/* SOHBET AYRI PANEL (kullanıcı: 'sohbet ekranı gözükmüyor, ayrı yaz'): canlı küre modunda da gerçek, kaydırılabilir sohbet geçmişi — yalnız son mesaj değil. */
+body.short.lv #dock .msgs{display:flex!important;flex-direction:column;gap:6px;position:fixed;left:10px;right:56px;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);max-height:40vh;overflow-y:auto;background:#0a0c10ea;border:1px solid #2a2f3a;border-radius:12px;padding:8px 10px;z-index:61;pointer-events:auto;-webkit-overflow-scrolling:touch}
+body.short.lv #dock .msgs.hid{display:none!important}
+body.short.lv #dock .msgs .m{display:inline-block!important;margin:0;max-width:92%;background:#12151c;border:1px solid #232834;border-radius:10px;padding:6px 10px;color:#e8eaf0;font-size:13px;line-height:1.4;pointer-events:auto}
+body.short.lv #dock .msgs .m.u{align-self:flex-end;background:var(--me);color:#fff;border-color:transparent}
+body.short.lv #dock .msgs .m.a{align-self:flex-start;background:#12151c}
+body.short.lv #dock .msgs .m.s{align-self:center;background:none;border:0;color:var(--mut);font-size:11.5px;padding:2px 0;max-width:100%;text-align:center}
 body.short.lv .top{display:block!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 0!important;pointer-events:none;z-index:50}
 body.short.lv .top .r2,body.short.lv .top button,body.short.lv .top .sp,body.short.lv .top b,body.short.lv .top #st,body.short.lv .top #tok,body.short.lv .top #ev,body.short.lv .top #ort{display:none!important}
 body.short.lv .top .r1{display:flex;gap:6px}
@@ -540,8 +544,11 @@ function frag(){if(!LASTC)return;var w=toks(LASTC.card),t=now();FR=[];w.forEach(
 function drawFin(){var t=now(),r0=regs()[0]*DPR;cx.save();cx.textAlign="center";cx.lineJoin="round";
  FR.forEach(function(f){var nd=byId[f.nid];if(!nd)return;var u=t-f.t;if(u<0||u>1500)return;var a=1-u/1500,fs=10*DPR,x=X(nd)+f.vx*u*DPR,y=Y(nd)+(f.vy*u+.00012*u*u)*DPR-16*DPR;cx.font="700 "+fs+"px ui-monospace,Menlo,monospace";var w=cx.measureText(f.s).width+10*DPR,h=fs+8*DPR;cx.globalAlpha=Math.max(0,a);cx.shadowColor=f.c;cx.shadowBlur=8*DPR;rrect(x-w/2,y-h/2,w,h,4*DPR);cx.fillStyle="rgba(8,14,22,.9)";cx.fill();cx.shadowBlur=0;cx.strokeStyle=f.c;cx.lineWidth=1.2*DPR;cx.stroke();cx.fillStyle="#fff";cx.fillText(f.s,x,y+fs*.35)});
  FR=FR.filter(function(f){return t-f.t<1500});
- if(FIN){N.forEach(function(n){if(!n.fin)return;var u=t-n.fin;if(u<0)return;var x=X(n),y=Y(n);if(y<r0||y>(H-regs()[1])*DPR)return;if(u<900){var a=1-u/900;cx.globalAlpha=a*.8;cx.strokeStyle="#30d158";cx.lineWidth=1.6*DPR;cx.shadowColor="#30d158";cx.shadowBlur=8*DPR;cx.beginPath();cx.arc(x,y,(3+u/900*13)*DPR,0,7);cx.stroke()}cx.shadowBlur=0;cx.globalAlpha=.55;cx.fillStyle="#30d158";cx.beginPath();cx.arc(x,y,2.2*DPR,0,7);cx.fill()});
-  var u=t-FIN.t0,a=Math.min(1,u/400),tx="✔ Task complete · "+FIN.sec+" s · "+FIN.files+(FIN.files==1?" file":" files")+" · "+FIN.nodes+" nodes",fs=13*DPR*(SHORT?1:.9);cx.font="700 "+fs+"px system-ui";var w=Math.min(cv.width-24*DPR,cx.measureText(tx).width+28*DPR),h=fs+16*DPR,x=cv.width/2,y=r0+10*DPR+(1-a)*-12*DPR;cx.globalAlpha=a;cx.shadowColor="#30d158";cx.shadowBlur=18*DPR;rrect(x-w/2,y,w,h,h/2);cx.fillStyle="rgba(6,24,14,.94)";cx.fill();cx.shadowBlur=0;cx.strokeStyle="#30d158";cx.lineWidth=1.8*DPR;cx.stroke();cx.fillStyle="#d8ffe4";cx.fillText(tx,x,y+h/2+fs*.35)}
+ if(FIN){/* BİTİŞ SÖNÜMÜ: yeşil dalga + bant kısa süre sonra SÖNER ve FIN temizlenir (sürekli yeşil parlak kalmasın) */
+  var life=t-FIN.t0,waveEnd=(FIN.mx||0)*FIN.D,holdEnd=waveEnd+2600,ba=life<holdEnd?Math.min(1,life/400):Math.max(0,1-(life-holdEnd)/800);
+  if(ba<=0){FIN=null;}else{
+  N.forEach(function(n){if(!n.fin)return;var u=t-n.fin;if(u<0)return;var x=X(n),y=Y(n);if(y<r0||y>(H-regs()[1])*DPR)return;if(u<900){var a=1-u/900;cx.globalAlpha=a*.8*ba;cx.strokeStyle="#30d158";cx.lineWidth=1.6*DPR;cx.shadowColor="#30d158";cx.shadowBlur=8*DPR;cx.beginPath();cx.arc(x,y,(3+u/900*13)*DPR,0,7);cx.stroke()}cx.shadowBlur=0;cx.globalAlpha=.55*ba;cx.fillStyle="#30d158";cx.beginPath();cx.arc(x,y,2.2*DPR,0,7);cx.fill()});
+  var a=Math.min(1,life/400),tx="✔ Task complete · "+FIN.sec+" s · "+FIN.files+(FIN.files==1?" file":" files")+" · "+FIN.nodes+" nodes",fs=13*DPR*(SHORT?1:.9);cx.font="700 "+fs+"px system-ui";var w=Math.min(cv.width-24*DPR,cx.measureText(tx).width+28*DPR),h=fs+16*DPR,x=cv.width/2,y=r0+10*DPR+(1-a)*-12*DPR;cx.globalAlpha=ba;cx.shadowColor="#30d158";cx.shadowBlur=18*DPR;rrect(x-w/2,y,w,h,h/2);cx.fillStyle="rgba(6,24,14,.94)";cx.fill();cx.shadowBlur=0;cx.strokeStyle="#30d158";cx.lineWidth=1.8*DPR;cx.stroke();cx.fillStyle="#d8ffe4";cx.fillText(tx,x,y+h/2+fs*.35)}}
  cx.restore()}
 window.__fin=function(){return FIN};
 var of1=frame;frame=function(ts){of1(ts);try{var b=busyC();if(WAS&&!b){frag();if(FINP&&!QUE.length){FINP=false;finStart()}}WAS=b;drawFin()}catch(_){}};
@@ -1035,6 +1042,8 @@ try{if(!CHOFF&&$("msgs")&&$("go")){var st9=document.createElement("style");st9.t
  new MutationObserver(chUpdate).observe($("msgs"),{childList:true,subtree:true,characterData:true});
  var tb=document.createElement("button");tb.textContent="📜";tb.title="Klasik sohbet geçmişi";tb.style.cssText="border:1px solid #6fb3ff;background:transparent;color:inherit;border-radius:10px;padding:0 8px;cursor:pointer";tb.onclick=function(){CHOFF=!CHOFF;chCls()};$("go").parentNode.insertBefore(tb,$("go"))}}catch(e){}
 window.__nano={chat:chScene,browse:browseStart,code:nanoCode,go:nanoGo,out:nanoOut,make:nanoMake,text:function(t,h){return nanoMake({t:"metin",b:t,hold:h})},busy:function(){return!!FORM},state:function(){return FORM?{kind:FORM.prio,K:FORM.K,t:T-FORM.t0,hold:FORM.hold,Fd:FORM.Fd,Dd:FORM.Dd}:null},codeCanvas:codeCanvas,pageCanvas:pageCanvas};
+/* SOHBET AÇ/KAPA: sohbet panelini (ayrı kaydırılabilir geçmiş) gizle/göster — kullanıcı kontrolü */
+try{if($("go")&&$("msgs")){var ctg=document.createElement("button");ctg.textContent="💬";ctg.title="Sohbet panelini gizle/göster";ctg.style.cssText="border:1px solid #2a2f3a;background:transparent;color:inherit;border-radius:10px;padding:0 8px;cursor:pointer";ctg.onclick=function(){$("msgs").classList.toggle("hid");ctg.classList.toggle("on")};$("go").parentNode.insertBefore(ctg,$("go"))}}catch(e){}
 /* ÇIKTI: kod/metin/resim artık ORTADA tanecik formasyonu DEĞİL, KOD EKRANINDA gösterilir (kullanıcı: 'eski halde, çıktılar kod ekranında daha iyi'). ?nano ile eski birleşme açılır. */
 try{if(typeof outShow==="function"){var oos=outShow;outShow=function(o){if(/[?&]nano\b/.test(location.search)){try{nanoOut(o)}catch(e){}}return oos.apply(this,arguments)};window.outShow=outShow}}catch(e){}
 /* KOD KÜRE FORMASYONU İPTAL (kullanıcı: 'karelere birleşerek hâlâ kod sayfası yazıyor, iptal'): kod artık yalnız kod ekranında (ocs3) görünür, kürelerle yazılmaz. Eski formasyon yalnız ?nano ile. */
