@@ -87,8 +87,18 @@ body.short.lv .top{display:block!important;background:none!important;border:0!im
 body.short.lv .top .r2,body.short.lv .top button,body.short.lv .top .sp,body.short.lv .top b,body.short.lv .top #st,body.short.lv .top #tok,body.short.lv .top #ev,body.short.lv .top #ort{display:none!important}
 body.short.lv .top .r1{display:flex;gap:6px}
 body.short.lv #cw,body.short.lv #jmp{bottom:calc(env(safe-area-inset-bottom,0px) + 64px)!important}
+</style><style id="orbcss">
+/* ORB: canlı sürü küresi (arka katman, ?noorb ile kapanır) */
+#orbw{position:fixed;left:50%;top:50%;width:min(62vmin,560px);height:min(62vmin,560px);transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;pointer-events:none;opacity:.4;box-shadow:inset 0 0 36px rgba(120,160,255,.22),0 0 0 1px rgba(140,170,255,.16),0 0 70px rgba(80,130,255,.12)}
+#orbw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:auto}
+#orbw::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(60% 40% at 32% 18%,rgba(255,255,255,.10),rgba(255,255,255,0) 70%)}
+body.orboff #orbw{display:none}
+body.short #orbw{opacity:.9}
+@media (prefers-color-scheme:light){#orbw{box-shadow:inset 0 0 30px rgba(40,70,150,.14),0 0 0 1px var(--ln)}}
+html[data-theme=light] #orbw{box-shadow:inset 0 0 30px rgba(40,70,150,.14),0 0 0 1px var(--ln)}
+html[data-theme=dark] #orbw{box-shadow:inset 0 0 36px rgba(120,160,255,.22),0 0 0 1px rgba(140,170,255,.16),0 0 70px rgba(80,130,255,.12)}
 </style></head><body>
-<canvas id="c"></canvas>
+<div id="orbw"><canvas id="orb"></canvas></div><canvas id="c"></canvas>
 <div class="top" id="top"><div class="r1"><b>🧠</b><span class="chip" id="lv"></span><span class="chip" id="tok" title="toplam LLM çağrısı · ↑giriş ↓çıkış karakter · hız" hidden></span><span class="chip" id="hp" title="kararlılık = son çağrıların başarı oranı"></span><span class="chip" id="ev" title="boşta oto-evrim nesli — tıkla: basamaklar" hidden></span><span class="chip" id="ort" title="çalıştığım ortam ve yetenekler — tıkla: ayrıntı" hidden></span><span class="sp"></span><span class="chip" id="st"></span><button id="pk" aria-label="Ara">🔍</button><button id="th" aria-label="Tema">🌓</button><button id="bt" aria-label="Filtreler">⚙</button></div>
 <div class="r2" id="chips"></div></div>
 <div class="feed" id="feed"></div><div id="story" hidden></div><div id="cw" hidden></div><div id="jmp" hidden></div><div id="tools2"><button id="um" title="Boyut = kullanım (az kullanılan küçülür)">📊</button><button id="cwb" class="on" title="Çalışan gerçek kod penceresi">📄</button><button id="pre" title="Hız: Sakin / Aktif / Fırtına">🎚</button><button id="dk" title="Dikey 9:16 (TikTok)">📱</button><button id="fl" class="on" title="Kamera aktif nöronu takip etsin">🎥</button></div>
@@ -721,5 +731,70 @@ function lensTop(k,fmt){return Object.keys(LM).sort(function(a,b){return LM[b][k
   var s=LNAMES[LENS];if(LENS===1)s+=": "+lensTop("h",function(k){return k+" ("+LM[k].u+")"});else if(LENS===2)s+=": "+lensTop("w",function(k){return k+" %"+Math.round(LM[k].w*100)});
   feed(s,LENS===2?"#ff9f0a":LENS===1?"#ff6b6b":"#8b93a7");if(LENS===4&&sel)impactCalc(sel)};
  setInterval(function(){if(LENS===1||LENS===2)lensCalc()},4000)})();
+</script><script>
+/*ORB:BEGIN*/(function(){
+/* ORB: canlı sürü (murmuration). 2D simplex -> curl noise akışı: yakın parçacıklar aynı hızı paylaşır (bulut/girdap kümeleri);
+   merkeze yumuşak çekim (sürü bağı); cam duvara yumuşak itme + duvar boyunca kayma (kenarda yığılma yok);
+   additive ('lighter') + yumuşak radyal sprite = üst üste binen yerler nebula gibi parlar.
+   Ayrı blok + try/catch: hata ana sayfayı bozmaz. Ek rAF döngüsü YOK: mevcut döngüye bağlanır. Beyin aktivitesi (N[].act) hızı/parlaklığı sürer. */
+try{
+if(/[?&]noorb/.test(location.search)){document.body.classList.add("orboff");return}
+var wrap=document.getElementById("orbw"),cv=document.getElementById("orb");
+if(!wrap||!cv||!cv.getContext)return;
+var cx=cv.getContext("2d");if(!cx)return;
+var G=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]],PM=new Uint8Array(512),sd=7;
+function rnd(){sd=(sd*16807)%2147483647;return sd/2147483647}
+var pm=[],i,j,t;for(i=0;i<256;i++)pm[i]=i;
+for(i=255;i>0;i--){j=Math.floor(rnd()*(i+1));t=pm[i];pm[i]=pm[j];pm[j]=t}
+for(i=0;i<512;i++)PM[i]=pm[i&255];
+var F2=.5*(Math.sqrt(3)-1),G2=(3-Math.sqrt(3))/6;
+function n2(x,y){var q=(x+y)*F2,a=Math.floor(x+q),b=Math.floor(y+q),r=(a+b)*G2,x0=x-(a-r),y0=y-(b-r),i1=x0>y0?1:0,j1=1-i1,
+x1=x0-i1+G2,y1=y0-j1+G2,x2=x0-1+2*G2,y2=y0-1+2*G2,ii=a&255,jj=b&255,n=0,w,g;
+w=.5-x0*x0-y0*y0;if(w>0){g=G[PM[ii+PM[jj]]&7];w*=w;n+=w*w*(g[0]*x0+g[1]*y0)}
+w=.5-x1*x1-y1*y1;if(w>0){g=G[PM[ii+i1+PM[jj+j1]]&7];w*=w;n+=w*w*(g[0]*x1+g[1]*y1)}
+w=.5-x2*x2-y2*y2;if(w>0){g=G[PM[ii+1+PM[jj+1]]&7];w*=w;n+=w*w*(g[0]*x2+g[1]*y2)}
+return 70*n}
+var NP=(window.innerWidth||800)<700?520:820,ps=[],n;
+for(n=0;n<NP;n++){var an=rnd()*6.283,di=Math.sqrt(rnd())*.7,bx=Math.cos(an)*di,by=Math.sin(an)*di;ps.push({bx:bx,by:by,x:bx,y:by,vx:0,vy:0,s:.022+rnd()*.04,a:.18+rnd()*.25,b:0,fm:.5})}
+var HUES=[188,236,292],SPD=[],SPL=[];
+function mk(h,l1,l2){var k=document.createElement('canvas');k.width=k.height=64;var g=k.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
+r.addColorStop(0,"hsla("+h+",100%,"+l1+"%,.95)");r.addColorStop(.3,"hsla("+h+",100%,"+l2+"%,.38)");r.addColorStop(1,"hsla("+h+",100%,"+l2+"%,0)");g.fillStyle=r;g.fillRect(0,0,64,64);return k}
+for(i=0;i<3;i++){SPD.push(mk(HUES[i],78,58));SPL.push(mk(HUES[i],46,38))}
+var T=0,E=.02,last=0,tk=0,dark=true,still=false,aS=0,Wd=2;
+try{still=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){}
+function size(){var D=Math.max(180,Math.min(560,Math.min(window.innerWidth||800,window.innerHeight||600)*.62)),d=Math.min(window.devicePixelRatio||1,1.5);
+wrap.style.width=wrap.style.height=Math.round(D)+"px";Wd=cv.width=cv.height=Math.max(2,Math.round(D*d))}
+size();window.addEventListener("resize",size);
+function wall(x,y){var r=Math.hypot(x,y);if(r<=.72)return[x,y];var f=(.72+.22*(1-Math.exp(-(r-.72)/.22)))/r;return[x*f,y*f]}
+function step(dt,K){K=K||1;T+=dt*(.7+.3*K);var q,p,u,v,fx,fy,ex,ey,fa,w,X,Y,
+ cxn=n2(T*.05,1.3)*.1,cyn=n2(3.7,T*.05)*.1;   /* sürü bağı: kolonin ortak, yavaş sürüklenen merkezi */
+for(q=0;q<ps.length;q++){p=ps[q];
+ u=p.bx*1.3+T*.12;v=p.by*1.3-T*.09;   /* curl noise: komşu parçacıklar aynı yer değiştirmeyi paylaşır */
+ fx=(n2(u,v+E)-n2(u,v-E))/(2*E);fy=-(n2(u+E,v)-n2(u-E,v))/(2*E);
+ u=p.bx*2.9+T*.2+7;v=p.by*2.9-T*.16;
+ ex=(n2(u,v+E)-n2(u,v-E))/(2*E);ey=-(n2(u+E,v)-n2(u-E,v))/(2*E);
+ fa=Math.atan2(fy,fx);p.fm=Math.min(1,Math.hypot(fx,fy)*.25+.35);
+ X=p.bx+fx*.13+ex*.025+cxn;Y=p.by+fy*.13+ey*.025+cyn;
+ w=wall(X,Y);   /* yumuşak cam duvar: yalnız yarıçap sıkışır -> duvar boyunca kayar, kenarda yığılmaz */
+ if(dt>0){p.vx+=((w[0]-p.x)/dt-p.vx)*.3;p.vy+=((w[1]-p.y)/dt-p.vy)*.3}
+ p.x=w[0];p.y=w[1];p.b=Math.floor((((fa/6.2832)+1+T*.02)%1)*3)%3}}
+function draw(a){var R=Wd/2,W2=R*.98,S=dark?SPD:SPL,al=(dark?.5:.42)*(.85+.35*a),p,sz,sp;
+cx.globalCompositeOperation="destination-out";cx.globalAlpha=1;cx.fillStyle="rgba(0,0,0,.25)";cx.fillRect(0,0,Wd,Wd);
+cx.globalCompositeOperation=dark?"lighter":"source-over";
+for(var q=0;q<ps.length;q++){p=ps[q];sz=R*p.s*(1+p.fm*.5);sp=Math.hypot(p.vx,p.vy);
+ cx.globalAlpha=Math.min(1,p.a*al*(.8+Math.min(sp,.6)*1.2));cx.drawImage(S[p.b],R+p.x*W2-sz,R+p.y*W2-sz,sz*2,sz*2)}
+cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}
+function act(){try{if(typeof N==="undefined"||!N||!N.length)return 0;var s=0;for(var z=0;z<N.length;z++)s+=N[z].act||0;return Math.min(1,s/N.length*2.2)}catch(e){return 0}}
+function theme(){try{var h=document.documentElement,th=h.getAttribute&&h.getAttribute("data-theme");if(th)return th!=="light";return !(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)}catch(e){return true}}
+function tick(ts){if(document.hidden)return;
+ ts=typeof ts==="number"?ts:(typeof performance!=="undefined"&&performance.now?performance.now():Date.now());
+ if(ts===last)return;var dt=last?Math.min(.033,(ts-last)/1000):.016;last=ts;if(!(dt>0))dt=.016;if(still)dt*=.35;
+ if((tk++%15)===0){dark=theme();aS+=(act()-aS)*.35}
+ step(dt,1+1.1*aS);draw(aS)}
+var raf=window.requestAnimationFrame;
+if(typeof raf==="function"){window.requestAnimationFrame=function(cb){return raf.call(window,function(ts){try{tick(ts)}catch(e){}cb(ts)})}}
+window.__orb={step:step,ps:ps,tick:tick};
+}catch(e){try{console.warn("orb hata:",e&&e.message)}catch(_){}}
+})();/*ORB:END*/
 </script>
 </body></html>
