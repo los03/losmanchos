@@ -67,3 +67,15 @@ def test_kullanici_zoom_pan_kamerayi_duraklatir():
     assert "if(ids.length===2||!drag)UCAMT=now()" in TPL          # pinch + pan damgası
     assert "V.k*(e.deltaY<0?1.1:.9)));UCAMT=now()" in TPL         # wheel zoom damgası
     assert "now()-UCAMT<6000){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # 6 sn kamera durur
+
+
+def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
+    # görev bitiş yeşili/bandı sürekli kalmaz: dalga sonrası söner ve FIN temizlenir
+    assert "if(ba<=0){FIN=null;}" in TPL
+    assert "holdEnd=waveEnd+2600" in TPL
+    # sohbet AYRI panel: canlı küre modunda tüm geçmiş kaydırılabilir (yalnız son mesaj değil)
+    assert "SOHBET AYRI PANEL" in TPL
+    assert "max-height:40vh" in TPL
+    assert "body.short.lv #dock .msgs .m{display:inline-block" in TPL
+    # sohbet aç/kapa düğmesi
+    assert 'ctg.classList.toggle("on")' in TPL
