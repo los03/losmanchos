@@ -153,3 +153,6 @@
 
 ## Arşivlendi 2026-12-05
 - [2026-12-05] [x] CANLI FILM SERIDI C+D: atlamada (window.__JMP) kamera sabit; filigran saga (USER dugumunu ortmez); testli. Evrim paneli (nesil+✓/↩) zaten vardi.
+
+## Arşivlendi 2026-12-05
+- [2026-12-05] [x] TEK DAL + KURE KALICI + INCE AYAR (Claude, kullanici: 'yeni kure kalici olsun, esas beyine uygula, renkleri yap, tek dal, test etmek istiyorum'): claude/continue -> main birlestirildi (merge 3895c22, 193 dosya, cakisma yok; main'in 2 ci(live) commit'i korundu). Kure/SWARM artik HEM demo HEM GERCEK/CANLI beyinde varsayilan (beyin_graph.render(live=True) zaten SHORT_LIVE kullaniyor, degisiklik gerekmedi). INCE AYAR (tools/beyin_template.html): renk temasi turuncu+cyan (CC=["#ff8a1e","#19c3ff","#a9ecff"], eski sari+mavi), tanecik yogunlugu DN 2400/3200->3000/4400 (mobil/masaustu; DM havuz ayni), additive parilti HUES [30,190,205] + colorstop parlaklik artti (.9->.98, .32->.4), tane yaricap/alfa biraz artti (referans videolara yaklasti; HANDOFF 'referans kadar yogun/parlak degil' notu adreslendi). Test: test_beyin_swarm.py:145 yeni renk; 170 beyin testi + jsdom smoke yesil. Telefonda/gercek videoda DENENMEDI -> kullanici test edecek. SIRADA (kullanici feedback'ine gore): renk/yogunluk ayari, mobil FPS (DN), 465 kenar opakligi.
