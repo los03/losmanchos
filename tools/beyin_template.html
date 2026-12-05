@@ -390,7 +390,10 @@ async function liveAsk(q){const j=await post('/ask',{q,hist:hist.slice(-6)});if(
 async function ask(q){bubble("u",q);const a=bubble("a","…");busy=true;$("go").disabled=true;
 const lp=llmPath("");pulse(lp,UC,5);light("ext:LLM",1e5);glow["ext:LLM"]=now()+1e6;
 const ctl=hist.slice(-6).concat([{role:"user",content:"Sen bir yazılım deposunun 'beyin' grafını inceleyen yardımcısın. Düğüm=modül/araç, kenar=import. Araçları kullanarak gerçek veriye dayan, kısa ve Türkçe cevap ver. Kullanıcı grafa nokta eklemek/renklendirmek/silmek isterse add_node / remove_node araçlarını KULLAN (yapamayacağını söyleme).\nDurum: "+DATA.stats.nodes+" düğüm, "+DATA.edges.length+" kenar, "+DATA.stats.tools+" araç.\n\nSoru: "+q}]);
-try{const r=LIVE?await liveStream(q,a):sample?await sample(ctl,{tools:tools(),cache:false,onText:({text})=>{a.textContent=text;$("msgs").scrollTop=1e9}}):await liveAsk(q);a.textContent=r.text||"(boş yanıt)";hist.push({role:"user",content:q},{role:"assistant",content:a.textContent});mentionFx(r.nodes);actFx(r.actions)}
+try{var r,useSrv=LIVE&&!OFFLINE,sfn=sample?function(){return sample(ctl,{tools:tools(),cache:false,onText:function(o){a.textContent=o.text;$("msgs").scrollTop=1e9}})}:null;
+if(useSrv){try{r=await liveStream(q,a)}catch(e){if(!sfn)throw e;feed("↻ sunucu yok — doğrudan Claude'a soruluyor","#ff9f0a");r=await sfn()}}
+else r=sfn?await sfn():await liveAsk(q);
+a.textContent=(r&&r.text)||"(boş yanıt)";hist.push({role:"user",content:q},{role:"assistant",content:a.textContent});mentionFx(r&&r.nodes);actFx(r&&r.actions)}
 catch(e){if(e.code==="not_granted")a.textContent="İzin verilmedi — sorular kapalı.";else if(e.code==="rate_limited")a.textContent="Çok sık sordun, biraz bekle.";else if(e.text)a.textContent=e.text;else{a.remove();feed("↻ bağlantı koptu, tekrar dene","#ff9f0a")}}
 glow["ext:LLM"]=now()+1500;pulse(lp.slice().reverse(),LC,5);busy=false;$("go").disabled=false}
 async function task(q){bubble("u","📌 "+q);if(LIVE){try{const j=await post('/task',{text:q});if(j.error)throw 0;pulse(['ext:KULLANICI','losmanchos','agent.loop','agent.autopilot'].filter(i=>byId[i]),UC,5);light('agent.autopilot',4000);bubble('a','Panoya eklendi: #'+j.id+' (otopilot alır).')}catch(e){bubble('a','Panoya eklenemedi.')}return}if(!db){bubble("a","Görev kuyruğu bu görünümde yok (db). Sayfayı claude.ai'de aç.");return}
@@ -401,6 +404,17 @@ async function poll(){try{const d=await (await fetch("/data.json",{cache:"no-sto
 async function fast(){if(first)return;try{const d=await (await fetch("/events.json",{cache:"no-store"})).json();const fresh=(d.signals||[]).filter(s=>!seen.has(s.ts+s.in+s.out));fresh.forEach(s=>{seen.add(s.ts+s.in+s.out);queue.push(s)});(d.events||[]).filter(e=>e.kind==="tool"&&!seen.has("e"+e.ts+e.name)).forEach(e=>{seen.add("e"+e.ts+e.name);evq.push(e)});(d.events||[]).filter(e=>e.kind==="stage"&&!seen.has("g"+e.ts+e.step+e.turn)).forEach(e=>{seen.add("g"+e.ts+e.step+e.turn);stageEv(e)})}catch(e){}}
 load(DATA||{nodes:[],edges:[],signals:[],stats:{nodes:0,tools:0,born_nodes:0,born_edges:0},generated:"0000-00-00T00:00:00Z"});
 if(LIVE){poll();setInterval(poll,3000);setInterval(fast,1000)}
+/* ÇEVRİMDIŞI ÖNİZLEME: canlı sayfa sunucusuz açıldıysa (statik dosya/claude.ai) ölü durmasın.
+   poll hiç veri alamazsa (first hep true) ~7 sn sonra kendi kendine canlanır: örnek turlar — sinaps akışı + arada hata=mikrop ateşi, başarı=yeşil. Sunucu belirirse (first=false) durur, gerçek olaylar devralır. */
+var OFFLINE=false,_offI=null,_offTurn=0,_offSig=0;
+function offStory(){if(!OFFLINE||busy)return;var toolsL=N.filter(n=>n.kind==="tool"),tn=toolsL.length?toolsL[Math.random()*toolsL.length|0].id.replace("tool:",""):"shell",bad=Math.random()<.3,tr=++_offTurn;
+ stageEv({step:"mesaj",turn:tr});stageEv({step:"niyet",turn:tr});stageEv({step:"yonlendirici",turn:tr});stageEv({step:"llm",turn:tr});
+ var sg=(DATA.signals&&DATA.signals.length)?DATA.signals[_offSig++%DATA.signals.length]:null;if(sg)try{emit(Object.assign({},sg,{ok:!bad}))}catch(e){}
+ stageEv({step:"arac",turn:tr,why:tn+(bad?" ✗ HATA":"")});try{toolEv({name:tn,ok:!bad,secs:(Math.random()*2+.3).toFixed(1)})}catch(e){}
+ stageEv({step:"cevap",turn:tr,preview:bad?"hata ayıklanıyor…":"örnek yanıt hazır",out:"metin"})}
+function offStart(){if(OFFLINE)return;OFFLINE=true;var sm=!!sample;feed(sm?"🔌 sunucu yok — sohbet doğrudan Claude'a gidiyor (bu sayfanın yapay zekâsı)":"🔌 çevrimdışı — canlı sohbet için: python -m tools.beyin_graph --serve","#ff9f0a");try{bubble("s",sm?"🔌 Sunucu yok; sohbet doğrudan Claude'a gidiyor — yaz, deneyelim. Beyin de örnek olaylarla canlanıyor.":"🔌 Çevrimdışı önizleme. Beyin örnek olaylarla canlanıyor; gerçek sohbet/veri için sunucuyu (--serve) başlat. Grafı yine de gezebilirsin.")}catch(e){}offStory();_offI=setInterval(offStory,6500)}
+function offStop(){if(!OFFLINE)return;OFFLINE=false;clearInterval(_offI);_offI=null;feed("🟢 canlı veri bağlandı","#30d158")}
+if(LIVE)setTimeout(function chk(){if(first&&!OFFLINE)offStart();else if(!first&&OFFLINE)offStop();setTimeout(chk,4000)},7000);
 (async()=>{try{if(window.claude&&claude.use){sample=await claude.use("sample");db=await claude.use("db");loadCustom()}}catch(e){}if(!sample&&!LIVE)$("in").placeholder="Sohbet için sayfayı claude.ai'de aç";
 bubble("s",LIVE?"Termux: sorular ajanın LLM'ine akışla gider; bir düğüme dokun → bağlama girer, seçiliyken sürükle → taşı. Kodda yeni dosya/araç çıkınca yeni nöron kendiliğinden doğar.":sample?"Sor: beyne soru sor, ışıklar canlı yanar. Görev: ajan kuyruğuna görev bırak.":"Bu görünümde yalnızca grafı gezebilirsin.")})();
 (()=>{const mk=(t,on,fn,tip)=>{const b=document.createElement("button");b.textContent=t;b.title=tip;b.className=on?"on":"";b.onclick=()=>{b.classList.toggle("on");fn(b.classList.contains("on"))};document.querySelector(".tabs").appendChild(b)};
