@@ -76,3 +76,8 @@ def test_canli_beyin_video_yapisinda():
     assert 'if(SHORT&&!LIVE){var cta=' in T and "if(SHORT&&!LIVE&&FIN&&!OUTRO" in T      # outro canlida ekrani kilitlemez
     assert 'body.short.lv #dock{display:block!important' in T and 'document.body.classList.add("lv");rest=false' in T
     assert 'body.short.lv .top{display:block!important' in T and 'body.short.lv .top .r2,body.short.lv .top button' in T   # video gorunumunde kucuk durum satiri (canli + kararlilik), dugmeler gizli
+
+
+def test_canli_video_acilista_eski_sinyal_oynatmaz():
+    # canli + video gorunumunde acilista gecmis son 6 sinyal 'yeni olay' gibi oynatilmaz (bosta sayfa video gibi akmasin); eski gorunum ayni
+    assert "(first?(SHORT?[]:fresh.slice(-6)):fresh).forEach(s=>queue.push(s))" in T
