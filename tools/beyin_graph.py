@@ -920,6 +920,48 @@ def _web_ctx(q):
     return ""
 
 
+_CODEQ = re.compile(
+    r"\b(fonksiyon|modül|modul|dosya|kod|sınıf|sinif|import|tanımlı|tanimli|"
+    r"çağır|cagir|çağrıl|cagril|nerede|ne yapar|ne yapıyor|ne yapiyor|"
+    r"nasıl çalış|nasil calis|kaç satır|kac satir|hangi test)\b|\.py\b|\b[a-z_]{2,}\.[a-z_]{2,}\b",
+    re.I)
+
+
+def _code_ctx(q):
+    """Soru kodla ilgiliyse codegraph ile KISA grounding getirir (yol/satır/özet/import —
+    DOSYA İÇERİĞİ YOK, _node_ctx gizlilik kuralıyla aynı). Beyin sohbeti kod sorusunda
+    artık halüsinasyon etmesin, kendi kod-graf aracını kullansın. Tetiksiz/hatada sessiz boş."""
+    try:
+        if not q or not _CODEQ.search(q):
+            return ""
+        sys.path.insert(0, str(ROOT))
+        from agent import codegraph as cg
+        nodes = cg.load_nodes(ROOT)
+        toks = re.findall(r"[A-Za-z_][\w.]{2,}", q)
+        dotted = [t for t in toks if "." in t]           # loop.py / agent.loop: en güçlü ipuçları
+        cand = dotted or toks
+        seen, hits = set(), []
+        for t in cand[:6] or [q]:
+            for rel in cg.find_nodes(nodes, t, limit=4):
+                if rel not in seen:
+                    seen.add(rel)
+                    hits.append(rel)
+            if len(hits) >= 4:
+                break
+        if not hits:
+            return ""
+        lines = ["Kod grafı (codegraph aracı — dosya içeriği değil, yalnız harita):"]
+        for rel in hits[:4]:
+            n = nodes.get(rel) or {}
+            imp = ", ".join((n.get("imports") or [])[:4]) or "-"
+            by = ", ".join((n.get("imported_by") or [])[:4]) or "-"
+            s = (n.get("summary") or "").strip().replace("\n", " ")[:110]
+            lines.append(f"- {rel} ({n.get('lines', '?')} satır, kind={n.get('kind')}): {s} · import:{imp} · kullanan:{by}")
+        return "\n".join(lines)[:900]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _prompt(q, hist, node=None):
     ctx = "".join(f"{'Kullanıcı' if h.get('role') == 'user' else 'Asistan'}: {str(h.get('content', ''))[:600]}\n"
                   for h in (hist or [])[-6:])
@@ -927,9 +969,9 @@ def _prompt(q, hist, node=None):
         extra = _node_ctx(node)
     except Exception:  # noqa: BLE001
         extra = ""
-    web = _web_ctx(q)
-    if web:
-        extra = (extra + "\n" if extra else "") + web
+    for part in (_code_ctx(q), _web_ctx(q)):
+        if part:
+            extra = (extra + "\n" if extra else "") + part
     return (extra + "\n" if extra else "") + f"{ctx}Kullanıcı: {q}"
 
 

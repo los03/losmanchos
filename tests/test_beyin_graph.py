@@ -623,3 +623,52 @@ def test_prompt_web_baglamini_enjekte_eder(monkeypatch):
                         lambda q, max_results=3: "### Web: " + q + "\n- X: http://y")
     p = bg._prompt("python nedir", hist=None, node=None)
     assert "web_search aracı" in p and "### Web:" in p and "Kullanıcı: python nedir" in p
+
+
+def _fake_cg(monkeypatch, nodes):
+    # codegraph'ı mock'la: gerçek AST build (yavaş) koşmasın.
+    import agent.codegraph as cg
+    monkeypatch.setattr(cg, "load_nodes", lambda root=None: nodes)
+    monkeypatch.setattr(cg, "find_nodes",
+                        lambda n, q, limit=12: [r for r in n if q.lower() in r.lower()][:limit])
+    return cg
+
+
+def test_code_ctx_kod_sorusunda_graf_grounding_dosya_icerik_yok(monkeypatch):
+    # Kod sorusunda beyin halüsinasyon etmesin: codegraph'tan yol/satır/özet/import gelir,
+    # DOSYA İÇERİĞİ gelmez; tetiksiz soruda grafa hiç gidilmez.
+    nodes = {"agent/loop.py": {"lines": 120, "kind": "module", "summary": "ajan döngüsü gövdesi",
+                               "imports": ["agent/client.py"], "imported_by": ["losmanchos.py"],
+                               "symbols": [{"name": "AgentLoop"}]}}
+    cg = _fake_cg(monkeypatch, nodes)
+    cagri = {"n": 0}
+    _orig = cg.load_nodes
+    monkeypatch.setattr(cg, "load_nodes", lambda root=None: (cagri.__setitem__("n", cagri["n"] + 1) or _orig()))
+
+    out = bg._code_ctx("loop.py modülü ne yapar")
+    assert "agent/loop.py" in out and "120 satır" in out and "ajan döngüsü" in out
+    assert "import:" in out and "kullanan:" in out and cagri["n"] == 1
+    # dosya içeriği sızmaz (yalnız harita)
+    assert "def " not in out and "class AgentLoop" not in out
+
+    # tetik kelimesi yok -> grafa ÇIKMAZ (boş)
+    assert bg._code_ctx("merhaba nasılsın") == "" and cagri["n"] == 1
+
+
+def test_code_ctx_hata_ve_bossonuc_sessiz(monkeypatch):
+    import agent.codegraph as cg
+    # eşleşme yok -> boş (çökmeden)
+    _fake_cg(monkeypatch, {"x/y.py": {"lines": 1, "kind": "module"}})
+    assert bg._code_ctx("zzzyok fonksiyon nerede") == ""
+    # istisna sessiz
+    monkeypatch.setattr(cg, "load_nodes",
+                        lambda root=None: (_ for _ in ()).throw(RuntimeError("x")))
+    assert bg._code_ctx("agent.loop ne yapar") == ""
+
+
+def test_prompt_kod_baglamini_enjekte_eder(monkeypatch):
+    nodes = {"tools/beyin_graph.py": {"lines": 1100, "kind": "module", "summary": "beyin grafı",
+                                      "imports": [], "imported_by": []}}
+    _fake_cg(monkeypatch, nodes)
+    p = bg._prompt("beyin_graph dosyası kaç satır", hist=None, node=None)
+    assert "codegraph aracı" in p and "tools/beyin_graph.py" in p
