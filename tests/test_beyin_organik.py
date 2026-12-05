@@ -22,3 +22,16 @@ def test_nano_formasyon_varsayilan_kapali_kod_ekranina():
     assert "/[?&]nano\\b/.test(location.search)" in TPL
     # nanoOut hâlâ TANIMLI (dış __nano API / ?nano için) ama otomatik çağrılmaz
     assert "function nanoOut(" in TPL
+
+
+def test_mikrop_atesi_yayilma_hata_kirmizi_basari_yesil():
+    # spread: BFS halka halka bulaşma; hata kırmızı (uzun), başarı yeşil (kısa)
+    assert "function spread(startId,ok,opt)" in TPL
+    assert '"#30d158":"#ff453a"' in TPL              # ok=yeşil, hata=kırmızı
+    # düğüm rengi ateş (_fv) rengini öncelikler
+    assert "n._fv&&n._fv.u>now()" in TPL
+    # araç olayında başarı/hata yayılır, LLM hatasında kırmızı yayılır
+    assert "spread('tool:'+e.name,!!e.ok)" in TPL
+    assert 'if(!s.ok)spread(' in TPL
+    # kenar zinciri infekte renge yanar
+    assert "e.hot=now()+dur;e.hc=col" in TPL
