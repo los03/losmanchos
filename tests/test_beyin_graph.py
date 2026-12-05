@@ -682,6 +682,24 @@ def test_template_sohbet_bilgi_paketi_gorunur():
     assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
 
 
+def test_template_resim_ara_temel_sistem_yetenegi():
+    # Kullanıcı: 'kim sorarsa sorsun temel sistemden başlasın ve yapabilsin'.
+    # Sohbet, temel sistemdeki wikipedia_image/show_image ile AYNI işi yapan resim_ara aracına sahip.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # araç var ve SYS prompt 'yapamam' demeyi yasaklıyor
+    assert 'name:"resim_ara"' in html
+    assert "resim_ara aracını KULLAN" in html
+    assert "ASLA 'yapamam/yapamıyorum' DEME" in html
+    # temel sistemle aynı strateji: ara->başlık, REST summary + pageimages, Wikipedia
+    assert "function losImgSearch(query)" in html
+    assert "api/rest_v1/page/summary/" in html and "prop=pageimages" in html
+    assert "function losShowImage(" in html and 'id="imgview"' in html
+    # logo/imza/svg eleme + utm temizleme (gerçek fotoğraf gelsin, img yüklensin)
+    assert "coat_of_arms" in html and "imza" in html
+    assert 'replace(/\\?.*$/,"")' in html
+
+
 def test_template_kure_klasik_kabukta_harman():
     # Kullanıcı: 'iki yarım küre sayfasının yarım küre kısmını çıkar, küre koy, gerisi güzel'.
     # Küre artık klasik sayfa kabuğunda (akış+araçlar+sohbet) merkez olarak çizilir.

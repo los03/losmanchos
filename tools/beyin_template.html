@@ -89,6 +89,10 @@ body.short.lv #dock .msgs .m.a{align-self:flex-start;background:#12151c}
 body.short.lv #dock .msgs .m.s{align-self:center;background:none;border:0;color:var(--mut);font-size:11.5px;padding:2px 0;max-width:100%;text-align:center}
 body.chat #cw,body.chat #story,body.chat #jmp,body.chat #hook,body.chat #cw.exec{display:none!important}
 body.sph .feed{max-height:25vh;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}  /* küre klasik kabukta: akışı kısalt, küreye yer aç */
+#imgview{position:fixed;left:50%;top:47%;transform:translate(-50%,-50%);z-index:95;max-width:min(88vw,520px);background:#0a0c10f5;border:1px solid #2a2f3a;border-radius:16px;padding:10px;box-shadow:0 18px 60px rgba(0,0,0,.6);display:none}
+#imgview img{display:block;max-width:100%;max-height:60vh;border-radius:10px;background:#12151c;min-width:120px;min-height:80px}
+#imgview #imgvcap{color:#c9d1d9;font-size:13px;margin-top:8px;text-align:center}
+#imgview #imgx{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:#12151c;border:1px solid #2a2f3a;color:#e8eaf0;cursor:pointer;font-size:15px;line-height:1}
 body.short.lv .top{display:block!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:calc(env(safe-area-inset-top,0px) + 6px) 10px 0!important;pointer-events:none;z-index:50}
 body.short.lv .top .r2,body.short.lv .top button,body.short.lv .top .sp,body.short.lv .top b,body.short.lv .top #st,body.short.lv .top #tok,body.short.lv .top #ev,body.short.lv .top #ort{display:none!important}
 body.short.lv .top .r1{display:flex;gap:6px}
@@ -363,6 +367,33 @@ function setMode(m){mode=m;$("m1").classList.toggle("on",m==="ask");$("m2").clas
 $("m1").onclick=()=>{setMode("ask");$("dock").classList.remove("min")};$("m2").onclick=()=>{setMode("task");$("dock").classList.remove("min")};
 function bubble(cls,text){if(cls!=="s")$("dock").classList.remove("min");const d=document.createElement("div");d.className="m "+cls;d.textContent=text;$("msgs").appendChild(d);$("msgs").scrollTop=1e9;return d}
 function note(t){const l=$("msgs").lastChild;if(l&&l.dataset.note){l.textContent=t}else{const d=bubble("s",t);d.dataset.note=1}}
+/* TEMEL SİSTEM YETENEĞİ — her rolde/yüzeyde AYNI görev: internetten resim ara + ekrana getir.
+   Kaynak: tools/show_image.py (1) gömülü Barış Manço yedeği (2) wikipedia_image tr API pageimages.
+   Sunucu varsa (LIVE) sohbet zaten /ask ile gerçek ajana (show_image) gider; sunucusuz artifact'ta
+   da aynı strateji JS'te birebir yansıtılır ki kim sorarsa sorsun yapabilsin. */
+function losShowImage(url,cap){try{var v=document.getElementById("imgview");if(!v){v=document.createElement("div");v.id="imgview";var x=document.createElement("button");x.id="imgx";x.textContent="✕";x.setAttribute("aria-label","kapat");x.onclick=function(){v.style.display="none"};var im=document.createElement("img");im.id="imgvimg";im.alt="";im.referrerPolicy="no-referrer";var cp=document.createElement("div");cp.id="imgvcap";v.appendChild(x);v.appendChild(im);v.appendChild(cp);document.body.appendChild(v)}var img=v.querySelector("#imgvimg"),alts=(losShowImage._alts||[]).filter(function(a){return a&&a!==url}),ci=0;img.onerror=function(){if(ci<alts.length)img.src=alts[ci++]};img.src=url;v.querySelector("#imgvcap").textContent=cap||"";v.style.display="block"}catch(e){}}
+/* Temel sistemdeki wikipedia_image stratejisi (tr sonra en): ara->başlık, sonra REST summary + pageimages;
+   logo/imza/svg olanı ele, gerçek fotoğrafı seç. Tüm adaylar alts olarak döner (img yüklenmezse sırayla dener). */
+async function losImgSearch(query){
+ var q=String(query||"").replace(/["']/g,"").replace(/\s+(resmi?|resim|foto(?:ğraf|graf)?[ıi]?|g[öo]rsel[ıi]?|pic(?:ture)?|image|photo)\s*$/i,"").trim();
+ if(!q)return null;
+ function bad(u){return !u||/\.svg(?:\?|$)|logo|imza|signature|coat_of_arms|_flag|icon/i.test(u)}
+ function cl(u){return u?String(u).replace(/\?.*$/,""):u}  /* wikimedia utm izleme parametreleri <img> yüklemesini bozuyor; statik dosya query'siz */
+ var langs=["tr","en"],all=[];
+ for(var li=0;li<langs.length;li++){var L=langs[li],title=null,cands=[];
+  try{var sr=await fetch("https://"+L+".wikipedia.org/w/api.php?action=query&format=json&origin=*&list=search&srlimit=1&srsearch="+encodeURIComponent(q));
+   if(sr.ok){var sj=await sr.json();var hs=sj&&sj.query&&sj.query.search;if(hs&&hs.length)title=hs[0].title;}}catch(e){}
+  if(!title)title=q;
+  try{var rs=await fetch("https://"+L+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(title.replace(/\s+/g,"_")));
+   if(rs.ok){var rj=await rs.json();var s=cl((rj.originalimage&&rj.originalimage.source)||(rj.thumbnail&&rj.thumbnail.source));if(s)cands.push({url:s,title:rj.title||title});}}catch(e){}
+  try{var pr=await fetch("https://"+L+".wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=original|thumbnail&pithumbsize=800&redirects=1&titles="+encodeURIComponent(title));
+   if(pr.ok){var pj=await pr.json();var pg=pj&&pj.query&&pj.query.pages;if(pg)for(var k in pg){var p=pg[k];var s2=cl((p.original&&p.original.source)||(p.thumbnail&&p.thumbnail.source));if(s2)cands.push({url:s2,title:p.title||title});}}}catch(e){}
+  cands.forEach(function(c){if(all.indexOf(c.url)<0)all.push(c.url)});
+  var good=cands.filter(function(c){return !bad(c.url)});
+  if(good.length){good[0].alts=[good[0].url].concat(all.filter(function(u){return u!==good[0].url}));return good[0]}
+ }
+ if(all.length)return{url:all[0],title:q,alts:all};
+ return null;}
 const tools=()=>{const grp=a=>{a.forEach(i=>light(i,4000));return a};const nbrs=id=>({in:E.filter(e=>e.b.id===id).map(e=>e.a.id),out:E.filter(e=>e.a.id===id).map(e=>e.b.id)});
 const fx=(name,ids)=>{bubble("s","⚙ "+name+" → "+ids.slice(0,4).join(", ")+(ids.length>4?"…":""));ids.slice(0,6).forEach(i=>{pulse(bfs("agent.loop",i).slice(0,8),"#ffd60a",3.5);light(i,4500)})};
 return[{name:"find_nodes",description:"Repoda modül veya araç ara (isim/açıklama içinde geçen kelime). En çok 8 sonuç döner.",inputSchema:{type:"object",properties:{query:{type:"string"}},required:["query"]},
@@ -376,7 +407,9 @@ execute:async({name,color,connect_to,note,shape,glow,animation,colors})=>addCust
 {name:"remove_node",description:"Daha önce add_node ile eklenmiş bir noktayı siler (repodaki gerçek modüller silinemez).",inputSchema:{type:"object",properties:{name:{type:"string"}},required:["name"]},
 execute:async({name})=>removeCustom(name)},
 {name:"shortest_path",description:"İki düğüm arasındaki en kısa sinaps yolu (ışık o yoldan geçer).",inputSchema:{type:"object",properties:{from:{type:"string"},to:{type:"string"}},required:["from","to"]},
-execute:async({from,to})=>{const p=bfs(from,to);if(!p.length)return"yol yok";pulse(p,"#30d158",4);grp(p);bubble("s","⚙ yol: "+p.join(" → "));return p}}]};
+execute:async({from,to})=>{const p=bfs(from,to);if(!p.length)return"yol yok";pulse(p,"#30d158",4);grp(p);bubble("s","⚙ yol: "+p.join(" → "));return p}},
+{name:"resim_ara",description:"İnternetten bir konunun/kişinin resmini bulup EKRANA getirir (temel sistemdeki wikipedia_image + show_image ile AYNI iş). Kullanıcı bir şeyin resmini/fotoğrafını/görselini istediğinde (örn. 'barış manço resmi getir') BUNU çağır; asla 'yapamam' deme.",inputSchema:{type:"object",properties:{konu:{type:"string"}},required:["konu"]},
+execute:async({konu})=>{feed("🔎 resim aranıyor: "+konu,"#4da3ff");pulse(llmPath("").slice().reverse(),"#4da3ff",5);light("ext:LLM",2500);var h=await losImgSearch(konu);if(!h){bubble("s","🖼 bulunamadı: "+konu);return"Resim bulunamadı (bu önizlemede internet kısıtlı olabilir): "+konu}losShowImage._alts=h.alts||[h.url];losShowImage(h.url,h.title||konu);try{if(window.__SPH&&typeof brRun==="function")brRun(h.url)}catch(e){}bubble("s","🖼 "+(h.title||konu)+" ekranda");return{gosterildi:true,baslik:h.title||konu,url:h.url}}}]};
 const CNAME={mavi:"#0a84ff",blue:"#0a84ff",kirmizi:"#ff453a","kırmızı":"#ff453a",red:"#ff453a",yesil:"#30d158","yeşil":"#30d158",green:"#30d158",sari:"#ffd60a","sarı":"#ffd60a",yellow:"#ffd60a",turuncu:"#ff9f0a",orange:"#ff9f0a",mor:"#bf5af2",purple:"#bf5af2",pembe:"#ff6482",pink:"#ff6482",beyaz:"#ffffff",white:"#ffffff",siyah:"#222222",black:"#222222",gri:"#8e8e93",gray:"#8e8e93",turkuaz:"#40c8e0",cyan:"#40c8e0"};
 function cssColor(c){c=String(c||"").trim().toLowerCase();if(!c)return"#0a84ff";if(CNAME[c])return CNAME[c];if(/^#[0-9a-f]{3,8}$/.test(c))return c;try{const o=new Option().style;o.color=c;if(o.color)return c}catch(e){}return"#0a84ff"}
 const did=n=>"n"+[...n].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36),mkNode=(id,p)=>({id,kind:"mod",reg:"ozel",lines:40,color:p.color,shape:p.shape||"circle",glow:!!p.glow,anim:p.anim||"",colors:Array.isArray(p.colors)?p.colors.slice(0,6):null,custom:true,doc:p.note||"Senin eklediğin nokta"});
@@ -405,7 +438,7 @@ feed("↓ yanıt bitti · "+fmt(txt.length)+" kr · "+((now()-t0)/1000).toFixed(
 async function liveAsk(q){const j=await post('/ask',{q,hist:hist.slice(-6)});if(j.error)throw{code:'hata',text:j.error};return{text:j.text}}
 async function ask(q){bubble("u",q);const a=bubble("a","…");busy=true;$("go").disabled=true;
 const lp=llmPath("");pulse(lp,UC,7,0,{pkt:1,spd:.02});light("ext:LLM",1e5);glow["ext:LLM"]=now()+1e6;feed("📤 soru paketi yola çıktı → "+lp.map(short).join(" → "),UC);
-const ctl=hist.slice(-6).concat([{role:"user",content:"Sen bir yazılım deposunun 'beyin' grafını inceleyen yardımcısın. Düğüm=modül/araç, kenar=import. Kısa ve Türkçe konuş. Selam/teşekkür gibi kısa sohbette ARAÇ ÇAĞIRMA ve yetenek/istatistik DÖKME; yalnız kısa, sıcak, doğal TEK bir cümleyle karşılık ver (örn. 'Selam! Neye bakalım?'). '...düğüm/kenar/araç · modül ara / yol bul / nokta ekle' menüsünü kullanıcı istemedikçe TEKRARLAMA. Yalnız graf hakkında veri gerekince araçları kullan. Kullanıcı grafa nokta eklemek/renklendirmek/silmek isterse add_node / remove_node araçlarını KULLAN. ÖNEMLİ: her durumda sonunda mutlaka kısa bir METİN cevap ver; yalnız araç çağırıp susma.\nDurum:"+DATA.stats.nodes+" düğüm, "+DATA.edges.length+" kenar, "+DATA.stats.tools+" araç.\n\nSoru: "+q}]);
+const ctl=hist.slice(-6).concat([{role:"user",content:"Sen bir yazılım deposunun 'beyin' grafını inceleyen yardımcısın. Düğüm=modül/araç, kenar=import. Kısa ve Türkçe konuş. Selam/teşekkür gibi kısa sohbette ARAÇ ÇAĞIRMA ve yetenek/istatistik DÖKME; yalnız kısa, sıcak, doğal TEK bir cümleyle karşılık ver (örn. 'Selam! Neye bakalım?'). '...düğüm/kenar/araç · modül ara / yol bul / nokta ekle' menüsünü kullanıcı istemedikçe TEKRARLAMA. Yalnız graf hakkında veri gerekince araçları kullan. Kullanıcı grafa nokta eklemek/renklendirmek/silmek isterse add_node / remove_node araçlarını KULLAN. Kullanıcı bir şeyin RESMİNİ/görselini/fotoğrafını isterse (örn. 'barış manço resmi getir', 'X'in fotoğrafını göster') resim_ara aracını KULLAN ve ekrana getir — bu temel sistemdeki wikipedia_image/show_image ile AYNI iştir; internet/resim isteğinde ASLA 'yapamam/yapamıyorum' DEME. ÖNEMLİ: her durumda sonunda mutlaka kısa bir METİN cevap ver; yalnız araç çağırıp susma.\nDurum:"+DATA.stats.nodes+" düğüm, "+DATA.edges.length+" kenar, "+DATA.stats.tools+" araç.\n\nSoru: "+q}]);
 try{var r,useSrv=LIVE&&!OFFLINE,sfn=sample?function(){var tl=tools().map(function(t){var ex=t.execute;return Object.assign({},t,{execute:async function(i){try{return await ex(i)}catch(e){return{hata:String((e&&e.message)||e)}}}})});return sample(ctl,{tools:tl,cache:false,onText:function(o){if(o&&o.text){a.textContent=o.text;$("msgs").scrollTop=1e9}}})}:null;
 if(useSrv){try{r=await liveStream(q,a)}catch(e){if(!sfn)throw e;feed("↻ sunucu yok — doğrudan Claude'a soruluyor","#ff9f0a");r=await sfn()}}
 else r=sfn?await sfn():await liveAsk(q);
