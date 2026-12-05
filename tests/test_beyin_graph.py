@@ -625,6 +625,41 @@ def test_prompt_web_baglamini_enjekte_eder(monkeypatch):
     assert "web_search aracı" in p and "### Web:" in p and "Kullanıcı: python nedir" in p
 
 
+def test_gate_stats_kapi_nedeni_siniflandirir():
+    # #145dd2: evrim turları kapı sonucuna göre sayılır; kaldıysa NEDEN kategorisi çıkar.
+    steps = [
+        {"action": "done"},
+        {"action": "done"},
+        {"action": "fail", "msg": "hakem dosyası değişti: guard.py"},
+        {"action": "fail", "msg": "test kapısı kırmızı: 1 failed"},
+        {"action": "fail", "msg": "değişiklik yok (koşucu çıktısı: ...)"},
+        {"action": "fail", "msg": "koşucu başarısız: timeout"},
+        {"action": "atla", "msg": "token soğuması"},
+    ]
+    c = bg._gate_stats(steps)
+    assert c["gecti"] == 2 and c["kaldi"] == 4 and c["atlandi"] == 1
+    assert c["hakem"] == 1 and c["test"] == 1 and c["degisiklik_yok"] == 1 and c["kosucu"] == 1
+    assert bg._gate_stats([])["gecti"] == 0
+
+
+def test_evrim_stats_alani_verir(monkeypatch):
+    import agent.idle_evolve as IE
+    steps = [{"action": "done", "gen": 1}, {"action": "fail", "msg": "hakem dosyası değişti"}]
+    monkeypatch.setattr(IE, "ledger", lambda limit=40: steps)
+    monkeypatch.setattr(IE, "generation", lambda: 1)
+    e = bg._evrim()
+    assert e["gen"] == 1 and e["stats"]["hakem"] == 1 and e["stats"]["gecti"] == 1
+    # hata -> çökmez, boş stats
+    monkeypatch.setattr(IE, "ledger", lambda limit=40: (_ for _ in ()).throw(OSError("x")))
+    assert bg._evrim()["stats"]["gecti"] == 0
+
+
+def test_template_evrim_kapi_istatistigi_paneli_var():
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "E.stats" in html and "kapı reddi" in html and 'id="evstat"' in html
+
+
 def _fake_cg(monkeypatch, nodes):
     # codegraph'ı mock'la: gerçek AST build (yavaş) koşmasın.
     import agent.codegraph as cg

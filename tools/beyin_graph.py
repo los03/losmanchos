@@ -396,13 +396,38 @@ def _agent_of(w):
     return "actions" if w.startswith("actions") else ("claude" if w.startswith("claude") else "termux")
 
 
+def _gate_stats(steps):
+    """Evrim turlarını kapı sonucuna göre say (#145dd2): geçti/kaldı/atlandı + kaldıysa NEDEN
+    (hakem dosyası / test kapısı / değişiklik yok / koşucu). msg metninden sınıflandırır."""
+    c = {"gecti": 0, "kaldi": 0, "atlandi": 0, "hakem": 0, "test": 0, "degisiklik_yok": 0, "kosucu": 0}
+    for s in steps or []:
+        a = s.get("action")
+        if a == "done":
+            c["gecti"] += 1
+        elif a == "fail":
+            c["kaldi"] += 1
+            m = (s.get("msg") or "").lower()
+            if "hakem" in m:
+                c["hakem"] += 1
+            elif "test kapısı" in m or "test kapisi" in m or "yeni kırık" in m or "yeni kirik" in m:
+                c["test"] += 1
+            elif "değişiklik yok" in m or "degisiklik yok" in m:
+                c["degisiklik_yok"] += 1
+            else:
+                c["kosucu"] += 1
+        else:                      # atla / bos / bilinmeyen
+            c["atlandi"] += 1
+    return c
+
+
 def _evrim(limit=40):
-    """Boşta oto-evrim günlüğü (state/evrim.jsonl) -> {gen, steps}. Sayfada 'nesil' paneli izler."""
+    """Boşta oto-evrim günlüğü (state/evrim.jsonl) -> {gen, steps, stats}. Sayfada 'nesil' paneli izler."""
     try:
         from agent import idle_evolve as IE
-        return {"gen": IE.generation(), "steps": IE.ledger(limit)}
+        steps = IE.ledger(limit)
+        return {"gen": IE.generation(), "steps": steps, "stats": _gate_stats(steps)}
     except Exception:  # noqa: BLE001
-        return {"gen": 0, "steps": []}
+        return {"gen": 0, "steps": [], "stats": _gate_stats([])}
 
 
 def _ortam():
