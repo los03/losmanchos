@@ -94,20 +94,32 @@ def inject(html):
     return html[:i] + js
 
 
-def build_demo(out=None):
+SHORT_DET = "SHORT=/short/.test(location.search)"
+SHORT_DEMO = "SHORT=!/[?&](normal|klasik)/.test(location.search)"
+
+
+def _demo_src():
     from tools import beyin_graph
+    return inject(beyin_graph.render(beyin_graph.build()))
+
+
+def build_demo(out=None):
+    """Demo sayfasi: varsayilan olarak video/SHORT gorunumu (?normal veya ?klasik = eski tam gorunum). ?short&dur=.. (render_short.mjs) aynen calisir."""
     out = Path(out) if out else ROOT / "reports" / "beyin-demo.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(inject(beyin_graph.render(beyin_graph.build())), encoding="utf-8")
+    src = _demo_src()
+    assert SHORT_DET in src
+    out.write_text(src.replace(SHORT_DET, SHORT_DEMO, 1), encoding="utf-8")
     return out
 
 
 def build_short_html(out=None):
     """Telefonda dogrudan dikey (9:16, Jarvis HUD) yerlesimle acilan tek dosya: SHORT her zaman acik."""
-    src = build_demo(ROOT / "reports" / "beyin-demo.html").read_text(encoding="utf-8")
-    assert "SHORT=/short/.test(location.search)" in src
+    src = _demo_src()
+    assert SHORT_DET in src
     out = Path(out) if out else ROOT / "reports" / "beyin-short.html"
-    out.write_text(src.replace("SHORT=/short/.test(location.search)", "SHORT=true", 1), encoding="utf-8")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src.replace(SHORT_DET, "SHORT=true", 1), encoding="utf-8")
     return out
 
 
