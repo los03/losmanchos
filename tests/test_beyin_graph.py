@@ -670,6 +670,18 @@ def test_template_ingilizce_kanca_varsayilan_yok_opt_in():
     assert "@mindenginecore" in html          # watermark (kullanıcı: kalsın)
 
 
+def test_template_sohbet_bilgi_paketi_gorunur():
+    # Kullanıcı: soru/cevap nöronlar arasında görünür bilgi paketi gibi aksın (gelen+giden).
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # soru paketi (giden) ve cevap paketi (gelen) pkt bayrağıyla
+    assert "pulse(lp,UC,7,0,{pkt:1" in html and "pulse(lp.slice().reverse(),LC,7,0,{pkt:1" in html
+    # paket çizimi belirgin: beyaz çekirdek + klasikte de kuyruk + büyük hale
+    assert 'if(q.pkt){' in html and 'q.pkt?24:14' in html and "SHORT||q.pkt" in html
+    # kullanıcı yön görsün: giden/gelen feed notu
+    assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
+
+
 def test_template_selam_sohbette_menu_dokmesin():
     # Kullanıcı 'selam' deyince sohbet tam yetenek/istatistik menüsü basmasın; kısa doğal karşılasın.
     import pathlib
