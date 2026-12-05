@@ -88,3 +88,7 @@ def test_evrimles_mitoz_komutu():
     assert "function drawMitosis(" in TPL
     assert "MIT.push({nid:n.id" in TPL                       # yavru küre efekti kuyruğa
     assert "ofMit(ts);try{drawMitosis()}" in TPL             # her kare çizilir
+    # 'kendini geliştir' de tanınır: görsel + canlıda otopilota görev / artifact'ta Claude önerisi
+    assert "kendini?\\s*geli[şs]tir" in TPL
+    assert "Kendini geliştirme görevi otopilota bırakıldı" in TPL
+    assert "KENDİNİ GELİŞTİRMESİ için SOMUT tek bir iyileştirme" in TPL
