@@ -682,6 +682,16 @@ def test_template_sohbet_bilgi_paketi_gorunur():
     assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
 
 
+def test_template_sohbet_dock_acilista_gorunur():
+    # Birleşik tek görünüm: graf + sohbet bir arada; dock açılışta minimize DEĞİL
+    # (sohbet girişi+baloncuklar hemen görünür). .dock.min CSS kuralı durur (toggle için).
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert '<div class="dock" id="dock">' in html
+    assert '<div class="dock min" id="dock">' not in html
+    assert ".dock.min .msgs" in html  # toggle davranışı korunur
+
+
 def test_template_sohbet_kod_penceresiyle_cakismaz():
     # 'yanıt baloncuğu görünmüyor': küre modunda sohbet (#msgs) kod tiyatrosuyla (#cw) üst üste
     # biniyordu. Sohbet aktifken tiyatro gizlensin, panel opak+üstte olsun.
