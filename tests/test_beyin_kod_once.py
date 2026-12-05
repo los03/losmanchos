@@ -25,7 +25,7 @@ def test_atlama_karti():
 
 
 def test_atlamalar_ust_uste_binmez_ve_her_noronun_kodu_var():
-    assert "JMP_ON=true" in T and "function pulseNow(fn)" in T and "||JMP_ON||(id===JMP_LAST" in T      # tek atlama, kart bitmeden yenisi yok, ayni hedef 5 sn tekrar etmez
+    assert "JMP_ON=window.__JMP=true" in T and "function pulseNow(fn)" in T and "||JMP_ON||(id===JMP_LAST" in T      # tek atlama, kart bitmeden yenisi yok, ayni hedef 5 sn tekrar etmez
     assert "CODE[k]||CODE[\"node:\"+x]" in T                           # kendi kodu yoksa noronun gercek kodu
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -81,3 +81,12 @@ def test_canli_beyin_video_yapisinda():
 def test_canli_video_acilista_eski_sinyal_oynatmaz():
     # canli + video gorunumunde acilista gecmis son 6 sinyal 'yeni olay' gibi oynatilmaz (bosta sayfa video gibi akmasin); eski gorunum ayni
     assert "(first?(SHORT?[]:fresh.slice(-6)):fresh).forEach(s=>queue.push(s))" in T
+
+
+def test_atlamada_kamera_sabit_ve_filigran_sagda():
+    """Film seridi atlamasinda (window.__JMP) sinematik kamera aktif dugume zip atmaz; filigran USER dugumunden saga kacar."""
+    from pathlib import Path
+    h = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert "if(window.__JMP)fn=null;" in h
+    assert "JMP_ON=window.__JMP=true" in h and "JMP_ON=window.__JMP=false" in h
+    assert "color:rgba(255,255,255,.26);left:auto;right:3%;text-align:right}" in h
