@@ -518,8 +518,109 @@ def _events():
         return []
 
 
+# --- AJAN KATKI RENGİ: her modülü, git geçmişinde en çok kim değiştirdiyse o ajanın
+# rengiyle boya (ortak değişen modül -> katkı oranına göre KARIŞIK renk). 3 ajan:
+#   ben (kullanıcı/los03) · sen (Claude, bulut sohbet) · termux (cihazdaki otonom ajan + otomasyon).
+# Mevcut kimlik renkleriyle tutarlı (FIX: KULLANICI=pembe, claude=sarı, termux=turuncu).
+AG_COL = {"user": "#ff6482", "claude": "#ffd60a", "termux": "#ff9f0a"}
+_CONTRIB_CACHE = {}
+
+
+def _agent_cls(email, name):
+    """Commit yazarını 3 ajandan birine eşle."""
+    e = (email or "").lower()
+    n = (name or "").lower()
+    if "los03" in e or "los03" in n or "34426628" in e:
+        return "user"
+    if e.endswith("@anthropic.com"):
+        return "claude"
+    return "termux"   # claude@local, bot 'claude', ci, github-actions, bilinmeyen = cihaz/ajan
+
+
+def _hexblend(mix):
+    """Katkı oranlarına göre ağırlıklı RGB karışımı -> #rrggbb."""
+    tot = sum(mix.values()) or 1.0
+    r = g = b = 0.0
+    for k, f in mix.items():
+        c = AG_COL[k].lstrip("#")
+        r += int(c[0:2], 16) * f
+        g += int(c[2:4], 16) * f
+        b += int(c[4:6], 16) * f
+    return "#%02x%02x%02x" % (int(r / tot), int(g / tot), int(b / tot))
+
+
+_MEGA = 60   # bu kadar çok dosyaya dokunan commit = squash/toplu refactor; atıf sinyali değil, atlanır
+
+
+def _contrib(mods):
+    """modül id -> {agent(baskın), agc(karışık renk hex), amix(oranlar)}. Git yoksa {}.
+    Satır değil COMMIT sayar (geçmiş tek commit'e sıkışmış olabilir); dev squash commit'leri atlar;
+    Claude'un Co-Authored-By trailer'ını yazar alanından üstün tutar."""
+    try:
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(ROOT),
+                              capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        return {}
+    if head and head in _CONTRIB_CACHE:
+        return _CONTRIB_CACHE[head]
+    path2mod = {}
+    for m, (reg, p) in mods.items():
+        try:
+            path2mod[str(p.relative_to(ROOT))] = m
+        except ValueError:
+            pass
+    tally = {}
+    try:
+        # tek geçiş: her commit için başlık satırı (sha, email, ad, co-author trailer) + dokunulan dosyalar (--name-only)
+        r = subprocess.run(["git", "log", "--no-merges", "--name-only",
+                            "--format=%x01%ae%x09%an%x09%(trailers:key=Co-authored-by,valueonly)"],
+                          cwd=str(ROOT), capture_output=True, text=True, timeout=90)
+        cur, files = "termux", []
+
+        def flush():
+            if not files:
+                return
+            # ORTAK HAVUZ: squash / toplu refactor (çok dosya) tek ajana yazılmaz -> 3 ajana EŞİT
+            # (o dosyalar "karışık" renk alır); normal commit yalnız kendi ajanına.
+            share = len(files) > _MEGA
+            for pth in files:
+                m = path2mod.get(pth)
+                if not m:
+                    continue
+                t = tally.setdefault(m, {})
+                if share:
+                    for a in AG_COL:
+                        t[a] = t.get(a, 0) + 1
+                else:
+                    t[cur] = t.get(cur, 0) + 1
+
+        for line in r.stdout.split("\n"):
+            if line.startswith("\x01"):
+                flush()
+                files = []
+                f = line[1:].split("\t")
+                email, name, tr = (f + ["", "", ""])[:3]
+                cur = "claude" if "claude" in tr.lower() else _agent_cls(email, name)
+            elif line.strip():
+                files.append(line.strip())
+        flush()
+    except Exception:
+        return {}
+    out = {}
+    for m, d in tally.items():
+        tot = sum(d.values()) or 1
+        mix = {k: d.get(k, 0) / tot for k in AG_COL}
+        out[m] = {"agent": max(d, key=d.get), "agc": _hexblend(mix),
+                  "amix": {k: round(v, 2) for k, v in mix.items()}}
+    if head:
+        _CONTRIB_CACHE.clear()
+        _CONTRIB_CACHE[head] = out
+    return out
+
+
 def build(prev_path=None):
     mods = modules()
+    contrib = _contrib(mods)
     known = set(mods)
     prev = {}
     pp = Path(prev_path) if prev_path else ROOT / "reports" / "beyin.json"
@@ -535,7 +636,11 @@ def build(prev_path=None):
     nodes, edges = [], []
     for m, (reg, p) in mods.items():
         lines = len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
-        nodes.append({"id": m, "kind": "mod", "reg": reg, "lines": lines})
+        nd = {"id": m, "kind": "mod", "reg": reg, "lines": lines}
+        c = contrib.get(m)
+        if c:
+            nd.update(c)   # agent (baskın), agc (karışık renk), amix (oranlar)
+        nodes.append(nd)
         for t in sorted(imports_of(p, m, known)):
             edges.append({"s": m, "t": t, "k": "imp"})
     for t in tools_info():
