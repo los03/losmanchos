@@ -65,10 +65,10 @@ def test_seri_senaryolari_gecerli_ve_araclar_var():
     sys.path.insert(0, str(root))
     from tools import beyin_graph
     sc = [x for x in json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8")) if x.get("seri")]
-    assert len(sc) == 79 and len({x["ad"] for x in sc}) == 79          # seri 1 (True) + 2 + 3 + 4 + 5
+    assert len(sc) == 80 and len({x["ad"] for x in sc}) == 80          # seri 1 (True) + 2 + 3 + 4 + 5 + hata-duzelt
     assert sum(1 for x in sc if x["seri"] is True) == 10 and sum(1 for x in sc if x["seri"] == 2) == 10
     assert sum(1 for x in sc if x["seri"] == 3) == 20 and sum(1 for x in sc if x["seri"] == 4) == 19
-    assert sum(1 for x in sc if x["seri"] == 5) == 20
+    assert sum(1 for x in sc if x["seri"] == 5) == 21
     names = [str(n.get("id"))[5:] for n in beyin_graph.build()["nodes"] if str(n.get("id", "")).startswith("tool:")]
     idx = beyin_graph.code_index(names)
     for x in sc:
@@ -107,9 +107,9 @@ def test_devir5_bitis_ekrani_ve_sonuc_gosterimi():
     for x in sc:
         for a in x["adimlar"]:
             if len(a) > 5:
-                assert a[0] in ("arac", "cevap") and a[5]["t"] in ("liste", "metin", "dosya", "gorsel", "ansi", "tablo", "grafik", "harita", "kod"), (x["ad"], a)
+                assert a[0] in ("arac", "cevap") and a[5]["t"] in ("liste", "metin", "dosya", "gorsel", "ansi", "tablo", "grafik", "harita", "kod", "duzelt"), (x["ad"], a)
                 kinds.add(a[5]["t"])
-    assert {"liste", "gorsel", "ansi", "dosya", "tablo", "grafik", "harita", "kod"} <= kinds
+    assert {"liste", "gorsel", "ansi", "dosya", "tablo", "grafik", "harita", "kod", "duzelt"} <= kinds
 
 
 def test_kod_paneli_sirali_yazim_yarida_kesilmez():
@@ -133,3 +133,16 @@ def test_sonuc_turleri_sayfada_var():
     T = (Path(__file__).resolve().parent.parent / "tools" / "beyin_template.html").read_text(encoding="utf-8")
     for t in ("tablo", "grafik", "harita", "kod"):
         assert f'tp==="{t}"' in T
+
+
+def test_hata_duzelt_senaryosu_ve_sonuc_turu():
+    """hata -> duzeltme yazim demosu: sablonda 'duzelt' dali + senaryoda b/e/f alanlari."""
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent
+    T = (root / "tools" / "beyin_template.html").read_text(encoding="utf-8")
+    assert 'tp==="duzelt"' in T and "tests passed" in T
+    sc = json.loads((root / "tools" / "senaryolar.json").read_text(encoding="utf-8"))
+    x = next(s for s in sc if s["ad"] == "hata-duzelt")
+    r = [a[5] for a in x["adimlar"] if len(a) > 5][0]
+    assert r["t"] == "duzelt" and r["b"] != r["f"] and r["e"]

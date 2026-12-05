@@ -43,7 +43,7 @@ def test_kare_kaldirildi_bosluk_azaldi():
 
 def test_dosya_gezgini_ve_ortali_etiket():
     assert "function fileTree(act)" in T and "function markFile(f)" in T and "function openFile(f)" in T
-    assert "window._goT=setTimeout(go,1100)" in T and "clearTimeout(window._goT)" in T   # önce işaretle → aç → yaz
+    assert "window._goT=setTimeout(go,c.calm?150:1100)" in T and "clearTimeout(window._goT)" in T   # önce işaretle → aç → yaz
     assert "VIS[c.f]=1" in T and "LABCEN" in T
 
 

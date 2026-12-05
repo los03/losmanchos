@@ -49,3 +49,39 @@ def test_loop_promptlari_blogu_tasir():
     stub = type("L", (), {})()
     stub._self_knowledge_safe = lambda: AgentLoop._self_knowledge_safe(stub)
     assert "OZ-BILGI" in AgentLoop._identity_prefix(stub)
+
+
+def test_compact_kisa_ama_kritik_gercekleri_korur():
+    from agent import selfknow as sk
+    tam, kisa = sk.self_knowledge(), sk.self_knowledge(compact=True)
+    assert len(kisa) < len(tam) * 0.5                       # token tasarrufu: yarisindan az
+    assert "OZ-BILGI" in kisa and "LLM" in kisa
+    assert "claude/continue" not in kisa or "dal" in kisa   # dal bilgisi live
+    assert "EVOLUTION" in kisa and "pull --ff-only" in kisa
+    assert "allowlist" in kisa and "bilinc degil" in kisa    # internet siniri + abartisiz beyin
+    assert "guard.py" in kisa                                # hakem siniri
+
+
+def test_head_onbellekli_alt_surec_tekrarlanmaz(monkeypatch):
+    from agent import selfknow as sk
+    sk._head_cache.clear()
+    n = {"c": 0}
+
+    def fake(*a, **k):
+        n["c"] += 1
+        return "x"
+    monkeypatch.setattr(sk, "_git", fake)
+    sk._head(); sk._head(); sk._head()
+    assert n["c"] == 2                                      # dal + commit, bir kez
+    sk._head_cache.clear()
+
+
+def test_sohbet_oneki_kisa_blogu_kullanir(monkeypatch):
+    from agent import selfknow as sk
+    from agent.loop import AgentLoop
+    stub = type("L", (), {})()
+    cagri = []
+    orj = sk.self_knowledge
+    monkeypatch.setattr(sk, "self_knowledge", lambda compact=False: cagri.append(compact) or orj(compact))
+    AgentLoop._identity_prefix(stub)
+    assert cagri == [True]

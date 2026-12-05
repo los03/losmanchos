@@ -98,3 +98,13 @@ def test_full_report_birlesik(gitrepo):
     (gitrepo / "agent" / "m.py").write_text("# TODO: bir şey\n", encoding="utf-8")
     out = GA.full_report(gitrepo)
     assert "GIT GECMISI" in out and "TODO/FIXME" in out and "TESTI OLMAYAN" in out
+
+
+def test_missing_tests_test_adli_modulu_dogru_eslestirir(tmp_path):
+    """tests/test_test_runner.py, agent/test_runner.py'nin testidir ('test_' onekini yalniz basta sil)."""
+    (tmp_path / "agent").mkdir(); (tmp_path / "tests").mkdir()
+    (tmp_path / "agent" / "test_runner.py").write_text("x=1\n", encoding="utf-8")
+    (tmp_path / "agent" / "baska.py").write_text("x=1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_test_runner.py").write_text("", encoding="utf-8")
+    out = GA.missing_tests(tmp_path)
+    assert "test_runner" not in out and "baska.py" in out

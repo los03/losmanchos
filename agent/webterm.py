@@ -342,7 +342,32 @@ def chat_log(q, a, path=None, keep=200):
         pass
 
 
-def agent_ask(term, execute, q, node=""):
+_VIEWER_HINT = ("[canlı yayın izleyicisi; araç/komut/dosya YOK; yalnız sohbet et, en çok 2 cümle, Türkçe] İzleyici mesajı: ")
+
+
+def agent_ask(term, execute, q, node="", viewer=False):
+    """viewer=True: izleyici mesajı -> gösteri modu (araç/shell/dosya yazımı kapalı, '/komut' yok)."""
+    if not viewer:
+        return _agent_ask(term, execute, q, node)
+    return _agent_ask_viewer(term, execute, q, node)
+
+
+def _agent_ask_viewer(term, execute, q, node=""):
+    from agent import showmode
+    if q.lstrip().startswith("/"):
+        raise ValueError("gösteri modu: izleyiciden '/komut' kabul edilmez")
+    with showmode.viewer():
+        try:
+            yield from _agent_ask(term, execute, _VIEWER_HINT + " ".join(q.split()), node, plain=True)
+        finally:                       # istemci koptuysa işçi sürüyor olabilir: bitene dek mod AÇIK kalsın
+            if term.busy:
+                term.stop()
+            t0 = time.time()
+            while term.busy and time.time() - t0 < 10:
+                time.sleep(0.1)
+
+
+def _agent_ask(term, execute, q, node="", plain=False):
     """Beyin sayfası sohbeti = losmanchos.py ile AYNI ajan (AgentLoop; araçlar, kabuk, dosya, git).
     Yield: ("s", kısa durum satırı) çalışırken, ("p", soru) ajan input() isterse (+ ("o", [{n,label}]) seçenekliyse),
     sonunda ("t", son yanıt).
@@ -352,7 +377,7 @@ def agent_ask(term, execute, q, node=""):
         ctx = B._node_ctx(node) if node else ""
     except Exception:  # noqa: BLE001
         ctx = ""
-    text = q if q.startswith("/") else _HINT % ((ctx + " ") if ctx else "") + q
+    text = q if (plain or q.startswith("/")) else _HINT % ((ctx + " ") if ctx else "") + q
     if term.busy:
         raise ValueError("ajan meşgul — bitmesini bekle ya da çekmecedeki Durdur'u kullan")
     first = " ".join(q.split())[:200]
@@ -576,11 +601,13 @@ def make_handler(term, token):
             if not q:
                 return self._send(400, {"error": "boş"})
             B._touch_user()
+            if term.prompt is not None and d.get("viewer"):   # izleyici ajanın onay/soru istemini YANITLAYAMAZ
+                return self._send(200, {"error": "gösteri modu: izleyici ajan istemini yanıtlayamaz"})
             if term.prompt is not None:                       # ajan input() bekliyor -> bu mesaj onun yanıtı
                 ok = term.answer(q)
                 return self._send(200, {"text": "(yanıt ajana iletildi)" if ok else "(iletilemedi)"})
             node = str(d.get("node", ""))[:80]
-            gen = agent_ask(term, self.server.execute, q, node)
+            gen = agent_ask(term, self.server.execute, q, node, viewer=bool(d.get("viewer")))
             if not d.get("stream"):
                 try:
                     return self._send(200, {"text": next((t for k, t in gen if k == "t"), "")})

@@ -1,0 +1,22 @@
+/mnt/user-data:
+total 8
+drwxr-xr-x 5 root   root   4096 Dec  3 18:22 .
+drwxr-xr-x 7 root   root   4096 Dec  3 18:22 ..
+drwxr-xr-x 1 claude ubuntu    0 Dec  3 18:22 outputs
+drwxr-xr-x 1 claude ubuntu    0 Dec  3 18:22 tool_results
+drwxr-xr-x 1 claude ubuntu    0 Dec  3 18:22 uploads
+
+/mnt/user-data/outputs:
+total 4
+drwxr-xr-x 1 claude ubuntu    0 Dec  3 18:22 .
+drwxr-xr-x 5 root   root   4096 Dec  3 18:22 ..
+
+/mnt/user-data/tool_results:
+total 4
+drwxr-xr-x 1 claude ubuntu    0 Dec  3 18:22 .
+drwxr-xr-x 5 root   root   4096 Dec  3 18:22 ..
+
+/mnt/user-data/uploads:
+total 4
+drwxr-xr-x 1 claude ubuntu    0 Dec  3 18:22 .
+drwxr-xr-x 5 root   root   4096 Dec  3 18:22 ..

@@ -1,0 +1,87 @@
+name: github-models
+# GitHub'in kendi AI'sini (GitHub Models) Actions icinden cagirir.
+# Tetik: ai/prompt.txt degisince (claude/continue) veya elle (workflow_dispatch).
+on:
+  push:
+    branches: [claude/continue]
+    paths: ['ai/prompt.txt', '.github/workflows/github-models.yml']
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: 'Modele sorulacak metin (bos ise ai/prompt.txt)'
+        required: false
+      model:
+        description: 'Model kimligi'
+        required: false
+        default: 'openai/gpt-4o-mini'
+
+permissions:
+  contents: write
+  models: read
+
+concurrency:
+  group: github-models-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: GitHub Models cagrisi
+        env:
+          GH_MODELS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IN_PROMPT: ${{ github.event.inputs.prompt }}
+          IN_MODEL: ${{ github.event.inputs.model }}
+        run: |
+          set -euo pipefail
+          MODEL="${IN_MODEL:-openai/gpt-4o-mini}"
+          if [ -n "${IN_PROMPT:-}" ]; then PROMPT="$IN_PROMPT"; else PROMPT="$(cat ai/prompt.txt)"; fi
+          jq -n --arg m "$MODEL" --arg p "$PROMPT" \
+            '{model:$m, messages:[{role:"user",content:$p}]}' > req.json
+          CAT=$(curl -sS -m 30 -w '\nHTTP %{http_code}' https://models.github.ai/catalog/models \
+            -H "Authorization: Bearer $GH_MODELS_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" | head -c 1500 || true)
+          { echo '--- katalog ---'; echo "$CAT"; } > ai/debug.txt
+          HTTP=$(curl -sS -D resp.hdr -o resp.json -w '%{http_code}' \
+            https://models.github.ai/inference/chat/completions \
+            -H "Authorization: Bearer $GH_MODELS_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -H "Content-Type: application/json" -d @req.json)
+          echo "HTTP $HTTP"
+          {
+            echo "# GitHub Models cevabi"
+            echo
+            echo "- model: \`$MODEL\`"
+            echo "- http: $HTTP"
+            echo
+            echo "## Soru"
+            echo
+            echo "$PROMPT"
+            echo
+            echo "## Cevap"
+            echo
+            TXT=""
+            if [ "$HTTP" = "200" ]; then TXT="$(jq -r '.choices[0].message.content // empty' resp.json 2>/dev/null || true)"; fi
+            if [ -n "$TXT" ]; then echo "$TXT"; else echo '(metin cikmadi, ham yanit:)'; echo '```json'; head -c 3000 resp.json; echo; echo '```'; fi
+          } > ai/answer.md
+          { echo '--- yanit basliklari ---'; head -c 1500 resp.hdr; } >> ai/debug.txt
+          cat ai/answer.md >> "$GITHUB_STEP_SUMMARY"
+          rm -f req.json resp.json resp.hdr
+          [ "$HTTP" = "200" ]
+
+      - name: Cevabi branch'e yaz
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ai/answer.md ai/debug.txt
+          git diff --cached --quiet || git commit -m "ai: GitHub Models cevabi"
+          git pull --rebase origin "${{ github.ref_name }}" || true
+          git push origin "HEAD:${{ github.ref_name }}"

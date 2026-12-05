@@ -1,0 +1,1 @@
+{"venue": "linux", "bins": ["curl", "ffmpeg", "git", "node", "npm", "pip", "python", "python3"], "termux": {}, "aygitlar": {}, "disdunya": {"web_getir": "httpx", "tarayici": ["playwright"], "mcp": ["losmanchos"]}, "ag": {"proxy": false, "beklenen_erisim": "bilinmiyor"}, "yetki": {"sir_env_var": [], "yazilabilir_kok": true}, "ts": "2026-12-03T17:31:35Z"}
