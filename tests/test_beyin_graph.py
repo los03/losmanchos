@@ -682,6 +682,24 @@ def test_template_sohbet_bilgi_paketi_gorunur():
     assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
 
 
+def test_template_kure_klasik_kabukta_harman():
+    # Kullanıcı: 'iki yarım küre sayfasının yarım küre kısmını çıkar, küre koy, gerisi güzel'.
+    # Küre artık klasik sayfa kabuğunda (akış+araçlar+sohbet) merkez olarak çizilir.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # SPHON artık SHORT'tan bağımsız (klasikte de açık); düz beyin: ?graf/?flat
+    assert 'SPHON=!/[?&](nosphere|graf|flat|beyin2d)/.test(location.search)' in html
+    assert "&&!!SHORT&&" not in html.split("SPHON=")[1][:80]
+    # klasik için nl (BFS katmanı) hesabı — küre nl'siz çalışmaz
+    assert "function los_nl()" in html
+    assert 'if(SHORT||/[?&](graf|flat|nosphere)/.test(location.search))return' in html
+    # iki-yarımküre beyin silueti küre aktifken çizilmez
+    assert "function drawBrain(){if(SHORT||window.__SPH)return drawHUD()" in html
+    # küre klasik kabukta düzgün sığsın: fit'te sph dalı + akış kısaltma
+    assert "sph=!SHORT&&window.__SPH" in html
+    assert "body.sph .feed{max-height:25vh" in html
+
+
 def test_template_sohbet_dock_acilista_gorunur():
     # Birleşik tek görünüm: graf + sohbet bir arada; dock açılışta minimize DEĞİL
     # (sohbet girişi+baloncuklar hemen görünür). .dock.min CSS kuralı durur (toggle için).
