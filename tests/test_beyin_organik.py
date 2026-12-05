@@ -25,13 +25,21 @@ def test_nano_formasyon_varsayilan_kapali_kod_ekranina():
 
 
 def test_mikrop_atesi_yayilma_hata_kirmizi_basari_yesil():
-    # spread: BFS halka halka bulaşma; hata kırmızı (uzun), başarı yeşil (kısa)
-    assert "function spread(startId,ok,opt)" in TPL
+    # spread artık komşu flood DEĞİL, işin geçtiği çağrı ZİNCİRİNE yayılır
+    assert "function spread(chain,ok,opt)" in TPL
     assert '"#30d158":"#ff453a"' in TPL              # ok=yeşil, hata=kırmızı
-    # düğüm rengi ateş (_fv) rengini öncelikler
+    # düğüm rengi ateş (_fv) rengini öncelikler ve _fv zincire set edilir
     assert "n._fv&&n._fv.u>now()" in TPL
-    # araç olayında başarı/hata yayılır, LLM hatasında kırmızı yayılır
-    assert "spread('tool:'+e.name,!!e.ok)" in TPL
-    assert 'if(!s.ok)spread(' in TPL
+    assert "n._fv={c:col" in TPL
+    # hata: yalnız zincir ucunun DOĞRUDAN çağırdıkları (ilgili kareler) — komşu flood değil
+    assert "(dadj[last]||[]).slice(0,5)" in TPL
+    assert "dadj[e.s]=dadj[e.s]" in TPL              # yönlü komşuluk kurulur
+    # araç olayında gerçek zincir yayılır, LLM hatasında zincir kırmızı
+    assert "spread(_ch.length?_ch:['agent.loop','tool:'+e.name],!!e.ok)" in TPL
+    assert "if(!s.ok)spread(p,false)" in TPL
     # kenar zinciri infekte renge yanar
     assert "e.hot=now()+dur;e.hc=col" in TPL
+    # EVRENSEL: demoda değil ANA kodda — her stageShow'dan (küre+klasik, canlı+demo) geçer
+    assert "EVRENSEL KANCA" in TPL
+    # çift tetik koruması (toolEv + stage arac aynı anda yakmasın)
+    assert "spread._k===_key" in TPL
