@@ -660,6 +660,13 @@ def test_template_evrim_kapi_istatistigi_paneli_var():
     assert "E.stats" in html and "kapı reddi" in html and 'id="evstat"' in html
 
 
+def test_template_selam_sohbette_menu_dokmesin():
+    # Kullanıcı 'selam' deyince sohbet tam yetenek/istatistik menüsü basmasın; kısa doğal karşılasın.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "yetenek/istatistik DÖKME" in html and "TEKRARLAMA" in html
+
+
 def _fake_cg(monkeypatch, nodes):
     # codegraph'ı mock'la: gerçek AST build (yavaş) koşmasın.
     import agent.codegraph as cg
