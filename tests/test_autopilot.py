@@ -269,3 +269,19 @@ def test_run_once_soguma_varken_doomed_cagriyi_atlar(ortam):
     ap._mark_tokdead(600)
     r = ap.run_once(runner=None, who="A")        # gerçek yol: runner=None -> soğumada atla
     assert r["action"] == "atla" and "soğuma" in r["msg"]
+
+
+# ---------- discover: #5a1e62 (yarım HANDOFF + kırık test + ölü kod) ----------
+def test_discover_handoff_tilde_kirik_test_ve_oksuz(tmp_path, monkeypatch):
+    (tmp_path / "HANDOFF.md").write_text(
+        "<!-- OPEN:BEGIN -->\n- [~] yarim is: X modulu bitmedi\n<!-- OPEN:END -->\n",
+        encoding="utf-8")
+    monkeypatch.setattr(ap, "_root", lambda: tmp_path)
+    import agent.codegraph as cg
+    monkeypatch.setattr(cg, "load_nodes", lambda root: {"a.py": {}})
+    monkeypatch.setattr(cg, "orphans", lambda nodes: ["eski_modul.py"])
+    out = ap.discover(gate=lambda: (False, "tests/test_x.py::t failed"))
+    j = "\n".join(out)
+    assert "yarim is: X modulu bitmedi" in j                 # güncel [~] biçimi yakalanır
+    assert "Kırık testleri düzelt" in j and "test_x.py" in j
+    assert "Ölü kod" in j and "eski_modul.py" in j           # öksüz kaynağı eklendi

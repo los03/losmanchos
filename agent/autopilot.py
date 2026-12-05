@@ -312,7 +312,13 @@ def discover(gate=None, baseline=None) -> list:
         blk = handoff._get_block((_root() / "HANDOFF.md").read_text(encoding="utf-8"))
         if handoff._is_open(blk):
             line = next((ln for ln in blk.splitlines() if ln.strip().startswith("**Görev:**")), "")
-            out.append("HANDOFF'taki yarım işi tamamla: " + line.replace("**Görev:**", "").strip()[:200])
+            if line:
+                out.append("HANDOFF'taki yarım işi tamamla: " + line.replace("**Görev:**", "").strip()[:200])
+            else:
+                # güncel biçim: açık [~] satırı (eski **Görev:** yoksa)
+                tilde = next((ln for ln in blk.splitlines() if "[~]" in ln), "")
+                if tilde:
+                    out.append("HANDOFF'taki yarım işi tamamla: " + tilde.split("[~]", 1)[1].strip()[:200])
     except Exception:
         pass
     if gate is not None:
@@ -321,6 +327,13 @@ def discover(gate=None, baseline=None) -> list:
             out.append("Kırık testleri düzelt: " + msg[:200])
     elif baseline:
         out.append("Kırık testleri düzelt: " + ", ".join(sorted(baseline))[:200])
+    try:                                           # ölü kod (öksüz) — #5a1e62
+        from agent import codegraph as _cg
+        orf = _cg.orphans(_cg.load_nodes(_root()))[:3]
+        if orf:
+            out.append("Ölü kod (öksüz) incele ve kaldır ya da bağla: " + ", ".join(orf)[:200])
+    except Exception:
+        pass
     return out
 
 
