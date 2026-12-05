@@ -251,6 +251,8 @@ def test_swarm_arac_olayi_url_ile_tarayici():
 def test_swarm_kure_sohbet_arayuzu():
     src = _src()
     assert "function chDraw(" in src and "function chRead(" in src and "function chScene(" in src and "chat:chScene" in src   # sohbet/gorev arayuzu kurelerle yazilir
-    assert "new MutationObserver(chUpdate)" in src and "body.nch #dock #msgs{display:none!important}" in src                 # #msgs balonlari DOM'da kalir, ekranda gizli (📜 / ?klasikchat)
-    assert "function liveNew(" in src and "(S.draw||brDraw)(S,t)" in src and "klasikchat" in src                              # tarayici + sohbet ayni canli formasyon motoru
+    assert "new MutationObserver(chUpdate)" in src and "body.nch #dock #msgs{display:none!important}" in src                 # kure-sohbet acikken #msgs balonlari DOM'da kalir, ekranda gizli
+    assert "function liveNew(" in src and "(S.draw||brDraw)(S,t)" in src                                                      # tarayici + sohbet ayni canli formasyon motoru
+    # kure-sohbet VARSAYILAN KAPALI: sohbet normal DOM balonlariyla gorunur, kure-metin-kutusu yalniz ?kurechat ile
+    assert "var CHOFF=!/[?&]kurechat/.test(location.search)" in src
     assert 'if(/(^| )a( |$)/.test(c.className)){a=c.textContent;break}' in src                                              # yanit: kullanicidan sonraki 'a' balonu (sistem notu yalniz yedek)
