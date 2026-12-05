@@ -1,0 +1,464 @@
+{
+  "get_memory": {
+    "name": "get_memory",
+    "doc": "Seçilen gözlem id'lerinin TAM detayını getir. Kullanım: get_memory({\"ids\": \"3,7\"})",
+    "file": "memory_tools.py",
+    "loaded": true
+  },
+  "search_memory": {
+    "name": "search_memory",
+    "doc": "Geçmiş gözlem/bulguları ara (id + kısa özet döner). Detay için get_memory kullan.\n    Kullanım: search_memory({\"query\": \"testphp sqli\"})",
+    "file": "memory_tools.py",
+    "loaded": true
+  },
+  "web_ac": {
+    "name": "web_ac",
+    "doc": "URL'yi TELEFONUN tarayicisinda ac (Termux: termux-open-url) VE ne actigini ozetle.\n    ozetle=True ise sayfayi cekip baslik + kisa ozet de dondur — boylece ajan actigi sayfayi\n    BILIR (web_ac sadece",
+    "file": "web.py",
+    "loaded": true
+  },
+  "web_baslik": {
+    "name": "web_baslik",
+    "doc": "Hafif onizleme: sayfanin <title> + meta aciklamasi. Ornek: web_baslik('example.com').",
+    "file": "web.py",
+    "loaded": true
+  },
+  "web_getir": {
+    "name": "web_getir",
+    "doc": "Web sayfasini cek ve sade metnini dondur (ajan 'okur'). en=metin karakter tavani.\n    Ornek: web_getir('https://example.com'). Sadece http/https; dahili adresler reddedilir.",
+    "file": "web.py",
+    "loaded": true
+  },
+  "ekran_anlat": {
+    "name": "ekran_anlat",
+    "doc": "Ekranda ne oldugunu anlat (ekran goruntusu + vision). soru verilirse ona gore cevaplar.\n    GIZLILIK: goruntuyu vision API'sine yollar (LOS_VISION_* ayarli olmali). Ornek: ekran_anlat().",
+    "file": "ekran.py",
+    "loaded": true
+  },
+  "ekran_oku": {
+    "name": "ekran_oku",
+    "doc": "Ekranda ne yaziyorsa oku (ekran goruntusu + OCR, cevrimdisi). Tarayici/uygulama fark etmez.\n    web_ac ile acilan giris-yapilmis sayfayi da boylece okuyabilir. Ornek: ekran_oku().",
+    "file": "ekran.py",
+    "loaded": true
+  },
+  "cron_manage": {
+    "name": "cron_manage",
+    "doc": "Zamanlanmış görevleri yönet. action: add|list|remove. spec: 5 alanlı cron ('30 6 * * 1-5'), 'every 2h' veya 'daily 08:30' (UTC, en az 15 dk).\n    Eklenen iş KAPALI başlar; kullanıcı 'python -m agent.c",
+    "file": "cron_tools.py",
+    "loaded": true
+  },
+  "session_recall": {
+    "name": "session_recall",
+    "doc": "session_search'ün döndürdüğü id'lerin TAM ayrıntısını getir. Kullanım: session_recall({\"ids\": \"12,15\"})",
+    "file": "session_tools.py",
+    "loaded": true
+  },
+  "session_search": {
+    "name": "session_search",
+    "doc": "Geçmiş görev/gözlem kayıtlarında ara (önceki oturumlarda ne yapıldı/ne öğrenildi). Önce özet satırları döner,\n    ayrıntı için session_recall(ids) kullan. Kullanım: session_search({\"query\": \"nginx kur",
+    "file": "session_tools.py",
+    "loaded": true
+  },
+  "tarayici_bak": {
+    "name": "tarayici_bak",
+    "doc": "Acik oturumda su anki sayfayi yeniden oku (url + baslik + gorunur metin). Eylemden sonra kullan.",
+    "file": "tarayici.py",
+    "loaded": true
+  },
+  "tarayici_git": {
+    "name": "tarayici_git",
+    "doc": "Tarayicida bir URL'ye git ve render edilmis (JS calismis) icerigi dondur. Oturum sureklidir;\n    sonraki tikla/yaz cagrilari ayni sayfada devam eder. Ornek: tarayici_git('https://example.com').",
+    "file": "tarayici.py",
+    "loaded": true
+  },
+  "tarayici_kapat": {
+    "name": "tarayici_kapat",
+    "doc": "Acik tarayici oturumunu kapat (profil/cerezler yerelde kalir).",
+    "file": "tarayici.py",
+    "loaded": true
+  },
+  "tarayici_tikla": {
+    "name": "tarayici_tikla",
+    "doc": "Gorunur METNE (ya da role) gore bir baglanti/butona tikla, ardindan sayfayi oku.\n    Ornek: tarayici_tikla('Giris yap') / tarayici_tikla('Sonraki').",
+    "file": "tarayici.py",
+    "loaded": true
+  },
+  "tarayici_yaz": {
+    "name": "tarayici_yaz",
+    "doc": "Bir girdi alanina yaz (etiket/placeholder/ad/CSS ile bul), ardindan sayfayi oku.\n    Ornek: tarayici_yaz('Kullanici adi', 'otto') / tarayici_yaz('#q', 'losmanchos').",
+    "file": "tarayici.py",
+    "loaded": true
+  },
+  "auto_backup": {
+    "name": "auto_backup",
+    "doc": "Yıkıcı komut öncesi hedefleri yedekle. Yedeklenen yolları döner.",
+    "file": "backup.py",
+    "loaded": true
+  },
+  "extract_targets": {
+    "name": "extract_targets",
+    "doc": "Yıkıcı komuttan etkilenen dosya yollarını çıkar.",
+    "file": "backup.py",
+    "loaded": true
+  },
+  "file_map": {
+    "name": "file_map",
+    "doc": "Bir Python dosyasinin yapisal haritasini cikar: import'lar, siniflar, fonksiyonlar ve satir araliklari. Buyuk dosyalarda LLM'in ilgili yeri hizlica bulmasini saglar. Kullanim: file_map('agent/loop.py'",
+    "file": "file_map_tool.py",
+    "loaded": true
+  },
+  "find_in_file": {
+    "name": "find_in_file",
+    "doc": "Bir dosyada kelime/ifade ara, satir numaralariyla dondur. read_range ile hedefli okuma icin kullan. Kullanim: find_in_file('agent/loop.py', 'def _ask')",
+    "file": "file_map_tool.py",
+    "loaded": true
+  },
+  "list_skills": {
+    "name": "list_skills",
+    "doc": "Mevcut tüm skill'leri (ad + açıklama) listele.",
+    "file": "skill_tools.py",
+    "loaded": true
+  },
+  "load_skill": {
+    "name": "load_skill",
+    "doc": "Bir skill'in TAM talimatını yükle. Kullanım: load_skill({\"name\": \"termux-tema\"})",
+    "file": "skill_tools.py",
+    "loaded": true
+  },
+  "save_skill": {
+    "name": "save_skill",
+    "doc": "Yeni bir skill (yetenek) kaydet — kendini geliştirme. Kullanım:\n    save_skill({\"name\": \"x\", \"description\": \"...\", \"body\": \"adımlar...\", \"tags\": \"a,b\"})",
+    "file": "skill_tools.py",
+    "loaded": true
+  },
+  "skill_manage": {
+    "name": "skill_manage",
+    "doc": "Skill yönet. action=create|patch|delete. create: name,description,body[,tags] (var olanı ezmez);\n    patch: name,old,new (old tam 1 kez geçmeli); delete: name. Ad: küçük-harf-tire. Kullanım:\n    skill",
+    "file": "skill_tools.py",
+    "loaded": true
+  },
+  "list_ext_features": {
+    "name": "list_ext_features",
+    "doc": "Başka projelerden edinilen (transplant) özellikleri listele.",
+    "file": "ext_tools.py",
+    "loaded": true
+  },
+  "use_ext": {
+    "name": "use_ext",
+    "doc": "Edinilen (yatay gen) bir özelliği çağır. args: JSON kwargs.\n    Kullanım: use_ext({\"module\": \"kripto\", \"func\": \"sifrele\", \"args\": \"{\"s\": \"abc\"}\"})",
+    "file": "ext_tools.py",
+    "loaded": true
+  },
+  "fetch_embedded_baris_manco": {
+    "name": "fetch_embedded_baris_manco",
+    "doc": "Gömülü Barış Manço resmi: sabit URL listesinden ilk çalışanı indir.",
+    "file": "show_image.py",
+    "loaded": true
+  },
+  "google_images": {
+    "name": "google_images",
+    "doc": "Google Görseller'den ilk görsel URL'sini çek (scraping).",
+    "file": "show_image.py",
+    "loaded": true
+  },
+  "render_ansi": {
+    "name": "render_ansi",
+    "doc": "chafa yoksa basit ANSI blok render.",
+    "file": "show_image.py",
+    "loaded": true
+  },
+  "show": {
+    "name": "show",
+    "doc": "Görseli terminalde göster.",
+    "file": "show_image.py",
+    "loaded": true
+  },
+  "wikipedia_image": {
+    "name": "wikipedia_image",
+    "doc": "Wikipedia API üzerinden sayfa görselini bul.",
+    "file": "show_image.py",
+    "loaded": true
+  },
+  "build": {
+    "name": "build",
+    "doc": "Decompile edilmiş dizini yeniden derle.",
+    "file": "apk_tools.py",
+    "loaded": true
+  },
+  "check_tools": {
+    "name": "check_tools",
+    "doc": "apktool, zipalign, apksigner, keytool kurulu mu?",
+    "file": "apk_tools.py",
+    "loaded": true
+  },
+  "decompile": {
+    "name": "decompile",
+    "doc": "APK'yı decompile et.",
+    "file": "apk_tools.py",
+    "loaded": true
+  },
+  "sign": {
+    "name": "sign",
+    "doc": "APK imzala.",
+    "file": "apk_tools.py",
+    "loaded": true
+  },
+  "verify": {
+    "name": "verify",
+    "doc": "İmzayı doğrula.",
+    "file": "apk_tools.py",
+    "loaded": true
+  },
+  "zipalign": {
+    "name": "zipalign",
+    "doc": "APK'yı hizala.",
+    "file": "apk_tools.py",
+    "loaded": true
+  },
+  "notify": {
+    "name": "notify",
+    "doc": "Termux bildirimi gönder.",
+    "file": "notify.py",
+    "loaded": true
+  },
+  "vibrate": {
+    "name": "vibrate",
+    "doc": "Titreşim.",
+    "file": "notify.py",
+    "loaded": true
+  },
+  "affected_by": {
+    "name": "affected_by",
+    "doc": "Bu dosya değişince hangi dosyalar etkilenir?",
+    "file": "depgraph.py",
+    "loaded": true
+  },
+  "file_refs": {
+    "name": "file_refs",
+    "doc": "Bu dosya hangi dosyalara bağlı?",
+    "file": "depgraph.py",
+    "loaded": true
+  },
+  "affected_tests": {
+    "name": "affected_tests",
+    "doc": "Bir kaynak dosyayla ilgili test dosyalarini bul. Kullanim: affected_tests('ui/render.py')",
+    "file": "code_tools.py",
+    "loaded": true
+  },
+  "grep_symbol": {
+    "name": "grep_symbol",
+    "doc": "Bir sembolun (fonksiyon/sinif) TUM gecis noktalarini bul: tanim + cagrilar. Bir fonksiyonu degistirmeden ONCE kullan. Kullanim: grep_symbol('status_bar')",
+    "file": "code_tools.py",
+    "loaded": true
+  },
+  "patch_file": {
+    "name": "patch_file",
+    "doc": "Dosyada 'old' metnini 'new' ile degistir. Tum dosyayi yeniden yazmaz; sadece ilgili blogu degistirir. Syntax kontrolu yapar, yedek alir. Kullanim: patch_file('ui/render.py', 'def menu() -> None:', 'de",
+    "file": "code_tools.py",
+    "loaded": true
+  },
+  "read_range": {
+    "name": "read_range",
+    "doc": "Dosyanin sadece [start, end] satirlarini oku (1-tabanli). Buyuk dosyada hedefli okuma. Kullanim: read_range('ui/render.py', 131, 140)",
+    "file": "code_tools.py",
+    "loaded": true
+  },
+  "fetch_repo": {
+    "name": "fetch_repo",
+    "doc": "GitHub deposunu indir, tools/ dizinine ekle.\n\n    Args:\n        repo: \"kullanici/depo\" formati (ornek: \"ranaroussi/yfinance\")\n        target_name: hedef dizin adi (bos ise depo adi)\n        files: ind",
+    "file": "fetch_repo.py",
+    "loaded": true
+  },
+  "github_login_if_needed": {
+    "name": "github_login_if_needed",
+    "doc": "GitHub login gerekiyorsa yap.",
+    "file": "fetch_repo.py",
+    "loaded": true
+  },
+  "cleanup_old_projects": {
+    "name": "cleanup_old_projects",
+    "doc": "Eski projeleri sil.",
+    "file": "project.py",
+    "loaded": true
+  },
+  "create_project": {
+    "name": "create_project",
+    "doc": "Yeni proje klasörü oluştur.",
+    "file": "project.py",
+    "loaded": true
+  },
+  "import_file": {
+    "name": "import_file",
+    "doc": "Dosyayı projeye kopyala.",
+    "file": "project.py",
+    "loaded": true
+  },
+  "list_projects": {
+    "name": "list_projects",
+    "doc": "Tüm projeleri listele.",
+    "file": "project.py",
+    "loaded": true
+  },
+  "github_readme": {
+    "name": "github_readme",
+    "doc": "Bir deponun README'sini oku.\n    \n    Args:\n        repo: \"kullanici/depo\" formati (ornek: \"cli/cli\")\n        max_chars: maksimum karakter\n    ",
+    "file": "github_search.py",
+    "loaded": true
+  },
+  "github_search": {
+    "name": "github_search",
+    "doc": "GitHub'da depo ara.\n    \n    Args:\n        query: arama terimi (ornek: \"stock analysis terminal\")\n        language: dil filtresi (python, bash, \"\") \n        min_stars: minimum yildiz\n        limit: ma",
+    "file": "github_search.py",
+    "loaded": true
+  },
+  "mcp_cagir": {
+    "name": "mcp_cagir",
+    "doc": "Bir MCP aracını çağır. arac='sunucu.arac', argumanlar=JSON metni.",
+    "file": "mcp_tools.py",
+    "loaded": true
+  },
+  "mcp_listele": {
+    "name": "mcp_listele",
+    "doc": "mcp.json'daki MCP sunucularının araçlarını 'sunucu.arac' adıyla listele.",
+    "file": "mcp_tools.py",
+    "loaded": true
+  },
+  "mcp_oner": {
+    "name": "mcp_oner",
+    "doc": "İsteğe en uygun MCP sunucusunu kataloğdan öner (kurulum komutuyla).",
+    "file": "mcp_tools.py",
+    "loaded": true
+  },
+  "mcp_sunucu_uret": {
+    "name": "mcp_sunucu_uret",
+    "doc": "Şablondan yeni bağımlılıksız MCP sunucusu üret (agent/mcp_servers/<ad>.py) ve mcp.json'a kaydet.",
+    "file": "mcp_tools.py",
+    "loaded": true
+  },
+  "kaggle_apk": {
+    "name": "kaggle_apk",
+    "doc": "APK'yı Kaggle'da (4 CPU/31GB) statik analiz et: izinler, exported bileşenler, URL/sır desenleri. Yetkili APK'lar için.",
+    "file": "kaggle_tools.py",
+    "loaded": true
+  },
+  "kaggle_ping": {
+    "name": "kaggle_ping",
+    "doc": "Kaggle kimliğini doğrula (KAGGLE_USERNAME/KAGGLE_KEY veya ~/.kaggle/kaggle.json).",
+    "file": "kaggle_tools.py",
+    "loaded": true
+  },
+  "kaggle_run": {
+    "name": "kaggle_run",
+    "doc": "Python kodunu Kaggle'da (özel kernel, opsiyonel GPU) çalıştır; stdout'u döndür. Ağır/uzun işler için.",
+    "file": "kaggle_tools.py",
+    "loaded": true
+  },
+  "telefon_bildirim": {
+    "name": "telefon_bildirim",
+    "doc": "Telefona bildirim gonder (termux-notification). Ornek: telefon_bildirim('Los', 'recon bitti').",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_fener": {
+    "name": "telefon_fener",
+    "doc": "Arka fener (flaş) ac/kapa (termux-torch on|off).",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_kamera": {
+    "name": "telefon_kamera",
+    "doc": "Kameradan foto cek (termux-camera-photo). kamera: '0' arka, '1' on.\n    GIZLILIK: goruntu YERELE kaydedilir ve dondurulen YOL verilir; repoya/bus'a YUKLENMEZ.\n    'camera-info' yetenegini gercek 'gorm",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_kamera_yayinla": {
+    "name": "telefon_kamera_yayinla",
+    "doc": "Foto cek + kucult + repoya live/cam/ koy ki BASKA OTURUM (git uzerinden) GORSUN.\n    GIZLILIK + YETKI: goruntu OZEL reponun live/cam/ altina girer ve push edilir; yalniz\n    kullanici acikca isteyince",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_kameralar": {
+    "name": "telefon_kameralar",
+    "doc": "Hangi kameralar var ve ozellikleri (termux-camera-info) — cekim ONCESI bakmak icin.",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_konum": {
+    "name": "telefon_konum",
+    "doc": "Yaklasik konum: enlem/boylam (termux-location; GPS/network). Izin gerekebilir.",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_pano_oku": {
+    "name": "telefon_pano_oku",
+    "doc": "Telefon panosunu (clipboard) oku (termux-clipboard-get).",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_pano_yaz": {
+    "name": "telefon_pano_yaz",
+    "doc": "Telefon panosuna metin yaz (termux-clipboard-set).",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_pil": {
+    "name": "telefon_pil",
+    "doc": "Pil durumu: yuzde + sarj + sicaklik (termux-battery-status).",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_sesli_soyle": {
+    "name": "telefon_sesli_soyle",
+    "doc": "Metni telefonda sesli oku (termux-tts-speak) — basit sesli bildirim.",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "telefon_titret": {
+    "name": "telefon_titret",
+    "doc": "Telefonu titret (termux-vibrate -d <ms>).",
+    "file": "telefon.py",
+    "loaded": true
+  },
+  "search": {
+    "name": "search",
+    "doc": "DuckDuckGo HTML'den basit arama.",
+    "file": "websearch.py",
+    "loaded": true
+  },
+  "goru_anlat": {
+    "name": "goru_anlat",
+    "doc": "Goruntuyu anlat (vision modeli). dosya bos ise son fotoyu kullanir. soru verilirse\n    o soruya gore cevaplar (orn. 'kac kisi var?'). GIZLILIK: goruntuyu yapilandirilmis vision\n    API'sine GONDERIR; ",
+    "file": "goruntu.py",
+    "loaded": true
+  },
+  "goru_oku": {
+    "name": "goru_oku",
+    "doc": "Goruntudeki yaziyi oku (OCR, tesseract). dosya bos ise son cekilen fotoyu kullanir.\n    Cevrimdisi calisir, disari veri gondermez. Ornek: goru_oku() / goru_oku('los_123.jpg').",
+    "file": "goruntu.py",
+    "loaded": true
+  },
+  "goru_son": {
+    "name": "goru_son",
+    "doc": "Son cekilen fotoyu hem anlat (vision, ayarliysa) hem oku (OCR). Ozet metin dondur.",
+    "file": "goruntu.py",
+    "loaded": true
+  },
+  "file_info": {
+    "name": "file_info",
+    "doc": "Dosya hakkında bilgi.",
+    "file": "file_ref.py",
+    "loaded": true
+  },
+  "read_file": {
+    "name": "read_file",
+    "doc": "Dosyayı oku, ilk N satırı döndür.",
+    "file": "file_ref.py",
+    "loaded": true
+  },
+  "memory_manage": {
+    "name": "memory_manage",
+    "doc": "Kalıcı belleği yönet. action: add|replace|remove|read; target: memory (kendi notların) | user (kullanıcı tercihleri).\n    Yalnız kalıcı, gelecekte işe yarayacak bilgiyi yaz (tercih, ortam, ders); anlı",
+    "file": "curated_memory_tools.py",
+    "loaded": true
+  }
+}
