@@ -682,6 +682,22 @@ def test_template_sohbet_bilgi_paketi_gorunur():
     assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
 
 
+def test_template_sohbet_kod_penceresiyle_cakismaz():
+    # 'yanıt baloncuğu görünmüyor': küre modunda sohbet (#msgs) kod tiyatrosuyla (#cw) üst üste
+    # biniyordu. Sohbet aktifken tiyatro gizlensin, panel opak+üstte olsun.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # sohbet modu tiyatroyu gizler
+    assert "body.chat #cw,body.chat #story,body.chat #jmp" in html
+    # chatMode yardımcısı ve send()/focus bağlaması
+    assert "function chatMode(on)" in html
+    assert "chatMode(true)" in html
+    # codeShow sohbet modunda çizmez
+    assert 'if(document.body.classList.contains("chat"))return;let c=CODE[k]' in html
+    # mesaj paneli opak (kod arkada kalmasın)
+    assert "background:#0a0c10fa" in html
+
+
 def test_template_sample_tembel_baglama_ve_yukleme_retry():
     # 'Mesaj gönderince bir şey olmadı' kök sebep: sample bağlama yarışı (window.claude geç gelir).
     # Düzeltme: yükleme anında window.claude hazır olana dek kısa bekle + gönderirken tembel-bağla.
