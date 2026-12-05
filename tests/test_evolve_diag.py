@@ -48,3 +48,17 @@ def test_lessons_ayni_fikri_toplar():
     rows = [{"action": "done", "idea": "testsiz modüle test ekle", "msg": ""}] * 5 + [{"action": "revert", "idea": "b", "msg": "x"}]
     ls = D.lessons(rows)
     assert ls == ["[done] testsiz modüle test ekle ×5 ()", "[revert] b (x)"]
+
+
+def test_open_handoff_acik_maddeler(tmp_path):
+    (tmp_path / "HANDOFF.md").write_text(
+        "- [2026-12-05] [x] bitti\n- [2026-12-05] [ ] yarim is A\n- [2026-12-04] [~] kismi is B\n")
+    assert D.open_handoff(tmp_path) == ["yarim is A", "kismi is B"]
+    assert D.open_handoff(tmp_path / "yok") == []
+
+
+def test_dead_code_hakem_haric(tmp_path):
+    nodes = {"agent/olu.py": {"kind": "src", "imported_by": [], "dynamic": False},
+             "agent/guard.py": {"kind": "src", "imported_by": [], "dynamic": False},
+             "agent/canli.py": {"kind": "src", "imported_by": ["x"], "dynamic": False}}
+    assert D.dead_code(tmp_path, nodes=nodes) == ["agent/olu.py"]
