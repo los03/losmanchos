@@ -142,7 +142,7 @@ def test_swarm_toz_bulutu_nano_kureler_ve_sinirlar():
     assert "window.__SPH?.022:.09" in T                                      # küre modunda kenarlar çok sönük (bulut görünümü)
     assert "DUST=sp?dust(dk):0" in src                                       # yalnız küre modunda
     assert "createElement('canvas')" in src and 'createElement("canvas")' not in src   # test_beyin_ag kuralı: çift tırnaklı yok
-    assert 'CC=["#ffc83a","#2f8bff"' in src                                  # sarı + mavi nanobit
+    assert 'CC=["#ff8a1e","#19c3ff"' in src                                  # turuncu + cyan nanobit (canlı tema)
     assert "createRadialGradient(17,15,1,24,24,23)" in src                    # gölgeli (belirgin) küre sprite'ı
     assert "rr=RW*V.k*DPR,gr=cx.createRadialGradient" not in src             # cam küre (iç ışık + kenar çizgisi) kaldırıldı
 

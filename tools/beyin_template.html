@@ -853,14 +853,14 @@ var oX=X,oY=Y;
 X=function(n){return oX(n)+((n&&n._sx&&!dragging(n))?n._sx*V.k*DPR:0)};
 Y=function(n){return oY(n)+((n&&n._sy&&!dragging(n))?n._sy*V.k*DPR:0)};
 /* additive parıltı: düğümlerin ARKASINA (drawBrain graf çiziminden önce çağrılır) */
-var HUES=[188,236,292],SP=[];
+var HUES=[30,190,205],SP=[];
 function mk(h){var k=document.createElement('canvas');k.width=k.height=64;var g=k.getContext("2d"),r=g.createRadialGradient(32,32,0,32,32,32);
- r.addColorStop(0,"hsla("+h+",100%,72%,.9)");r.addColorStop(.35,"hsla("+h+",100%,56%,.32)");r.addColorStop(1,"hsla("+h+",100%,50%,0)");g.fillStyle=r;g.fillRect(0,0,64,64);return k}
+ r.addColorStop(0,"hsla("+h+",100%,74%,.98)");r.addColorStop(.35,"hsla("+h+",100%,58%,.4)");r.addColorStop(1,"hsla("+h+",100%,50%,0)");g.fillStyle=r;g.fillRect(0,0,64,64);return k}
 for(i=0;i<3;i++)SP.push(mk(HUES[i]));
 /* NANO KURELER: bulut = net (cam/bulanık değil) mavi-sarı küçük küre taneleri (nanobit); curl noise + 3B dönme aynen sürer. Görev çalışırken / çıktı gelince
    taneler ekranın ortasında BİRLEŞİR: kod -> renkli kod satırları, web sayfası -> sayfa iskeleti + kodu, resim -> resmin kendisi (her tane bir piksel);
    sonra dağılıp buluta döner. ?nonano kapatır. Ek rAF yok: dust() drawBrain içinden çağrılır. */
-var DN=(window.innerWidth||800)<700?2400:3200,DM=(window.innerWidth||800)<700?6200:9000,BUD=Math.floor(DM*.92),DP=null,BALLS={},FORM=null,PEND=null,CC=["#ffc83a","#2f8bff","#9fd0ff"];
+var DN=(window.innerWidth||800)<700?3000:4400,DM=(window.innerWidth||800)<700?6200:9000,BUD=Math.floor(DM*.92),DP=null,BALLS={},FORM=null,PEND=null,CC=["#ff8a1e","#19c3ff","#a9ecff"];
 function ballSprite(col,fl){var kk=fl?col+"!":col,k=BALLS[kk],g,sh;if(k)return k;k=document.createElement('canvas');k.width=k.height=48;g=k.getContext("2d");
  g.fillStyle=col;g.beginPath();g.arc(24,24,22,0,6.2832);g.fill();
  sh=g.createRadialGradient(17,15,1,24,24,23);sh.addColorStop(0,"rgba(255,255,255,"+(fl?.55:.9)+")");sh.addColorStop(.3,"rgba(255,255,255,"+(fl?.06:.14)+")");sh.addColorStop(.6,"rgba(0,0,0,0)");sh.addColorStop(1,"rgba(0,0,0,"+(fl?.16:.5)+")");
@@ -923,7 +923,7 @@ function dust(dk){initDP();var i,j,p,o,q,zn,R=RW,TT=T,k=V.k*DPR,c0=X({x:0,y:0}),
  if(F&&F.live&&TT-F.lt>.09){F.lt=TT;try{F.live(F,t)}catch(e){}}
  cx.globalCompositeOperation="source-over";
  for(i=0;i<DP.length;i++){if(i>=DN&&i>=Kn)continue;p=DP[i];q=D3?rotP(p.bx,p.by,p.bz):[p.bx,p.by,0];zn=q[2]/R;o=off(q[0],q[1],TT,K,50,1.7);
-  sx=c0+(q[0]+o.x)*k;sy=c1+(q[1]+o.y)*k;rr=(1.2+p.s*.9)*DPR*(.85+.35*zn);al=Math.min(1,p.a*(.62+.46*(zn+1))*(.8+.4*o.fm));
+  sx=c0+(q[0]+o.x)*k;sy=c1+(q[1]+o.y)*k;rr=(1.25+p.s*.95)*DPR*(.85+.35*zn);al=Math.min(1,p.a*(.72+.5*(zn+1))*(.82+.42*o.fm));
   if(i<Kn){u=p.d;if(F.live){F.lv[i]+=((F.act[i]?1:0)-F.lv[i])*(F.act[i]?.11:.07);e=ease(F.lv[i])}else e=t<F.Fd?ease((t-u*.45*F.Fd)/(.55*F.Fd)):t<F.Fd+F.hold?1:1-ease((t-F.Fd-F.hold-u*.4*F.Dd)/(.6*F.Dd));
    if(e>.002){FL.push([i,e,sx,sy,rr,al,p]);if(e>=.998)continue;al*=1-e}}
   else if(fa>0)al*=1-.65*fa;
