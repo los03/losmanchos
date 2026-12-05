@@ -104,3 +104,16 @@ def test_serve_surekli_evrim_opt_in():
     assert 'os.environ.get("LOS_BEYIN_EVOLVE", "0") != "1"' in src   # varsayılan KAPALI
     assert "idle_evolve.start(" in src
     assert "_maybe_start_evolve()" in src                             # main --serve içinde çağrılır
+
+
+def test_mobil_cift_dokun_yakinlas_ve_arama_sifirla_var():
+    # #439342 mobil cila: çift dokun=yakınlaş (yeni), arama paleti + sıfırla (mevcut, korunur)
+    assert "function dblZoom(" in TPL
+    assert "let lastTap=" in TPL
+    assert "_dt<320" in TPL                       # çift dokun eşiği
+    assert "V.k*1.9" in TPL                        # hit noktasına yakınlaşma
+    assert "if(V.k>=2.6){" in TPL and "fit()" in TPL   # çok yakınsa sıfırla
+    assert "UCAMT=now()" in TPL                    # kamerayı duraklat (ezilmesin)
+    # zaten var olan mobil erişim korunur: düğüm arama paleti + görünümü sıfırla düğmesi
+    assert "function palOpen(" in TPL
+    assert '$("bf").onclick=fit' in TPL

@@ -299,7 +299,11 @@ bt("💬 Bunu sor",()=>{setMode("ask");$("dock").classList.remove("min");$("in")
 function hit(px,py){let b=null,bd=1e9;for(const n of N){const dx=X(n)/DPR-px,dy=Y(n)/DPR-py,d=dx*dx+dy*dy,r=Math.max(16,n.r*V.k+8);if(d<r*r&&d<bd){b=n;bd=d}}return b}
 let ptr={},moved=0,drag=null,UCAMT=0;cv.addEventListener("pointerdown",e=>{drag=(sel&&sel.kind!=="ext"&&!Object.keys(ptr).length&&hit(e.clientX,e.clientY)===sel)?sel:null;cv.setPointerCapture(e.pointerId);ptr[e.pointerId]=[e.clientX,e.clientY];moved=0});
 cv.addEventListener("pointermove",e=>{const p=ptr[e.pointerId];if(!p)return;const ids=Object.keys(ptr);if(ids.length===2){const o=ids.find(i=>i!=e.pointerId),q=ptr[o],d0=Math.hypot(p[0]-q[0],p[1]-q[1]),d1=Math.hypot(e.clientX-q[0],e.clientY-q[1]);if(d0>0)V.k=Math.max(.3,Math.min(6,V.k*d1/d0))}else if(drag){drag.fx=drag.x=(e.clientX-W/2-V.x)/V.k;drag.fy=drag.y=(e.clientY-H/2-V.y)/V.k}else{V.x+=e.clientX-p[0];V.y+=e.clientY-p[1]}if(ids.length===2||!drag)UCAMT=now();moved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);ptr[e.pointerId]=[e.clientX,e.clientY]});
-cv.addEventListener("pointerup",e=>{delete ptr[e.pointerId];if(drag){delete drag.fx;delete drag.fy;drag=null}if(moved<6){sel=hit(e.clientX,e.clientY);if(sel)info(sel);else $("card").hidden=true}});
+let lastTap={t:0,x:0,y:0};
+function dblZoom(px,py){/* çift dokun: hit noktasına yakınlaş; zaten çok yakınsa fit() ile sıfırla. UCAMT -> kamera ezmesin */
+ if(V.k>=2.6){try{fit()}catch(_){}UCAMT=now();return}
+ var wx=(px-W/2-V.x)/V.k,wy=(py-H/2-V.y)/V.k,k2=Math.max(.3,Math.min(6,V.k*1.9));V.k=k2;V.x=px-W/2-wx*k2;V.y=py-H/2-wy*k2;UCAMT=now()}
+cv.addEventListener("pointerup",e=>{delete ptr[e.pointerId];if(drag){delete drag.fx;delete drag.fy;drag=null}if(moved<6){var _dt=now()-lastTap.t;if(_dt<320&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<28){lastTap.t=0;dblZoom(e.clientX,e.clientY);return}lastTap={t:now(),x:e.clientX,y:e.clientY};sel=hit(e.clientX,e.clientY);if(sel)info(sel);else $("card").hidden=true}});
 cv.addEventListener("wheel",e=>{e.preventDefault();V.k=Math.max(.3,Math.min(6,V.k*(e.deltaY<0?1.1:.9)));UCAMT=now()},{passive:false});
 $("bp").onclick=e=>{play=!play;e.target.classList.toggle("on",play);e.target.textContent=(play?"▶":"⏸")+" sinyal"};
 $("bn").onclick=e=>{showNew=!showNew;e.target.classList.toggle("on",showNew)};$("bf").onclick=fit;$("bc").onclick=()=>{const c=$("chg");c.hidden=!c.hidden;c.style.top="calc(env(safe-area-inset-top,0px) + 44px)";if(!c.hidden)$("card").hidden=true;if(!c.hidden)$("tl").hidden=true;renderChg()};
