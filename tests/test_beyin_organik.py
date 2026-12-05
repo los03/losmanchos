@@ -130,6 +130,21 @@ def test_kure_karakteri_ultron_nefes_ve_salinim():
     assert "(CHAR?breath:1)" in TPL                           # yarıçapa nefes uygulanır
 
 
+def test_klasik_grafta_da_ultron_karakteri_harman():
+    # Harman (kullanıcı: 'Ultron modu klasik de olsun'): klasik grafta da nefes+salınım.
+    assert "function chR(" in TPL and "function chB(" in TPL and "function chPh(" in TPL
+    # küre kendi yapar -> klasik salınım yalnız sphere dışında (çift uygulama yok)
+    assert "window.__SPH" in TPL and 'n.kind==="ext"' in TPL
+    # aktif/odaktaki (sel) düğüm sakinleşir
+    assert "sel===n" in TPL and "(n.act||0)*1.6" in TPL
+    # X/Y salınımı taşır (çizim + hit-test aynı transform -> tıklama bozulmaz)
+    assert "chR(n)" in TPL and "Math.sin(now()/650+chPh(n))" in TPL
+    # yarıçap nefesi klasik çizimde uygulanır
+    assert "*chB(n,ts)*V.k*DPR" in TPL
+    # CHAR tek kaynak (blok 1), küre+klasik ortak
+    assert TPL.count("var CHAR=") == 1
+
+
 def test_evrimde_renk_kaymasi_hshift():
     # #ac1b5b: evrim sırasında (n._ev aktif) düğüm rengi geçici hue döndürmesiyle kayar
     assert "function hshift(" in TPL                 # hue döndürme yardımcısı
