@@ -75,3 +75,4 @@ def test_canli_beyin_video_yapisinda():
     assert 'if(SHORT&&!LIVE){const hk=' in T and 'if(SHORT&&!LIVE){const w=document.createElement("div");w.id="wm"' in T
     assert 'if(SHORT&&!LIVE){var cta=' in T and "if(SHORT&&!LIVE&&FIN&&!OUTRO" in T      # outro canlida ekrani kilitlemez
     assert 'body.short.lv #dock{display:block!important' in T and 'document.body.classList.add("lv");rest=false' in T
+    assert 'body.short.lv .top{display:block!important' in T and 'body.short.lv .top .r2,body.short.lv .top button' in T   # video gorunumunde kucuk durum satiri (canli + kararlilik), dugmeler gizli
