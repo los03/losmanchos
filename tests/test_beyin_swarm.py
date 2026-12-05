@@ -227,3 +227,10 @@ def test_swarm_nanobit_okunakli_adaptif_formasyon():
     assert "codeCanvas(txt,false,n,30,4)" in src and "pageCanvas(b,f,3,n)" in src                     # kod/sayfa 3-4x cizilir (glif ~8 ornek)
     assert "F.step*.58" in src and "Math.sin(e*3.1416))" in src                                       # tane kendini hedefe gore kucultur/buyutur
     assert "make:nanoMake" in src and "function nanoMake(" in src                                      # __nano.make({t:metin|kod|page|gorsel|svg})
+
+
+def test_swarm_tarayici_sahnesi_canli_formasyon():
+    src = _src()
+    assert "function browseStart(" in src and "browse:browseStart" in src and "function brLive(" in src   # __nano.browse({url,g}) / ?browse
+    assert "g.roundRect" in src and "vis=u.slice(0,typed)" in src                                          # adres cubuguna URL harf harf yazilir
+    assert "F.map[c]=b" in src and "F.live(F,t)" in src                                                    # her tane bir hucreye kalici baglanir (yalniz degisenler hareket eder)
