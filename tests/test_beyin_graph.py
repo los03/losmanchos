@@ -689,7 +689,7 @@ def test_template_resim_ara_temel_sistem_yetenegi():
     html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
     # araç var ve SYS prompt 'yapamam' demeyi yasaklıyor
     assert 'name:"resim_ara"' in html
-    assert "resim_ara aracını KULLAN" in html
+    assert "resim_ara araçlarını KULLAN" in html or "resim_ara aracını KULLAN" in html
     assert "ASLA 'yapamam/yapamıyorum' DEME" in html
     # temel sistemle aynı strateji: ara->başlık, REST summary + pageimages, Wikipedia
     assert "function losImgSearch(query)" in html
@@ -698,6 +698,22 @@ def test_template_resim_ara_temel_sistem_yetenegi():
     # logo/imza/svg eleme + utm temizleme (gerçek fotoğraf gelsin, img yüklensin)
     assert "coat_of_arms" in html and "imza" in html
     assert 'replace(/\\?.*$/,"")' in html
+
+
+def test_template_genel_web_temel_sistem_yetenegi():
+    # Kullanıcı: 'Sadece resim olarak düşünme tüm istekler için düşün' +
+    # 'kim sorarsa sorsun her zaman temel sistemden başlasın ve yapabilsin'.
+    # Sohbet, temel sistemdeki search/web_getir ile AYNI işi yapan genel web araçlarına sahip.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # genel web arama + sayfa okuma araçları
+    assert 'name:"web_ara"' in html and 'name:"web_getir"' in html
+    assert "function losWebSearch(q)" in html and "function losWebFetch(url)" in html
+    # temel sistemle aynı: Wikipedia arama (list=search) + CORS-açık fetch
+    assert "list=search" in html
+    # genel ilke SYS prompt'ta: her istek, rol aynı, asla 'yapamam' deme
+    assert "GENEL" in html and "HER istek" in html
+    assert "web_ara" in html and "web_getir" in html
 
 
 def test_template_kure_klasik_kabukta_harman():
