@@ -32,7 +32,9 @@ def test_swarm_orb_ozellikleri_beyne_uygulandi():
     assert "function wallFit" in src and "1-Math.exp(" in src                   # yumuşak cam duvar
     assert '"lighter"' in src and "createRadialGradient" in src                 # additive parıltı
     assert "X=function(n)" in src and "Y=function(n)" in src                    # yalnız ÇİZİM konumu (n.x/n.y'ye dokunmaz)
-    assert "n.x=" not in src and "n.y=" not in src                              # fizik konumu hiç yazılmaz -> birikme yok
+    kayma = src[:src.index("KURE YERLESIMI")]
+    assert "n.x=" not in kayma and "n.y=" not in kayma                          # kayma katmanı fizik konumu yazmaz -> birikme yok
+    assert "n.x=q[0]" in src and "n._px=n.fx=n.x=q[0]" in src                   # yalnız küre yerleşimi tabanı yazar (sphereSet)
     assert "dragging(n)" in src                                                 # sürüklenen düğüm parmakla zıplamaz
 
 
@@ -86,3 +88,46 @@ def test_swarm_davranis_birikmez_komsu_akisi_fizik_degismez():
     assert m["same"]                                       # durumsuz: konum biriktirilmiyor
     assert m["dx"] and m["dxd"] == 0                       # X() = taban + kayma; sürüklenende 0
     assert m["stepCalls"] == 400                           # orijinal step() her karede çağrıldı (fizik aynen)
+
+
+SPH_TEST = r"""
+const vm=require('vm');const src=__SRC__;
+const ctx={save(){},restore(){},drawImage(){},fillRect(){},createRadialGradient(){return{addColorStop(){}}},fillStyle:'',globalAlpha:1,globalCompositeOperation:''};
+const mkc=()=>({getContext:()=>ctx,width:0,height:0});
+const N=[];let id=0;
+for(let l=1;l<=5;l++)for(let i=0;i<l*14;i++)N.push({id:'m'+(id++),kind:'mod',nl:l,x:0,y:0});
+['ext:KULLANICI','ext:LLM','ext:GIT','ajan:a','ajan:b'].forEach(x=>N.push({id:x,kind:'ext',nl:0,x:0,y:0}));
+const sb={console,Math,Date,Uint8Array,N,SHORT:true,V:{k:1,x:0,y:0},DPR:1,cx:ctx,
+ X(n){return n.x},Y(n){return n.y},step(){},drawBrain(){},fit(){},frame(){},drag:null,
+ location:{search:''},matchMedia:()=>({matches:false}),
+ document:{createElement:()=>mkc(),documentElement:{getAttribute:()=>null},body:{classList:{add(){}}},getElementById:()=>({style:{}})},performance:{now:()=>0}};
+sb.window=sb;vm.createContext(sb);vm.runInContext(src+'/*SWARM:END*/',sb);
+sb.frame();                                     // sarmalanmış frame() küre tabanını yazar
+const R=sb.__swarm.RW;let maxr=0,minGap=1e9,fin=true,eq=true;
+for(const n of N){maxr=Math.max(maxr,Math.hypot(n.x,n.y));if(!isFinite(n.x+n.y))fin=false;if(n._px!==n.x||n.fx!==n.x||n.fy!==n.y)eq=false}
+const core=N.filter(n=>n.kind!=='ext');
+for(let i=0;i<core.length;i++)for(let j=i+1;j<core.length;j++)minGap=Math.min(minGap,Math.hypot(core[i].x-core[j].x,core[i].y-core[j].y));
+const mr=l=>{const q=core.filter(n=>n.nl===l);return q.reduce((s,n)=>s+Math.hypot(n.x,n.y),0)/q.length};
+const U=N.find(n=>n.id==='ext:KULLANICI'),L=N.find(n=>n.id==='ext:LLM');
+console.log(JSON.stringify({sph:sb.__SPH,maxr:maxr/R,minGap,fin,eq,mr1:mr(1),mr3:mr(3),mr5:mr(5),uy:U.y,ly:L.y,R}));
+"""
+
+
+@pytest.mark.skipif(not NODE, reason="node yok")
+def test_swarm_kure_yerlesimi_katman_halkalari_ext_kenarda():
+    code = SPH_TEST.replace("__SRC__", json.dumps(_src()))
+    r = subprocess.run([NODE, "-e", code], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    m = json.loads(r.stdout.strip().splitlines()[-1])
+    assert m["sph"] is True and m["fin"] and m["eq"]            # SHORT'ta küre modu açık, n.x=_px=fx (apply() ezse bile her karede geri yazılır)
+    assert m["maxr"] <= 0.93                                    # hepsi cam kürenin içinde
+    assert m["minGap"] > 8                                      # noktalar üst üste binmiyor
+    assert m["mr1"] < m["mr3"] < m["mr5"]                       # katman derinliği merkezden dışa halkalar
+    assert m["uy"] > 200 and m["ly"] < -200                     # KULLANICI altta, LLM üstte, kenarda
+
+
+def test_swarm_kure_yapi_kapatma_ve_etiket_gizleme():
+    src = _src()
+    assert "nosphere|graf" in src                               # ?nosphere / ?graf = önceki ızgara
+    assert "window.__SPH" in src and "window.__SPH)return;var py=Y({y:s.y0})" in T   # katman etiketleri küre modunda gizli
+    assert "fit=function(){sphereSet()" in src and "frame=function(){sphereSet()" in src
