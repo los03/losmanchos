@@ -73,6 +73,9 @@ def test_ingilizce_video_ve_filigran():
     import re
     D = (Path(__file__).resolve().parent.parent / "tools" / "beyin_demo.py").read_text(encoding="utf-8")
     assert '[0,"@mindenginecore"]' in T and 'sm.textContent="MIND ENGINE CORE"' in T
-    assert "What happens inside an AI" in T and '"💬 Reply ready"' in T and "EN v8-D" in T
+    # İngilizce video kancası artık şablonda sabit DEĞİL (etkileşimli yapıt temiz); video aracında (beyin_demo) yaşar
+    assert "What happens inside an AI" in D
+    assert "What happens inside an AI" not in T and '/[?&]hook=([^&]+)/.exec(location.search)' in T   # şablonda yalnız ?hook opt-in
+    assert '"💬 Reply ready"' in T and "EN v8-D" in T
     assert not re.search("[çğıöşüÇĞİÖŞÜ]", D.split("const J=[")[1].split("const MOD=")[0])   # demo senaryosu tamamen İngilizce
     assert "range(1, 6):" + chr(92) + chr(92) + "n" not in D   # \n kaçışı çift olmamalı

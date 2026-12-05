@@ -660,6 +660,16 @@ def test_template_evrim_kapi_istatistigi_paneli_var():
     assert "E.stats" in html and "kapı reddi" in html and 'id="evstat"' in html
 
 
+def test_template_ingilizce_kanca_varsayilan_yok_opt_in():
+    # Kullanıcı: küre kalsın ama kaplama temiz. İngilizce TikTok kancası artık
+    # yalnız ?hook=metin verilince çıkar; etkileşimli yapıt temiz. Watermark korunur.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "What happens inside an AI's brain when it solves a hard task?" not in html
+    assert '/[?&]hook=([^&]+)/.exec(location.search)' in html
+    assert "@mindenginecore" in html          # watermark (kullanıcı: kalsın)
+
+
 def test_template_selam_sohbette_menu_dokmesin():
     # Kullanıcı 'selam' deyince sohbet tam yetenek/istatistik menüsü basmasın; kısa doğal karşılasın.
     import pathlib
