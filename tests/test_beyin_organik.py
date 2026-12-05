@@ -57,3 +57,13 @@ def test_calisan_kure_buyur_ve_sample_dayanikli():
     # boş/hatalı yanıtta balon silinmez, bilgi verir (yasak 'Yanıt alınamadı' ifadesi yok)
     assert "Yanıt alınamadı" not in TPL
     assert "bağlantı sorunu, tekrar dene" in TPL
+    # boş metinde araçsız takip çağrısı (garanti metin cevap)
+    assert "yalnız METİN olarak yanıtla (araç kullanma)" in TPL
+
+
+def test_kullanici_zoom_pan_kamerayi_duraklatir():
+    # pinch/pan/wheel kullanıcı etkileşimi kamerayı duraklatır (küre modunda V ezilmesin)
+    assert "let ptr={},moved=0,drag=null,UCAMT=0" in TPL
+    assert "if(ids.length===2||!drag)UCAMT=now()" in TPL          # pinch + pan damgası
+    assert "V.k*(e.deltaY<0?1.1:.9)));UCAMT=now()" in TPL         # wheel zoom damgası
+    assert "now()-UCAMT<6000){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # 6 sn kamera durur
