@@ -40,3 +40,13 @@ def test_ambient_kivilcim_varsayilan_kapali_ve_edge_kodu():
     from tools.beyin_graph import _edge_code
     c = _edge_code([{"s": "agent.loop", "t": "agent.capabilities"}, {"s": "agent.capabilities", "t": "tools.registry"}])
     assert "edge:agent.capabilities|tools.registry" in c and "registry" in c["edge:agent.capabilities|tools.registry"]["t"]
+
+
+def test_bitis_icin_kart_nabzi_uretilir_ve_beklenir():
+    # finStart busyC (kart tasiyan nabiz) dusen kenarina bagli: son halkada olay pulseNow(cb) ile calisir, donus busyC bitince
+    assert "cb&&pulseNow(cb)" in T and "wt=function(fn,t0)" in T and "busyC()&&Date.now()-t0<7000" in T
+
+
+def test_bitis_busyC_kenarina_bagimli_kalmaz():
+    # cevap karti nabzi dusurulurse bile zincir bitince finStart cagrilir (video takili kalmaz)
+    assert "FINP&&!FIN&&!QUE.length&&!busyC()){FINP=false;finStart()}" in T

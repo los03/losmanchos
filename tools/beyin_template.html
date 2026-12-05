@@ -559,7 +559,7 @@ setInterval(function(){if(SHORT&&CSQ&&!CW_BUSY){var q=CSQ;CSQ=null;cs0(q)}},120)
 var AQ=[],AQR=false;function aqOk(k){return !k||!CODE[k]||!cwOn||(cwK===k&&CW_TY&&!CSQ)||(!CW_BUSY&&!CSQ)}
 function aqRun(){if(!AQ.length){AQR=false;return}AQR=true;var j=AQ[0];if((aqOk(j.k)&&!JMP_ON)||Date.now()-j.t>14000||replaying){AQ.shift();try{j.f()}catch(_){}setTimeout(aqRun,0)}else setTimeout(aqRun,100)}
 function afterCode(f,k){if(replaying&&!AQ.length){f();return}AQ.push({t:Date.now(),f:f,k:k});if(!AQR)aqRun()}
-var te0=toolEv,em0=emit;window.__pp=function(){return JSON.stringify(P.map(function(q){return[q.p.join(">").slice(0,60),q.c,q.rest,q.s,q.t&&Math.round(q.t*100)/100,Object.keys(q).join("")]}))};window.__geo=function(){return JSON.stringify({v:[V.x,V.y,V.k],p:P.length,n:N.slice(0,60).map(function(n){return[n.id,Math.round(n.x*10)/10,Math.round(n.y*10)/10,+(n.birth?1:0)]})})};window.__dbg=function(){return[AQ.length,AQ[0]&&AQ[0].k,!!CW_BUSY,!!CW_TY,cwK,CSQ,OUTP,QUE.length].join("|")};
+var te0=toolEv,em0=emit;window.__pp=function(){return JSON.stringify(P.map(function(q){return[q.p.join(">").slice(0,60),q.c,q.rest,q.s,q.t&&Math.round(q.t*100)/100,Object.keys(q).join("")]}))};window.__geo=function(){return JSON.stringify({v:[V.x,V.y,V.k],p:P.length,n:N.slice(0,60).map(function(n){return[n.id,Math.round(n.x*10)/10,Math.round(n.y*10)/10,+(n.birth?1:0)]})})};window.__dbg=function(){return[AQ.length,AQ[0]&&AQ[0].k,!!CW_BUSY,!!CW_TY,cwK,CSQ,OUTP,QUE.length].join("|")};window.__fl=function(){return[typeof FINP!=="undefined"?FINP:"?",typeof WAS!=="undefined"?WAS:"?",typeof FIN!=="undefined"&&!!FIN,typeof busyC==="function"&&busyC(),window.__lastStep||"-"].join("|")};var rs9=runS;runS=function(e){window.__lastStep=(e&&e.step)+"@"+Math.round(now()/1000%1000);return rs9(e)};
 /* ATLAMA: kod yazimi bitince kamera hedef noron'a ATLAR; kart: yol (gelinen->gidilen), ne yapiyor, kollar (gelen/giden), noronun kodu. 650 ms sonra nabiz baslar, 3 sn sonra kamera geri doner. */
 var JMP_T=0,JMP_PREV=null,JMP_ON=false,JMP_LAST="",JMP_LT=0;
 function jmpHide(){JMP_ON=false;clearTimeout(JMP_T);var j=$("jmp");if(j)j.hidden=true;if(JMP_PREV){V.x=JMP_PREV.x;V.y=JMP_PREV.y;JMP_PREV=null}}
@@ -586,18 +586,20 @@ s("t",(i+1)+" "+nm(nid));s("f",c?c.f+(c.h?":"+c.h:""):"");s("d",dz);
 if(c&&c.t){var tx=c.t;try{if(sh&&typeof en==="function")tx=en(tx)}catch(_){}var pr=document.createElement("pre");pr.textContent=tx.split("\n").filter(function(x){return x.trim()}).slice(0,sh?3:4).join("\n");f.appendChild(pr)}
 f.e=s("e","● "+(sh?"RUN":"ÇALIŞIYOR"));st.appendChild(f);st.scrollLeft=st.scrollWidth;frs.push(f);return f},
 okAll=function(){frs.forEach(function(f){if(f.mk||f.bad)return;f.className="fr ok"+(f.mk?" mk":"");f.e.textContent="✓"})},
-fin=function(){JMP_T=setTimeout(jmpHide,500)},
+fin=function(){try{if(typeof FINP!=="undefined"&&FINP&&!FIN&&!QUE.length&&!busyC()){FINP=false;finStart()}}catch(_){}JMP_T=setTimeout(jmpHide,500)},
+/* hikaye karti tasiyan nabiz (busyC) bitmeden donus/bitis yok: BITIS (finStart) busyC dusen kenara bagli */
+wt=function(fn,t0){if(tk!==JMP_TK||!JMP_ON)return;if(typeof busyC==="function"&&busyC()&&Date.now()-t0<7000){setTimeout(function(){wt(fn,t0)},150);return}fn()},
 step=function(i,pv){if(tk!==JMP_TK||!JMP_ON)return;var nid=ch[i],last=i===ch.length-1;light(nid,9000);if(pv)glow[pv]=0;
 if(pv){var bp=bfs(pv,nid);pulseNow(function(){pulse(bp,RED,2.4)})}
 setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;lab(i);var f=mkf(i,last);
 setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;
 if(!last){f.e.textContent="→";step(i+1,nid);return}
-try{cb&&cb()}catch(_){}
-setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;
+try{cb&&pulseNow(cb)}catch(_){}
+setTimeout(function(){wt(function(){if(tk!==JMP_TK||!JMP_ON)return;
 if(bad){f.bad=1;f.e.textContent="✗ "+(sh?"FAILED":"HATA");f.e.style.animation="none"}
 if(ret){var rp=full.slice().reverse();pulseNow(function(){pulse(rp,GRN,2.4)});
 setTimeout(function(){if(tk!==JMP_TK||!JMP_ON)return;okAll();var m=document.createElement("div");m.className="fr mk";m.textContent="↩ "+(sh?"main":"ana")+"\n"+HUB;m.mk=1;st.appendChild(m);st.scrollLeft=st.scrollWidth;frs.push(m);lb.firstChild.textContent=(sh?"main ▸ ":"ana ▸ ")+HUB+(sh?"  (resumes)":"  (devam)");setTimeout(fin,1100)},Math.round((rp.length-1)/1.8*1000)+350)}
-else{okAll();setTimeout(fin,1000)}},1900)},pv?0:950)},pv?750:0)};
+else{okAll();setTimeout(fin,1000)}},Date.now())},1900)},pv?0:950)},pv?750:0)};
 j.hidden=false;step(0,"");return true}
 toolEv=function(e){codeShow("tool:"+e.name);afterCode(function(){var sh=typeof SHORT!=="undefined"&&SHORT,dn=(sh?"running tool ":"araç çalışıyor: ")+e.name+(e.ok?"":(sh?" ✗ FAILED":" ✗ HATA"))+(e.secs!=null?" · "+e.secs+(sh?"s":" sn"):"");var cb=function(){te0(e)};if(!jumpTo("tool:"+e.name,"agent.loop",dn,"tool:"+e.name,cb))cb()},"tool:"+e.name)};
 emit=function(s){codeShow("stage:llm");em0(s)};
