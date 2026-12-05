@@ -134,14 +134,29 @@ def test_swarm_kure_yapi_kapatma_ve_etiket_gizleme():
     assert "fit=function(){sphereSet()" in src and "frame=function(){sphereSet()" in src
 
 
-def test_swarm_toz_bulutu_iz_tamponu_ve_sinirlar():
+def test_swarm_toz_bulutu_nano_kureler_ve_sinirlar():
     src = _src()
-    assert "function dust(dk)" in src and "destination-out" in src           # iz bırakan tampon (duman gibi yoğun akış)
-    assert "off(q[0],q[1],TT,K,50,1.7)" in src                                # toz da aynı curl noise akışını paylaşır (komşular birlikte; 3B döndürülmüş konum)
-    assert "Math.pow(u,.9)" in src and "bz:Math.sin(an)*sn*rd" in src         # merkezde yoğun, kenarda seyrek 3B bulut (küre hacmi)
+    assert "function dust(dk)" in src and "destination-out" not in src       # bulanık iz tamponu yok: taneler net küre
+    assert "off(q[0],q[1],TT,K,50,1.7)" in src                               # aynı curl noise akışı (komşular birlikte; 3B döndürülmüş konum)
+    assert "Math.pow(u,.9)" in src and "bz:Math.sin(an)*sn*rd" in src         # merkezde yoğun, kenarda seyrek 3B bulut
     assert "window.__SPH?.022:.09" in T                                      # küre modunda kenarlar çok sönük (bulut görünümü)
     assert "DUST=sp?dust(dk):0" in src                                       # yalnız küre modunda
     assert "createElement('canvas')" in src and 'createElement("canvas")' not in src   # test_beyin_ag kuralı: çift tırnaklı yok
+    assert 'CC=["#ffc83a","#2f8bff"' in src                                  # sarı + mavi nanobit
+    assert "createRadialGradient(17,15,1,24,24,23)" in src                    # gölgeli (belirgin) küre sprite'ı
+    assert "rr=RW*V.k*DPR,gr=cx.createRadialGradient" not in src             # cam küre (iç ışık + kenar çizgisi) kaldırıldı
+
+
+def test_swarm_nano_birlesme_kod_sayfa_resim():
+    src = _src()
+    for fn in ("function codeCanvas", "function pageCanvas", "function imgCanvas", "function formStart", "function nanoOut", "function nanoGo"):
+        assert fn in src
+    assert "window.__nano=" in src and "window.__ball=" in src                 # dış API + akan paketler için küre çizici
+    assert "outShow=function(o)" in src and "codeShow=function(k)" in src    # çıktı paneli ve kod penceresine bağlanır
+    assert 'tp==="gorsel"' in src and "<html|<!doctype|<body" in src          # resim ve web sayfası ayrımı
+    assert "nonano" in src                                                    # ?nonano kapatır
+    assert "window.__ball?window.__ball(cx,q.c,tp[0],tp[1],sz*.8)" in T       # akan paket izi küre
+    assert "typeof nc===\"function\"" in src and "ballSprite(nc(nb))" in src   # düğümler gölgeli küre
 
 
 def test_swarm_3b_yapi_donme_derinlik_odak_kapatma():
