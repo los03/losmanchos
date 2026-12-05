@@ -46,3 +46,14 @@ def test_mikrop_atesi_yayilma_hata_kirmizi_basari_yesil():
     assert "EVRENSEL KANCA" in TPL
     # çift tetik koruması (toolEv + stage arac aynı anda yakmasın)
     assert "spread._k===_key" in TPL
+
+
+def test_calisan_kure_buyur_ve_sample_dayanikli():
+    # küre modunda çalışan düğüm act + odak ile BÜYÜR (yarıçap ölçeklenir)
+    assert "gw=1+.95*Math.min(1,aa)+1.15*(nb._fc||0)" in TPL
+    assert "r2=(nb.r||2)*kk*1.2*gw" in TPL
+    # sample yolu: araç execute'u hata atsa bile sohbet çökmesin (sarmalanır)
+    assert "catch(e){return{hata:String((e&&e.message)||e)}}" in TPL
+    # boş/hatalı yanıtta balon silinmez, bilgi verir (yasak 'Yanıt alınamadı' ifadesi yok)
+    assert "Yanıt alınamadı" not in TPL
+    assert "bağlantı sorunu, tekrar dene" in TPL
