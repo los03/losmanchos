@@ -65,3 +65,7 @@ reports/beyin-demo.html
 reports/beyin-short.html
 reports/beyin-short.html.png
 reports/beyin-live.html
+
+# token tasarrufu: uretilen/ilgisiz rapor dokumleri (ripgrep atlar)
+reports/skills-*
+reports/beyin.json
