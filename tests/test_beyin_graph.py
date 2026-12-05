@@ -682,6 +682,19 @@ def test_template_sohbet_bilgi_paketi_gorunur():
     assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
 
 
+def test_template_sample_tembel_baglama_ve_yukleme_retry():
+    # 'Mesaj gönderince bir şey olmadı' kök sebep: sample bağlama yarışı (window.claude geç gelir).
+    # Düzeltme: yükleme anında window.claude hazır olana dek kısa bekle + gönderirken tembel-bağla.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # yüklemede retry
+    assert "for(var _i=0;_i<20&&!(window.claude&&claude.use);_i++)await new Promise" in html
+    # send() içinde tembel-bağlama (sample yoksa bir kez daha dene)
+    assert 'if(!sample&&!LIVE&&window.claude&&claude.use){try{sample=await claude.use("sample")' in html
+    # kapı mesajı daha net/eyleme dönük
+    assert "claude.ai'de TAM aç" in html
+
+
 def test_template_selam_sohbette_menu_dokmesin():
     # Kullanıcı 'selam' deyince sohbet tam yetenek/istatistik menüsü basmasın; kısa doğal karşılasın.
     import pathlib
