@@ -66,7 +66,8 @@ def test_kullanici_zoom_pan_kamerayi_duraklatir():
     assert "let ptr={},moved=0,drag=null,UCAMT=0" in TPL
     assert "if(ids.length===2||!drag)UCAMT=now()" in TPL          # pinch + pan damgası
     assert "V.k*(e.deltaY<0?1.1:.9)));UCAMT=now()" in TPL         # wheel zoom damgası
-    assert "now()-UCAMT<6000){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # 6 sn kamera durur
+    assert "now()-UCAMT<6000)" in TPL                             # 6 sn kamera durur (paused)
+    assert "if(paused){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # duraklamada V ezilmez
 
 
 def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
@@ -116,7 +117,7 @@ def test_mobil_cift_dokun_yakinlas_ve_arama_sifirla_var():
     assert "UCAMT=now()" in TPL                    # kamerayı duraklat (ezilmesin)
     # zaten var olan mobil erişim korunur: düğüm arama paleti + görünümü sıfırla düğmesi
     assert "function palOpen(" in TPL
-    assert '$("bf").onclick=fit' in TPL
+    assert '$("bf").onclick=()=>{window.UZ=false;fit()}' in TPL
 
 
 def test_kure_karakteri_ultron_nefes_ve_salinim():

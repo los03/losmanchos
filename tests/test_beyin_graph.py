@@ -716,6 +716,20 @@ def test_template_genel_web_temel_sistem_yetenegi():
     assert "web_ara" in html and "web_getir" in html
 
 
+def test_template_kullanici_zoomu_kalici():
+    # Kullanıcı: 'kareleri büyütünce tekrar küçülüyor'. Yakınlaştırma (pinch/çift-dokun/
+    # tekerlek) sonrası takip-kamerası 6 sn sonra fit zoom'una geri dönüp küçültüyordu.
+    # UZ bayrağı: kullanıcı yakınlaştırınca zoom KORUNUR (küçülme yok); sığdır/çift-dokun-reset sıfırlar.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "window.UZ=false" in html and "window.UZ=true" in html
+    # takip döngüsü UZ iken kullanıcı zoom'unu (V.k) KORUR; küre her kare fit çağırsa bile
+    # fit, window.UZ iken V'yi EZMEZ (erken return) — küçülme engellenir
+    assert "if(UZ){" in html and "window.UZ)return" in html
+    # sığdır düğmesi ve çift-dokun reset UZ'u sıfırlar
+    assert 'window.UZ=false;fit()' in html
+
+
 def test_template_kure_klasik_kabukta_harman():
     # Kullanıcı: 'iki yarım küre sayfasının yarım küre kısmını çıkar, küre koy, gerisi güzel'.
     # Küre artık klasik sayfa kabuğunda (akış+araçlar+sohbet) merkez olarak çizilir.
