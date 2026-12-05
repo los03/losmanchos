@@ -29,3 +29,4 @@
 {"ts": "2026-12-05T16:04:44+00:00", "ev": "claim", "id": "ba2b43", "who": "termux-vm-292"}
 {"ts": "2026-12-05T16:07:07+00:00", "ev": "done", "id": "439342", "who": "termux-vm-755", "note": "cift dokun=yakinlas eklendi (test+smoke gecti); arama/sifirla zaten vardi"}
 {"ts": "2026-12-05T17:22:04+00:00", "ev": "done", "id": "3863d7", "who": "termux-vm-205", "note": "artifact v2'de db yetenegi acildi; ozel nokta/gorev kalici; yaz-oku-sil turu dogrulandi (Claude)"}
+{"ts": "2026-12-05T17:34:03+00:00", "ev": "done", "id": "59dcfe", "who": "termux-vm-8970", "note": "beyin sohbeti artik kod-graf (read-only) + web aracli; tam etkilesimli ajan webterm'de"}
