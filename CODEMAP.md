@@ -6,13 +6,14 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 ## (kök)
 - config.py (159) ←75
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
-- losmanchos.py (681) ←1
+- losmanchos.py (681) ←2
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
 - setup.py (4) ←0
 
 ## agent
 - about.py (27) ←1 Projeyi sade dille anlatan /hakkinda metni (kullanıcı kafası karışınca
 - acceptance.py (161) ←2 Kabul kapısı (acceptance gate) — evrim için "önce kriter, sonra doğrul
+- actions_ask.py (114) ←1 Beyin sohbeti isteğini GitHub Actions'ta (ask.yml -> tam ajan) çalıştı
 - analyzer.py (184) ←3 LLM tabanlı analiz — sabit kategori yok, her seferinde yorum
 - apk_navigator.py (285) ←0 APK navigator — büyük decompile dizininde hedefli gezinme
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
@@ -67,7 +68,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - kapasite_bus.py (215) ←2 Kapasite veri yolu — oturumlar birbirinin yeteneklerini GitHub uzerind
 - lang.py (41) ←0
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
-- livesync.py (209) ←11 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
+- livesync.py (209) ←13 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
 - loop.py (740) ←3
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
@@ -124,9 +125,10 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←3
 - toolsets.py (177) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (111) ←2 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (786) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (819) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
+- ask_once.py (60) ←0 Tek-atış: soruyu AgentLoop'a sor (losmanchos.py ile AYNI ajan), temiz
 - live_guard_check.py (52) ←0 Canlı Guard LLM onarım doğrulaması (CI/dev). Geçici repo kopyasında ka
 - login_test.py (30) ←0 Actions canli login testi — gercek tarayici gezinti + form + login zin
 - persist_learning.py (151) ←0 Öğrenme durumunu (oto-skill'ler + gözlem deposu) koşular arası git'te
@@ -185,4 +187,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 176 kaynak, 240 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 241 test.

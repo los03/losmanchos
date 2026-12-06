@@ -500,8 +500,9 @@ def test_ask_soru_cekmecede_gorunur_ve_secenekler_akar():
     assert "💬 merhaba dunya" in "".join(c["t"] for c in term.read(0)["chunks"])
 
 
-def test_ask_mesgulken_soruyu_tampona_yazmaz():
+def test_ask_mesgulken_soruyu_tampona_yazmaz(monkeypatch):
     from agent import webterm as W
+    monkeypatch.setenv("LOS_ASK_ACTIONS", "0")   # yerel-yol guard'ını test et (Actions kapalı)
     term = W.Term()
     ev = threading.Event()
     term.start(lambda t: ev.wait(3))
