@@ -29,7 +29,13 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip                    # requirements.txt anahtarlı pip önbelleği -> her soruda yeniden indirmez (gecikme azalır)
-      - run: pip install -q -r requirements.txt deepseek-pow   # Actions'ta (x86) DeepSeek PoW cozucusu — otopilot/eval ile ayni; yoksa LLM calismaz
+      - run: pip install -q -r requirements.txt deepseek-pow playwright   # PoW cozucusu + JS/dinamik sayfalar icin gercek tarayici (kind=browser)
+      - name: Chromium önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1
+      - run: python -m playwright install chromium   # tarayici_git icin — JS/bot-korumali (ucus vb.) sayfalar render edilir
       - name: Ajana sor (tek-atış)
         env:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
