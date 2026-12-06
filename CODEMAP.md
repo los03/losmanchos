@@ -43,9 +43,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
-- durum.py (115) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
+- durum.py (127) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
-- evalset.py (232) ←0 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
+- evalset.py (250) ←2 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
 - events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
 - evolution_engine.py (220) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
@@ -83,7 +83,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - mcp_client.py (156) ←1 LOSMANCHOS MCP istemcisi: bağımlılıksız, elle JSON-RPC 2.0 (stdio)
 - mcp_hub.py (114) ←1 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
-- memory.py (245) ←4
+- memory.py (301) ←4
 - method.py (876) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
 - method_exec.py (279) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
 - method_parse.py (226) ←1 MethodRunner parcasi: LLM cevabi ayristirma, gozlem sinyalleri ve rapo
@@ -139,7 +139,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - backup.py⚡ (117) ←2
 - beyin_demo.py⚡ (151) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (1179) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_graph.py⚡ (1189) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
@@ -187,4 +187,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 241 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 243 test.
