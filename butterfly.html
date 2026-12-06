@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Butterfly Point-Lines</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<script>
+
+const TAU = Math.PI * 2;
+const cv = document.getElementById('gl');
+const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+
+let _s = 20261110;
+function rand() { _s = (_s * 1664525 + 1013904223) >>> 0; return _s / 4294967296; }
+const rnd = (a, b) => a + rand() * (b - a);
+const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+const smooth = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+const mix3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const norm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const LIGHT = norm([-0.35, 0.55, 0.78]);
+
+const PTS = [], HAIR = [], CONN = [];
+const surfSamples = [];
+function put(arr, p, c, v, seed, flag) { arr.push(p[0], p[1], p[2], c[0], c[1], c[2], v[0], v[1], v[2], seed, flag); }
+
+function frame(center, axis) {
+  const Z = norm(axis);
+  let X = cross([0, 1, 0], Z); if (Math.hypot(...X) < 1e-3) X = [1, 0, 0]; X = norm(X);
+  const Y = cross(Z, X);
+  return {
+    pt: p => [center[0] + X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], center[1] + X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], center[2] + X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]],
+    dir: p => [X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2], X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2], X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2]],
+  };
+}
+
+function wingSurface(side, o) {
+  function pos(u, v) {
+    const uc = clamp(u, 0, 1);
+    const width = o.chord * Math.pow(Math.sin(Math.PI * Math.pow(uc, 0.7)), 0.55) * (0.4 + 0.6 * smooth(0, 0.25, uc));
+    const sweep = o.sweep * uc * uc;
+    const x = side * (uc * o.span);
+    const y = v * width * 0.5 + sweep;
+    const curl = o.curl * Math.sin(Math.PI * uc) * (0.3 + 0.7 * v * v);
+    const scallop = o.scallop * Math.sin(uc * o.scallopFreq * TAU + o.scallopPhase) * Math.pow(uc, 1.5) * (0.4 + 0.6 * Math.abs(v));
+    return [x, y, curl + scallop];
+  }
+  function inner(u, v) {
+    const e = 0.01;
+    const P = pos(u, v), Pu = pos(u + e, v), Pv = pos(u, v + e);
+    let n = norm(cross([Pu[0]-P[0],Pu[1]-P[1],Pu[2]-P[2]], [Pv[0]-P[0],Pv[1]-P[1],Pv[2]-P[2]]));
+    if (n[2] < 0) n = [-n[0], -n[1], -n[2]];
+    return n;
+  }
+  return { pos, width: u => o.chord * Math.pow(Math.sin(Math.PI * Math.pow(clamp(u,0,1), 0.7)), 0.55), inner };
+}
+
+const C = {
+  deep: [0.08, 0.02, 0.14], purple: [0.40, 0.10, 0.52], pink: [0.92, 0.42, 0.62],
+  orange: [0.98, 0.55, 0.18], cream: [1.0, 0.92, 0.78], edge: [0.12, 0.05, 0.20],
+  bodyDark: [0.10, 0.06, 0.08], bodyLight: [0.35, 0.22, 0.18],
+  eye: [0.9, 0.75, 0.3], spot: [0.15, 0.08, 0.25],
+};
+
+function addWing(fr, side, o, nPts, nHair) {
+  const S = wingSurface(side, o);
+  const spots = [];
+  for (let i = 0; i < (o.spots || 10); i++) spots.push([rnd(0.15, 0.9), rnd(-0.6, 0.6), rnd(0.02, 0.05) * o.span]);
+  const eyeU = 0.82, eyeV = 0.0, eyeR = 0.10 * o.span;
+
+  for (let i = 0; i < nPts; i++) {
+    const u = Math.pow(rand(), 0.75), v = rnd(-1, 1), av = Math.abs(v);
+    const P = S.pos(u, v);
+    let n = S.inner(u, v);
+    n = fr.dir(n);
+    const W = fr.pt(P);
+    let front = n[2] > 0; if (!front) n = [-n[0], -n[1], -n[2]];
+
+    let c = mix3(C.deep, C.purple, smooth(0.0, 0.55, u));
+    c = mix3(c, C.pink, smooth(0.4, 0.8, u) * (0.5 + 0.5 * smooth(-0.2, 0.8, v)));
+    if (v > 0.45) c = mix3(c, C.orange, smooth(0.45, 0.95, v) * smooth(0.2, 0.7, u));
+    c = mix3(c, C.cream, smooth(0.88, 1.0, av) * 0.7 + smooth(0.85, 1.0, u) * 0.5);
+    const vein = Math.abs(Math.sin((v * 0.5 + 0.5) * o.veinCount * Math.PI + u * 2.0));
+    if (vein < 0.08 && u > 0.15) c = mix3(c, C.edge, 0.55);
+    for (let s = 0; s < spots.length; s++) {
+      const sp = spots[s], du = (u - sp[0]) * o.span, dv = (v - sp[1]) * S.width(u);
+      if (du * du + dv * dv < sp[2] * sp[2]) { c = mix3(c, C.cream, 0.75); break; }
+    }
+    const du2 = (u - eyeU) * o.span, dv2 = (v - eyeV) * S.width(u);
+    const rr = Math.hypot(du2, dv2);
+    if (rr < eyeR) c = mix3(c, rr < eyeR * 0.55 ? C.spot : C.cream, rr < eyeR * 0.55 ? 0.9 : 0.6);
+
+    const diff = Math.max(0, n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2]);
+    let sh = (0.30 + 0.85 * diff) * (0.70 + 0.30 * smooth(0, 0.25, u)) * (0.85 + 0.25 * rand());
+    if (rand() < 0.03) sh *= 1.6;
+    if (rand() < 0.02) c = mix3(c, [0.55, 0.75, 0.95], 0.4);
+    c = [Math.min(1, c[0]*sh), Math.min(1, c[1]*sh), Math.min(1, c[2]*sh)];
+    put(PTS, W, c, [0, 0, 0], u, 0);
+    if (i % 16 === 0) surfSamples.push(W);
+  }
+  for (let i = 0; i < nHair; i++) {
+    const u = 0.05 + 0.95 * Math.pow(rand(), 0.7);
+    const v = rand() < 0.5 ? -1 : 1;
+    const P = S.pos(u, v), Q = S.pos(Math.min(1.02, u + 0.02 * rnd(-1, 2)), v * 1.15);
+    let d = norm([Q[0]-P[0], Q[1]-P[1], Q[2]-P[2]]);
+    d = norm([d[0] + rnd(-.4,.4), d[1] + rnd(-.4,.4), d[2] + rnd(-.3,.3)]);
+    const len = o.span * rnd(0.02, 0.06) * (rand() < 0.06 ? 2.0 : 1);
+    const W = fr.pt(P), V = fr.dir(d).map(x => x * len);
+    const seed = u;
+    put(HAIR, W, [1.0, 0.85, 0.65], V, seed, 0);
+    put(HAIR, W, [0.9, 0.55, 0.85], V, seed, 1);
+  }
+}
+
+function addBody(center, nPts) {
+  const L = 0.9;
+  const fr = frame(center, [0, 1, 0]);
+  for (let i = 0; i < nPts; i++) {
+    const s = rand(), th = rnd(0, TAU);
+    const rad = 0.09 * Math.pow(Math.sin(Math.PI * Math.pow(s, 0.6)), 0.8) * (1 + 0.15 * Math.sin(s * 20));
+    const p = fr.pt([rad * Math.cos(th), (s - 0.5) * L, rad * Math.sin(th) * 0.7]);
+    let n = fr.dir(norm([Math.cos(th), 0.2, Math.sin(th)])); if (n[2] < 0) n = n.map(x => -x);
+    let c = mix3(C.bodyDark, C.bodyLight, 0.3 + 0.5 * Math.sin(s * 18) * 0.5 + 0.3 * rand());
+    const sh = (0.3 + 0.8 * Math.max(0, n[0]*LIGHT[0] + n[1]*LIGHT[1] + n[2]*LIGHT[2])) * rnd(0.85, 1.15);
+    put(PTS, p, c.map(x => Math.min(1, x*sh)), [0,0,0], s, 0);
+    if (i % 20 === 0) surfSamples.push(p);
+    if (i % 25 === 0) {
+      const d = fr.dir(norm([Math.cos(th)+rnd(-.3,.3), rnd(-.2,.2), Math.sin(th)+rnd(-.3,.3)])).map(x => x * rnd(0.02, 0.05));
+      const seed = s; put(HAIR, p, [0.4,0.25,0.2], d, seed, 0); put(HAIR, p, [0.7,0.5,0.35], d, seed, 1);
+    }
+  }
+  const head = [center[0], center[1] + L * 0.55, center[2]];
+  for (let i = 0; i < 2500; i++) {
+    const th = rnd(0, TAU), ph = rnd(0, Math.PI);
+    const r = 0.11;
+    const p = [head[0] + r * Math.sin(ph) * Math.cos(th), head[1] + r * Math.cos(ph) * 0.9, head[2] + r * Math.sin(ph) * Math.sin(th)];
+    let c = mix3(C.bodyDark, C.bodyLight, 0.5 + 0.3 * rand());
+    if (Math.abs(p[0]) > 0.06 && p[1] < head[1] + 0.03 && p[2] > 0) c = C.eye;
+    put(PTS, p, c.map(x => Math.min(1, x * rnd(0.8, 1.2))), [0,0,0], 1.0, 0);
+    if (i % 20 === 0) surfSamples.push(p);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 900; i++) {
+      const t = rand();
+      const x = side * (0.03 + 0.35 * t * t);
+      const y = head[1] + 0.15 + 0.55 * t;
+      const z = 0.05 + 0.25 * Math.sin(t * Math.PI * 0.8);
+      const j = 0.008;
+      const p = [head[0] + x + rnd(-j, j), y + rnd(-j, j), head[2] + z + rnd(-j, j)];
+      const c = mix3([0.2,0.1,0.15], [0.7,0.55,0.4], t);
+      put(PTS, p, c, [0,0,0], 1.0, 0);
+      if (i % 10 === 0 && t > 0.85) {
+        for (let q = 0; q < 30; q++) put(PTS, [p[0]+rnd(-0.04,0.04), p[1]+rnd(-0.04,0.04), p[2]+rnd(-0.04,0.04)], [0.85,0.7,0.45], [0,0,0], 1.0, 0);
+      }
+    }
+  }
+  for (let leg = 0; leg < 6; leg++) {
+    const side = leg % 2 === 0 ? -1 : 1;
+    const zoff = (Math.floor(leg / 2) - 1) * 0.12;
+    const root = [center[0] + side * 0.06, center[1] - 0.1 + zoff, center[2]];
+    const knee = [root[0] + side * 0.25, root[1] - 0.2, root[2] + 0.15];
+    const foot = [knee[0] + side * 0.12, knee[1] - 0.2, knee[2] + 0.1];
+    for (let i = 0; i < 400; i++) {
+      const t = rand(), m = 1 - t;
+      const p = [0,1,2].map(q => m*m*root[q] + 2*m*t*knee[q] + t*t*foot[q]);
+      const j = 0.005;
+      put(PTS, [p[0]+rnd(-j,j), p[1]+rnd(-j,j), p[2]+rnd(-j,j)], [0.25,0.15,0.12], [0,0,0], 0.5, 0);
+    }
+  }
+}
+
+function buildScene() {
+  const bodyC = [0, 0.1, 0];
+  addBody(bodyC, 9000);
+  for (const side of [-1, 1]) {
+    const fr = frame([0, 0.05, 0.02], [0, 0, 1]);
+    addWing(fr, side, { span: 1.25, chord: 1.0, sweep: 0.25, curl: 0.10, scallop: 0.03, scallopFreq: 3, scallopPhase: 0.4, spots: 12, veinCount: 7 }, 16000, 1400);
+  }
+  for (const side of [-1, 1]) {
+    const fr = frame([0, -0.35, -0.02], [0, 0, 1]);
+    addWing(fr, side, { span: 0.95, chord: 0.85, sweep: 0.1, curl: 0.14, scallop: 0.05, scallopFreq: 4, scallopPhase: 1.3, spots: 10, veinCount: 5 }, 12000, 1100);
+  }
+  const bins = new Map(), bh = 0.05;
+  surfSamples.forEach((p, i) => { const k = Math.floor(p[1] / bh); if (!bins.has(k)) bins.set(k, []); bins.get(k).push(i); });
+  let made = 0, guard = 0;
+  while (made < 5000 && guard++ < 200000) {
+    const a = surfSamples[rand() * surfSamples.length | 0];
+    const row = bins.get(Math.floor(a[1] / bh) + (rand() * 3 | 0) - 1); if (!row) continue;
+    const b = surfSamples[row[rand() * row.length | 0]], dx = Math.abs(a[0] - b[0]);
+    if (dx < 0.2 || dx > 1.1) continue;
+    const z = Math.min(a[2], b[2]) - rnd(0.15, 0.4), g = rnd(0.3, 0.9);
+    const col = [g * 0.9, g * 0.7, g * 0.95];
+    put(CONN, [a[0], a[1], z], col, [0,0,0], 0.8, 0);
+    put(CONN, [b[0], b[1], z], col, [0,0,0], 0.8, 0);
+    made++;
+  }
+}
+buildScene();
+
+const VS = `
+attribute vec3 aPos, aCol, aVec; attribute vec2 aSF;
+uniform mat3 uR; uniform float uT, uF, uAsp, uPs, uAlpha, uBias, uHair, uFlap, uReveal;
+varying vec4 vC;
+
+vec3 flow(vec3 p, float t){
+  return vec3(
+    sin(p.y*1.9 + t*0.55) + 0.6*sin(p.z*3.1 + p.x*1.3 + t*0.37),
+    sin(p.x*2.2 + t*0.47 + 1.7) + 0.6*sin(p.z*2.7 - t*0.41 + p.y*0.9),
+    sin(p.x*2.9 + p.y*1.1 + t*0.43) + 0.6*sin(p.y*2.5 - t*0.52));
+}
+
+void main(){
+  float s = aSF.x, tip = aSF.y;
+
+  float appear = smooth(s * 0.85, s * 0.85 + 0.15, uReveal);
+
+  vec3 p = aPos;
+  float grow = mix(0.0, 1.0, appear);
+  p = p * (0.05 + 0.95 * grow);
+
+  p += appear * 0.035 * flow(p, uT);
+  p += appear * 0.010 * flow(p*3.7 + 4.0, uT*1.9);
+  p += appear * 0.0030 * vec3(sin(uT*2.3 + s*90.0), cos(uT*2.9 + s*70.0), sin(uT*1.7 + s*50.0));
+
+  float span = abs(p.x);
+  float flapAmt = uFlap * span * span * appear;
+  float ca = cos(flapAmt), sa = sin(flapAmt);
+  p = vec3(p.x * ca + p.z * sa, p.y, -p.x * sa + p.z * ca);
+
+  vec3 hv = aVec * uHair * (0.7 + 0.5*sin(uT*1.4 + s*40.0));
+  hv += length(aVec) * 0.4 * vec3(sin(uT*2.1 + s*61.0), cos(uT*1.7 + s*47.0), sin(uT*1.3 + s*29.0));
+  p += tip * hv * appear;
+
+  vec3 q = uR * p;
+  float w = 6.0 - q.z;
+  gl_Position = vec4(q.x*uF/uAsp, (q.y + 0.22)*uF, (-q.z*0.15 - uBias)*w, w);
+  gl_PointSize = uPs * 6.0 / w * (0.4 + 0.6 * appear);
+  vC = vec4(aCol, uAlpha * appear * (1.0 - 0.45*tip));
+}`;
+const FS = `precision mediump float; varying vec4 vC; void main(){ gl_FragColor = vC; }`;
+function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog); gl.useProgram(prog);
+const loc = {}; for (const n of ['aPos', 'aCol', 'aVec', 'aSF']) loc[n] = gl.getAttribLocation(prog, n);
+const U = {}; for (const n of ['uR', 'uT', 'uF', 'uAsp', 'uPs', 'uAlpha', 'uBias', 'uHair', 'uFlap', 'uReveal']) U[n] = gl.getUniformLocation(prog, n);
+
+function buf(arr) { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); return { b, n: arr.length / 11 }; }
+const B = { pts: buf(PTS), hair: buf(HAIR), conn: buf(CONN) };
+function bind(o) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, o.b); const S = 44;
+  gl.enableVertexAttribArray(loc.aPos); gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, S, 0);
+  gl.enableVertexAttribArray(loc.aCol); gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, S, 12);
+  gl.enableVertexAttribArray(loc.aVec); gl.vertexAttribPointer(loc.aVec, 3, gl.FLOAT, false, S, 24);
+  gl.enableVertexAttribArray(loc.aSF); gl.vertexAttribPointer(loc.aSF, 2, gl.FLOAT, false, S, 36);
+}
+
+let W, H, DPR;
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR;
+  gl.viewport(0, 0, cv.width, cv.height);
+}
+addEventListener('resize', resize); resize();
+
+const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
+addEventListener('touchmove', e => { if (e.touches[0]) { mouse.tx = e.touches[0].clientX / W * 2 - 1; mouse.ty = e.touches[0].clientY / H * 2 - 1; } }, {passive: true});
+
+addEventListener('pointerdown', () => { t = 0; });
+addEventListener('touchstart', () => { t = 0; }, {passive: true});
+
+let paused = false, t = 0, last = performance.now();
+addEventListener('keydown', e => { if (e.key === ' ') { paused = !paused; e.preventDefault(); } if (e.key === 'r' || e.key === 'R') { t = 0; } });
+
+function frameLoop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
+
+  const reveal = Math.min(1, t / 3.5);
+  const flapAmp = (0.55 * Math.sin(t * 2.2) + 0.15) * (0.4 + 0.6 * Math.min(1, t / 2));
+
+  mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
+  const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.28, ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  const R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  const asp = cv.width / cv.height;
+  gl.depthMask(true);
+  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.uniformMatrix3fv(U.uR, false, R);
+  gl.uniform1f(U.uT, t); gl.uniform1f(U.uAsp, asp);
+  gl.uniform1f(U.uF, Math.min(6 / 2.0, 6 * asp / 1.8));
+  gl.uniform1f(U.uPs, Math.max(1.6, Math.min(cv.height, cv.width * 1.2) / 900 * 2.5));
+  gl.uniform1f(U.uHair, 1.0 + 0.45 * Math.sin(t * 0.55));
+  gl.uniform1f(U.uFlap, flapAmp);
+  gl.uniform1f(U.uReveal, reveal);
+
+  gl.disable(gl.BLEND); gl.depthMask(true);
+  gl.uniform1f(U.uAlpha, 1); gl.uniform1f(U.uBias, 0);
+  bind(B.pts); gl.drawArrays(gl.POINTS, 0, B.pts.n);
+
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniform1f(U.uAlpha, 0.2);
+  bind(B.conn); gl.drawArrays(gl.LINES, 0, B.conn.n);
+  gl.uniform1f(U.uAlpha, 0.7); gl.uniform1f(U.uBias, 0.004);
+  bind(B.hair); gl.drawArrays(gl.LINES, 0, B.hair.n);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+</script>
+</body>
+</html>
