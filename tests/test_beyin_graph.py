@@ -709,6 +709,10 @@ def test_template_yetenek_cipi():
     assert "function updateYt(" in html and "DATA.yetenek" in html
     assert "updateYt()" in html                               # yenilemede çağrılır
     assert "🎯" in html
+    # Per-görev regresyon uyarısı: toplam skor yükselse bile önce geçen yetenek
+    # gerilerse çipte ⚠ + 'warn' sınıfı (2026 reward-hacking araştırması).
+    assert "regressions" in html and "reg_count" in html
+    assert "REGRESYON" in html
 
 
 def test_template_actions_dusunme_rozeti():
