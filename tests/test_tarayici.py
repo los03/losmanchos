@@ -54,7 +54,9 @@ class _Page:
         return self._body
 
     def wait_for_load_state(self, *a, **k):
-        pass
+        self.load_states = getattr(self, "load_states", [])
+        if a:
+            self.load_states.append(a[0])
 
     def get_by_role(self, role, name=None):
         return self._locs.get(("role", name), _Loc(0))
@@ -97,6 +99,22 @@ def test_git_render_metin(monkeypatch):
     monkeypatch.setattr(B, "_ensure", lambda: (p, None))
     out = B.tarayici_git("https://example.com")
     assert p.goto_url == "https://example.com" and "merhaba dünya" in out and "Örnek" in out
+    # SPA/dinamik içerik (fiyat vb.) domcontentloaded sonrası dolar: networkidle beklenmeli
+    assert "networkidle" in getattr(p, "load_states", [])
+
+
+def test_git_networkidle_durmazsa_devam(monkeypatch):
+    """networkidle gelmezse (sürekli poll eden sayfa) hata vermeden eldeki render döner."""
+    monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")
+    p = _Page()
+
+    def _patlat(*a, **k):
+        if a and a[0] == "networkidle":
+            raise RuntimeError("timeout")
+    p.wait_for_load_state = _patlat
+    monkeypatch.setattr(B, "_ensure", lambda: (p, None))
+    out = B.tarayici_git("https://example.com")
+    assert "merhaba dünya" in out   # yine de içerik döndü
 
 
 def test_bak_oturum_yok():

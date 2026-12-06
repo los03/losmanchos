@@ -143,6 +143,13 @@ def tarayici_git(url: str) -> str:
         page.goto(u, wait_until="domcontentloaded", timeout=30000)
     except Exception as e:  # noqa: BLE001
         return "gidilemedi: " + _redact(str(e))[:160]
+    # SPA/dinamik sayfalarda (uçuş/fiyat/SPA) içerik JS ile domcontentloaded SONRASI
+    # dolar; ağ durulana dek best-effort bekle ki fiyat/sonuç render metnine girsin.
+    # Durulmazsa (sürekli poll eden sayfa) sessizce eldeki render'la devam et.
+    try:
+        page.wait_for_load_state("networkidle", timeout=8000)
+    except Exception:  # noqa: BLE001
+        pass
     return _durum(page)
 
 
