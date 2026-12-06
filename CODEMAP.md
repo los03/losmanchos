@@ -84,8 +84,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - mcp_hub.py (114) ←1 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
 - memory.py (301) ←4
-- method.py (876) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- method_exec.py (284) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
+- method.py (882) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
+- method_exec.py (328) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
 - method_parse.py (226) ←1 MethodRunner parcasi: LLM cevabi ayristirma, gozlem sinyalleri ve rapo
 - method_types.py (160) ←3 MethodRunner veri yapilari ve saf yardimcilar (agent/method.py'den ayr
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
@@ -172,7 +172,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
 - skill_tools.py⚡ (46) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
 - stats.py⚡ (71) ←1
-- tarayici.py⚡ (218) ←2 Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntu
+- tarayici.py⚡ (218) ←3 Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntu
 - telefon.py⚡ (151) ←2 Telefon kontrolu (Termux API) — ortam.probe()'un tespit ettigi yetenek
 - trace.py⚡ (60) ←1 Hata traceback — son N komutu göster
 - tracer.py⚡ (181) ←0 Gerçek yürütme izleyici — beyin short videosu için "canlı kod" verisi
@@ -187,4 +187,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 246 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 247 test.

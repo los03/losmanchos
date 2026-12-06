@@ -30,8 +30,52 @@ class ExecMixin:
             return self._exec_shell(action, payload)
         if kind == "file":
             return self._exec_file(action, payload)
+        if kind == "browser":
+            return self._exec_browser(action, payload)
         return Observation(kind="skipped", detail=f"bilinmeyen kind: {kind}",
                            payload_sent=payload)
+
+    # Tarayıcı aracından gelen "çalışmıyor/kurulum gerek" mesajlarının imzaları: gerçek
+    # içerik değil, ortam eksikliği — başarı SAYILMAZ, Actions'a tırmanmak gerekir.
+    _BROWSER_FAIL_SIG = (
+        "playwright", "unsupported platform", "desteklemiyor", "gidilemedi",
+        "baslatilamadi", "başlatılamadı", "gecersiz", "geçersiz", "yalniz http",
+        "yalnız http", "kurulum", "pip install", "pkg install",
+    )
+
+    def _exec_browser(self, action: str, payload: str) -> Observation:
+        """JS ile yüklenen / bot-korumalı / dinamik sayfaları GERÇEK tarayıcıyla (Playwright)
+        oku — statik curl'ün göremediği içerik. action/payload içinden URL çıkarır,
+        tools.tarayici.tarayici_git çağırır. Tarayıcı yoksa (ör. Termux: Playwright Android'i
+        desteklemez) başarı DEĞİL, 'Actions'ta çalıştır' gözlemi döner (uydurma 'tamamlandı' yok)."""
+        import re as _re
+        m = _re.search(r"https?://[^\s'\"<>]+", (action or "") + " " + (payload or ""))
+        url = m.group(0) if m else (payload or action or "").strip().split()[-1:] and \
+            (payload or action).strip().split()[-1] or ""
+        if not url.startswith("http"):
+            return Observation(kind="error_response", payload_sent=payload,
+                               detail=f"tarayıcı için geçerli URL yok: {(action or '')[:120]}")
+        try:
+            from tools.tarayici import tarayici_git
+            out = str(tarayici_git(url))
+        except Exception as e:  # noqa: BLE001
+            return Observation(kind="no_response", reason="browser_unavailable", payload_sent=payload,
+                               detail=f"tarayıcı yüklenemedi ({type(e).__name__}); bu iş tarayıcı "
+                                      f"gerektiriyor → GitHub Actions'ta çalıştır")
+        low = out.lower()
+        if any(sig in low for sig in self._BROWSER_FAIL_SIG) and len(out) < 400:
+            # ortam tarayıcıyı desteklemiyor/kurulu değil — dürüstçe tırmanma öner
+            return Observation(kind="no_response", reason="browser_unavailable", payload_sent=payload,
+                               detail=f"tarayıcı burada çalışmıyor: {out[:200]} → bu sayfa JS/tarayıcı "
+                                      f"gerektiriyor, GitHub Actions'ta (Playwright var) çalıştır")
+        # render edilmiş içerik geldi — yine de 'sonuç 0' kalite denetimi uygula
+        if _zero_result(out):
+            return Observation(kind="error_response", payload_sent=payload,
+                               detail=f"tarayıcı render etti ama sonuç SIFIR: {out[:200]}",
+                               body_excerpt=out[:3000], extra={"output_zero_result": True})
+        return Observation(kind="success", payload_sent=payload,
+                           detail=f"tarayıcı render etti: {out[:200]}", body_excerpt=out[:3000],
+                           extra={"rendered": True})
 
     @staticmethod
     def _clean_body(body: str):

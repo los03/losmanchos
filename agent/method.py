@@ -334,6 +334,11 @@ class MethodRunner(ExecMixin, ParseMixin):
             '  {"kind":"http","action":"GET http://demo.testfire.net/search?query=1%27","payload_sent":"query=1%27","decision":"devam","why":"tirnak at"}\n'
             "- Shell icin: TAM komut, tirnaklar DENGELI. ORNEK:\n"
             '  {"kind":"shell","action":"curl -s http://x/y?a=1","payload_sent":"curl...","decision":"devam","why":"..."}\n'
+            "- Tarayici icin (JS ile yuklenen/dinamik/bot-korumali sayfa — ucus/fiyat/SPA: curl BOS doner): "
+            "kind=browser, action=TAM url. ORNEK:\n"
+            '  {"kind":"browser","action":"https://www.google.com/travel/flights?q=IST-DLM","payload_sent":"","decision":"devam","why":"JS sayfasi, curl yetmez"}\n'
+            "- curl/GET ile aldigin sayfa BOS/JS iskeleti/dogrulama ise AYNISINI curl'le tekrarlama: "
+            "kind=browser'a GEC (gercek render). Tarayici 'burada calismiyor/Actions' derse: dur ve GitHub Actions'ta calistirilmasi gerektigini soyle; UYDURMA veri YAZMA.\n"
             "- 'no_response' aldiysan AYNI istegi tekrarlama. Farkli UA/encoding/parametre dene, "
             "veya 'atla'/'dur' de.\n"
             "- EĞER son gozlem HTTP 404 ise: AYNI path'i TEKRARLAMA. "
@@ -767,8 +772,9 @@ class MethodRunner(ExecMixin, ParseMixin):
                 f"ACIKLAMA: {hint}\n\n"
                 "Bu seçimi bu hedefe UYGULAYACAK somut eylemi yaz. "
                 "SADECE su JSON formatinda:\n"
-                '{"action": "somut eylem (HTTP icin URL+method, shell icin komut)",\n'
-                ' "kind": "http" | "shell" | "file" | "none",\n'
+                '{"action": "somut eylem (HTTP icin URL+method, shell icin komut, browser icin TAM url)",\n'
+                ' "kind": "http" | "shell" | "file" | "browser" | "none",\n'
+                '   # browser = JS ile yuklenen/dinamik/bot-korumali sayfayi gercek tarayiciyla oku (curl bos doner)\n'
                 ' "payload_sent": "gonderilecek tam payload/komut",\n'
                 ' "why": "1 cumle"}\n\n'
                 "Bu seçenek bu hedefe UYGULANAMAZSA: {\"kind\": \"none\", \"why\": \"neden\"} dondur."
