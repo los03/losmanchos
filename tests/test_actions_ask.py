@@ -192,3 +192,5 @@ def test_ask_workflow_yapisi():
     assert "deepseek-pow" in wf
     # DeepSeek PoW cokerse EVREN PoW'suz YEDEK devreye girsin (bos yanit yerine cevap)
     assert "LOS_FALLBACK_BASE_URL" in wf and "LOS_FALLBACK_MODEL" in wf
+    # JS/dinamik/bot-korumali sayfalar (ucus vb.) icin gercek tarayici: kind=browser calissin
+    assert "playwright" in wf and "playwright install chromium" in wf
