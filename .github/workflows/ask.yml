@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip                    # requirements.txt anahtarlı pip önbelleği -> her soruda yeniden indirmez (gecikme azalır)
-      - run: pip install -q -r requirements.txt
+      - run: pip install -q -r requirements.txt deepseek-pow   # Actions'ta (x86) DeepSeek PoW cozucusu — otopilot/eval ile ayni; yoksa LLM calismaz
       - name: Ajana sor (tek-atış)
         env:
           DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
@@ -37,6 +37,11 @@ jobs:
           LOS_OPENAI_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
           LOS_OPENAI_API_KEY_HEADER: X-API-Key
           LOS_OPENAI_MODEL: auto
+          # EVREN'i PoW'suz YEDEK yap: DeepSeek PoW cokerse ajan yine de dusunur (bos yanit degil)
+          LOS_FALLBACK_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
+          LOS_FALLBACK_API_KEY: '${{ secrets.LOS_OPENAI_API_KEY }}'
+          LOS_FALLBACK_API_KEY_HEADER: X-API-Key
+          LOS_FALLBACK_MODEL: auto
           LOS_AUTOUPDATE: "0"
           LOS_WORK_DIR: ${{ github.workspace }}
           Q: ${{ github.event.inputs.q }}

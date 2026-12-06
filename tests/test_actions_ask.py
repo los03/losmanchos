@@ -187,3 +187,8 @@ def test_ask_workflow_yapisi():
     assert "ask-results" in wf and "live/ask/$AID.json" in wf
     # yerelde LLM yokken Actions sırları: DEEPSEEK + EVREN
     assert "DEEPSEEK_TOKEN" in wf and "LOS_OPENAI_API_KEY" in wf
+    # Actions'ta (x86) DeepSeek PoW cozucusu kurulmali — yoksa 'deepseek-pow kurulu degil'
+    # hatasiyla LLM bos yanit verir (gercek kosu bulgusu). otopilot/eval ile ayni.
+    assert "deepseek-pow" in wf
+    # DeepSeek PoW cokerse EVREN PoW'suz YEDEK devreye girsin (bos yanit yerine cevap)
+    assert "LOS_FALLBACK_BASE_URL" in wf and "LOS_FALLBACK_MODEL" in wf
