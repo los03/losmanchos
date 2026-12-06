@@ -700,6 +700,17 @@ def test_template_resim_ara_temel_sistem_yetenegi():
     assert 'replace(/\\?.*$/,"")' in html
 
 
+def test_template_yetenek_cipi():
+    # Başkalarının self-improving ajanlarından (sia/OpenTracy): benchmark görünürlüğü.
+    # Beyin sayfasında '🎯 yetenek' çipi data.yetenek'ten (eval.jsonl) dolar.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert 'id="yt"' in html                                  # çip var
+    assert "function updateYt(" in html and "DATA.yetenek" in html
+    assert "updateYt()" in html                               # yenilemede çağrılır
+    assert "🎯" in html
+
+
 def test_template_actions_dusunme_rozeti():
     # Kullanıcı: 'tüm istekler Actions'ta çalışsın' + arayüz ayrı. Sohbet Actions'a yönlenince
     # kullanıcı bunu görsün: akan durum satırından istemci-taraflı 'Actions'ta düşünüyor' rozeti.
