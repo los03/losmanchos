@@ -700,6 +700,18 @@ def test_template_resim_ara_temel_sistem_yetenegi():
     assert 'replace(/\\?.*$/,"")' in html
 
 
+def test_template_actions_dusunme_rozeti():
+    # Kullanıcı: 'tüm istekler Actions'ta çalışsın' + arayüz ayrı. Sohbet Actions'a yönlenince
+    # kullanıcı bunu görsün: akan durum satırından istemci-taraflı 'Actions'ta düşünüyor' rozeti.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "/Actions/i.test(j.s)" in html                    # durum satırı Actions'ı anınca
+    assert 'a.classList.add("remote")' in html and "data-badge" in html
+    assert ".m.a.remote[data-badge]::before" in html         # rozet CSS'i
+    # yanıt gelince rozet temizlenir
+    assert 'a.classList.remove("remote")' in html
+
+
 def test_template_genel_web_temel_sistem_yetenegi():
     # Kullanıcı: 'Sadece resim olarak düşünme tüm istekler için düşün' +
     # 'kim sorarsa sorsun her zaman temel sistemden başlasın ve yapabilsin'.
