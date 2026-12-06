@@ -43,9 +43,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
-- durum.py (131) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
+- durum.py (134) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
-- evalset.py (272) ←2 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
+- evalset.py (319) ←2 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
 - events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
 - evolution_engine.py (310) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim

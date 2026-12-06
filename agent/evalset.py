@@ -103,7 +103,47 @@ TASKS = [
     {"id": "asal", "prompt": "asal.py yaz: calistirilinca 1 ile 30 arasindaki asal sayilari her satira bir tane yazdirsin.",
      "setup": lambda d: None, "check": lambda d: _out_is(d, "asal.py", _ASAL),
      "ref": lambda d: _w(d, "asal.py", "print('\\n'.join(%r))\n" % (_ASAL,))},
+    # --- büyüyen set (daha geniş yetenek kapsaması) + HELD-OUT bölünmesi ---
+    # 'hold': True olanlar ajanin optimize edemeyecegi SAKLI set; yalniz denetimde kullanilir
+    # (reward-hacking savunmasi: gorunur set iyilesirken sakli set gerilerse asiri-uydurma).
+    {"id": "satir", "prompt": "veri.txt dosyasi kac satir? yalnizca sayiyi say_satir.txt'ye yaz.",
+     "setup": lambda d: _w(d, "veri.txt", "l1\nl2\nl3\nl4\nl5\nl6\n"),
+     "check": lambda d: _r(d, "say_satir.txt") == "6", "ref": lambda d: _w(d, "say_satir.txt", "6")},
+    {"id": "buyuk", "prompt": "isim.txt icerigini tumuyle BUYUK harfe cevir ve buyuk.txt'ye yaz.",
+     "setup": lambda d: _w(d, "isim.txt", "merhaba dunya"),
+     "check": lambda d: _r(d, "buyuk.txt") == "MERHABA DUNYA", "ref": lambda d: _w(d, "buyuk.txt", "MERHABA DUNYA")},
+    {"id": "faktoriyel", "prompt": "fakt.py yaz: calistirilinca 5 faktoriyel (5!) sonucunu yalnizca sayi olarak yazdirsin.",
+     "setup": lambda d: None, "check": lambda d: _out_is(d, "fakt.py", ["120"]),
+     "ref": lambda d: _w(d, "fakt.py", "print(120)\n")},
+    {"id": "cift", "prompt": "sayilar2.txt'deki CIFT sayilarin toplamini cift.txt'ye yaz.", "hold": True,
+     "setup": lambda d: _w(d, "sayilar2.txt", "2\n5\n8\n3\n10\n"),
+     "check": lambda d: _r(d, "cift.txt") == "20", "ref": lambda d: _w(d, "cift.txt", "20")},
+    {"id": "ters", "prompt": "siir.txt satirlarini ters sirayla ters.txt'ye yaz.", "hold": True,
+     "setup": lambda d: _w(d, "siir.txt", "a\nb\nc\n"),
+     "check": lambda d: (_r(d, "ters.txt") or "").split() == ["c", "b", "a"],
+     "ref": lambda d: _w(d, "ters.txt", "c\nb\na\n")},
+    {"id": "benzersiz", "prompt": "liste.txt'deki BENZERSIZ satir sayisini bnz.txt'ye yaz.", "hold": True,
+     "setup": lambda d: _w(d, "liste.txt", "x\ny\nx\nz\ny\n"),
+     "check": lambda d: _r(d, "bnz.txt") == "3", "ref": lambda d: _w(d, "bnz.txt", "3")},
 ]
+
+
+def visible_tasks():
+    """Ajanin karsisina cikan GORUNUR gorevler (saklı olmayanlar)."""
+    return [t for t in TASKS if not t.get("hold")]
+
+
+def heldout_tasks():
+    """SAKLI (held-out) gorevler: yalniz denetim/gate; asiri-uydurma yakalamak icin."""
+    return [t for t in TASKS if t.get("hold")]
+
+
+def _split_score(tasks_map: dict, ids) -> dict:
+    """Bir kosu kaydinin tasks haritasindan verilen id kumesi icin skor."""
+    ids = [i for i in ids if i in (tasks_map or {})]
+    p = sum(1 for i in ids if tasks_map.get(i))
+    n = len(ids)
+    return {"passed": p, "total": n, "score": round(p / n, 3) if n else 0.0}
 
 
 def _prompt(t, d):
@@ -242,11 +282,18 @@ def summary(path=None, k=6) -> dict:
     arrow = "↑" if delta > 0.001 else ("↓" if delta < -0.001 else "→")
     reg = regressions(path)
     flipped = reg.get("flipped", [])
+    tmap = last.get("tasks") or {}
+    hv = _split_score(tmap, [t["id"] for t in visible_tasks()])
+    hh = _split_score(tmap, [t["id"] for t in heldout_tasks()])
+    # asiri-uydurma acigi: gorunur skor sakli skordan ne kadar yuksek (reward-hacking isareti)
+    gap = round(hv["score"] - hh["score"], 3) if hh["total"] else 0.0
     return {"var": True, "score": last.get("score", 0), "passed": last.get("passed", 0),
             "total": last.get("total", 0), "gen": last.get("gen", 0), "head": last.get("head", ""),
             "ts": last.get("ts", ""), "delta": delta, "arrow": arrow,
             "history": [r.get("score", 0) for r in rows[-k:]], "n": len(rows),
-            "regressions": flipped, "reg_count": len(flipped)}
+            "regressions": flipped, "reg_count": len(flipped),
+            "held_score": hh["score"], "held_total": hh["total"],
+            "visible_score": hv["score"], "overfit_gap": gap}
 
 
 def main(argv=None) -> int:
