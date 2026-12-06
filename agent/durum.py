@@ -105,7 +105,11 @@ def cap_lines():
         return []
     if not s.get("var"):
         return ["yetenek: kayıt yok (python -m agent.evalset run · Actions: eval.yml)"]
-    return [f"yetenek: {s['passed']}/{s['total']} ({s['score']}) {s['arrow']} nesil {s['gen']} · {s['n']} kayıt"]
+    line = f"yetenek: {s['passed']}/{s['total']} ({s['score']}) {s['arrow']} nesil {s['gen']} · {s['n']} kayıt"
+    reg = s.get("regressions") or []
+    if reg:   # önce geçen yetenek şimdi başarısız — toplam skor denetimi kaçırır
+        line += f"  ⚠ REGRESYON: {', '.join(reg[:4])}" + (f" +{len(reg)-4}" if len(reg) > 4 else "")
+    return [line]
 
 
 def build():
