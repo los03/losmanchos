@@ -5,6 +5,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 
 ## (kök)
 - config.py (159) ←75
+- gizli_pdf.py (29) ←0
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (681) ←2
 - selfheal.py🔒 (277) ←2 Genel kendi-kendini-onaran görev motoru
@@ -51,13 +52,13 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
 - evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
 - evolve_diag.py (123) ←1 Evrimin GÖZÜ + HAFIZASI: boşta oto-evrim LLM'ine uydurma fikir yerine
-- executor.py (570) ←10
+- executor.py (585) ←10
 - expert.py (190) ←3 LLM'den alan uzmanligi al — ezber yok, liste yok
 - ext_loader.py⚡ (82) ←4 Edinilen özellikler (feature_transplant → agent/ext_*.py) keşif + çağr
 - failover.py (117) ←1 Yedek saglayici zinciri + devre kesici: ana istemci hata verirse sirad
 - feature_transplant.py (263) ←3 Yatay gen aktarımı: GitHub deposundan TEK, kendi kendine yeten fonksiy
 - file_map.py (95) ←2 Buyuk dosyalar icin otomatik harita: fonksiyonlar, siniflar, araliklar
-- git_analyzer.py (109) ←1 Git gecmisi ve kod tabani analizi — ajanin kendini gelistirmesi icin
+- git_analyzer.py (112) ←1 Git gecmisi ve kod tabani analizi — ajanin kendini gelistirmesi icin
 - handoff.py🔒 (175) ←2 Oturumlar arası devir notu: HANDOFF.md git'e yazılır
 - heartbeat.py (81) ←4 Kalp atışı: guard.py takılmayı (hang/sonsuz döngü) bununla anlar
 - hizli.py (137) ←0 Token tasarrufu: mekanik işi script yapsın, LLM yalnız özeti görsün
@@ -70,7 +71,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - livesync.py (209) ←13 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (740) ←3
+- loop.py (867) ←3
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (23) ←2 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_evolution_dialog.py (437) ←1 AgentLoop parcasi: Evrim diyalogu — baglam toplama, self_read/self_edi
@@ -81,17 +82,18 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop_prompts_en.py (81) ←1 English (token-cheaper) twin of loop_prompts.SYSTEM_BASE. Internal lan
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - mcp_client.py (156) ←1 LOSMANCHOS MCP istemcisi: bağımlılıksız, elle JSON-RPC 2.0 (stdio)
-- mcp_hub.py (114) ←1 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
+- mcp_hub.py (157) ←1 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
-- memory.py (301) ←4
+- memory.py (306) ←4
 - method.py (882) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- method_exec.py (328) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
-- method_parse.py (226) ←1 MethodRunner parcasi: LLM cevabi ayristirma, gozlem sinyalleri ve rapo
-- method_types.py (160) ←3 MethodRunner veri yapilari ve saf yardimcilar (agent/method.py'den ayr
+- method_exec.py (361) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
+- method_parse.py (273) ←1 MethodRunner parcasi: LLM cevabi ayristirma, gozlem sinyalleri ve rapo
+- method_types.py (184) ←3 MethodRunner veri yapilari ve saf yardimcilar (agent/method.py'den ayr
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (174) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - ortam.py (170) ←3 Ortam & yetenek sondası — ajan nerede çalışıyorsa oradaki yetenekleri
 - parser.py (306) ←5
+- persona.py (94) ←1 agent.persona — ajanın karakteri (ad, soyad, kişilik)
 - pipguard.py (68) ←2 Eksik modül -> otomatik pip kurulumu için güvenli karar
 - planner.py (119) ←2
 - plugins.py (52) ←0
@@ -110,10 +112,11 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - self_model.py (139) ←2 Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir
 - self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
 - self_tools.py🔒 (288) ←3 LLM'in kendi kodunu düzenlemek için kullandığı araçlar
-- selfknow.py (122) ←1 Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
+- selfknow.py (124) ←1 Ajanın canlı öz-bilgisi: ne olduğunu, hangi modelle çalıştığını, nasıl
 - selfupgrade.py (191) ←3 Losmanchos self-upgrade
 - session.py (106) ←1
 - showmode.py (52) ←4 Güvenli gösteri modu: canlı yayında izleyici mesajı araç/shell/dosya y
+- sitelogin.py (220) ←2 agent.sitelogin — ajan İNTERNET'teki sitelere giriş yapıp giriş-arkası
 - skillbook.py (330) ←12 Tembel skill sistemi (PaiCLI/superpowers esinli): yetenekler dosya ola
 - status.py (124) ←1 Durum panosu: ajanın ne öğrendiği, bulduğu, yaşadığı — tek bakışta
 - strategy_memory.py (94) ←6 Strateji ogrenme — basarili stratejileri kaydet, sonraki gorevde kulla
@@ -125,7 +128,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←3
 - toolsets.py (177) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (111) ←2 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (819) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (861) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - ask_once.py (60) ←0 Tek-atış: soruyu AgentLoop'a sor (losmanchos.py ile AYNI ajan), temiz
@@ -172,7 +175,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - show_image.py⚡ (239) ←0 Terminalde görsel arama/gösterme aracı
 - skill_tools.py⚡ (46) ←0 Skill araçları: ajan yeteneklerini talep üzerine yükler / yeni yetenek
 - stats.py⚡ (71) ←1
-- tarayici.py⚡ (218) ←3 Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntu
+- tarayici.py⚡ (256) ←3 Gercek tarayici gezintisi — ajan bir tarayicida GEZINIR (ekran goruntu
 - telefon.py⚡ (151) ←2 Telefon kontrolu (Termux API) — ortam.probe()'un tespit ettigi yetenek
 - trace.py⚡ (60) ←1 Hata traceback — son N komutu göster
 - tracer.py⚡ (181) ←0 Gerçek yürütme izleyici — beyin short videosu için "canlı kod" verisi
@@ -187,4 +190,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 247 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 181 kaynak, 253 test.
