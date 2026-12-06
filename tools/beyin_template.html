@@ -455,7 +455,7 @@ if(!r.ok||!r.body)throw{code:"hata",text:"Sunucu yanıt vermedi ("+r.status+")"}
 while(true){const x=await rd.read();if(x.done)break;buf+=dec.decode(x.value,{stream:true});let i;while((i=buf.indexOf("\n"))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;const j=JSON.parse(line);if(j.s){feed("⚙ "+j.s,LC);if(/Actions/i.test(j.s)){try{a.classList.add("remote");a.setAttribute("data-badge",/geldi|sonuç|✓/i.test(j.s)?"✓ Actions sonucu":"⚙ GitHub Actions'ta düşünüyor…")}catch(e){}}chunkFx()}else if(j.prompt){askWait=true;$("go").disabled=false;bubble("s","❓ "+j.prompt)}else if(j.options){optBtns(j.options)}else if(j.t){if(!got){got=true;try{a.classList.remove("remote");a.removeAttribute("data-badge")}catch(e){}feed("LLM yanıtlıyor… (ilk parça "+((now()-t0)/1000).toFixed(1)+" sn)",LC)}txt+=j.t;a.textContent=txt;$("msgs").scrollTop=1e9;chunkFx()}else if(j.error)throw{code:"hata",text:j.error};else if(j.done){ids=j.nodes||[];if(typeof j.clean==="string")txt=j.clean;acts=j.actions||[];if(!txt.trim()&&acts.length)txt="Tamam, yapıldı:"}}}
 feed("↓ yanıt bitti · "+fmt(txt.length)+" kr · "+((now()-t0)/1000).toFixed(1)+" sn",LC);return{text:txt.trim(),nodes:ids,actions:acts}}
 async function liveAsk(q){const j=await post('/ask',{q,hist:hist.slice(-6)});if(j.error)throw{code:'hata',text:j.error};return{text:j.text}}
-async function ask(q){bubble("u",q);const a=bubble("a","…");busy=true;try{window.busy=true}catch(e){}$("go").disabled=true;
+async function ask(q){bubble("u",q);const a=bubble("a","…");busy=true;try{window.busy=true;window.__busyT=Date.now()}catch(e){}$("go").disabled=true;
 const lp=llmPath("");pulse(lp,UC,7,0,{pkt:1,spd:.02});light("ext:LLM",1e5);glow["ext:LLM"]=now()+1e6;feed("📤 soru paketi yola çıktı → "+lp.map(short).join(" → "),UC);
 const ctl=hist.slice(-6).concat([{role:"user",content:"Sen bir yazılım deposunun 'beyin' grafını inceleyen yardımcısın. Düğüm=modül/araç, kenar=import. Kısa ve Türkçe konuş. Selam/teşekkür gibi kısa sohbette ARAÇ ÇAĞIRMA ve yetenek/istatistik DÖKME; yalnız kısa, sıcak, doğal TEK bir cümleyle karşılık ver (örn. 'Selam! Neye bakalım?'). '...düğüm/kenar/araç · modül ara / yol bul / nokta ekle' menüsünü kullanıcı istemedikçe TEKRARLAMA. Yalnız graf hakkında veri gerekince araçları kullan. Kullanıcı grafa nokta eklemek/renklendirmek/silmek isterse add_node / remove_node araçlarını KULLAN. GENEL İLKE (yalnız resim değil, HER istek için): sen bu sistemin BEYNİSİN ve temel sistemle AYNI yeteneklere sahipsin; kim sorarsa sorsun, rolün ne olursa olsun görev aynıdır — elindeki araçlarla isteği KARŞILAMAYA ÇALIŞ, denemeden peşinen reddetme, ASLA 'yapamam/yapamıyorum' DEME. İnternetten bilgi/araştırma istenirse web_ara, bir sayfayı oku/özetle denirse web_getir, resim/görsel/fotoğraf istenirse resim_ara araçlarını KULLAN (bunlar temel sistemdeki search / web_getir / wikipedia_image+show_image ile AYNI işlerdir). Yalnızca dosya/kabuk/git/canlı-evrim gibi sistem-içi eylem gerekiyorsa ve bu önizlemede sunucu yoksa, kısaca Termux'taki gerçek ajanın bunu yapacağını söyle — yine de önce dene. ÖNEMLİ: her durumda sonunda mutlaka kısa bir METİN cevap ver; yalnız araç çağırıp susma.\nDurum:"+DATA.stats.nodes+" düğüm, "+DATA.edges.length+" kenar, "+DATA.stats.tools+" araç.\n\nSoru: "+q}]);
 try{var r,useSrv=LIVE&&!OFFLINE,sfn=sample?function(){var tl=tools().map(function(t){var ex=t.execute;return Object.assign({},t,{execute:async function(i){try{return await ex(i)}catch(e){return{hata:String((e&&e.message)||e)}}}})});return sample(ctl,{tools:tl,cache:false,onText:function(o){if(o&&o.text){a.textContent=o.text;$("msgs").scrollTop=1e9}}})}:null;
@@ -464,6 +464,9 @@ else r=sfn?await sfn():await liveAsk(q);
 var _t=(r&&r.text||"").trim();if(!_t&&sample){try{var r2=await sample([{role:"user",content:"Aşağıdaki soruyu kısa ve Türkçe, yalnız METİN olarak yanıtla (araç kullanma).\nSoru: "+q}],{cache:false,onText:function(o){if(o&&o.text){a.textContent=o.text;$("msgs").scrollTop=1e9}}});_t=((r2&&r2.text)||"").trim()}catch(e){}}a.textContent=_t||(a.textContent&&a.textContent!=="…"?a.textContent:"(boş yanıt — tekrar sor)");hist.push({role:"user",content:q},{role:"assistant",content:a.textContent});mentionFx(r&&r.nodes);actFx(r&&r.actions)}
 catch(e){if(e&&e.code==="not_granted")a.textContent="İzin verilmedi — soru sormak için izin ver.";else if(e&&e.code==="rate_limited")a.textContent="Çok sık sordun, biraz bekle.";else if(e&&(e.text||e.message))a.textContent=(e.text||e.message);else a.textContent="⚠ bağlantı sorunu, tekrar dene";}
 glow["ext:LLM"]=now()+1500;pulse(lp.slice().reverse(),LC,7,0,{pkt:1,spd:.02});feed("📥 cevap paketi döndü ← "+lp.slice().reverse().map(short).join(" → "),LC);busy=false;try{window.busy=false}catch(e){}$("go").disabled=false}
+setInterval(function(){try{   /* takılma nöbetçisi: 120 sn'dir yanıt yoksa beklemeyi bırak, düğmeyi aç, LLM ışımasını kes (yüz tekrar toplanır) */
+ if(busy&&Date.now()-(window.__busyT||0)>120000){busy=false;try{window.busy=false}catch(e){}var g=$("go");if(g)g.disabled=false;
+  try{glow["ext:LLM"]=now()+800}catch(e){}feed("⏱ yanıt 120 sn'dir gelmedi — beklemeyi bıraktım, tekrar sorabilirsin","#ff9f0a")}}catch(e){}},5000);
 async function task(q){bubble("u","📌 "+q);if(LIVE){try{const j=await post('/task',{text:q});if(j.error)throw 0;pulse(['ext:KULLANICI','losmanchos','agent.loop','agent.autopilot'].filter(i=>byId[i]),UC,5);light('agent.autopilot',4000);bubble('a','Panoya eklendi: #'+j.id+' (otopilot alır).')}catch(e){bubble('a','Panoya eklenemedi.')}return}if(!db){bubble("a","Görev kuyruğu bu görünümde yok (db). Sayfayı claude.ai'de aç.");return}
 try{const id="g"+Date.now().toString(36);await db.collection("gorevler").doc(id).set({text:q,ts:new Date().toISOString(),durum:"yeni"});pulse(["ext:KULLANICI","losmanchos","agent.loop","agent.autopilot"].filter(i=>byId[i]),UC,5);light("agent.autopilot",4000);bubble("a","Görev kuyruğa yazıldı (#"+id.slice(1)+"). Repoya geçmesi için Claude sohbetinde “kuyruktaki görevleri panoya al” de.")}catch(e){bubble("a","Kuyruğa yazılamadı: "+(e.code||"hata"))}}
 function chatMode(on){try{document.body.classList.toggle("chat",!!on);var w=$("cw");if(on&&w){w.hidden=true;w.classList.remove("exec")}var s=$("story");if(on&&s)s.hidden=true}catch(e){}}
@@ -880,25 +883,21 @@ for(n=0;n<NP;n++){var an=rnd()*6.283,di=Math.sqrt(rnd())*.7,bx=Math.cos(an)*di,b
 /* 3D YÜZ: boşta parçacıklar bir yüze toplanır (hafif Y-ekseni dönüşü + derinlik),
    soru sorulunca (busy) dağılıp eski sürü hareketini yapar, iş bitince tekrar yüz olur.
    ?noface kapatır. FACE[q]: her parçacığın sabit yüz hedefi {fx,fy,fz(derinlik)}. */
-var FACEOFF=/[?&]noface/.test(location.search),faceAmt=0;
-function busyNow(){try{if(window.busy)return true;var g=document.getElementById("go");return !!(g&&g.disabled)}catch(e){return false}}
+var FACEOFF=/[?&]noface/.test(location.search),faceAmt=0,GCV=null;
+function busyNow(){try{var t=window.__busyT||0,within=(Date.now()-t)<120000;   /* 120 sn üstü işlemi "takılmış" say -> yüz yine toplansın */
+ if(window.busy&&within)return true;var g=document.getElementById("go");return !!(g&&g.disabled&&within)}catch(e){return false}}
 function buildFace(M){var T=[],i,f,aa,rr;function P(x,y,z){T.push({fx:x,fy:y,fz:z})}
- var nOut=Math.floor(M*.30),nEye=Math.floor(M*.09),nBrow=Math.floor(M*.045),nNose=Math.floor(M*.06),nMo=Math.floor(M*.15);
- for(i=0;i<nOut;i++){aa=i/nOut*6.283;rr=1+(((i%3)-1)*.015);P(Math.cos(aa)*.52*rr,Math.sin(aa)*.64*rr-.02,.05+.12*Math.cos(aa))}     /* kafa hatları (kalın halka) */
- var EX=.21,EY=-.14,ER=.075,MX=.0,MY=.34,MR=.3;
- function eye(ex){for(var k=0;k<nEye;k++){var a=rnd()*6.283,r=Math.sqrt(rnd())*ER;P(ex+Math.cos(a)*r,EY+Math.sin(a)*r*.8,.34)}}  /* dolu, yoğun gözler */
+ /* Emoji tarzı NET yüz: kalın parlak halka + yoğun iki göz + belirgin gülümseme; iç çoğunlukla boş (yüz okunsun). */
+ var nOut=Math.floor(M*.42),nEye=Math.floor(M*.1),nBrow=Math.floor(M*.035),nNose=Math.floor(M*.04),nMo=Math.floor(M*.18);
+ for(i=0;i<nOut;i++){aa=i/nOut*6.283;rr=1+(((i%2)?1:-1)*.02);P(Math.cos(aa)*.60*rr,Math.sin(aa)*.68*rr-.02,.04+.1*Math.cos(aa))}  /* kafa: büyük, kalın, parlak halka */
+ var EX=.24,EY=-.16,ER=.065,MY=.30;
+ function eye(ex){for(var k=0;k<nEye;k++){var a=rnd()*6.283,r=Math.sqrt(rnd())*ER;P(ex+Math.cos(a)*r,EY+Math.sin(a)*r*.85,.36)}}  /* yoğun -> parlak göz noktası */
  eye(-EX);eye(EX);
- for(i=0;i<nBrow;i++){f=i/nBrow;P(-.31+f*.20,-.30-.04*Math.sin(f*3.14),.24)}
- for(i=0;i<nBrow;i++){f=i/nBrow;P(.11+f*.20,-.30-.04*Math.sin(f*3.14),.24)}
- for(i=0;i<nNose;i++){f=i/nNose;P(.015*Math.sin(f*6),-.05+f*.20,.30+f*.22)}                                                      /* burun: öne doğru */
- for(i=0;i<nMo;i++){f=i/nMo;aa=3.14*.14+f*3.14*.72;P(Math.cos(aa)*-.26,MY+Math.sin(aa)*.15,.26)}                                 /* gülümseme yayı (net) */
- function hits(x,y){                                                                                                             /* göz/ağız bölgesine denk gelirse boş bırak -> yüz okunur */
-  if(Math.hypot(x-EX,(y-EY)/.8)<ER*1.5||Math.hypot(x+EX,(y-EY)/.8)<ER*1.5)return true;
-  var md=Math.hypot(x*1.3,(y-(MY-.04))*1.8);return md<.17}
- var guard=0;
- while(T.length<M&&guard++<M*8){aa=rnd()*6.283;rr=Math.sqrt(rnd());var fx=Math.cos(aa)*.46*rr,fy=Math.sin(aa)*.58*rr-.02;
-  if(hits(fx,fy))continue;P(fx,fy,.10*(1-rr))}                                                                                   /* yanak/alın hacmi (özellik bölgeleri hariç) */
- while(T.length<M){aa=rnd()*6.283;P(Math.cos(aa)*.5,Math.sin(aa)*.62-.02,.05)}                                                   /* kalan -> halkaya */
+ for(i=0;i<nBrow;i++){f=i/nBrow;P(-.34+f*.2,-.33-.05*Math.sin(f*3.14),.26)}                                                       /* kaşlar */
+ for(i=0;i<nBrow;i++){f=i/nBrow;P(.14+f*.2,-.33-.05*Math.sin(f*3.14),.26)}
+ for(i=0;i<nNose;i++){f=i/nNose;P(.012*Math.sin(f*6),-.04+f*.16,.34+f*.2)}                                                        /* küçük burun (öne) */
+ for(i=0;i<nMo;i++){f=i/nMo;aa=3.14*.1+f*3.14*.8;rr=.3+((i%2)*.03);P(Math.cos(aa)*-rr,MY+Math.sin(aa)*.16,.28)}                   /* kalın, net gülümseme yayı */
+ while(T.length<M){aa=rnd()*6.283;rr=Math.sqrt(rnd());var fx=Math.cos(aa)*.58*rr,fy=Math.sin(aa)*.66*rr-.02;P(fx,fy,.04)}         /* kalan: seyrek iç/halka dolgusu (az yoğun -> özellikler baskın kalır) */
  return T.slice(0,M)}
 var FACE=buildFace(ps.length);
 var HUES=[188,236,292],SPD=[],SPL=[];
@@ -915,7 +914,7 @@ function step(dt,K){K=K||1;T+=dt*(.7+.3*K);var q,p,u,v,fx,fy,ex,ey,fa,w,X,Y,
  cxn=n2(T*.05,1.3)*.1,cyn=n2(3.7,T*.05)*.1;   /* sürü bağı: kolonin ortak, yavaş sürüklenen merkezi */
  /* yüz harmanı: boşken 1'e (yüz toplanır), busy iken 0'a (dağılır) yumuşak geçer */
  var want=FACEOFF?0:(busyNow()?0:1);faceAmt+=(want-faceAmt)*Math.min(1,dt*2.2);
- var A=Math.sin(T*.12)*.45,cosA=Math.cos(A),sinA=Math.sin(A);   /* yavaş Y-ekseni baş dönüşü -> 3D */
+ var A=Math.sin(T*.1)*.25,cosA=Math.cos(A),sinA=Math.sin(A);   /* hafif, çoğunlukla önden Y-ekseni salınımı -> yüz okunur kalsın, 3D his */
 for(q=0;q<ps.length;q++){p=ps[q];
  u=p.bx*1.3+T*.12;v=p.by*1.3-T*.09;   /* curl noise: komşu parçacıklar aynı yer değiştirmeyi paylaşır */
  fx=(n2(u,v+E)-n2(u,v-E))/(2*E);fy=-(n2(u+E,v)-n2(u-E,v))/(2*E);
@@ -933,8 +932,10 @@ for(q=0;q<ps.length;q++){p=ps[q];
 function draw(a){var R=Wd/2,W2=R*.98,S=dark?SPD:SPL,al=(dark?.5:.42)*(.85+.35*a),p,sz,sp;
 cx.globalCompositeOperation="destination-out";cx.globalAlpha=1;cx.fillStyle="rgba(0,0,0,.25)";cx.fillRect(0,0,Wd,Wd);
 cx.globalCompositeOperation=dark?"lighter":"source-over";
-for(var q=0;q<ps.length;q++){p=ps[q];sz=R*p.s*(1+p.fm*.5)*(1+(p.fz||0)*.9);sp=Math.hypot(p.vx,p.vy);
- cx.globalAlpha=Math.min(1,p.a*al*(.8+Math.min(sp,.6)*1.2)*(1+(p.fz||0)*.8));cx.drawImage(S[p.b],R+p.x*W2-sz,R+p.y*W2-sz,sz*2,sz*2)}
+var fA=faceAmt||0;for(var q=0;q<ps.length;q++){p=ps[q];sp=Math.hypot(p.vx,p.vy);
+ sz=R*p.s*(1+p.fm*.5*(1-fA))*(1+(p.fz||0)*.35);                                   /* derinlik yalnız hafif boyut -> parlama/sönme yok */
+ var br=(.8+Math.min(sp,.6)*1.2)*(1-fA)+1.45*fA;                                  /* sürüde hıza göre; yüz oluşunca sabit parlak (durgun yüz kaybolmasın) */
+ cx.globalAlpha=Math.min(1,p.a*al*br);cx.drawImage(S[p.b],R+p.x*W2-sz,R+p.y*W2-sz,sz*2,sz*2)}
 cx.globalAlpha=1;cx.globalCompositeOperation="source-over"}
 function act(){try{if(typeof N==="undefined"||!N||!N.length)return 0;var s=0;for(var z=0;z<N.length;z++)s+=N[z].act||0;return Math.min(1,s/N.length*2.2)}catch(e){return 0}}
 function theme(){try{var h=document.documentElement,th=h.getAttribute&&h.getAttribute("data-theme");if(th)return th!=="light";return !(window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches)}catch(e){return true}}
@@ -942,7 +943,8 @@ function tick(ts){if(document.hidden)return;
  ts=typeof ts==="number"?ts:(typeof performance!=="undefined"&&performance.now?performance.now():Date.now());
  if(ts===last)return;var dt=last?Math.min(.033,(ts-last)/1000):.016;last=ts;if(!(dt>0))dt=.016;if(still)dt*=.35;
  if((tk++%15)===0){dark=theme();aS+=(act()-aS)*.35}
- step(dt,1+1.1*aS);draw(aS)}
+ step(dt,1+1.1*aS);draw(aS);
+ try{if(GCV===null)GCV=document.getElementById("c")||0;if(GCV)GCV.style.opacity=(1-(faceAmt||0)*.7).toFixed(3)}catch(e){}}  /* yüz toplanınca graf sönükleşir (%30'a) -> yüz öne çıkar; soruda/işlemde graf geri gelir (?noface iptal) */
 var raf=window.requestAnimationFrame;
 if(typeof raf==="function"){window.requestAnimationFrame=function(cb){return raf.call(window,function(ts){try{tick(ts)}catch(e){}cb(ts)})}}
 window.__orb={step:step,ps:ps,tick:tick};
