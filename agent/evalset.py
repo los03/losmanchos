@@ -209,6 +209,24 @@ def load(path=None) -> list:
     return out
 
 
+def summary(path=None, k=6) -> dict:
+    """Son eval kayıtlarının özeti (LLM gerektirmez; yalnız eval.jsonl okur): en son skor +
+    öncekine göre delta + ok + kısa geçmiş. Yetenek benchmark'ı GÖRÜNÜRLÜĞÜ — lider kendini
+    geliştiren ajanların (sia/OpenTracy) merkezine koyduğu 'ajan gerçekten daha mı iyi oluyor?'
+    sorusu nesiller boyunca izlensin diye. Boşsa {'var': False}."""
+    rows = load(path)
+    if not rows:
+        return {"var": False}
+    last = rows[-1]
+    prev = rows[-2] if len(rows) > 1 else None
+    delta = round(last.get("score", 0) - prev.get("score", 0), 3) if prev else 0.0
+    arrow = "↑" if delta > 0.001 else ("↓" if delta < -0.001 else "→")
+    return {"var": True, "score": last.get("score", 0), "passed": last.get("passed", 0),
+            "total": last.get("total", 0), "gen": last.get("gen", 0), "head": last.get("head", ""),
+            "ts": last.get("ts", ""), "delta": delta, "arrow": arrow,
+            "history": [r.get("score", 0) for r in rows[-k:]], "n": len(rows)}
+
+
 def main(argv=None) -> int:
     a = sys.argv[1:] if argv is None else list(argv)
     cmd = a[0] if a else "show"
