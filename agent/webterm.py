@@ -354,10 +354,52 @@ def agent_ask(term, execute, q, node="", viewer=False):
     try:
         from agent import actions_ask
         if actions_ask.enabled() and not q.lstrip().startswith("/"):
-            return _agent_ask_actions(term, execute, q, node)
+            # YEREL ÖNCE: hızlı + adımlar canlı akar. Yalnız sonuç 'tarayıcı/Actions
+            # gerekir' İHTİYACI verince (ya da yerel LLM yoksa) Actions'a tırman.
+            return _agent_ask_local_first(term, execute, q, node)
     except Exception:  # noqa: BLE001
         pass
     return _agent_ask(term, execute, q, node)
+
+
+def _needs_actions_escalation(text: str) -> bool:
+    """Yerel sonuç GitHub Actions'a tırmanmayı gerektiriyor mu? (tarayıcı/Playwright
+    İHTİYACI ya da yerel LLM yok/kota). Actions sonucu ASLA yeniden tırmanmaz."""
+    t = (text or "").lower()
+    if "actions'ta" in t and ("tarayıcı" in t or "tarayici" in t or "playwright" in t or "çalıştır" in t or "calistir" in t):
+        return True
+    return any(m in t for m in ("llm yok", "sağlayıcı yok", "saglayici yok",
+                                "yedek sağlayıcı yok", "yedek saglayici yok",
+                                "rate limit", "kota dol", "boş yanıt", "bos yanit"))
+
+
+def _agent_ask_local_first(term, execute, q, node=""):
+    """Önce YEREL ajan (hızlı, adımlar görünür); sonuç tarayıcı/Actions İHTİYACI
+    verirse GitHub Actions'a tırman (tam ajan + sırlar). Actions da olmazsa yerel sonucu ver."""
+    final = ""
+    for kind, payload in _agent_ask(term, execute, q, node):
+        if kind == "t":
+            final = payload or ""
+        else:
+            yield kind, payload          # adım/prompt/seçenek canlı aksın
+    if not _needs_actions_escalation(final):
+        yield "t", final
+        return
+    yield "s", "↑ Bu iş tarayıcı/Actions gerektiriyor — GitHub Actions'a tırmanılıyor"
+    try:
+        from agent import actions_ask
+        for kind, payload in actions_ask.run(q):
+            if kind == "s":
+                yield "s", payload
+            elif kind == "ok":
+                yield "t", payload
+                return
+            elif kind == "fail":
+                yield "s", "↻ Actions kullanılamadı (%s)" % payload[:80]
+                break
+    except Exception as e:  # noqa: BLE001
+        yield "s", "↻ Actions hatası (%s)" % str(e)[:80]
+    yield "t", final                     # Actions da olmadı: yerel sonucu dürüstçe ver
 
 
 def _agent_ask_actions(term, execute, q, node=""):

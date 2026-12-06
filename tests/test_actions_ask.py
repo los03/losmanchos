@@ -122,14 +122,38 @@ def test_run_zaman_asiminda_fail(monkeypatch):
     assert outs[-1][0] == "fail" and "zaman aşımı" in outs[-1][1]
 
 
-def test_webterm_agent_ask_actions_yoluna_gider(monkeypatch):
+def test_webterm_yerel_once_ihtiyacta_actionsa_tirmanir(monkeypatch):
+    """Yerel-önce: yerel sonuç 'Actions'ta çalıştır' İHTİYACI verirse Actions'a tırman."""
     from agent import webterm, actions_ask as AA
     monkeypatch.setattr(AA, "enabled", lambda: True)
     monkeypatch.setattr(AA, "run", lambda q, **k: iter([("s", "çalışıyor"), ("ok", "A yanıtı")]))
-    gen = webterm.agent_ask(None, None, "barış manço kimdir", viewer=False)
-    outs = list(gen)
-    assert ("t", "A yanıtı") in outs                # Actions sonucu sohbete 't' olarak gelir
+
+    def fake_local(term, execute, q, node=""):
+        yield "s", "yerel adım"
+        yield "t", "İHTİYAÇ: bu görev tarayıcı gerektiriyor → GitHub Actions'ta çalıştır"
+    monkeypatch.setattr(webterm, "_agent_ask", fake_local)
+    outs = list(webterm.agent_ask(None, None, "uçuş fiyatı bul", viewer=False))
+    assert ("s", "yerel adım") in outs              # önce yerel adımlar görünür
+    assert ("t", "A yanıtı") in outs                # İHTİYAÇ -> Actions sonucu 't'
     assert ("s", "çalışıyor") in outs
+
+
+def test_webterm_yerel_once_ihtiyac_yoksa_yerel_kalir(monkeypatch):
+    """Yerel sonuç yeterliyse (İHTİYAÇ yok) Actions'a GİTMEZ — hızlı kalır."""
+    from agent import webterm, actions_ask as AA
+    monkeypatch.setattr(AA, "enabled", lambda: True)
+    cagrildi = {"actions": False}
+
+    def fake_run(q, **k):
+        cagrildi["actions"] = True
+        yield "ok", "A"
+    monkeypatch.setattr(AA, "run", fake_run)
+
+    def fake_local(term, execute, q, node=""):
+        yield "t", "en ucuz uçuş: 950 TL"
+    monkeypatch.setattr(webterm, "_agent_ask", fake_local)
+    outs = list(webterm.agent_ask(None, None, "listele", viewer=False))
+    assert ("t", "en ucuz uçuş: 950 TL") in outs and cagrildi["actions"] is False
 
 
 def test_webterm_slash_komut_yerelde_kalir(monkeypatch):
