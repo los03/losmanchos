@@ -483,6 +483,18 @@ def _retry_missing_module(command, out, cwd, timeout, timed_out, backups, result
     return result
 
 
+# Termux:API uygulamasına bağımlı komutlar: uygulama yoksa/yanıt vermezse ASILIR.
+# Açık timeout verilmediyse bunları kısa tavana çek (200s yerine ~20s'de düş).
+_HANG_CAP = 20
+_HANG_RE = re.compile(r"(?:^|[;&|\n(])\s*(?:sudo\s+|env\s+\S+=\S+\s+)?termux-[a-z][a-z0-9-]*")
+
+
+def _hang_prone(command: str) -> bool:
+    """Termux:API komutu (battery/location/sensor/clipboard...) -> uygulama yanıt
+    vermezse bloklar. Hızlı termux- araçları zaten tavanın altında biter, zarar yok."""
+    return bool(_HANG_RE.search(command or ""))
+
+
 def run(command: str, cwd: Path = None, timeout: int = None,
         dry_run: bool = False) -> ExecResult:
     from agent import showmode as _sm
@@ -494,7 +506,10 @@ def run(command: str, cwd: Path = None, timeout: int = None,
 
     backups = backup_mod.auto_backup(command)  # Otomatik yedek (yıkıcıysa)
     cwd = cwd or CONFIG.work_dir
+    _explicit_timeout = timeout is not None
     timeout = timeout or CONFIG.cmd_timeout
+    if not _explicit_timeout and _hang_prone(command):
+        timeout = min(timeout, _HANG_CAP)   # asılı Termux:API komutu 200s beklemesin
 
     if "apktool d" in command or "apktool b" in command:
         return _run_background(command, cwd)

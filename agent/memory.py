@@ -94,12 +94,13 @@ class Memory:
         # :// ve / ayraçlardır -> URL şeması kelimeye yapışmasın (http://x.com -> x.com)
         return {w for w in re.findall(r"[a-zA-Z0-9_.-]{3,}", (s or "").lower())}
 
-    def recall(self, query: str, k: int = 6) -> list:
+    def recall(self, query: str, k: int = 6, require_relevant: bool = False) -> list:
         """Sorguyla (hedef/görev) EN İLGİLİ öğrenilmiş notları döndür.
 
         Ezberden kaçınmanın yolu: körlemesine 'son 5 not' değil, o anki hedefe
         dair geçmiş bilgiyi öne çıkar. İlgili yoksa en çok işe yarayanlara (hits)
-        ve en yenilere düşer.
+        ve en yenilere düşer — AMA require_relevant=True iken ilgili yoksa BOŞ döner
+        (alakasız notu her göreve enjekte edip token/gürültü yaratma).
         """
         facts = self.data.get("semantic", [])
         if not facts:
@@ -114,13 +115,16 @@ class Memory:
             score = (overlap * 3
                      + float(f.get("confidence", 0.4)) * 2
                      + min(f.get("hits", 1), 5) * 0.3)
-            scored.append((score, f.get("ts", 0), f.get("text", "")))
-        # ilgili olanlar (overlap>0) önce; hiç yoksa en yeni/işe yarar
-        relevant = [t for t in scored if t[0] >= 3.0]
+            # ilgi EŞİĞİ yalnız ortak-kelimeye bakar (güven tek başına 'ilgili' yapmasın)
+            scored.append((score, f.get("ts", 0), f.get("text", ""), overlap))
+        # ilgili = en az 1 ortak kelime; require_relevant iken fallback YOK
+        relevant = [t for t in scored if t[3] >= 1]
+        if require_relevant and not relevant:
+            return []
         pool = relevant or scored
         pool.sort(key=lambda t: (t[0], t[1]), reverse=True)
         seen, out = set(), []
-        for _, _, txt in pool:
+        for _, _, txt, _ov in pool:
             if txt and txt not in seen:
                 seen.add(txt)
                 out.append(txt)
@@ -282,7 +286,8 @@ class Memory:
         parts = []
         # query verilirse hedefe İLGİLİ notlar; yoksa son notlar
         if query:
-            s = [{"text": t} for t in self.recall(query, k=6)]
+            # alakasızsa semantic blok hiç eklenmez (token/gürültü tasarrufu)
+            s = [{"text": t} for t in self.recall(query, k=6, require_relevant=True)]
         else:
             s = self.data["semantic"][-5:]
         if s:

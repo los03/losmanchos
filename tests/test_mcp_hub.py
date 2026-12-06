@@ -37,3 +37,22 @@ def test_create_server_roundtrip(tmp_path, monkeypatch):
     for bad in ("../x", "A", "a b", ""):
         with pytest.raises(ValueError):
             mcp_hub.create_server(bad)
+
+
+def test_katalog_genisledi_ve_installed_bayragi():
+    # katalog büyüdü (5 -> ~14): git/time/sqlite/puppeteer/brave-search vb.
+    for ad in ("git", "time", "sqlite", "puppeteer", "brave-search", "slack",
+               "postgres", "sequential-thinking", "everything"):
+        assert ad in mcp_hub.CATALOG, ad
+    assert len(mcp_hub.CATALOG) >= 14
+    # suggest kurulu-farkındalık bayrağı taşır
+    s = mcp_hub.suggest("tarayıcı ile js sayfa render et")
+    assert s and "installed" in s[0]
+    # yerel sunucu her zaman kurulu; ensure tekrar kurmaz
+    assert mcp_hub.installed("losmanchos") is True
+
+
+def test_ensure_zaten_kuruluyu_atlar(monkeypatch):
+    monkeypatch.setattr(mcp_hub, "installed", lambda n: True)
+    out = mcp_hub.ensure("git", calistir=True)
+    assert "zaten kurulu" in out   # pip çalıştırılmadı

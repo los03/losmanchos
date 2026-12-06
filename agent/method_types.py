@@ -81,7 +81,9 @@ def _split_cmd(cmd: str) -> list:
 
 
 # Yönelim: dizin/ortam gösterir, üretmez. echo kasıtlı olarak YOK (main testleri gerçek adım sayar).
-_ORIENT_CMDS = {"ls", "pwd", "cd", "true", ":", "which", "type"}
+_ORIENT_CMDS = {"ls", "pwd", "cd", "true", ":", "which", "type",
+                # saf dosya-denetim: dizin/dosya gösterir, görev çıktısı ÜRETMEZ
+                "stat", "file", "du", "df", "tree", "realpath", "dirname", "basename"}
 _VERSION_FLAGS = {"--version", "-v", "-V", "version"}
 
 
@@ -101,6 +103,11 @@ def _is_orientation_cmd(cmd: str) -> bool:
             return False
         head = toks[0]
         if head in _ORIENT_CMDS:
+            continue
+        # find: yalnız SALT-LİSTELEME yönelimdir; -exec/-delete/-ok gerçek eylem üretir
+        if head == "find" and not any(
+                t in ("-exec", "-execdir", "-delete", "-ok", "-okdir",
+                      "-fprint", "-fprintf", "-fls") for t in toks[1:]):
             continue
         if head == "command" and len(toks) > 1 and toks[1] == "-v":
             continue

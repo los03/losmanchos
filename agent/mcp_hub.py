@@ -4,8 +4,10 @@ suggest(metin)        -> en uygun katalog girdileri (anahtar kelime puanı)
 ensure(ad, calistir)  -> kurulum komutu; calistir=True ise YALNIZ katalogdaki sabit komutu çalıştırır
 create_server(ad, ac) -> agent/mcp_servers/<ad>.py (bağımlılıksız stdio sunucu şablonu) + mcp.json kaydı
 """
+import importlib.util
 import json
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -24,11 +26,48 @@ CATALOG = {
                "install": "npm install -g @modelcontextprotocol/server-memory", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-memory"]},
     "losmanchos": {"desc": "Bu projenin kendi sunucusu: pano, görev ekleme, durum", "kw": ["gorev", "pano", "durum", "ajan", "losmanchos", "otopilot"],
                    "install": "", "command": "python", "args": ["-m", "agent.mcp_server"]},
+    "git": {"desc": "Yerel git deposu: log, diff, commit, branch", "kw": ["git", "commit", "diff", "log", "merge", "checkout", "depo"],
+            "install": "pip install mcp-server-git", "command": "python", "args": ["-m", "mcp_server_git"]},
+    "time": {"desc": "Saat/zaman dilimi/tarih dönüşümü", "kw": ["saat", "zaman", "tarih", "time", "timezone", "takvim"],
+             "install": "pip install mcp-server-time", "command": "python", "args": ["-m", "mcp_server_time"]},
+    "sqlite": {"desc": "SQLite veritabanı sorgu/şema", "kw": ["sqlite", "veritabani", "sql", "sorgu", "tablo", "db"],
+               "install": "pip install mcp-server-sqlite", "command": "python", "args": ["-m", "mcp_server_sqlite"]},
+    "puppeteer": {"desc": "Tarayıcı otomasyonu (JS sayfa, ekran görüntüsü)", "kw": ["tarayici", "browser", "puppeteer", "ekran", "render", "js", "spa"],
+                  "install": "npm install -g @modelcontextprotocol/server-puppeteer", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-puppeteer"]},
+    "brave-search": {"desc": "Web araması (Brave API)", "kw": ["arama", "search", "web", "brave", "sorgu", "bul"],
+                     "install": "npm install -g @modelcontextprotocol/server-brave-search", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-brave-search"]},
+    "slack": {"desc": "Slack kanal/mesaj işlemleri", "kw": ["slack", "mesaj", "kanal", "bildirim", "chat"],
+              "install": "npm install -g @modelcontextprotocol/server-slack", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-slack"]},
+    "postgres": {"desc": "PostgreSQL okuma/sorgu", "kw": ["postgres", "postgresql", "veritabani", "sql", "sorgu"],
+                 "install": "npm install -g @modelcontextprotocol/server-postgres", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-postgres"]},
+    "sequential-thinking": {"desc": "Adım adım akıl yürütme yardımcısı", "kw": ["dusun", "akil", "reasoning", "plan", "adim", "cozumleme"],
+                            "install": "npm install -g @modelcontextprotocol/server-sequential-thinking", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]},
+    "everything": {"desc": "Referans/deneme sunucusu (tüm MCP özellikleri)", "kw": ["ornek", "referans", "deneme", "test", "everything"],
+                   "install": "npm install -g @modelcontextprotocol/server-everything", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-everything"]},
 }
 
 
 def _norm(s):
     return (s or "").lower().translate(str.maketrans("çğıöşü", "cgiosu"))
+
+
+def installed(name):
+    """Sunucu zaten kullanılabilir mi? (ajan kuruluyu tekrar kurmaya çalışmasın).
+    python -m <mod>: modül import edilebiliyor mu; npx/node vb.: komut PATH'te mi."""
+    e = CATALOG.get(name)
+    if not e:
+        return False
+    cmd = e.get("command", "")
+    args = e.get("args", [])
+    if cmd == "python" and "-m" in args:
+        mod = args[args.index("-m") + 1]
+        try:
+            if importlib.util.find_spec(mod) is not None:
+                return True
+            return importlib.util.find_spec(mod.split(".")[0]) is not None
+        except (ImportError, ValueError, ModuleNotFoundError):
+            return False
+    return bool(shutil.which(cmd)) if cmd else True
 
 
 def suggest(text, limit=3):
@@ -39,7 +78,9 @@ def suggest(text, limit=3):
         if score:
             scored.append((score, name))
     scored.sort(key=lambda x: (-x[0], x[1]))
-    return [{"name": n, "desc": CATALOG[n]["desc"], "score": s} for s, n in scored[:limit]]
+    # kurulu-farkındalık: ajan öneriyi görünce zaten kuruluyu tekrar kurmaz
+    return [{"name": n, "desc": CATALOG[n]["desc"], "score": s, "installed": installed(n)}
+            for s, n in scored[:limit]]
 
 
 def ensure(name, calistir=False):
@@ -48,6 +89,8 @@ def ensure(name, calistir=False):
         raise KeyError("katalogda yok: %s" % name)
     if not calistir or not e["install"]:
         return e["install"] or "(kurulum gerekmez)"
+    if installed(name):
+        return "(zaten kurulu: %s)" % name   # tekrar kurma (token/zaman tasarrufu)
     r = subprocess.run(e["install"], shell=True, capture_output=True, text=True, timeout=300)
     return (r.stdout + r.stderr).strip()[-2000:]
 
