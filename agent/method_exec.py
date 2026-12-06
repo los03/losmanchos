@@ -49,9 +49,14 @@ class ExecMixin:
         tools.tarayici.tarayici_git çağırır. Tarayıcı yoksa (ör. Termux: Playwright Android'i
         desteklemez) başarı DEĞİL, 'Actions'ta çalıştır' gözlemi döner (uydurma 'tamamlandı' yok)."""
         import re as _re
-        m = _re.search(r"https?://[^\s'\"<>]+", (action or "") + " " + (payload or ""))
-        url = m.group(0) if m else (payload or action or "").strip().split()[-1:] and \
-            (payload or action).strip().split()[-1] or ""
+        blob = (action or "") + " " + (payload or "")
+        m = _re.search(r"https?://[^\s'\"<>]+", blob)
+        if m:
+            url = m.group(0)
+        else:
+            # URL bulunamadi — son token'i dene, bos liste durumunda guvenli sekilde "" don
+            toks = (payload or action or "").strip().split()
+            url = toks[-1] if toks else ""
         if not url.startswith("http"):
             return Observation(kind="error_response", payload_sent=payload,
                                detail=f"tarayıcı için geçerli URL yok: {(action or '')[:120]}")
