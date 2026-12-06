@@ -96,8 +96,20 @@ def arsivle(handoff=None, arsiv=None):
     return len(kapali)
 
 
+def cap_lines():
+    """Yetenek benchmark'ı (eval.jsonl) özeti: ajan gerçekten daha mı iyi? (eval.yml Actions'ta koşar)."""
+    try:
+        from agent import evalset
+        s = evalset.summary()
+    except Exception:
+        return []
+    if not s.get("var"):
+        return ["yetenek: kayıt yok (python -m agent.evalset run · Actions: eval.yml)"]
+    return [f"yetenek: {s['passed']}/{s['total']} ({s['score']}) {s['arrow']} nesil {s['gen']} · {s['n']} kayıt"]
+
+
 def build():
-    return "\n".join(git_lines() + task_lines() + handoff_lines()
+    return "\n".join(git_lines() + task_lines() + handoff_lines() + cap_lines()
                      + ["ayrıntı: docs/HANDOFF_ARSIV.md, docs/MIMARI.md, CODEMAP (graf: agent.codegraph)"])
 
 

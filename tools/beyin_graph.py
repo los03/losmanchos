@@ -420,6 +420,16 @@ def _gate_stats(steps):
     return c
 
 
+def _yetenek():
+    """Yetenek benchmark trendi (state/eval.jsonl, eval.yml Actions'ta koşar) -> sayfadaki
+    '🎯 yetenek' çipi. 'Ajan gerçekten daha mı iyi?' (sia/OpenTracy gibi benchmark görünürlüğü)."""
+    try:
+        from agent import evalset
+        return evalset.summary()
+    except Exception:  # noqa: BLE001
+        return {"var": False}
+
+
 def _evrim(limit=40):
     """Boşta oto-evrim günlüğü (state/evrim.jsonl) -> {gen, steps, stats}. Sayfada 'nesil' paneli izler."""
     try:
@@ -708,7 +718,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(), "kapasite": _kapasite(), "cam": _cam(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "yetenek": _yetenek(), "ortam": _ortam(), "kapasite": _kapasite(), "cam": _cam(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
