@@ -632,11 +632,22 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             return None
         import re as _re
         self.on_info("⚡ Hızlı yol deneniyor (basit iş, tek çağrı)...")
+        # AZ ÖNCE ÜRETİLEN ÇIKTI: 'listele/sırala/göster' gibi takip işleri SIFIRDAN
+        # yeni görev sanılıp halüsinasyon yapmasın; var olan veriyi kullansın.
+        _out_ctx = self._recent_outputs_ctx()
+        _out_block = ""
+        if _out_ctx:
+            _out_block = ("\n[AZ ÖNCE ÜRETTİĞİN ÇIKTILAR] Aşağıda az önce oluşturduğun dosya(lar) "
+                          "var. Görev bunları listele/sırala/göster/özetle gibi bir TAKİP işiyse "
+                          "YENİDEN veri çekme; bu dosyalardan oku ve istenen biçimde sun "
+                          "(örn. `cat`, `sort`, `jq`).\n" + _out_ctx + "\n")
         prompt = (
             self._identity_prefix() +
             "Bu görevi yerine getirecek shell komut(lar)ını ver. KURALLAR:\n"
             "- İçerik/metin/parametre LİTERALDİR; anlamlı bir kelime olsa bile onu "
             "görev/araştırma konusu sanma, aynen kullan.\n"
+            "- Görev az önce üretilen bir çıktıya atıfsa (listele/sırala/göster), "
+            "SIFIRDAN veri çekme; aşağıdaki mevcut dosyalardan oku.\n" + _out_block +
             f"- Çalışma dizini: {CONFIG.work_dir} (göreli yol kullan, /tmp YOK).\n"
             f"- MCP isteniyorsa (ara/which YAPMA): cd {CONFIG.base_dir} && python -m tools.mcp_tools listele | oner <istek> | cagir <sunucu.arac> '<json>'\n"
             "- Cevabın SADECE tek ```bash ... ``` bloğu olsun; gerekirse birkaç komut.\n"

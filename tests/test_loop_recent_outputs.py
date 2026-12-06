@@ -47,3 +47,20 @@ def test_budce_sinirli(loop, tmp_path):
 
 def test_cikti_yoksa_bos(loop):
     assert loop._recent_outputs_ctx() == ""
+
+
+def test_oneshot_takip_isine_cikti_baglami_ekler(loop, tmp_path):
+    """'listele pahalıdan ucuza' takip isteği SIFIRDAN görev sanılmasın: hızlı yol
+    prompt'una az önce üretilen dosya girmeli (halüsinasyon 'deve' hatasının kökü)."""
+    (tmp_path / "work" / "istanbul_mugla_ucus.json").write_text(
+        '{"ucuslar":[{"fiyat":1000},{"fiyat":950}]}')
+    seen = {}
+
+    def _fake_ask(prompt, task_type="chat"):
+        seen["prompt"] = prompt
+        return "YAPILAMAZ"   # hızlı yolu temiz sonlandır (motora düşer)
+
+    loop._ask = _fake_ask
+    loop._try_oneshot("listele pahalıdan ucuza")
+    assert "istanbul_mugla_ucus.json" in seen["prompt"]
+    assert "TAKİP" in seen["prompt"] or "YENİDEN veri çekme" in seen["prompt"]
