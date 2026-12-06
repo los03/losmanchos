@@ -241,6 +241,30 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         except Exception:
             return ""
 
+    # Mesaj AZ ÖNCEKİ çıktıya atıf yapıyor mu? (grounding'i yalnız gerektiğinde ekle;
+    # düz 'selam'a uçuş özeti dökme). Fiil/işaret/sonuç kelimeleri.
+    _OUTPUT_REF = (
+        "listele", "sırala", "sirala", "göster", "goster", "özetle", "ozetle",
+        "sonuç", "sonuc", "ver ", "ver.", "detay", "pahalı", "pahali", "ucuz",
+        "en iyi", "en düşük", "en dusuk", "fiyat", "liste", "tablo",
+        "onları", "onlari", "bunları", "bunlari", "şunları", "sunlari",
+        "hepsini", "tekrar göster", "ne buldun", "neredeydi", "kaydettin",
+    )
+
+    def _wants_recent_output(self, msg: str) -> bool:
+        """Kullanıcı az önce üretilen sonuca mı atıf yapıyor? Çok kısa takip
+        (≤3 kelime) bir fiille ('listele', 'göster onları') de sayılır."""
+        low = (msg or "").strip().lower()
+        if not low:
+            return False
+        if any(k in low for k in self._OUTPUT_REF):
+            return True
+        # çok kısa + tek fiil: 'listele', 'sun', 'ver' gibi takip
+        words = low.split()
+        return len(words) <= 3 and any(
+            w.rstrip(".!?") in ("listele", "göster", "goster", "sun", "ver", "sırala", "sirala")
+            for w in words)
+
     def _recent_outputs_ctx(self, max_age_s: int = 1800, limit: int = 3,
                             budget: int = 2000) -> str:
         """Ajanın AZ ÖNCE ÜRETTİĞİ çıktı dosyalarından (work_dir, son max_age_s) kısa
@@ -539,7 +563,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                     full_prompt = f"Onceki konusma gecmisi:\n{history}\n\nKullanici: {user_message}\nAsistan:"
                 # AZ ÖNCE ÜRETİLEN ÇIKTI: 'sonucu ver/listele' deyince ajan komut yazip
                 # susmasin; ürettiği dosyadaki veriyi DOĞRUDAN yanitlasin (grounding).
-                _out_ctx = self._recent_outputs_ctx()
+                # Alakaya bağlı: düz 'selam'a sonuç dökme.
+                _out_ctx = self._recent_outputs_ctx() if self._wants_recent_output(user_message) else ""
                 _out_block = ""
                 if _out_ctx:
                     _out_block = ("[AZ ÖNCE ÜRETTİĞİN ÇIKTILAR] Aşağıda az önce oluşturduğun "
@@ -634,7 +659,8 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         self.on_info("⚡ Hızlı yol deneniyor (basit iş, tek çağrı)...")
         # AZ ÖNCE ÜRETİLEN ÇIKTI: 'listele/sırala/göster' gibi takip işleri SIFIRDAN
         # yeni görev sanılıp halüsinasyon yapmasın; var olan veriyi kullansın.
-        _out_ctx = self._recent_outputs_ctx()
+        # Alakaya bağlı: 'dosya oluştur X' gibi YENİ işe eski çıktı karışmasın.
+        _out_ctx = self._recent_outputs_ctx() if self._wants_recent_output(user_message) else ""
         _out_block = ""
         if _out_ctx:
             _out_block = ("\n[AZ ÖNCE ÜRETTİĞİN ÇIKTILAR] Aşağıda az önce oluşturduğun dosya(lar) "

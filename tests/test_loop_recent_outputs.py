@@ -49,6 +49,24 @@ def test_cikti_yoksa_bos(loop):
     assert loop._recent_outputs_ctx() == ""
 
 
+def test_wants_recent_output_alaka_kapisi(loop):
+    assert loop._wants_recent_output("uçuşları listele pahalıdan ucuza")
+    assert loop._wants_recent_output("göster onları")
+    assert loop._wants_recent_output("sonucu ver")
+    assert loop._wants_recent_output("listele")
+    # alakasız: selam / yeni iş eski çıktıyı tetiklemesin
+    assert not loop._wants_recent_output("selam")
+    assert not loop._wants_recent_output("nasılsın")
+    assert not loop._wants_recent_output("yeni bir dosya oluştur içine merhaba yaz")
+
+
+def test_chat_alakasiz_mesaja_cikti_eklemez(loop, tmp_path, monkeypatch):
+    """'selam'a az önceki uçuş sonucu DÖKÜLMESİN (over-eager grounding kapansın)."""
+    (tmp_path / "work" / "istanbul_mugla_ucus.json").write_text('{"fiyat":950}')
+    # _wants_recent_output False -> _recent_outputs_ctx çağrılmamalı
+    assert loop._wants_recent_output("selam") is False
+
+
 def test_oneshot_takip_isine_cikti_baglami_ekler(loop, tmp_path):
     """'listele pahalıdan ucuza' takip isteği SIFIRDAN görev sanılmasın: hızlı yol
     prompt'una az önce üretilen dosya girmeli (halüsinasyon 'deve' hatasının kökü)."""
