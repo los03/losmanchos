@@ -60,3 +60,12 @@ def test_durum_regresyon_yoksa_uyari_yok(monkeypatch):
                         lambda *a, **k: {"var": True, "score": 0.8, "passed": 4, "total": 5,
                                          "gen": 3, "arrow": "↑", "n": 7, "regressions": []})
     assert "REGRESYON" not in durum.cap_lines()[0]
+
+
+def test_durum_asiri_uydurma_uyarisi(monkeypatch):
+    from agent import durum
+    monkeypatch.setattr("agent.evalset.summary",
+                        lambda *a, **k: {"var": True, "score": 0.7, "passed": 7, "total": 10,
+                                         "gen": 5, "arrow": "↑", "n": 9, "regressions": [],
+                                         "held_total": 3, "held_score": 0.33, "overfit_gap": 0.6})
+    assert "AŞIRI-UYDURMA" in durum.cap_lines()[0]

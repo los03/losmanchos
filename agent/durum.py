@@ -109,6 +109,9 @@ def cap_lines():
     reg = s.get("regressions") or []
     if reg:   # önce geçen yetenek şimdi başarısız — toplam skor denetimi kaçırır
         line += f"  ⚠ REGRESYON: {', '.join(reg[:4])}" + (f" +{len(reg)-4}" if len(reg) > 4 else "")
+    gap = s.get("overfit_gap") or 0
+    if s.get("held_total") and gap >= 0.25:   # görünür≫saklı: aşırı-uydurma şüphesi
+        line += f"  ⚠ AŞIRI-UYDURMA (görünür−saklı={gap}, saklı skor {s.get('held_score')})"
     return [line]
 
 
