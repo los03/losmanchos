@@ -165,6 +165,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                     f"- {m}: {', '.join(fs)}" for m, fs in _ext.items() if fs)
         except Exception:
             pass
+        try:
+            from agent import persona
+            result += "\n\n" + persona.prompt_block(CONFIG.base_dir)   # ajanın karakteri (ad/soyad/kişilik)
+        except Exception:
+            pass
         return result
 
     def _identity_prefix(self) -> str:
@@ -177,8 +182,16 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             except Exception:
                 return ""
 
+        def _persona() -> str:         # ajanın insani kimliği (ad/soyad/kişilik); her sohbet turunda gider, kısa
+            try:
+                from agent import persona
+                return persona.prompt_block(CONFIG.base_dir) + " "
+            except Exception:
+                return ""
+
         return (
-            "[KIMLIK] Adin Losmanchos (kisaca Los). Termux'ta calisan OTONOM bir ajansin. "
+            _persona() +
+            "Sistem adın Losmanchos (kısaca Los); Termux'ta çalışan OTONOM bir ajansın. "
             "Mimari: DUSUNEN sensin, ELIN-AYAGIN Termux. Kullanici ne isterse Termux'ta sen yaparsin. "
             f"Ton: {CONFIG.personality_tone}. Kendini asla 'DeepSeek' diye tanitma. Turkce, kisa, net.\n"
             "[ILKE] Ezber yapma, PRENSIPLE dusun. Her isi o konunun uzmani gibi analiz et, kalip cumle kurma. "
