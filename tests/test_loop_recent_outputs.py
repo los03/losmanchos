@@ -1,0 +1,49 @@
+"""CHAT grounding: ajan AZ ÖNCE ÜRETTİĞİ çıktı dosyasını okuyup 'sonucu ver/listele'
+isteğinde veriyi DOĞRUDAN yanıtlayabilsin (komut yazıp susmasın). Kullanıcı kaydı:
+görev uçuş json'u yazdı ama 'uçuşları listele' deyince ajan sadece 'bakayım' deyip
+sonucu vermiyordu. _recent_outputs_ctx work_dir'deki yeni küçük dosyaları derler."""
+import time
+
+import pytest
+
+from tests.test_loop_integration import FakeClient, loop  # noqa: F401 (fixture)
+
+
+def test_recent_output_okunur(loop, tmp_path):
+    f = tmp_path / "work" / "istanbul_mugla_ucus.json"
+    f.write_text('{"ucuslar": [{"fiyat": 950, "rota": "IST-DLM"}]}')
+    ctx = loop._recent_outputs_ctx()
+    assert "istanbul_mugla_ucus.json" in ctx
+    assert "950" in ctx
+
+
+def test_eski_dosya_atlanir(loop, tmp_path):
+    f = tmp_path / "work" / "eski.json"
+    f.write_text('{"x": 1}')
+    old = time.time() - 7200  # 2 saat önce
+    import os
+    os.utime(f, (old, old))
+    assert "eski.json" not in loop._recent_outputs_ctx()
+
+
+def test_dev_dosya_gomulmez(loop, tmp_path):
+    big = tmp_path / "work" / "flights.html"
+    big.write_text("x" * (70 * 1024))  # 70 KB > 64 KB sınırı
+    assert "flights.html" not in loop._recent_outputs_ctx()
+
+
+def test_ikili_uzanti_atlanir(loop, tmp_path):
+    (tmp_path / "work" / "a.png").write_bytes(b"\x89PNG\r\n")
+    (tmp_path / "work" / "veri.json").write_text('{"ok": true}')
+    ctx = loop._recent_outputs_ctx()
+    assert "a.png" not in ctx and "veri.json" in ctx
+
+
+def test_budce_sinirli(loop, tmp_path):
+    (tmp_path / "work" / "buyuk.txt").write_text("A" * 5000)
+    ctx = loop._recent_outputs_ctx(budget=500)
+    assert len(ctx) < 700  # başlık + 500 bütçe
+
+
+def test_cikti_yoksa_bos(loop):
+    assert loop._recent_outputs_ctx() == ""
