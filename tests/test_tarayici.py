@@ -74,6 +74,7 @@ class _Page:
 
 def test_playwright_yoksa_nazik(monkeypatch):
     monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")       # guard DNS denetimini atla
+    monkeypatch.setenv("LOS_BROWSER_FORCE", "1")         # Android guard'ı atla (bu test import yolunu sınar)
     import builtins
     gercek = builtins.__import__
 
@@ -142,6 +143,7 @@ def test_sistem_chromium_bulur(monkeypatch):
 def test_ensure_node_ve_chromium_kullanir(tmp_path, monkeypatch):
     """PLAYWRIGHT_NODEJS_PATH boşsa sistem node'u atanır; sistem chromium executable_path olur."""
     monkeypatch.delenv("PLAYWRIGHT_NODEJS_PATH", raising=False)
+    monkeypatch.setenv("LOS_BROWSER_FORCE", "1")         # Android guard'ı atla (node+chromium yolunu sınar)
     monkeypatch.setattr(B, "_profil", lambda: str(tmp_path))
     import shutil
     monkeypatch.setattr(shutil, "which",

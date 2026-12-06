@@ -13,6 +13,9 @@ def _kok(tmp_path, monkeypatch):
 def test_capture_arac_yoksa_nazik(tmp_path, monkeypatch):
     _kok(tmp_path, monkeypatch)
     monkeypatch.setattr(E.shutil, "which", lambda c: None)         # sandbox'ta /system/bin/screencap zaten yok
+    # Android'de /system/bin/screencap GERÇEKTEN var; 'araci yok' dalını test etmek
+    # için o dosya kontrolünü de yok say (aksi halde test yalnız x86'da geçer).
+    monkeypatch.setattr(E.Path, "exists", lambda self: False, raising=False)
     yol, hata = E._capture()
     assert yol is None and "araci yok" in hata
 
