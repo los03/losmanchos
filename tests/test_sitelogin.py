@@ -94,3 +94,23 @@ def test_giris_sonucu_parola_icermez(tmp_path):
 def json_str(o):
     import json
     return json.dumps(o, ensure_ascii=False)
+
+
+# ---- CAPTCHA/2FA: çözmeyiz, farkederiz ----
+def test_captcha_metin():
+    assert sl.captcha_var_mi(icerik="Lütfen reCAPTCHA doğrulamasını tamamlayın") is True
+    assert sl.captcha_var_mi(icerik="I'm not a robot") is True
+    assert sl.captcha_var_mi(icerik="İki aşamalı doğrulama kodu") is True
+    assert sl.captcha_var_mi(icerik="Ürün fiyat listesi") is False
+
+
+def test_captcha_sayfa_secici():
+    class P:
+        def __init__(self, has): self.has = set(has)
+        def locator(self, sel):
+            class L:
+                def __init__(s, n): s.n = n
+                def count(s): return s.n
+            return L(1 if sel in self.has else 0)
+    assert sl.captcha_var_mi(sayfa=P([".g-recaptcha"])) is True
+    assert sl.captcha_var_mi(sayfa=P([])) is False

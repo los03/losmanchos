@@ -25,6 +25,29 @@ _WALL_TXT = re.compile(r"\b(sign in|log ?in|giri[sş] yap|oturum a[çc]|parolan[
                        r"please log in|l[üu]tfen giri[sş]|hesab[ıi]n[ıi]za giri[sş])\b", re.I)
 
 
+# CAPTCHA / 2FA ipuçları. NOT: bunları OTOMATİK ÇÖZMEYİZ (bot korumasını aşmak olur).
+# Yalnız FARK EDİP kullanıcıya devrederiz (görünür tarayıcıda insan çözer).
+_CAPTCHA_TXT = re.compile(r"(recaptcha|hcaptcha|cf-turnstile|cloudflare|captcha|"
+                          r"i'?m not a robot|robot de[ğg]ilim|do[ğg]rulama kodu|verify you are human|"
+                          r"g-recaptcha|güvenlik do[ğg]rulamas|iki a[şs]amal|2fa|otp|do[ğg]rulama kodu)", re.I)
+_CAPTCHA_SEL = ("iframe[src*=recaptcha]", "iframe[src*=hcaptcha]", ".g-recaptcha",
+                ".h-captcha", "div[class*=captcha i]", "iframe[title*=captcha i]")
+
+
+def captcha_var_mi(icerik: str = "", sayfa=None) -> bool:
+    """Sayfada CAPTCHA/insan-doğrulama/2FA var mı? (çözmek için DEĞİL — kullanıcıya devretmek için)."""
+    if icerik and _CAPTCHA_TXT.search(icerik):
+        return True
+    if sayfa is not None:
+        for sel in _CAPTCHA_SEL:
+            try:
+                if sayfa.locator(sel).count() > 0:
+                    return True
+            except Exception:
+                continue
+    return False
+
+
 def _norm_domain(s: str) -> str:
     """URL ya da alan adını küçük-harf, 'www.' atılmış ana alana indir."""
     s = (s or "").strip().lower()

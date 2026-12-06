@@ -94,3 +94,13 @@ def test_giris_duvari_raporda_gorunur():
     r.results = [_res(0, obs, kind="browser", resolved=False)]
     rapor = r._format_report()
     assert "İHTİYAÇ" in rapor and "panel.site.com" in rapor
+
+
+def test_captcha_ihtiyaci_bypass_yok():
+    """CAPTCHA farkedilince otomatik çözme ÖNERİLMEZ; kullanıcıya devredilir."""
+    r = _runner()
+    obs = Observation(kind="error_response", detail="captcha",
+                      extra={"captcha_required": "site.com"})
+    r.results = [_res(0, obs, kind="browser")]
+    needs = r._detect_needs()
+    assert any("CAPTCHA" in n and "sen çöz" in n for n in needs)

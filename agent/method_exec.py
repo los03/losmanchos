@@ -89,6 +89,11 @@ class ExecMixin:
                     return Observation(kind="error_response", payload_sent=payload,
                                        detail=f"sayfa GİRİŞ istiyor (giriş-arkası bilgi): {dom}",
                                        body_excerpt=out[:3000], extra={"login_required": dom})
+            if sitelogin.captcha_var_mi(icerik=out):     # CAPTCHA/2FA: otomatik çözmeyiz, kullanıcıya devret
+                return Observation(kind="error_response", payload_sent=payload,
+                                   detail="sayfada CAPTCHA/insan-doğrulama var — otomatik çözülmez",
+                                   body_excerpt=out[:3000],
+                                   extra={"captcha_required": sitelogin._norm_domain(url) or url})
         except Exception:  # noqa: BLE001 — giriş-duvarı denetimi akışı bozmasın
             pass
         # render edilmiş içerik geldi — yine de 'sonuç 0' kalite denetimi uygula

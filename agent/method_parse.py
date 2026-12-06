@@ -170,6 +170,11 @@ class ParseMixin:
                 _add("login", f"Bu sayfa GİRİŞ istiyor; giriş olmadan bilgi gelmiyor. '{_lw}' için giriş "
                               f"bilgisini (parolayı sohbete YAZMADAN) şununla ver: "
                               f"`python -m agent.sitelogin ekle {_lw} <kullanıcı> <parola>` — sonra tekrar deneyeyim.")
+            _cap = obs.extra.get("captcha_required")
+            if _cap:
+                _add("captcha", f"'{_cap}' sayfasında CAPTCHA/insan-doğrulama (veya 2FA) var. Bunu OTOMATİK "
+                                f"çözmem (bot korumasını aşmak olur). Görünür bir tarayıcıda sen çöz; ya da "
+                                f"siteyi kendi tarayıcında açıp giriş/doğrulamayı tamamla, sonra bilgiyi birlikte alalım.")
         return needs
 
     def _format_report(self) -> str:
