@@ -1,36 +1,28 @@
-{"ts": 1796347398.3801432, "session": "", "kind": "test", "target": "", "summary": "unit test observe", "detail": ""}
-{"ts": 1796347398.8552, "session": "", "kind": "task_end", "target": "", "summary": "FAIL task", "detail": ""}
-{"ts": 1796347439.9653995, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347439.9718363, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347439.9738996, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347439.9748695, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.0638378, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347440.0841503, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.0875561, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347440.089713, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.0917652, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347440.0928574, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.1947317, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347440.1960924, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.198713, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347440.2856972, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.4039807, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.5924938, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796347440.686745, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.7829113, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.8789787, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347440.9749973, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347441.0738943, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347441.2589014, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796347441.2684114, "session": "", "kind": "task_begin", "target": "", "summary": "work klasorune dosya olustur", "detail": ""}
-{"ts": 1796347441.3625555, "session": "", "kind": "task_end", "target": "", "summary": "OK work klasorune dosya olustur", "detail": ""}
-{"ts": 1796347477.9058514, "session": "", "kind": "task_begin", "target": "", "summary": "[PANO #613a28] HANDOFF'taki yarım işi tamamla:", "detail": ""}
-{"ts": 1796347478.2690616, "session": "", "kind": "task_end", "target": "", "summary": "OK [PANO #613a28] HANDOFF'taki yarım işi tamamla:", "detail": ""}
-{"ts": 1796347478.6621542, "session": "", "kind": "task_begin", "target": "", "summary": "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
-{"ts": 1796347479.0412953, "session": "", "kind": "task_end", "target": "", "summary": "OK Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
-{"ts": 1796438093.786916, "session": "", "kind": "task_begin", "target": "", "summary": "Sistemdeki python sürümünü ve pip listesindeki ilk 10 paketi göster", "detail": ""}
-{"ts": 1796438095.0722723, "session": "", "kind": "task_end", "target": "", "summary": "OK Sistemdeki python sürümünü ve pip listesindeki ilk 10 paketi göster", "detail": ""}
-{"ts": 1796438101.561867, "session": "", "kind": "task_begin", "target": "", "summary": "Bir metindeki kelime sıklığını sayan python fonksiyonu yaz, test et, sonucu özetle", "detail": ""}
-{"ts": 1796438102.036435, "session": "", "kind": "task_end", "target": "", "summary": "OK Bir metindeki kelime sıklığını sayan python fonksiyonu yaz, test et, sonucu özetle", "detail": ""}
-{"ts": 1796438108.9996336, "session": "", "kind": "task_begin", "target": "", "summary": "Fibonacci dizisinin ilk 20 sayısını hesaplayan bir betik yaz ve çalıştır", "detail": ""}
-{"ts": 1796438109.4763935, "session": "", "kind": "task_end", "target": "", "summary": "OK Fibonacci dizisinin ilk 20 sayısını hesaplayan bir betik yaz ve çalıştır", "detail": ""}
+{"ts": 1796580930.3217216, "session": "", "kind": "test", "target": "", "summary": "unit test observe", "detail": ""}
+{"ts": 1796580930.784534, "session": "", "kind": "task_end", "target": "", "summary": "FAIL task", "detail": ""}
+{"ts": 1796580960.3288484, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.331324, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.3332422, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.334403, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.3362474, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.3436325, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.3461921, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.3473182, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.3491242, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.350231, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.4474494, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.4487681, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.4505913, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.5364547, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.634154, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580960.8215044, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796580960.9189436, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580961.0152555, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580961.1119716, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580961.2096438, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580961.3087413, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580961.4922993, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796580961.5021336, "session": "", "kind": "task_begin", "target": "", "summary": "work klasorune dosya olustur", "detail": ""}
+{"ts": 1796580961.5948534, "session": "", "kind": "task_end", "target": "", "summary": "OK work klasorune dosya olustur", "detail": ""}
+{"ts": 1796581230.9192548, "session": "", "kind": "task_begin", "target": "", "summary": "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
+{"ts": 1796581231.3135204, "session": "", "kind": "task_end", "target": "", "summary": "OK Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
