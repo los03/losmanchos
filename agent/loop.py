@@ -265,6 +265,33 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             w.rstrip(".!?") in ("listele", "göster", "goster", "sun", "ver", "sırala", "sirala")
             for w in words)
 
+    def _recent_output_files(self, max_age_s: int = 1800, limit: int = 3) -> list:
+        """work_dir'de son max_age_s içinde üretilen küçük metin dosyaları (json/txt/
+        csv/md/yaml, <64KB), en yeni önce. Grounding + halüsinasyon-kapısı ortak kaynağı."""
+        try:
+            import time as _t
+            wd = Path(CONFIG.work_dir)
+            if not wd.is_dir():
+                return []
+            now = _t.time()
+            cands = []
+            for p in wd.iterdir():
+                try:
+                    if not p.is_file() or p.name.startswith((".", "_")):
+                        continue
+                    if p.suffix.lower() not in (".json", ".txt", ".csv", ".md", ".yaml", ".yml"):
+                        continue
+                    st = p.stat()
+                    if now - st.st_mtime > max_age_s or st.st_size > 64 * 1024:
+                        continue
+                    cands.append((st.st_mtime, p))
+                except Exception:
+                    continue
+            cands.sort(reverse=True)   # en yeni önce
+            return [p for _mt, p in cands[:limit]]
+        except Exception:
+            return []
+
     def _recent_outputs_ctx(self, max_age_s: int = 1800, limit: int = 3,
                             budget: int = 2000) -> str:
         """Ajanın AZ ÖNCE ÜRETTİĞİ çıktı dosyalarından (work_dir, son max_age_s) kısa
@@ -272,33 +299,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         çağıramayacağı bir komut yazıp susmasın; ÜRETTİĞİ veriyi DOĞRUDAN yanıtlasın.
         Yalnız küçük, metin-benzeri dosyalar (json/txt/csv/md); dev html/ikili atlanır."""
         try:
-            import time as _t
-            wd = Path(CONFIG.work_dir)
-            if not wd.is_dir():
+            files = self._recent_output_files(max_age_s, limit)
+            if not files:
                 return ""
-            now = _t.time()
-            cands = []
-            for p in wd.iterdir():
-                try:
-                    if not p.is_file():
-                        continue
-                    if p.name.startswith((".", "_")):
-                        continue
-                    if p.suffix.lower() not in (".json", ".txt", ".csv", ".md", ".yaml", ".yml"):
-                        continue
-                    st = p.stat()
-                    if now - st.st_mtime > max_age_s:
-                        continue
-                    if st.st_size > 64 * 1024:   # 64 KB üstü çıktıyı bağlama gömme
-                        continue
-                    cands.append((st.st_mtime, p))
-                except Exception:
-                    continue
-            if not cands:
-                return ""
-            cands.sort(reverse=True)   # en yeni önce
             parts, used = [], 0
-            for _mt, p in cands[:limit]:
+            for p in files:
                 try:
                     txt = p.read_text(errors="replace").strip()
                 except Exception:
@@ -713,6 +718,19 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         if not cmds or len(cmds) > 8:
             self.on_info("  · hızlı yol: net komut çıkmadı → motora düşülüyor")
             return None
+        # HALÜSİNASYON KAPISI: kullanıcı az önceki sonucu istiyor (listele/sırala) ve
+        # o çıktı dosyaları VARKEN, üretilen komutlar bu dosyaların HİÇBİRİNE değmiyorsa
+        # LLM grounding'i yok saymış, alakasız komut uydurmuş demektir (gerçek kayıt:
+        # 'uçuşları listele' -> `termux-battery-status | sort`, 200s hang). Çalıştırma, motora bırak.
+        if self._wants_recent_output(user_message):
+            _rof = self._recent_output_files()
+            if _rof:
+                _names = [p.name for p in _rof]
+                _blob = " ".join(cmds)
+                if not any(n in _blob for n in _names):
+                    self.on_info("  · hızlı yol: komut üretilen çıktıya değmiyor "
+                                 "(olası halüsinasyon) → motora düşülüyor")
+                    return None
         outs, ran = [], []
         for cmd in cmds:
             r = executor.run(cmd)

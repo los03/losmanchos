@@ -82,3 +82,39 @@ def test_oneshot_takip_isine_cikti_baglami_ekler(loop, tmp_path):
     loop._try_oneshot("listele pahalıdan ucuza")
     assert "istanbul_mugla_ucus.json" in seen["prompt"]
     assert "TAKİP" in seen["prompt"] or "YENİDEN veri çekme" in seen["prompt"]
+
+
+def test_recent_output_files_yeni_once(loop, tmp_path):
+    import os, time
+    a = tmp_path / "work" / "a.json"; a.write_text("{}")
+    b = tmp_path / "work" / "b.json"; b.write_text("{}")
+    os.utime(a, (time.time() - 100, time.time() - 100))  # a daha eski
+    files = loop._recent_output_files()
+    assert files[0].name == "b.json"   # en yeni önce
+
+
+def test_oneshot_halusinasyon_kapisi_alakasiz_komutu_reddeder(loop, tmp_path):
+    """'listele' + çıktı dosyası VAR ama komut dosyaya değmiyor (termux-battery-status)
+    -> halüsinasyon sayılıp None döner (motora düşer), alakasız komut ÇALIŞMAZ."""
+    (tmp_path / "work" / "istanbul_mugla_ucus.json").write_text('{"fiyat":950}')
+    loop._ask = lambda prompt, task_type="chat": "```bash\ntermux-battery-status | sort -k2 -nr\n```"
+    assert loop._try_oneshot("listele pahalıdan ucuza") is None
+
+
+def test_oneshot_cikti_dosyasina_degen_komut_gecer(loop, tmp_path, monkeypatch):
+    """Komut üretilen dosyaya değiyorsa (cat ...json) kapı AÇIK: çalıştırılır."""
+    f = tmp_path / "work" / "istanbul_mugla_ucus.json"
+    f.write_text('{"fiyat":950}')
+    loop._ask = lambda prompt, task_type="chat": "```bash\ncat istanbul_mugla_ucus.json\n```"
+    ran = {}
+
+    class _R:
+        ok = True; output = '{"fiyat":950}'; skipped = ""; code = 0
+
+    def _fake_run(cmd, **k):
+        ran["cmd"] = cmd
+        return _R()
+    import agent.loop as _lp
+    monkeypatch.setattr(_lp.executor, "run", _fake_run)
+    loop._try_oneshot("listele pahalıdan ucuza")
+    assert "istanbul_mugla_ucus.json" in ran.get("cmd", "")
