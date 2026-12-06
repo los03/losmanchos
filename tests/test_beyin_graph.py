@@ -713,6 +713,9 @@ def test_template_yetenek_cipi():
     # gerilerse çipte ⚠ + 'warn' sınıfı (2026 reward-hacking araştırması).
     assert "regressions" in html and "reg_count" in html
     assert "REGRESYON" in html
+    # Held-out aşırı-uydurma uyarısı: görünür skor saklı setten çok yüksekse ⚠uyd.
+    assert "overfit_gap" in html and "held_total" in html
+    assert "AŞIRI-UYDURMA" in html
 
 
 def test_template_actions_dusunme_rozeti():
