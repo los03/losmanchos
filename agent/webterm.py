@@ -346,10 +346,40 @@ _VIEWER_HINT = ("[canlı yayın izleyicisi; araç/komut/dosya YOK; yalnız sohbe
 
 
 def agent_ask(term, execute, q, node="", viewer=False):
-    """viewer=True: izleyici mesajı -> gösteri modu (araç/shell/dosya yazımı kapalı, '/komut' yok)."""
-    if not viewer:
-        return _agent_ask(term, execute, q, node)
-    return _agent_ask_viewer(term, execute, q, node)
+    """viewer=True: izleyici mesajı -> gösteri modu (araç/shell/dosya yazımı kapalı, '/komut' yok).
+    Aksi halde kullanıcı kararı 'tüm istekler Actions'ta': uygunsa istek GitHub Actions'ta
+    (tam ajan, çalışan LLM sırlarıyla) koşar; değilse YEREL ajan. '/komut' her zaman yerel."""
+    if viewer:
+        return _agent_ask_viewer(term, execute, q, node)
+    try:
+        from agent import actions_ask
+        if actions_ask.enabled() and not q.lstrip().startswith("/"):
+            return _agent_ask_actions(term, execute, q, node)
+    except Exception:  # noqa: BLE001
+        pass
+    return _agent_ask(term, execute, q, node)
+
+
+def _agent_ask_actions(term, execute, q, node=""):
+    """İsteği GitHub Actions'ta çalıştır (ask.yml); sonucu sohbete yaz. Dispatch edilemez/
+    zaman aşımı/hata -> YEREL ajana düş (asla 'yapamam' değil)."""
+    from agent import actions_ask
+    got = False
+    try:
+        for kind, payload in actions_ask.run(q):
+            if kind == "s":
+                yield "s", payload
+            elif kind == "ok":
+                got = True
+                yield "t", payload
+                return
+            elif kind == "fail":
+                yield "s", "↻ Actions kullanılamadı (%s) — yerelde deneniyor" % payload[:90]
+                break
+    except Exception as e:  # noqa: BLE001
+        yield "s", "↻ Actions hatası (%s) — yerelde" % (str(e)[:80])
+    if not got:
+        yield from _agent_ask(term, execute, q, node)
 
 
 def _agent_ask_viewer(term, execute, q, node=""):
@@ -762,6 +792,9 @@ def main():
         livesync.save_token(env_tok)                       # state/gh_token (0600); sonraki oturumlarda env gerekmez
     os.environ.pop("GH_TOKEN", None)
     os.environ.pop("GITHUB_TOKEN", None)                   # ajanın alt süreçlerine sızmasın
+    # Kullanıcı kararı (2026-12-05): "tüm istekler GitHub Actions'ta çalışsın" (yerelde LLM
+    # kotası boş; Actions'ta çalışan sırlar var). Sunucuda varsayılan AÇIK; kapat: LOS_ASK_ACTIONS=0.
+    os.environ.setdefault("LOS_ASK_ACTIONS", "1")
     execute = wrap_execute(inner)
     livesync.start_watcher(lambda: term.busy, term.write)
     from agent import autopull
@@ -773,7 +806,7 @@ def main():
     srv = make_server(term, execute, token, port)
     from tools import beyin_graph as B
     B._start_fetcher()
-    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · canlı git: {'AÇIK' if livesync.token() else 'KAPALI — GH_TOKEN yok'} · durdur: Ctrl+C)\n")
+    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · canlı git: {'AÇIK' if livesync.token() else 'KAPALI — GH_TOKEN yok'} · sohbet→Actions: {'AÇIK' if (os.environ.get('LOS_ASK_ACTIONS')=='1' and livesync.token()) else 'KAPALI'} · durdur: Ctrl+C)\n")
     real_out.flush()
     try:
         srv.serve_forever()
