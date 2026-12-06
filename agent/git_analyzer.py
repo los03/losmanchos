@@ -42,7 +42,10 @@ def todo_scan(repo_path: Path, max_results: int = 15) -> str:
             for i, line in enumerate(text.splitlines(), 1):
                 m = re.search(r"\b(TODO|FIXME|XXX|HACK)\b:?\s*(.*)", line)
                 if m:
-                    rel = py_file.relative_to(repo_path)
+                    try:
+                        rel = py_file.relative_to(repo_path)
+                    except ValueError:
+                        rel = py_file  # repo dışı (symlink vb.) — mutlak yol göster
                     results.append(f"{rel}:{i}: {m.group(1)} — {m.group(2).strip()[:100]}")
                     if len(results) >= max_results:
                         return "\n".join(results)
