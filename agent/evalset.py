@@ -209,11 +209,30 @@ def load(path=None) -> list:
     return out
 
 
+def regressions(path=None) -> dict:
+    """Son iki nesil arası PER-GÖREV regresyonu: önce GEÇEN bir yeteneğin şimdi
+    BAŞARISIZ olması. Toplam skor yükselse/eşit kalsa bile belirli yetenek gerileyebilir
+    (2026 self-improving coding agent araştırması: reward-hacking / 'skor yüksek ama gerçek
+    performans düştü'). Bu yüzden toplam skor DIŞINDA bağımsız bir denetim sinyali gerekir.
+    Döner: {var, flipped(geçti→kaldı id'leri), recovered(kaldı→geçti), gen, prev_gen}."""
+    rows = load(path)
+    if len(rows) < 2:
+        return {"var": False, "flipped": [], "recovered": []}
+    cur = rows[-1].get("tasks") or {}
+    prev = rows[-2].get("tasks") or {}
+    common = set(cur) & set(prev)
+    flipped = sorted(k for k in common if prev.get(k) and not cur.get(k))    # geçti → kaldı
+    recovered = sorted(k for k in common if not prev.get(k) and cur.get(k))  # kaldı → geçti
+    return {"var": True, "flipped": flipped, "recovered": recovered,
+            "gen": rows[-1].get("gen", 0), "prev_gen": rows[-2].get("gen", 0)}
+
+
 def summary(path=None, k=6) -> dict:
     """Son eval kayıtlarının özeti (LLM gerektirmez; yalnız eval.jsonl okur): en son skor +
-    öncekine göre delta + ok + kısa geçmiş. Yetenek benchmark'ı GÖRÜNÜRLÜĞÜ — lider kendini
-    geliştiren ajanların (sia/OpenTracy) merkezine koyduğu 'ajan gerçekten daha mı iyi oluyor?'
-    sorusu nesiller boyunca izlensin diye. Boşsa {'var': False}."""
+    öncekine göre delta + ok + kısa geçmiş + PER-GÖREV regresyon denetimi. Yetenek benchmark'ı
+    GÖRÜNÜRLÜĞÜ — lider kendini geliştiren ajanların (sia/OpenTracy) merkezine koyduğu 'ajan
+    gerçekten daha mı iyi oluyor?' sorusu + regresyonlar nesiller boyunca izlensin diye.
+    Boşsa {'var': False}."""
     rows = load(path)
     if not rows:
         return {"var": False}
@@ -221,10 +240,13 @@ def summary(path=None, k=6) -> dict:
     prev = rows[-2] if len(rows) > 1 else None
     delta = round(last.get("score", 0) - prev.get("score", 0), 3) if prev else 0.0
     arrow = "↑" if delta > 0.001 else ("↓" if delta < -0.001 else "→")
+    reg = regressions(path)
+    flipped = reg.get("flipped", [])
     return {"var": True, "score": last.get("score", 0), "passed": last.get("passed", 0),
             "total": last.get("total", 0), "gen": last.get("gen", 0), "head": last.get("head", ""),
             "ts": last.get("ts", ""), "delta": delta, "arrow": arrow,
-            "history": [r.get("score", 0) for r in rows[-k:]], "n": len(rows)}
+            "history": [r.get("score", 0) for r in rows[-k:]], "n": len(rows),
+            "regressions": flipped, "reg_count": len(flipped)}
 
 
 def main(argv=None) -> int:
