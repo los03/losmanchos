@@ -10,3 +10,5 @@
 - 2026-12-06T15:28:07Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
 - 2026-12-06T15:28:37Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
 - 2026-12-06T21:13:17Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:13:47Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:14:17Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
