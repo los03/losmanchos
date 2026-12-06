@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip                    # requirements.txt anahtarlı pip önbelleği -> her soruda yeniden indirmez (gecikme azalır)
       - run: pip install -q -r requirements.txt
       - name: Ajana sor (tek-atış)
         env:
