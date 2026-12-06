@@ -44,7 +44,7 @@ TOOLSETS = {
         "tools": ["search", "github_search", "github_readme", "github_login_if_needed",
                   "fetch_repo", "fetch_embedded_baris_manco", "google_images",
                   "wikipedia_image", "web_getir", "web_baslik", "web_ac",
-                  "tarayici_git", "tarayici_bak", "tarayici_tikla", "tarayici_yaz", "tarayici_kapat"],
+                  "tarayici_git", "tarayici_bak", "tarayici_tikla", "tarayici_yaz", "tarayici_giris", "tarayici_kapat"],
         "includes": [],
     },
     "cloud": {

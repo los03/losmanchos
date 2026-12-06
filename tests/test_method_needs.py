@@ -75,3 +75,22 @@ def test_bozuk_indirme_ihtiyaci():
     r.results = [_res(0, obs, kind="shell")]
     needs = r._detect_needs()
     assert any("URL" in n or "kaynak" in n for n in needs)
+
+
+def test_giris_duvari_ihtiyaci():
+    """Sayfa giriş istiyorsa (login_required) kullanıcıya nasıl giriş ekleyeceğini söyler."""
+    r = _runner()
+    obs = Observation(kind="error_response", detail="sayfa giriş istiyor",
+                      extra={"login_required": "ornek.com"})
+    r.results = [_res(0, obs, kind="browser")]
+    needs = r._detect_needs()
+    assert any("GİRİŞ" in n and "sitelogin ekle ornek.com" in n for n in needs)
+
+
+def test_giris_duvari_raporda_gorunur():
+    r = _runner()
+    obs = Observation(kind="error_response", detail="giriş",
+                      extra={"login_required": "panel.site.com"})
+    r.results = [_res(0, obs, kind="browser", resolved=False)]
+    rapor = r._format_report()
+    assert "İHTİYAÇ" in rapor and "panel.site.com" in rapor

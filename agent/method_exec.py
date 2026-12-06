@@ -74,6 +74,23 @@ class ExecMixin:
             return Observation(kind="no_response", reason="browser_unavailable", payload_sent=payload,
                                detail=f"tarayıcı burada çalışmıyor: {out[:200]} → bu sayfa JS/tarayıcı "
                                       f"gerektiriyor, GitHub Actions'ta (Playwright var) çalıştır")
+        # giriş-duvarı: sayfa giriş istiyorsa, kayıtlı kimlik varsa OTOMATİK giriş + yeniden dene;
+        # yoksa 'giriş gerekiyor' ihtiyacını bildir (kullanıcının uçak-bileti şikâyeti: bilgi gelmiyordu)
+        try:
+            from agent import sitelogin
+            from config import CONFIG
+            if sitelogin.giris_duvari_mi(icerik=out, url=url):
+                dom = sitelogin._norm_domain(url)
+                if sitelogin.al(dom, base=CONFIG.base_dir):
+                    from tools.tarayici import tarayici_giris, tarayici_git as _git2
+                    tarayici_giris(dom)
+                    out = str(_git2(url))                         # girişten sonra yeniden çek
+                if sitelogin.giris_duvari_mi(icerik=out, url=url):
+                    return Observation(kind="error_response", payload_sent=payload,
+                                       detail=f"sayfa GİRİŞ istiyor (giriş-arkası bilgi): {dom}",
+                                       body_excerpt=out[:3000], extra={"login_required": dom})
+        except Exception:  # noqa: BLE001 — giriş-duvarı denetimi akışı bozmasın
+            pass
         # render edilmiş içerik geldi — yine de 'sonuç 0' kalite denetimi uygula
         if _zero_result(out):
             return Observation(kind="error_response", payload_sent=payload,

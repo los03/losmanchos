@@ -165,6 +165,11 @@ class ParseMixin:
             if obs.extra.get("output_corrupt_download"):
                 _add("baddl", "İndirilen dosya resim/binary değil (hata sayfası/boş geldi); URL yanlış ya da "
                               "erişim engelli olabilir — doğru/erişilebilir bir kaynak URL'si ya da resmi API gerekir.")
+            _lw = obs.extra.get("login_required")
+            if _lw:
+                _add("login", f"Bu sayfa GİRİŞ istiyor; giriş olmadan bilgi gelmiyor. '{_lw}' için giriş "
+                              f"bilgisini (parolayı sohbete YAZMADAN) şununla ver: "
+                              f"`python -m agent.sitelogin ekle {_lw} <kullanıcı> <parola>` — sonra tekrar deneyeyim.")
         return needs
 
     def _format_report(self) -> str:

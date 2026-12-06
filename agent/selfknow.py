@@ -101,6 +101,8 @@ def self_knowledge(compact: bool = False) -> str:
         "Bulut/sandbox kosumunda ag allowlist'lidir (genelde paket depolari + GitHub); izinsiz adrese cikamam.\n"
         "- DIS DUNYA: ortamin sundugu web yollarini otomatik fark eder ve kullanilir araca cevirir: "
         "web_getir (sayfayi okur), web_baslik (onizleme), web_ac (telefon tarayicisinda acar + ozetler). "
+        "Giris-arkasi bilgi icin: tarayici_giris(site) kayitli kimlikle siteye girer (kimlik yoksa "
+        "'python -m agent.sitelogin ekle <site> <kullanici> <parola>' der; parola sohbete YAZILMAZ). "
         "Bir tarayici (chromium/firefox/playwright) ya da MCP sunucusu varsa onu da gorur. Sadece "
         "http/https; dahili/ozel adresler SSRF korumasiyla reddedilir.\n"
         "- EKRANI OKUMA: ekran_oku (ekran goruntusu + OCR, cevrimdisi) ve ekran_anlat (vision) ile "

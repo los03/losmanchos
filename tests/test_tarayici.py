@@ -210,3 +210,44 @@ def test_kapat():
     B._S["page"] = object()
     out = B.tarayici_kapat()
     assert kapandi["ctx"] and kapandi["pw"] and B._S["page"] is None and "kapatildi" in out
+
+
+def test_tarayici_giris_kimlik_yoksa_nasil_eklenecegini_soyler(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    out = B.tarayici_giris("ornek.com")
+    assert "kayitli giris yok" in out and "sitelogin ekle ornek.com" in out
+
+
+def test_tarayici_giris_kayitli_kimlikle_girer(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOS_WEB_ALLOW_LOCAL", "1")
+    import config
+    monkeypatch.setattr(config.CONFIG, "base_dir", tmp_path)
+    from agent import sitelogin
+    sitelogin.ekle("ornek.com", "kullanici1", "parola1", base=tmp_path)
+
+    class _L:
+        def __init__(self, n): self._n = n; self.first = self; self.filled = None
+        def count(self): return self._n
+        def fill(self, v, **k): self.filled = v
+        def click(self, **k): pass
+    pw = _L(1); usr = _L(1); sub = _L(1)
+
+    class _P:
+        url = "https://ornek.com/login"; _title = "Giriş"; _body = "panel"
+        def goto(self, u, **k): self.url = u
+        def title(self): return self._title
+        def inner_text(self, s): return self._body
+        def wait_for_load_state(self, *a, **k): pass
+        def locator(self, sel):
+            if "password" in sel: return pw
+            if sel in ("input[type=email]",): return usr
+            if "submit" in sel: return sub
+            return _L(0)
+    p = _P()
+    monkeypatch.setattr(B, "_ensure", lambda: (p, None))
+    out = B.tarayici_giris("ornek.com")
+    assert "giris yapildi" in out and pw.filled == "parola1" and usr.filled == "kullanici1"
+    # parola çıktıya sızmaz
+    assert "parola1" not in out
