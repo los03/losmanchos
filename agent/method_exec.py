@@ -9,7 +9,8 @@ import json  # noqa: F401
 import re  # noqa: F401
 
 from agent.executor import classify_risk
-from agent.method_types import Observation, _http_error_status, _zero_result  # noqa: F401
+from agent.method_types import (  # noqa: F401
+    Observation, _http_error_status, _zero_result, _binary_download_corrupt)
 
 
 class ExecMixin:
@@ -211,14 +212,18 @@ class ExecMixin:
             # SONUÇ 0: komut calisti ama ISTENEN veriyi SIFIR buldu ("... SAYISI: 0", "0 results")
             # -> exit=0 + bos-olmayan ciktiyi yanlis 'dogrulandi' sayma (kanit kalitesi)
             _zero = _zero_result(out)
+            # BOZUK İNDİRME: `file x.jpg` -> "HTML document/ASCII text" = resim/binary degil
+            # (hata sayfasi/bos geldi). curl exit=0 olsa da basari sayma.
+            _corrupt_dl = _binary_download_corrupt(out)
 
             if r.returncode != 0:
                 kind = "error_response"
                 _why = f"exit={r.returncode}"
-            elif _empty or _has_err_sig or _zero:
+            elif _empty or _has_err_sig or _zero or _corrupt_dl:
                 kind = "error_response"
                 _why = (f"exit=0 ama HTTP {_http_err} hatasi" if _http_err
                         else "exit=0 ama sonuc SIFIR (istenen veri bulunamadi)" if _zero
+                        else "exit=0 ama indirilen dosya resim/binary DEGIL (HTML/metin geldi: hata sayfasi?)" if _corrupt_dl
                         else "exit=0 ama ciktida hata/bos sinyali var")
             else:
                 kind = "success"
@@ -229,7 +234,8 @@ class ExecMixin:
                                extra={"exit_code": r.returncode,
                                       "output_has_error_signal": _has_err_sig,
                                       "output_empty": _empty,
-                                      "output_zero_result": _zero})
+                                      "output_zero_result": _zero,
+                                      "output_corrupt_download": _corrupt_dl})
         except subprocess.TimeoutExpired:
             return Observation(kind="no_response", reason="timeout",
                                detail="komut 60s'de bitmedi", payload_sent=payload)

@@ -162,6 +162,9 @@ class ParseMixin:
             if obs.extra.get("output_zero_result") and r.exec_kind in ("http", "shell", "browser"):
                 _add("livedata", "Canlı/dinamik veri (ör. fiyat/stok) statik çekimle gelmiyor; güvenilir sonuç için "
                                  "bir API anahtarı (ör. bu servisin resmi API'si) ya da Actions'ta tarayıcı gerekir.")
+            if obs.extra.get("output_corrupt_download"):
+                _add("baddl", "İndirilen dosya resim/binary değil (hata sayfası/boş geldi); URL yanlış ya da "
+                              "erişim engelli olabilir — doğru/erişilebilir bir kaynak URL'si ya da resmi API gerekir.")
         return needs
 
     def _format_report(self) -> str:

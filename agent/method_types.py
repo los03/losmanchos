@@ -159,6 +159,23 @@ def _zero_result(out: str) -> bool:
     return False
 
 
+# Binary indirme doğrulaması: `file x.jpg` -> "HTML document / ASCII text" demek,
+# indirilen dosya RESİM/BINARY DEĞİL (hata sayfası/boş geldi) = başarısız indirme.
+# curl exit=0 olsa da (HTTP katmanı başarılı, içerik hata sayfası) 'başarı' sayma.
+_BIN_EXT = (r"(?:jpg|jpeg|png|gif|webp|bmp|ico|tiff|pdf|mp4|mkv|mov|avi|webm|mp3|wav|"
+            r"ogg|flac|zip|gz|bz2|xz|tar|7z|rar|docx|xlsx|pptx|woff2?|ttf|otf|apk|exe|wasm)")
+_BAD_TYPE = (r"(?:HTML document|XHTML|ASCII text|UTF-8 Unicode text|Unicode text|"
+             r"JSON (?:data|text)|XML(?: \d[\d.]*)? document|CSV text|empty|very short file|"
+             r"HTML|JavaScript source)")
+_BIN_CORRUPT_RE = re.compile(r"(?i)[\w./-]+\.%s\s*:\s*%s" % (_BIN_EXT, _BAD_TYPE))
+
+
+def _binary_download_corrupt(out: str) -> bool:
+    """True: `file` çıktısı binary-uzantılı (.jpg/.png/.pdf/.mp4…) bir dosyanın aslında
+    HTML/metin/boş olduğunu gösteriyor — indirme başarısız (hata sayfası/boş geldi)."""
+    return bool(_BIN_CORRUPT_RE.search(out or ""))
+
+
 def _is_rate_limit_err(e) -> bool:
     """Hata metni LLM hız limiti mi? (çok sık istek / rate limit / too many)."""
     t = str(e or "").lower()

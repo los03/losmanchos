@@ -66,3 +66,12 @@ def test_tam_basarida_ihtiyac_bolumu_yok():
     r.results = [_res(0, obs, kind="http", resolved=True)]
     rapor = r._format_report()
     assert "İHTİYAÇ / SONRAKİ ADIM" not in rapor
+
+
+def test_bozuk_indirme_ihtiyaci():
+    r = _runner()
+    obs = Observation(kind="error_response", detail="indirilen dosya resim/binary DEGIL",
+                      extra={"output_corrupt_download": True})
+    r.results = [_res(0, obs, kind="shell")]
+    needs = r._detect_needs()
+    assert any("URL" in n or "kaynak" in n for n in needs)
