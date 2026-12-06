@@ -85,9 +85,9 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
 - memory.py (301) ←4
 - method.py (876) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
-- method_exec.py (279) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
+- method_exec.py (284) ←1 MethodRunner parcasi: eylem yurutme (shell/dosya) ve cevap analizi yar
 - method_parse.py (226) ←1 MethodRunner parcasi: LLM cevabi ayristirma, gozlem sinyalleri ve rapo
-- method_types.py (137) ←3 MethodRunner veri yapilari ve saf yardimcilar (agent/method.py'den ayr
+- method_types.py (160) ←3 MethodRunner veri yapilari ve saf yardimcilar (agent/method.py'den ayr
 - obsstore.py (126) ←7 Aranabilir gözlem deposu (claude-mem/PaiCLI esinli): SQLite + FTS5
 - openai_client.py (174) ←1 OpenAI-UYUMLU LLM istemcisi — herhangi bir LLM'de çalıştırmak için
 - ortam.py (170) ←3 Ortam & yetenek sondası — ajan nerede çalışıyorsa oradaki yetenekleri
@@ -187,4 +187,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 245 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 178 kaynak, 246 test.

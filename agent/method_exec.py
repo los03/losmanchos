@@ -9,7 +9,7 @@ import json  # noqa: F401
 import re  # noqa: F401
 
 from agent.executor import classify_risk
-from agent.method_types import Observation, _http_error_status  # noqa: F401
+from agent.method_types import Observation, _http_error_status, _zero_result  # noqa: F401
 
 
 class ExecMixin:
@@ -159,13 +159,17 @@ class ExecMixin:
             _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
             # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
             _empty = _out_l in ("", "[]", "{}", "null", "none")
+            # SONUÇ 0: komut calisti ama ISTENEN veriyi SIFIR buldu ("... SAYISI: 0", "0 results")
+            # -> exit=0 + bos-olmayan ciktiyi yanlis 'dogrulandi' sayma (kanit kalitesi)
+            _zero = _zero_result(out)
 
             if r.returncode != 0:
                 kind = "error_response"
                 _why = f"exit={r.returncode}"
-            elif _empty or _has_err_sig:
+            elif _empty or _has_err_sig or _zero:
                 kind = "error_response"
                 _why = (f"exit=0 ama HTTP {_http_err} hatasi" if _http_err
+                        else "exit=0 ama sonuc SIFIR (istenen veri bulunamadi)" if _zero
                         else "exit=0 ama ciktida hata/bos sinyali var")
             else:
                 kind = "success"
@@ -175,7 +179,8 @@ class ExecMixin:
                                body_excerpt=out[:3000], payload_sent=payload,
                                extra={"exit_code": r.returncode,
                                       "output_has_error_signal": _has_err_sig,
-                                      "output_empty": _empty})
+                                      "output_empty": _empty,
+                                      "output_zero_result": _zero})
         except subprocess.TimeoutExpired:
             return Observation(kind="no_response", reason="timeout",
                                detail="komut 60s'de bitmedi", payload_sent=payload)
