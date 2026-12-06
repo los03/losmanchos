@@ -241,6 +241,56 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         except Exception:
             return ""
 
+    def _recent_outputs_ctx(self, max_age_s: int = 1800, limit: int = 3,
+                            budget: int = 2000) -> str:
+        """Ajanın AZ ÖNCE ÜRETTİĞİ çıktı dosyalarından (work_dir, son max_age_s) kısa
+        bir bağlam derler. Amaç: 'sonucu listele/ver' gibi CHAT isteklerinde ajan
+        çağıramayacağı bir komut yazıp susmasın; ÜRETTİĞİ veriyi DOĞRUDAN yanıtlasın.
+        Yalnız küçük, metin-benzeri dosyalar (json/txt/csv/md); dev html/ikili atlanır."""
+        try:
+            import time as _t
+            wd = Path(CONFIG.work_dir)
+            if not wd.is_dir():
+                return ""
+            now = _t.time()
+            cands = []
+            for p in wd.iterdir():
+                try:
+                    if not p.is_file():
+                        continue
+                    if p.name.startswith((".", "_")):
+                        continue
+                    if p.suffix.lower() not in (".json", ".txt", ".csv", ".md", ".yaml", ".yml"):
+                        continue
+                    st = p.stat()
+                    if now - st.st_mtime > max_age_s:
+                        continue
+                    if st.st_size > 64 * 1024:   # 64 KB üstü çıktıyı bağlama gömme
+                        continue
+                    cands.append((st.st_mtime, p))
+                except Exception:
+                    continue
+            if not cands:
+                return ""
+            cands.sort(reverse=True)   # en yeni önce
+            parts, used = [], 0
+            for _mt, p in cands[:limit]:
+                try:
+                    txt = p.read_text(errors="replace").strip()
+                except Exception:
+                    continue
+                if not txt:
+                    continue
+                room = budget - used
+                if room <= 0:
+                    break
+                excerpt = txt[:room]
+                parts.append(f"— {p.name}:\n{excerpt}")
+                used += len(excerpt)
+            return "\n\n".join(parts)
+        except Exception:
+            return ""
+
     def _ask(self, prompt: str, task_type: str = "chat") -> str:
         _stage("llm", "cevap için dil modeline soruluyor", task=str(task_type), chars=len(prompt or ""))
         chunks = []
@@ -487,10 +537,19 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                 full_prompt = user_message
                 if history:
                     full_prompt = f"Onceki konusma gecmisi:\n{history}\n\nKullanici: {user_message}\nAsistan:"
+                # AZ ÖNCE ÜRETİLEN ÇIKTI: 'sonucu ver/listele' deyince ajan komut yazip
+                # susmasin; ürettiği dosyadaki veriyi DOĞRUDAN yanitlasin (grounding).
+                _out_ctx = self._recent_outputs_ctx()
+                _out_block = ""
+                if _out_ctx:
+                    _out_block = ("[AZ ÖNCE ÜRETTİĞİN ÇIKTILAR] Aşağıda az önce oluşturduğun "
+                                  "dosya(lar) var. Kullanıcı sonucu/listeyi istiyorsa BUNLARDAKİ "
+                                  "veriyi DOĞRUDAN, okunur biçimde yaz; 'cat/dosyaya baktım' gibi "
+                                  "KOMUT YAZMA, 'bakayım' deyip erteleme.\n" + _out_ctx + "\n\n")
                 # Sohbette ic format sizmasin (gecmiste metodoloji JSON'u varsa taklit ediyordu)
                 full_prompt = (self._identity_prefix()
                                + "[NOT] Normal, dogal Turkce konus. ASLA JSON, metodoloji, "
-                                 "{\"domain\"...} veya kod blogu dondurme.\n\n" + full_prompt)
+                                 "{\"domain\"...} veya kod blogu dondurme.\n\n" + _out_block + full_prompt)
                 raw = self._ask(full_prompt, task_type="chat")
                 if not raw or not raw.strip():
                     return "🤔 Bos yanit aldim."
