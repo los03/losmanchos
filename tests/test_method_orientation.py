@@ -12,6 +12,19 @@ def test_orientation_cmds():
     assert not _is_orientation_cmd("ls > out.txt")
 
 
+def test_orientation_dosya_denetim_ve_find():
+    # saf dosya-denetim: üretim değil -> yönelim (kanıt sayılmaz)
+    assert _is_orientation_cmd("stat flights.html")
+    assert _is_orientation_cmd("du -sh .")
+    assert _is_orientation_cmd("tree -L 2")
+    # gerçek kayıt: 'veriyi temizle' adımı sadece `ls && find` yapıp doğrulandı sayılıyordu
+    assert _is_orientation_cmd("ls -la && find -maxdepth 2 -type f")
+    assert _is_orientation_cmd("find . -name '*.json'")   # salt listeleme
+    # find mutasyon/üretim -> yönelim DEĞİL (gerçek eylem)
+    assert not _is_orientation_cmd("find . -name '*.bak' -delete")
+    assert not _is_orientation_cmd("find . -exec wc -l {} +")
+
+
 def test_verdict_ignores_orientation_only():
     from agent.method import MethodRunner
     # Minimal runner shell
