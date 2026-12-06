@@ -24,6 +24,23 @@ def _save(path, data):
         log.warning(f"Memory yazma: {e}")
 
 
+# "X çalışmaz / erişilemez" gibi OLUMSUZ inanç imleri (tr+en). Doğrulanmış bir ders
+# bile olsa, aynı konuda GERÇEK olumlu gözlem gelince geri alınabilsin diye kullanılır.
+_NEG_MARKERS = (
+    "çalışmıyor", "calismiyor", "çalışmaz", "calismaz", "olmuyor", "olmaz",
+    "yapamıyor", "yapamiyor", "yapılamıyor", "yapilamiyor", "başarısız", "basarisiz",
+    "erişilemiyor", "erisilemiyor", "erişilmiyor", "desteklenmiyor", "imkansız", "imkansiz",
+    "reddedildi", "engellendi", "bozuk", "çöküyor", "cokuyor",
+    "fail", "failed", "fails", "error", "broken", "unreachable", "cannot", "can't",
+    "timeout", "never works", "does not work", "doesn't work",
+)
+
+
+def _is_negative(text: str) -> bool:
+    t = (text or "").lower()
+    return any(m in t for m in _NEG_MARKERS)
+
+
 class Memory:
     def __init__(self):
         self.data = _load(CONFIG.memory_file, {
@@ -52,6 +69,10 @@ class Memory:
                     f["confidence"] = 1.0
                 self._flush()
                 return
+        # YENİ gözlem olumsuz değilse, aynı konuda TAKILI KALMIŞ olumsuz inancı çeliştir
+        # ('X hiç çalışmaz' → sonradan çalıştı). Olumlu/doğrulanmış inançlara dokunmaz.
+        if not _is_negative(text):
+            self.contradict(text)
         self.data["semantic"].append({
             "text": text, "ts": time.time(), "hits": 1,
             "confidence": 1.0 if validated else float(confidence),
@@ -106,6 +127,41 @@ class Memory:
             if len(out) >= k:
                 break
         return out
+
+    def contradict(self, observation: str, amount: float = 0.5) -> int:
+        """Çelişen OLUMLU gözlem geldi: aynı konudaki YANLIŞ KALMIŞ olumsuz inancı zayıflat.
+
+        Bellek anketlerinin (ExpeL / 2026) işaret ettiği açık: ajan bir kez 'X hiç
+        çalışmaz' diye not alırsa, DOĞRULANMIŞ ders olarak güven=1.0'da sonsuza dek
+        takılır; recall onu hep öne çıkarır, prune hiç atmaz — gerçek değişse bile asla
+        yeniden denenmez. Burada inanç yalnız GERÇEK çelişki gözlemiyle geri alınır:
+        olumsuz olmayan (olumlu/nötr) bir gözlem aynı konuyu doğrularsa, o olumsuz inancın
+        güveni düşer, 'validated' kalkar (artık kalıcı değil, yeniden test edilebilir) ve
+        yeterince çelişince (güven≤0.1 veya 3 çelişki) tamamen düşer. Olumlu/doğrulanmış
+        inançlara DOKUNMAZ. Zayıflatılan not sayısını döndürür."""
+        obs = (observation or "").strip()
+        if not obs or _is_negative(obs):
+            return 0   # yalnız olumsuz OLMAYAN gözlem çelişki sayılır
+        ow = self._words(obs)
+        if not ow:
+            return 0
+        n = 0
+        survivors = []
+        for f in self.data.get("semantic", []):
+            txt = f.get("text", "")
+            if _is_negative(txt) and len(ow & self._words(txt)) >= 2:
+                f["confidence"] = max(0.0, float(f.get("confidence", 0.4)) - amount)
+                f["contradictions"] = int(f.get("contradictions", 0)) + 1
+                f["validated"] = False       # artık kalıcı değil — yeniden denenebilir
+                f["ts"] = time.time()
+                n += 1
+                if f["confidence"] <= 0.1 or f["contradictions"] >= 3:
+                    continue                 # tamamen düşür (yanlış inanç silindi)
+            survivors.append(f)
+        if n:
+            self.data["semantic"] = survivors
+            self._flush()
+        return n
 
     def add_episode(self, task: str, result: str):
         self.data["episodic"].append({
