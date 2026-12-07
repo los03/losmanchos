@@ -70,3 +70,6 @@ reports/beyin-live.html
 # token tasarrufu: uretilen/ilgisiz rapor dokumleri (ripgrep atlar)
 reports/skills-*
 reports/beyin.json
+
+aegis/deploy/aegis_key
+aegis/.aegis_backups/

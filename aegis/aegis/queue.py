@@ -2,14 +2,16 @@
 import json, time
 MAX_QUEUE = 1000
 class TaskQueue:
-    def __init__(self, db, audit): self.db, self.audit = db, audit
+    def __init__(self, db, audit, signal=None): self.db, self.audit, self.signal = db, audit, signal
     def enqueue(self, kind, capability, agent_id, requested_by, payload=None, priority=5, max_attempts=3, depends_on=None):
         n = self.db.one("SELECT COUNT(*) c FROM tasks WHERE status IN ('queued','awaiting_approval')")["c"]
         if n >= MAX_QUEUE: raise OverflowError("kuyruk dolu")
         now = time.time()
         cur = self.db.exec("INSERT INTO tasks(kind,payload,requested_by,agent_id,capability,priority,max_attempts,depends_on,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
                            (kind, json.dumps(payload or {}), requested_by, agent_id, capability, priority, min(max_attempts, 5), json.dumps(depends_on or []), now, now))
-        self.audit.append(requested_by, "task.enqueued", {"id": cur.lastrowid, "kind": kind, "agent": agent_id}); return cur.lastrowid
+        self.audit.append(requested_by, "task.enqueued", {"id": cur.lastrowid, "kind": kind, "agent": agent_id})
+        if self.signal: self.signal.notify()
+        return cur.lastrowid
     def claim(self):
         with self.db.lock:
             rows = self.db.all("SELECT * FROM tasks WHERE status='queued' AND not_before<=? ORDER BY priority,id LIMIT 50", (time.time(),))
@@ -18,7 +20,9 @@ class TaskQueue:
                 if any(s is None or s["status"] in ("failed", "denied", "blocked") for s in st):
                     self.set_status(t["id"], "blocked"); self.audit.append("system", "task.blocked", {"id": t["id"]}); continue
                 if any(s["status"] != "done" for s in st): continue
-                self.db.exec("UPDATE tasks SET status='running',attempts=attempts+1,updated_at=? WHERE id=?", (time.time(), t["id"])); t["attempts"] += 1
+                cur = self.db.exec("UPDATE tasks SET status='running',attempts=attempts+1,updated_at=? WHERE id=? AND status='queued'", (time.time(), t["id"]))
+                if cur.rowcount == 0: continue  # başka işçi aldı (çok süreçli güvenlik)
+                t["attempts"] += 1
                 return t
             return None
     def complete(self, tid, result):

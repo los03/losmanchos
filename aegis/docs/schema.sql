@@ -16,3 +16,4 @@ CREATE TABLE scopes (id BIGSERIAL PRIMARY KEY, target TEXT UNIQUE NOT NULL, auth
 CREATE TABLE findings (id BIGSERIAL PRIMARY KEY, target TEXT NOT NULL, severity TEXT NOT NULL, title TEXT NOT NULL, detail JSONB, created_at TIMESTAMPTZ DEFAULT now());
 CREATE TABLE memory (id BIGSERIAL PRIMARY KEY, agent_id TEXT, kind TEXT, content TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now()); -- Faz 3: embedding vector
 CREATE TABLE system_flags (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ DEFAULT now()); -- kill_switch
+-- v0.3: memory.embedding vector(512) (pgvector: CREATE EXTENSION vector; ivfflat/hnsw indeks)

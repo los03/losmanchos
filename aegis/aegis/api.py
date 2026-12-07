@@ -28,12 +28,17 @@ def load_keys():
 class TaskIn(BaseModel):
     kind: str; agent_id: str; capability: str; payload: dict = {}; priority: int = 5; depends_on: list[int] = []
 class ScopeIn(BaseModel): target: str
+class IngestIn(BaseModel): lines: list[str]
 class Decision(BaseModel): approve: bool
 class ImproveIn(BaseModel): title: str; changes: dict[str, str]
 
 def create_app(db_path=None, keys=None, root=None):
     db = DB(db_path or os.environ.get("AEGIS_DB", ":memory:")); audit = AuditLog(db); kill = KillSwitch(db, audit)
     ap = Approvals(db, audit); q = TaskQueue(db, audit); orch = Orchestrator(db, audit, q, ap, kill)
+    if os.environ.get("AEGIS_REDIS_URL"):
+        import redis
+        from .redissignal import RedisSignal
+        q.signal = RedisSignal(redis.Redis.from_url(os.environ["AEGIS_REDIS_URL"]))
     wire(orch, default_provider(), audit)
     keys = keys if keys is not None else load_keys()
     app = FastAPI(title="AEGIS AI", version=__version__)
@@ -41,6 +46,7 @@ def create_app(db_path=None, keys=None, root=None):
     app.state.orch, app.state.db, app.state.audit, app.state.si = orch, db, audit, si
 
     def who(key, perm):
+        key = key[7:] if key and key.startswith("Bearer ") else key  # Prometheus: Authorization: Bearer
         u = keys.get(key or "")
         if not u: raise HTTPException(401, "geçersiz anahtar")
         if not policy.user_can(u[0], perm): raise HTTPException(403, f"yetki yok: {perm}")
@@ -50,7 +56,7 @@ def create_app(db_path=None, keys=None, root=None):
     @app.on_event("startup")
     def _start():
         if os.environ.get("AEGIS_WORKER") == "1":  # 7/24 worker (isteğe bağlı)
-            __import__("threading").Thread(target=worker.run, kwargs={"orch": orch, "sched": Scheduler(orch), "stop": stop}, daemon=True).start()
+            __import__("threading").Thread(target=worker.run, kwargs={"orch": orch, "sched": Scheduler(orch), "stop": stop, "signal": q.signal}, daemon=True).start()
     @app.on_event("shutdown")
     def _stop(): stop.set()
     @app.get("/health")
@@ -88,6 +94,12 @@ def create_app(db_path=None, keys=None, root=None):
     @app.get("/", response_class=HTMLResponse)
     @app.get("/dashboard", response_class=HTMLResponse)
     def dash(): return (Path(__file__).parent / "dashboard.html").read_text()  # veri içermez; API anahtarı ister
+    @app.post("/ingest")
+    def ingest(i: IngestIn, x_api_key: str = Header(None)):
+        u = who(x_api_key, "task.create"); ids = []
+        for k in range(0, min(len(i.lines), 50000), 10000):
+            ids.append(orch.submit("analyze_logs", "soc", "logs.read", u, {"lines": [l[:2000] for l in i.lines[k:k + 10000]]}))
+        return {"tasks": ids}
     @app.get("/findings")
     def findings(x_api_key: str = Header(None)): who(x_api_key, "read"); return db.all("SELECT * FROM findings ORDER BY id DESC LIMIT 200")
     @app.get("/memory")
@@ -98,8 +110,8 @@ def create_app(db_path=None, keys=None, root=None):
         return {"llm_calls": db.one("SELECT COUNT(*) c FROM audit_log WHERE action='llm.call'")["c"],
                 "tasks": {r["status"]: r["c"] for r in db.all("SELECT status,COUNT(*) c FROM tasks GROUP BY status")}}
     @app.get("/metrics", response_class=PlainTextResponse)
-    def metrics(x_api_key: str = Header(None)):
-        who(x_api_key, "read"); ok, _ = audit.verify(); out = [f"aegis_kill_switch {int(kill.is_active())}", f"aegis_audit_chain_ok {int(ok)}"]
+    def metrics(x_api_key: str = Header(None), authorization: str = Header(None)):
+        who(x_api_key or authorization, "read"); ok, _ = audit.verify(); out = [f"aegis_kill_switch {int(kill.is_active())}", f"aegis_audit_chain_ok {int(ok)}"]
         out += [f'aegis_tasks{{status="{r["status"]}"}} {r["c"]}' for r in db.all("SELECT status,COUNT(*) c FROM tasks GROUP BY status")]
         out += [f'aegis_findings{{severity="{r["severity"]}"}} {r["c"]}' for r in db.all("SELECT severity,COUNT(*) c FROM findings GROUP BY severity")]
         n = db.one("SELECT COUNT(*) c FROM audit_log WHERE action='llm.call'")["c"]

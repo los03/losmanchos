@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, task_
 CREATE TABLE IF NOT EXISTS audit_log(seq INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL NOT NULL, actor TEXT NOT NULL,
  action TEXT NOT NULL, detail TEXT NOT NULL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS scopes(target TEXT PRIMARY KEY, authorized_by TEXT NOT NULL, created_at REAL NOT NULL);
-CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, kind TEXT NOT NULL, content TEXT NOT NULL, created_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS memory(id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id TEXT, kind TEXT NOT NULL, content TEXT NOT NULL, created_at REAL NOT NULL, embedding TEXT);
 CREATE TABLE IF NOT EXISTS findings(id INTEGER PRIMARY KEY AUTOINCREMENT, target TEXT NOT NULL, severity TEXT NOT NULL, title TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '{}', created_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS improvements(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, changes TEXT NOT NULL, report TEXT, status TEXT NOT NULL, created_by TEXT NOT NULL, created_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS flags(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -20,7 +20,10 @@ class DB:
         self.conn.row_factory = sqlite3.Row
         self.lock = threading.RLock()
         with self.lock:
-            self.conn.executescript(SCHEMA); self.conn.commit()
+            self.conn.executescript(SCHEMA)
+            try: self.conn.execute("ALTER TABLE memory ADD COLUMN embedding TEXT")  # eski DB göçü
+            except sqlite3.OperationalError: pass
+            self.conn.commit()
     def exec(self, sql, args=()):
         with self.lock:
             cur = self.conn.execute(sql, args); self.conn.commit(); return cur

@@ -15,6 +15,11 @@ LLM: OPENAI_API_KEY yoksa FakeProvider. Ajanlar: ceo (plan), qa (izinli komut), 
 ## Faz 3-8 (bu sürüm)
 Çalışan: hafıza (kelime skoru), görev bağımlılıkları, SOC log analizi + IOC eşleşmesi, self-improvement (sandbox+test+kıyas+onay+geri alma),
 dashboard (`/dashboard`), `/metrics` (Prometheus), `/usage`, zamanlayıcı + worker (`AEGIS_WORKER=1`), CI, docker-compose.
-Henüz YOK / sınırlı: pgvector gömme araması (hafıza kelime tabanlı), Redis kuyruğu (kuyruk DB tabanlı), Grafana panelleri,
-ajanların derin LLM akıl yürütmesi (CEO/Developer dışındakiler kural tabanlı), canlı ağ izleme/SIEM bağlayıcıları.
+## Eksikler kapatıldı (v0.3)
+- **Hafıza araması:** yerel karakter-3'lü gömme (ek/yazım farkına dayanıklı bulanık eşleşme). Gerçek anlamsal (eşanlamlı) arama DEĞİL; `OpenAIEmbedder` arayüzü hazır, pgvector için `docs/schema.sql`'e `embedding vector(512)` eklenip `Memory.search` SQL'e taşınmalı.
+- **Redis:** yalnız uyandırma sinyali (`AEGIS_REDIS_URL`); doğruluk kaynağı DB, Redis düşerse sistem çalışır. Çok süreçli güvenli claim koşullu UPDATE ile.
+- **Grafana/Prometheus:** `docker compose up`; `deploy/aegis_key` dosyasına salt-okunur (viewer) API anahtarı yazın (repoya EKLEMEYİN).
+- **SIEM:** `/ingest` (HTTP), dosya alımı (`AEGIS_LOG_FILES`, yalnız `AEGIS_LOG_DIRS` içinde, artımlı + rotasyon), Splunk HEC iletimi (`AEGIS_SIEM_URL` https + `AEGIS_SIEM_HOSTS` izin listesi).
+- **Ağ izleme:** pasif, yalnız yerel dinleyen TCP portları (taban çizgisi sapması) — `AEGIS_NETMON=1`. Ağ paket yakalama/IDS YOK (Suricata/Zeek entegrasyonu ayrı iş).
+- **LLM:** triyaj ajanı (`AEGIS_TRIAGE=1`) — log içeriği güvenilmez veri olarak temizlenir, çıktı yalnız tavsiye. Diğer ajanlar hâlâ kural tabanlı.
 Geri alma: her sürüm git dalı; self-improvement yedeği `.aegis_backups/<id>/`.
