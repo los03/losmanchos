@@ -2,7 +2,4 @@
 OK
 
 HTTP 200
---- yanit basliklari ---
-HTTP/2 200 
-content-type: text/plain
-
+--- azure resp (head) ---
