@@ -11,7 +11,7 @@ from .approvals import Approvals
 from .queue import TaskQueue
 from .orchestrator import Orchestrator
 from .agents import registry
-from .memory import Memory
+from .memory import make_memory
 from .selfimprove import SelfImprovement
 from .runtime import wire
 from .llm import default_provider
@@ -103,7 +103,7 @@ def create_app(db_path=None, keys=None, root=None):
     @app.get("/findings")
     def findings(x_api_key: str = Header(None)): who(x_api_key, "read"); return db.all("SELECT * FROM findings ORDER BY id DESC LIMIT 200")
     @app.get("/memory")
-    def mem(q: str, x_api_key: str = Header(None)): who(x_api_key, "read"); return Memory(db).search(q)
+    def mem(q: str, x_api_key: str = Header(None)): who(x_api_key, "read"); return make_memory(db).search(q)
     @app.get("/usage")
     def usage(x_api_key: str = Header(None)):
         who(x_api_key, "read")

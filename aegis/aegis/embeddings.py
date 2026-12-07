@@ -9,7 +9,7 @@ class HashEmbedder:
             h = int(hashlib.md5(t[i:i + 3].encode()).hexdigest()[:8], 16); v[h % self.dim] += 1.0 if (h >> 20) & 1 else -1.0
         n = math.sqrt(sum(x * x for x in v)) or 1.0; return [x / n for x in v]
 class OpenAIEmbedder:
-    name = "openai"
+    name = "openai"; dim = 1536
     def __init__(self, model="text-embedding-3-small"):
         self.key = os.environ.get("OPENAI_API_KEY"); self.model = model
         if not self.key: raise RuntimeError("OPENAI_API_KEY yok")

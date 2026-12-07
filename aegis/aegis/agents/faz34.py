@@ -2,7 +2,7 @@
 import json, re, time
 from collections import Counter
 from .base import Agent
-from ..memory import Memory
+from ..memory import make_memory
 MAX_LINES = 10000
 FAILED = re.compile(r"Failed password .* from (\d{1,3}(?:\.\d{1,3}){3})")
 WEB = re.compile(r"(union\s+select|or\s+1=1|\.\./\.\./|<script)", re.I)
@@ -11,7 +11,7 @@ def add_finding(db, target, severity, title, detail=None):
     db.exec("INSERT INTO findings(target,severity,title,detail,created_at) VALUES(?,?,?,?,?)", (target, severity, title, json.dumps(detail or {}), time.time()))
 class MemoryAgent(Agent):
     id = "memory"
-    def __init__(self, llm, audit, db): super().__init__(llm, audit); self.m = Memory(db)
+    def __init__(self, llm, audit, db): super().__init__(llm, audit); self.m = make_memory(db)
     def run(self, task):
         pl = json.loads(task["payload"])
         if task["kind"] == "remember":
@@ -23,7 +23,7 @@ class ThreatIntelAgent(Agent):
     def run(self, task):
         self.require("feeds.read"); n = 0
         for ioc in json.loads(task["payload"]).get("iocs", [])[:1000]:
-            if IP.fullmatch(ioc) or re.fullmatch(r"[\w.-]{3,100}", ioc): Memory(self.db).add("threat_intel", "ioc", ioc); n += 1
+            if IP.fullmatch(ioc) or re.fullmatch(r"[\w.-]{3,100}", ioc): make_memory(self.db).add("threat_intel", "ioc", ioc); n += 1
         return {"loaded": n}
 class SOCAgent(Agent):
     id = "soc"
@@ -37,7 +37,7 @@ class SOCAgent(Agent):
             if n >= 5: found.append((ip, "high", "Olası kaba kuvvet (SSH)", {"failures": n}))
         for l in lines:
             if WEB.search(l): found.append(((IP.search(l) or [None])[0] if IP.search(l) else "web", "medium", "Şüpheli web isteği", {"line": l[:200]}))
-        iocs = [r["content"] for r in self.db.all("SELECT content FROM memory WHERE kind='ioc'")]
+        iocs = make_memory(self.db).list_kind("ioc")
         for l in lines:
             hit = next((i for i in iocs if i in l), None)
             if hit: found.append((hit, "critical", "Bilinen IOC eşleşmesi", {"line": l[:200]}))

@@ -23,3 +23,11 @@ dashboard (`/dashboard`), `/metrics` (Prometheus), `/usage`, zamanlayıcı + wor
 - **Ağ izleme:** pasif, yalnız yerel dinleyen TCP portları (taban çizgisi sapması) — `AEGIS_NETMON=1`. Ağ paket yakalama/IDS YOK (Suricata/Zeek entegrasyonu ayrı iş).
 - **LLM:** triyaj ajanı (`AEGIS_TRIAGE=1`) — log içeriği güvenilmez veri olarak temizlenir, çıktı yalnız tavsiye. Diğer ajanlar hâlâ kural tabanlı.
 Geri alma: her sürüm git dalı; self-improvement yedeği `.aegis_backups/<id>/`.
+
+## v0.4 (dürüst kalanlar kapatıldı)
+- **pgvector:** `AEGIS_PG_DSN` ile gerçek PostgreSQL+pgvector (HNSW). SQLite ile aynı sonuçlar testle doğrulandı (`AEGIS_PG_TEST_DSN`, CI'da pgvector servisi). Gömme hâlâ yerel trigram; gerçek anlamsal için `OpenAIEmbedder` takılmalı (tablo boyuta göre ayrı: `aegis_memory_<dim>`).
+- **IDS:** `ingest_ids` — Suricata `eve.json` uyarılarını bulguya çevirir (`AEGIS_EVE_FILES`). Paket yakalamayı AEGIS yapmaz; Suricata/Zeek'i siz çalıştırırsınız.
+- **Zafiyet denetimi:** `dep_audit` — sabitlenmiş (`==`) bağımlılıkları OSV'ye sorar (yalnız api.osv.dev); önem derecesi OSV toplu yanıtında olmadığından hepsi `medium`; LLM yalnız öneri yazar. `>=` ile yazılmış bağımlılıklar kontrol EDİLMEZ.
+- **Araştırma:** `research_note` — güvenilmez metni özetler (tavsiye).
+- **Zararlı dosya:** `static_analyze` — yalnız STATİK (karma, entropi, tür, şüpheli dizgi, IOC karma). Dosya çalıştırılmaz, AV/sandbox yerine geçmez; yalnız `AEGIS_QUARANTINE_DIR` içinde.
+- **Hâlâ yok:** dinamik zararlı analizi (gerçek sandbox/VM), paket yakalama, DevSecOps/QA/Developer dışındaki ajanlarda daha derin otonomi.

@@ -6,6 +6,7 @@ def jobs_from_env():
     j = list(DEFAULT_JOBS)
     if os.environ.get("AEGIS_NETMON") == "1": j.append(("netmon", 300, "netmon", "soc", "alert"))
     if os.environ.get("AEGIS_LOG_FILES"): j.append(("ingest", 60, "ingest_files", "soc", "logs.read"))
+    if os.environ.get("AEGIS_EVE_FILES"): j.append(("ids", 60, "ingest_ids", "soc", "logs.read"))
     if os.environ.get("AEGIS_SIEM_URL"): j.append(("forward", 60, "forward_findings", "soc", "alert"))
     if os.environ.get("AEGIS_TRIAGE") == "1": j.append(("triage", 3600, "triage", "cybersecurity", "report"))
     return j
