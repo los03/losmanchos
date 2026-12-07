@@ -72,3 +72,4 @@
 {"ts": "2026-12-07T04:55:26+00:00", "ev": "done", "id": "ba2b43", "who": "termux-vm-480", "note": "küre içine girme eklendi, görsel doğrulama Termux'ta"}
 {"ts": "2026-12-07T04:59:58+00:00", "ev": "done", "id": "8227f4", "who": "termux-vm-122", "note": "main==claude/continue (ff, 7077e7e)"}
 {"ts": "2026-12-07T06:32:14+00:00", "ev": "add", "id": "37cc9e", "who": "termux-vm-143", "text": "[bugbounty] t.io: olası bulgu (2 kritik/yüksek nuclei, rapor: reports/bugbounty/t.io-20261207-063214.md)"}
+{"ts": "2026-12-07T06:32:16+00:00", "ev": "add", "id": "263904", "who": "termux-vm-143", "text": "[bugbounty] t.io: olası bulgu (2 kritik/yüksek nuclei, rapor: reports/bugbounty/t.io-20261207-063216.md)"}
