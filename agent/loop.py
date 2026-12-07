@@ -158,6 +158,15 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                         result += f"\n\n## AKTİF SKILL: {_top[0]}\n{_body}"
         except Exception:
             pass
+        try:                                             # ≤2 ilgili MCP sunucusu (token protokolü); yalnız ad+açıklama+kurulu
+            if not lean and _msg:
+                from agent import mcp_hub
+                _mc = mcp_hub.suggest(_msg)[:2]
+                if _mc:
+                    _lines = [f"- {m['name']}: {m['desc']}" + ("" if m['installed'] else " (kur: mcp_hub.ensure)") for m in _mc]
+                    result += "\n\n## İLGİLİ MCP\n" + "\n".join(_lines)
+        except Exception:
+            pass
         try:
             if not lean:
                 from agent.selfknow import self_knowledge

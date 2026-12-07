@@ -57,3 +57,9 @@ def test_lean_istemde_skill_govdesi_yok(loop, monkeypatch):
     monkeypatch.setattr(config.CONFIG, "base_dir", Path(__file__).resolve().parent.parent)
     loop._original_message = "bu web sayfasından veri çek ve markdown yap"
     assert "AKTİF SKILL" not in loop._system_prompt("chat")
+
+
+def test_ilgili_mcp_onerilir(loop):
+    loop._original_message = "github deposunda issue aç"
+    sp = loop._system_prompt("full")
+    assert "İLGİLİ MCP" in sp and "github" in sp
