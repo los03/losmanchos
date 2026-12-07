@@ -4,6 +4,7 @@ from .agents import registry
 class Orchestrator:
     def __init__(self, db, audit, queue, approvals, kill, handlers=None):
         self.db, self.audit, self.q, self.ap, self.kill = db, audit, queue, approvals, kill
+        self.audit_log = audit
         self.handlers = handlers or {}  # kind -> callable(task)->dict
     def submit(self, kind, agent_id, capability, requested_by, payload=None, **kw):
         if agent_id not in registry.AGENTS: raise policy.PolicyError(f"bilinmeyen ajan: {agent_id}")

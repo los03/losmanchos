@@ -1,0 +1,26 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS</title>
+<style>:root{color-scheme:light dark}body{font:14px system-ui;margin:12px;max-width:900px}h2{margin:16px 0 4px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #8884;padding:3px 6px;text-align:left;font-size:12px}
+button{padding:8px 12px}.kill{background:#c00;color:#fff;border:0;border-radius:6px}.ok{color:#080}.bad{color:#c00}</style>
+<h1>AEGIS</h1>
+<p><input id="k" type="password" placeholder="API anahtarı"> <button onclick="load()">Yükle</button>
+<button class="kill" onclick="ks('on')">ACİL DURDUR</button> <button onclick="ks('off')">Devam</button></p>
+<div id="o">Anahtarı girin.</div>
+<script>
+const H=()=>({'X-API-Key':document.getElementById('k').value});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tbl=(rows,cols)=>'<table><tr>'+cols.map(c=>'<th>'+c+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(typeof r[c]==='object'?JSON.stringify(r[c]):r[c])+'</td>').join('')+'</tr>').join('')+'</table>';
+async function g(p){const r=await fetch(p,{headers:H()});if(!r.ok)throw new Error(p+' '+r.status);return r.json()}
+async function ks(s){try{await fetch('/killswitch/'+s,{method:'POST',headers:H()});load()}catch(e){}}
+async function ap(id,a){await fetch('/approvals/'+id,{method:'POST',headers:{...H(),'Content-Type':'application/json'},body:JSON.stringify({approve:a})});load()}
+async function load(){try{
+const [h,ag,t,f,a,u,au]=await Promise.all([g('/health'),g('/agents'),g('/tasks'),g('/findings'),g('/approvals'),g('/usage'),g('/audit')]);
+document.getElementById('o').innerHTML=
+`<h2>Sağlık</h2><p>Sürüm ${esc(h.version)} · Kill switch: <b class="${h.kill_switch?'bad':'ok'}">${h.kill_switch?'AÇIK':'kapalı'}</b> · Audit zinciri: <b class="${au.chain_ok?'ok':'bad'}">${au.chain_ok?'sağlam':'BOZUK'}</b></p>
+<h2>Kullanım</h2><p>LLM çağrısı: ${u.llm_calls} · Görevler: ${esc(JSON.stringify(u.tasks))}</p>
+<h2>Onay bekleyen</h2>`+(a.length?a.map(x=>`<p>#${x.id} ${esc(x.action)} (görev ${x.task_id}) <button onclick="ap(${x.id},true)">Onayla</button> <button onclick="ap(${x.id},false)">Reddet</button></p>`).join(''):'<p>Yok</p>')+
+`<h2>Zafiyet/bulgular</h2>`+tbl(f.slice(0,20),['severity','target','title'])+
+`<h2>Ajanlar</h2>`+tbl(ag,['id','role','status'])+`<h2>Görevler</h2>`+tbl(t.slice(0,20),['id','kind','agent_id','status'])
+}catch(e){document.getElementById('o').textContent='Hata: '+e.message}}
+</script></html>

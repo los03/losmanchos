@@ -1,0 +1,9 @@
+services:
+  api:
+    build: .
+    ports: ["8080:8080"]
+    environment: [AEGIS_KEYS, OPENAI_API_KEY, 'AEGIS_DB=/data/aegis.db']
+    volumes: [aegis-data:/data]   # sırlar ortamdan; dosyaya yazılmaz
+    read_only: true
+    cap_drop: [ALL]
+volumes: {aegis-data: {}}

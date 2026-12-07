@@ -1,0 +1,18 @@
+name: aegis-ci
+on:
+  push: {paths: ['aegis/**', '.github/workflows/aegis-ci.yml']}
+  pull_request: {paths: ['aegis/**']}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: aegis}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements.txt pip-audit
+      - run: python -m pytest -q
+      - run: pip-audit -r requirements.txt
+      - name: sır taraması (basit)
+        run: "! grep -rEn 'ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}' . --include='*'"
