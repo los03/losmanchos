@@ -1,0 +1,30 @@
+{
+  "strategies": [
+    {
+      "ts": 1796603214.4650407,
+      "task": "[PANO #ba2b43] [beyin] fonksiyon çağrısında bir küre diğerinin İÇİNE girsin, iş bitince çıksın (çağrı animasyonu). Mitoz+büyüme+dalga zaten var.",
+      "plan": [
+        "Mevcut sahne kodunda küreleri temsil eden nesneleri ve animasyon döngüsünü (mitoz, büyüme, dalga) tespit et",
+        "Fonksiyon çağrısı animasyonu için bir zaman çizelgesi (timeline) veya durum makinesi ekle: Küre B, Küre A'nın içine gire",
+        "İş bitince Küre B'nin Küre A'dan çıkış animasyonunu (ters interpolasyon) ekle ve çağrı animasyonunu sonlandır",
+        "Mevcut mitoz, büyüme ve dalga animasyonlarıyla çakışma olup olmadığını test et"
+      ],
+      "commands": [
+        "cd /home/runner/work/losmanchos/losmanchos && ls -la && echo '---' && git log --oneline -5 && echo '---' && grep -rIl --include='*.py' --include='*.js' --include='*.html' -E 'mitoz|mitosis|dalga|wave|küre|sphere|buyume|büyüme' . | head -50",
+        "ls ui/ && grep -rn \"mitoz\\|dalga\\|sphere\\|küre\\|timeline\\|animate\" ui/ --include=*.py --include=*.js --include=*.html | head -50"
+      ],
+      "uses": 1
+    },
+    {
+      "ts": 1796603247.1012313,
+      "task": "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.",
+      "plan": [
+        "tek-atış"
+      ],
+      "commands": [
+        "cat CLAUDE.md 2>/dev/null | head -100; echo \"---\"; ls; echo \"---\"; git status --short; echo \"---\"; git log --oneline -3"
+      ],
+      "uses": 1
+    }
+  ]
+}

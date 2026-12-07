@@ -1,28 +1,31 @@
-{"ts": 1796580930.3217216, "session": "", "kind": "test", "target": "", "summary": "unit test observe", "detail": ""}
-{"ts": 1796580930.784534, "session": "", "kind": "task_end", "target": "", "summary": "FAIL task", "detail": ""}
-{"ts": 1796580960.3288484, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.331324, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.3332422, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.334403, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.3362474, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.3436325, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.3461921, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.3473182, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.3491242, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.350231, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.4474494, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.4487681, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.4505913, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.5364547, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.634154, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580960.8215044, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
-{"ts": 1796580960.9189436, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580961.0152555, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580961.1119716, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580961.2096438, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580961.3087413, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580961.4922993, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
-{"ts": 1796580961.5021336, "session": "", "kind": "task_begin", "target": "", "summary": "work klasorune dosya olustur", "detail": ""}
-{"ts": 1796580961.5948534, "session": "", "kind": "task_end", "target": "", "summary": "OK work klasorune dosya olustur", "detail": ""}
-{"ts": 1796581230.9192548, "session": "", "kind": "task_begin", "target": "", "summary": "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
-{"ts": 1796581231.3135204, "session": "", "kind": "task_end", "target": "", "summary": "OK Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
+{"ts": 1796603109.6253784, "session": "", "kind": "test", "target": "", "summary": "unit test observe", "detail": ""}
+{"ts": 1796603110.1913412, "session": "", "kind": "task_end", "target": "", "summary": "FAIL task", "detail": ""}
+{"ts": 1796603147.7380226, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.741231, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603147.7437758, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.745036, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603147.7475107, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.7569065, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603147.760423, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.761596, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603147.7641325, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.765381, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603147.8745303, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.8762474, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603147.8788943, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603147.9677966, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.0695698, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.2665608, "session": "", "kind": "task_begin", "target": "", "summary": "task", "detail": ""}
+{"ts": 1796603148.3661401, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.468086, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.5695689, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.6716788, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.7748663, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.96623, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603148.9784162, "session": "", "kind": "task_begin", "target": "", "summary": "work klasorune dosya olustur", "detail": ""}
+{"ts": 1796603149.0766308, "session": "", "kind": "task_end", "target": "", "summary": "OK work klasorune dosya olustur", "detail": ""}
+{"ts": 1796603149.3916702, "session": "", "kind": "task_end", "target": "", "summary": "OK task", "detail": ""}
+{"ts": 1796603192.0053265, "session": "", "kind": "task_begin", "target": "", "summary": "[PANO #ba2b43] [beyin] fonksiyon çağrısında bir küre diğerinin İÇİNE girsin, iş bitince çıksın (çağrı animasyonu). Mitoz+büyüme+dalga zaten var.", "detail": ""}
+{"ts": 1796603214.4671943, "session": "", "kind": "task_end", "target": "", "summary": "OK [PANO #ba2b43] [beyin] fonksiyon çağrısında bir küre diğerinin İÇİNE girsin, iş bitince çıksın (çağrı animasyonu). Mitoz+büyüme+dalga zaten var.", "detail": ""}
+{"ts": 1796603216.7685223, "session": "", "kind": "task_begin", "target": "", "summary": "Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
+{"ts": 1796603247.1021435, "session": "", "kind": "task_end", "target": "", "summary": "OK Kurallar: CLAUDE.md'ye uy; hakem dosyalarına dokunma; testler yeşil kalmalı; bitince kısa özet ver, bitiremezsen nedenini yaz.", "detail": ""}
