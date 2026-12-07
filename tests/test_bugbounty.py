@@ -70,3 +70,47 @@ def test_run_hata_yutar_bos_doner():
 
 def test_run_stdout_strip():
     assert BB._run(["echo", "merhaba"], timeout=5) == "merhaba"
+
+
+# --- recon_nuclei (ağsız: subprocess + shutil.which mock) ---
+def _fake_run(stdout):
+    import types
+    def run(cmd, input=None, capture_output=None, text=None, timeout=None):
+        return types.SimpleNamespace(stdout=stdout, stderr="", returncode=0)
+    return run
+
+
+def test_recon_nuclei_bos_hedef():
+    assert BB.recon_nuclei([]) == []
+    assert BB.recon_nuclei("") == []
+
+
+def test_recon_nuclei_arac_yoksa_bos(monkeypatch):
+    monkeypatch.setattr(BB.shutil, "which", lambda n: None)
+    assert BB.recon_nuclei(["http://a.com"]) == []
+
+
+def test_recon_nuclei_jsonl_ayikla_ve_sirala(monkeypatch):
+    monkeypatch.setattr(BB.shutil, "which", lambda n: "/usr/bin/nuclei")
+    lines = "\n".join([
+        '{"template-id":"tech-detect","info":{"name":"Nginx","severity":"info"},"matched-at":"http://a.com","type":"http"}',
+        '{"template-id":"CVE-2021-1234","info":{"name":"RCE","severity":"critical"},"matched-at":"http://a.com/x","type":"http"}',
+        'olmayan satır',
+        '{"template-id":"xss","info":{"name":"Reflected XSS","severity":"medium"},"host":"http://a.com","type":"http"}',
+    ])
+    monkeypatch.setattr(BB.subprocess, "run", _fake_run(lines))
+    res = BB.recon_nuclei(["http://a.com"])
+    assert len(res) == 3
+    # kritik en başta (severity sıralaması)
+    assert res[0]["severity"] == "critical" and res[0]["template"] == "CVE-2021-1234"
+    assert res[0]["url"] == "http://a.com/x"
+    # host alanı url'ye düşer
+    assert any(r["url"] == "http://a.com" and r["severity"] == "medium" for r in res)
+
+
+def test_recon_nuclei_timeout_bos(monkeypatch):
+    monkeypatch.setattr(BB.shutil, "which", lambda n: "/usr/bin/nuclei")
+    def boom(*a, **k):
+        raise BB.subprocess.TimeoutExpired(cmd="nuclei", timeout=1)
+    monkeypatch.setattr(BB.subprocess, "run", boom)
+    assert BB.recon_nuclei(["http://a.com"]) == []

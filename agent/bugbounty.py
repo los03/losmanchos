@@ -201,7 +201,7 @@ def install_tool(name: str, log=print) -> bool:
             log(f"    go hata: {e}")
     return False
 
-def ensure_tools(needed=("nmap", "subfinder", "httpx", "katana", "gau"),
+def ensure_tools(needed=("nmap", "subfinder", "httpx", "katana", "gau", "nuclei"),
                  log=print) -> dict:
     """Gerekli araçları kontrol et, eksikleri kur."""
     status = detect_tools()
@@ -344,6 +344,50 @@ def recon_katana(target: str, log=print, limit=200) -> list:
     out = _run(["katana", "-u", target, "-silent", "-d", "2", "-jc"], timeout=180, log=log)
     return [l.strip() for l in out.splitlines() if l.strip()][:limit]
 
+def recon_nuclei(targets, log=print, severity="low,medium,high,critical",
+                 timeout=600, limit=50) -> list:
+    """nuclei ile zafiyet taraması (CVE/misconfig/exposure). Canlı URL listesini
+    stdin'den verir, JSONL çıktıyı ayıklar. Bug bounty'de en çok ÖDEME getiren adım.
+    Dönen: [{"severity","template","name","url","type"}]."""
+    if isinstance(targets, str):
+        targets = [targets]
+    targets = [t.strip() for t in targets if t and t.strip()]
+    if not targets:
+        return []
+    if not shutil.which("nuclei"):
+        log("  nuclei yok — atlandı (ensure_tools ile kur)")
+        return []
+    try:
+        p = subprocess.run(
+            ["nuclei", "-silent", "-jsonl", "-severity", severity, "-nc"],
+            input="\n".join(targets), capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        log(f"  nuclei zaman aşımı ({timeout}s)")
+        return []
+    except Exception as e:
+        log(f"  nuclei hata: {e}")
+        return []
+    out = []
+    for line in p.stdout.splitlines():
+        line = line.strip()
+        if not line or line[0] != "{":
+            continue
+        try:
+            d = json.loads(line)
+        except Exception:
+            continue
+        info = d.get("info") or {}
+        out.append({
+            "severity": (info.get("severity") or "info").lower(),
+            "template": d.get("template-id") or d.get("templateID") or "",
+            "name": info.get("name") or "",
+            "url": d.get("matched-at") or d.get("host") or d.get("matched") or "",
+            "type": d.get("type") or "",
+        })
+    rank = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4, "unknown": 5}
+    out.sort(key=lambda x: rank.get(x["severity"], 9))
+    return out[:limit]
+
 
 # --- Katman 3: LLM analiz + rapor ---
 def analyze_with_llm(recon: dict, client, log=print) -> dict:
@@ -454,6 +498,21 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         log("  httpx...")
         recon["httpx"] = recon_httpx(recon["subdomains"][:20], log=log)
 
+    # 2.5) nuclei — zafiyet taraması (canlı host'lar üzerinde)
+    recon["nuclei"] = []
+    if tools.get("nuclei"):
+        # canlı URL'ler: httpx çıktısının ilk kolonu; yoksa hedefin kendisi
+        live = []
+        for line in recon.get("httpx", []):
+            tok = line.split()
+            if tok and "://" in tok[0]:
+                live.append(tok[0])
+        if not live:
+            live = [target if "://" in target else "http://" + domain]
+        log(f"  nuclei ({len(live)} host)...")
+        recon["nuclei"] = recon_nuclei(live[:25], log=log)
+        log(f"   nuclei bulgu: {len(recon['nuclei'])}")
+
     # 3) LLM analiz
     log("\n[3/4] LLM analiz...")
     analysis = analyze_with_llm(recon, client, log=log)
@@ -493,6 +552,13 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         lines.append(f"### Olasi / dogrulanmamis ({len(_maybe)})")
         for f in _maybe:
             lines.append(f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail[:100]}")
+    nuc = recon.get("nuclei") or []
+    if nuc:
+        lines.append("")
+        lines.append(f"## nuclei Zafiyet Bulguları ({len(nuc)})")
+        for n in nuc:
+            sev = n["severity"].upper()
+            lines.append(f"- [{sev}] {n['name'] or n['template']} — {n['url']}")
     if report:
         lines.extend(["", "## HackerOne Formatı Rapor", report])
     return "\n".join(lines)
