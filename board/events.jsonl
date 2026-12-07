@@ -77,3 +77,5 @@
 {"ts": "2026-12-07T06:32:38+00:00", "ev": "add", "id": "60f0e4", "who": "termux-vm-268", "text": "[bugbounty] t.io: olası bulgu (2 kritik/yüksek nuclei, rapor: reports/bugbounty/t.io-20261207-063238.md)"}
 {"ts": "2026-12-07T06:33:28+00:00", "ev": "add", "id": "67abc7", "who": "termux-vm-398", "text": "[bugbounty] t.io: olası bulgu (2 kritik/yüksek nuclei, rapor: reports/bugbounty/t.io-20261207-063328.md)"}
 {"ts": "2026-12-07T06:33:29+00:00", "ev": "add", "id": "ed5bf6", "who": "termux-vm-398", "text": "[bugbounty] t.io: olası bulgu (2 kritik/yüksek nuclei, rapor: reports/bugbounty/t.io-20261207-063329.md)"}
+{"ts": "2026-12-07T08:47:51+00:00", "ev": "claim", "id": "ba2b43", "who": "actions"}
+{"ts": "2026-12-07T08:50:01+00:00", "ev": "fail", "id": "ba2b43", "who": "actions", "note": "değişiklik yok (koşucu çıktısı: ───────────────────── ✓ İŞLEM BİTTİ  ·  2.9s ──────────────────────────────────────────────────   \u001b[0m❯   ℹ  📔 Oturum günlüğe yazıldı.   ℹ  Görüşürüz!)"}
