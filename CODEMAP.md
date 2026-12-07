@@ -24,7 +24,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - autopull.py (109) ←1 OTO-ÇEKME — Termux, git'teki (claude/continue) değişiklikleri kendiliğ
 - budget.py (79) ←3 Gunluk token butcesi: state/meter.jsonl toplamindan TASARRUF/DUR durum
 - bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
-- capabilities.py (171) ←3 Canlı yetenek envanteri + öz-denetim
+- capabilities.py (173) ←3 Canlı yetenek envanteri + öz-denetim
 - claude_bridge.py (117) ←2 Claude köprüsü: ajan, LLM hatasında git üzerinden Claude'a (sohbetteki
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - claude_pulse.py (42) ←0 Claude'un o an ne yaptığını beyin sayfasına bildirir: boş 'pulse: ...'
@@ -71,7 +71,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
 - livesync.py (209) ←13 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
-- loop.py (867) ←3
+- loop.py (883) ←3
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
 - loop_evolution.py (23) ←2 AgentLoop parcasi: Kendi kodunu gelistirme (evrim) dongusu
 - loop_evolution_dialog.py (437) ←1 AgentLoop parcasi: Evrim diyalogu — baglam toplama, self_read/self_edi
@@ -82,7 +82,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop_prompts_en.py (81) ←1 English (token-cheaper) twin of loop_prompts.SYSTEM_BASE. Internal lan
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - mcp_client.py (156) ←1 LOSMANCHOS MCP istemcisi: bağımlılıksız, elle JSON-RPC 2.0 (stdio)
-- mcp_hub.py (157) ←1 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
+- mcp_hub.py (208) ←2 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
 - memory.py (306) ←4
 - method.py (882) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor
