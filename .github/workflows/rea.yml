@@ -1,0 +1,67 @@
+name: rea
+# REA (Reverse Engineer Anything, rea-agents) — derlenmiş yazılımı Actions'ta analiz et (Termux'ta Node 22/Ghidra/JDK yok).
+# YALNIZ kendi / yazılı izinli hedef. Girdiler shell'e GÖMÜLMEZ (env üzerinden); sürüm sabit (latest etiketi kullanılmaz).
+# NOT: workflow_dispatch workflow'un varsayılan dalda (main) olmasını ister; claude/continue->main birleşmeden tetiklenmez.
+on:
+  workflow_dispatch:
+    inputs:
+      hedef:
+        description: "Depo içi yol (örn. inbox/app.asar) YA DA https:// indirme adresi"
+        required: true
+      komut:
+        description: "REA komutu"
+        type: choice
+        default: analyze-javascript-application
+        options: [analyze-javascript-application, audit-release-exposure, doctor]
+      yetki:
+        description: "Bu hedefi analiz etmeye yetkim var (kendi yazılımım / yazılı izin): 'evet' yaz"
+        required: true
+permissions: {contents: read}
+concurrency: {group: rea, cancel-in-progress: false}
+env:
+  REA_VERSION: "6.10.1"
+jobs:
+  rea:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Yetki kapısı
+        env: {YETKI: "${{ inputs.yetki }}", HEDEF: "${{ inputs.hedef }}", KOMUT: "${{ inputs.komut }}"}
+        run: |
+          [ "$YETKI" = "evet" ] || { echo "::error::yetki 'evet' değil — analiz yapılmadı"; exit 1; }
+          if [ "$KOMUT" != "doctor" ]; then
+            case "$HEDEF" in
+              https://*@*) echo "::error::URL'de kimlik bilgisi olamaz"; exit 1;;
+              https://*) ;;
+              /*|*..*|"") echo "::error::yol depo içi göreli olmalı (.. ve / yok)"; exit 1;;
+            esac
+          fi
+      - uses: actions/checkout@v4
+        with: {ref: claude/continue}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Hedefi hazırla
+        if: inputs.komut != 'doctor'
+        env: {HEDEF: "${{ inputs.hedef }}"}
+        run: |
+          mkdir -p work out
+          case "$HEDEF" in
+            https://*) curl -fsSL --max-filesize 209715200 --max-time 300 -o work/hedef "$HEDEF";;
+            *) cp -r -- "$HEDEF" work/hedef;;
+          esac
+          { echo "### Hedef"; echo "- sha256: \`$(find work/hedef -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)\`"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: REA çalıştır
+        env: {KOMUT: "${{ inputs.komut }}"}
+        run: |
+          mkdir -p out
+          R="npx -y rea-agents@${REA_VERSION}"
+          case "$KOMUT" in
+            doctor) $R doctor --json > out/doctor.json ;;
+            analyze-javascript-application)
+              $R analyze-javascript-application work/hedef --detail summary --evidence_output out/evidence.json --format json > out/rapor.json ;;
+            audit-release-exposure)
+              $R audit-release-exposure work/hedef --format json > out/rapor.json ;;
+          esac
+          echo "- komut: \`$KOMUT\` · rea-agents@${REA_VERSION}" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: {name: rea-rapor, path: out/, retention-days: 7}
