@@ -65,7 +65,7 @@ def test_canli_mod_film_seridi():
 
 
 def test_canli_beyin_video_yapisinda():
-    # gercek calisan (LIVE) beyin de varsayilan video/SHORT yapisinda; video suslemeleri (hook/filigran/CTA/outro) canlida yok
+    # LIVE beyin VARSAYILAN normal tam graf (SHORT_LIVE ?short ile opt-in); video suslemeleri (hook/filigran/CTA/outro) SHORT&&!LIVE'a bagli
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from tools import beyin_graph as G

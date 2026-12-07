@@ -854,7 +854,7 @@ def code_index(tool_names=(), cap=140_000, node_ids=(), edges=()):
 
 
 
-SHORT_LIVE = "SHORT=!/[?&](normal|klasik)/.test(location.search)"
+SHORT_LIVE = "SHORT=/[?&]short/.test(location.search)"
 
 
 def render(data, live=False):
@@ -868,7 +868,7 @@ def render(data, live=False):
     pat = re.compile("|".join(re.escape(k) for k in subs))
     out = pat.sub(lambda m: subs[m.group(0)], tpl)
     if live:
-        # canli beyin de varsayilan video/SHORT yapisinda (beyin sekli yok, HUD+hikaye+kod paneli+film seridi); ?normal|?klasik = eski gorunum
+        # canli beyin VARSAYILAN normal tam graf (kullanici tercihi 2026-12-07: Pages gorunumu daha sade/guzel); video/HUD opt-in: ?short
         det = "SHORT=/short/.test(location.search)"
         assert det in out
         out = out.replace(det, SHORT_LIVE, 1)
