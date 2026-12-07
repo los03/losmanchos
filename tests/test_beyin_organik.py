@@ -123,7 +123,7 @@ def test_mobil_cift_dokun_yakinlas_ve_arama_sifirla_var():
 def test_kure_karakteri_ultron_nefes_ve_salinim():
     # 3D kürelere karakter: yavaş nefes (faz düğüme özel) + boşta tedirgin salınım,
     # aktif/odaklı kürede sakinleşir; ?nochar ile kapanır; hit-test bozulmaz (n.x atanmadan uygulanır)
-    assert "var CHAR=" in TPL and "?nochar" in TPL
+    assert "var CHAR=" in TPL and "?char" in TPL   # varsayılan KAPALI, ?char açar
     assert "KARAKTER (Ultron)" in TPL
     assert "breath=1+.045*Math.sin(T*1.05+n._ph)" in TPL     # nefes
     assert 'CHAR&&n.kind!=="ext"' in TPL                      # ext küreler hariç, salınım
@@ -149,5 +149,5 @@ def test_klasik_grafta_da_ultron_karakteri_harman():
 def test_evrimde_renk_kaymasi_hshift():
     # #ac1b5b: evrim sırasında (n._ev aktif) düğüm rengi geçici hue döndürmesiyle kayar
     assert "function hshift(" in TPL                 # hue döndürme yardımcısı
-    assert "n._ev>now())?hshift(" in TPL             # nc evrimde rengi kaydırır
+    assert "function hshift(" in TPL and "n._ev>now())?hshift(" not in TPL   # renk kayması kaldırıldı (sabit renk)
     assert "n._ev=now()+2200" in TPL                 # evolveFx damgası
