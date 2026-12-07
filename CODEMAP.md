@@ -46,7 +46,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
 - durum.py (134) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
-- evalset.py (319) ←2 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
+- evalgen.py (210) ←0 Genel yetenek (ezber-karşıtı) değerlendirme: SABİT cevaplı görevler ye
+- evalset.py (319) ←3 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
 - events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
 - evolution_engine.py (310) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
@@ -190,4 +191,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 181 kaynak, 254 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 182 kaynak, 255 test.
