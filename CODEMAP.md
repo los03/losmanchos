@@ -20,15 +20,16 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - apk_tools_v2.py (256) ←1 APK düzenleme — 3 kritik araç: overview, read_snippet, edit_snippet
 - ask_user.py (177) ←1 Kullaniciya seçenekli soru sor — gorev sonunda takilinca
 - async_exec.py (58) ←0 Async executor — paralel komut
-- autopilot.py (622) ←4 Otopilot + ortak görev panosu — GİT = SUNUCU
+- autopilot.py (622) ←5 Otopilot + ortak görev panosu — GİT = SUNUCU
 - autopull.py (109) ←1 OTO-ÇEKME — Termux, git'teki (claude/continue) değişiklikleri kendiliğ
 - budget.py (79) ←3 Gunluk token butcesi: state/meter.jsonl toplamindan TASARRUF/DUR durum
-- bugbounty.py (661) ←3 Bug bounty odaklı analiz — web, api, android, recon
+- bugbounty.py (661) ←4 Bug bounty odaklı analiz — web, api, android, recon
+- bugbounty_auto.py (104) ←0 TEK KOMUT otomatik bug bounty: hedefi ver, recon+kapsam+tarama+LLM ana
 - capabilities.py (173) ←3 Canlı yetenek envanteri + öz-denetim
 - claude_bridge.py (117) ←2 Claude köprüsü: ajan, LLM hatasında git üzerinden Claude'a (sohbetteki
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - claude_pulse.py (42) ←0 Claude'un o an ne yaptığını beyin sayfasına bildirir: boş 'pulse: ...'
-- client.py (607) ←18
+- client.py (607) ←19
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (395) ←6 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (29) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
@@ -108,8 +109,8 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - route_gate.py🔒 (186) ←0 Hakem kapisi: yerel model bir AMAC icin DeepSeek'e yetisti mi? Yetisti
 - router.py🔒 (130) ←2
 - safety.py (116) ←4
-- scanner.py (1057) ←2 Losmanchos - Genel guvenlik tarayici
-- scope.py (124) ←2 Bug bounty KAPSAM (scope) koruması: aktif tarama yalnızca program kaps
+- scanner.py (1057) ←3 Losmanchos - Genel guvenlik tarayici
+- scope.py (124) ←3 Bug bounty KAPSAM (scope) koruması: aktif tarama yalnızca program kaps
 - self_editor.py (213) ←2 Kendi kodunu güvenli şekilde düzenle
 - self_model.py (139) ←2 Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir
 - self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
@@ -192,4 +193,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 183 kaynak, 256 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 184 kaynak, 257 test.
