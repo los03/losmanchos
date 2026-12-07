@@ -142,6 +142,7 @@ def format_context(ctx: BugBountyContext) -> str:
 
 import shutil, subprocess, json
 from pathlib import Path
+from agent.scope import DEFAULT_RATE
 
 # --- Katman 1: Araç tespiti + kurulum ---
 _TOOL_CHECKS = {
@@ -361,9 +362,10 @@ def recon_gau(domain: str, log=print, limit=400) -> list:
     return (params + plain)[:limit]
 
 def recon_nuclei(targets, log=print, severity="low,medium,high,critical",
-                 timeout=600, limit=50) -> list:
+                 timeout=600, limit=50, rate=None) -> list:
     """nuclei ile zafiyet taraması (CVE/misconfig/exposure). Canlı URL listesini
     stdin'den verir, JSONL çıktıyı ayıklar. Bug bounty'de en çok ÖDEME getiren adım.
+    rate: istek/sn sınırı (nuclei -rl); None → scope.DEFAULT_RATE (program kuralını aşmamak için asla sınırsız değil).
     Dönen: [{"severity","template","name","url","type"}]."""
     if isinstance(targets, str):
         targets = [targets]
@@ -375,7 +377,8 @@ def recon_nuclei(targets, log=print, severity="low,medium,high,critical",
         return []
     try:
         p = subprocess.run(
-            ["nuclei", "-silent", "-jsonl", "-severity", severity, "-nc"],
+            ["nuclei", "-silent", "-jsonl", "-severity", severity, "-nc",
+             "-rl", str(int(rate or DEFAULT_RATE))],
             input="\n".join(targets), capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         log(f"  nuclei zaman aşımı ({timeout}s)")
@@ -565,7 +568,7 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         if not live:
             log("  nuclei: kapsamda canlı hedef yok, atlandı")
         log(f"  nuclei ({len(live)} host)...")
-        recon["nuclei"] = recon_nuclei(live[:25], log=log) if live else []
+        recon["nuclei"] = recon_nuclei(live[:25], log=log, rate=scope.rate_limit()) if live else []
         log(f"   nuclei bulgu: {len(recon['nuclei'])}")
 
     # 3) LLM analiz

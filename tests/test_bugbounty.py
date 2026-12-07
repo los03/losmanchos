@@ -165,3 +165,19 @@ def test_recon_gau_paramli_url_one_alinir(monkeypatch):
     assert len(res) == 3                     # tekil + geçerli
     assert res[0].endswith(("?q=1", "?id=5")) # paramlı URL'ler önce
     assert res[-1] == "http://a.com/static/x.js"
+
+
+def test_recon_nuclei_hiz_siniri_hep_verilir(monkeypatch):
+    import subprocess
+    from agent.scope import DEFAULT_RATE
+    monkeypatch.setattr(BB.shutil, "which", lambda x: "/bin/nuclei")
+    cmds = []
+
+    def fake(cmd, **k):
+        cmds.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+    monkeypatch.setattr(BB.subprocess, "run", fake)
+    BB.recon_nuclei(["http://a.com"])
+    BB.recon_nuclei(["http://a.com"], rate=4)
+    assert cmds[0][cmds[0].index("-rl") + 1] == str(DEFAULT_RATE)
+    assert cmds[1][cmds[1].index("-rl") + 1] == "4"

@@ -69,3 +69,13 @@ def test_domain_recon_kapsam_ve_nmap_korumasi(monkeypatch, tmp_path):
     monkeypatch.setattr(bb, "detect_tools", lambda: {"nmap": True})
     out = dom.recon("t.io", log=lambda *a: None)
     assert out["subdomains"] == ["a.t.io"] and called == [] and out["ports"] == []
+
+
+def test_hiz_siniri_varsayilan_ve_programdan(tmp_path):
+    from agent.scope import DEFAULT_RATE
+    assert Scope.default_for("a.io").rate_limit() == DEFAULT_RATE
+    assert Scope(["a.io"], rate=5).rate_limit() == 5
+    assert Scope(["a.io"], rate="x").rate_limit() == DEFAULT_RATE and Scope(["a.io"], rate=0).rate_limit() == DEFAULT_RATE
+    (tmp_path / "a.io.json").write_text(json.dumps({"in": ["*.a.io"], "rate": 3}), encoding="utf-8")
+    assert Scope.load("a.io", root=tmp_path).rate_limit() == 3
+    assert "hız=3/sn" in Scope.load("a.io", root=tmp_path).describe()

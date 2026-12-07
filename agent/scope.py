@@ -4,7 +4,8 @@ Neden: crt.sh/subfinder/wayback bulduğu host'lar programın kapsamında OLMAYAB
 alt alan). Kapsam dışına httpx/nmap/nuclei atmak program kuralı ihlali + yasal risk. Varsayılan KONSERVATİF:
 yalnız hedef alan adı ve alt alanları. Program kapsamı state/scope/<alan>.json ile genişletilir/daraltılır:
   {"in": ["*.example.com", "api.example.org", "203.0.113.0/24"],
-   "out": ["admin.example.com", "*.staging.example.com", "example.com/internal"]}
+   "out": ["admin.example.com", "*.staging.example.com", "example.com/internal"],
+   "rate": 5}   # (opsiyonel) program kuralı: saniyede en çok istek; yoksa DEFAULT_RATE
 Kural: OUT her zaman IN'i yener. '*.x' alt alanları kapsar (x'in kendisini DEĞİL); 'x' yalnız x'i.
 """
 import ipaddress
@@ -12,6 +13,8 @@ import json
 import re
 from pathlib import Path
 from urllib.parse import urlparse
+
+DEFAULT_RATE = 10     # konservatif: nuclei varsayılanı (150 rps) program kurallarını kolayca aşar
 
 
 def _host(s: str) -> str:
@@ -45,9 +48,17 @@ def _match_host(pat: str, host: str) -> bool:
 
 
 class Scope:
-    def __init__(self, inc=(), out=()):
+    def __init__(self, inc=(), out=(), rate=None):
         self.inc = [str(x).strip() for x in inc if str(x).strip()]
         self.out = [str(x).strip() for x in out if str(x).strip()]
+        try:
+            self.rate = int(rate) if rate is not None and int(rate) > 0 else None
+        except (TypeError, ValueError):
+            self.rate = None
+
+    def rate_limit(self) -> int:
+        """Aktif tarama hız sınırı (istek/sn): program kuralı varsa o, yoksa DEFAULT_RATE."""
+        return self.rate or DEFAULT_RATE
 
     @classmethod
     def default_for(cls, domain: str) -> "Scope":
@@ -61,7 +72,7 @@ class Scope:
         p = Path(root or "state/scope") / f"{d}.json"
         try:
             j = json.loads(p.read_text(encoding="utf-8"))
-            sc = cls(j.get("in") or [], j.get("out") or [])
+            sc = cls(j.get("in") or [], j.get("out") or [], j.get("rate"))
             if sc.inc:
                 return sc
         except Exception:
@@ -93,7 +104,7 @@ class Scope:
         return ok, drop
 
     def describe(self) -> str:
-        return f"kapsam: in={self.inc or '-'} out={self.out or '-'}"
+        return f"kapsam: in={self.inc or '-'} out={self.out or '-'} hız={self.rate_limit()}/sn"
 
 
 def _main(argv=None) -> int:
@@ -101,7 +112,7 @@ def _main(argv=None) -> int:
     import sys
     a = sys.argv[1:] if argv is None else list(argv)
     if len(a) < 2:
-        print(__doc__ and "kullanım: show <alan> | set <alan> --in a,b [--out c,d] | check <alan> <url>")
+        print(__doc__ and "kullanım: show <alan> | set <alan> --in a,b [--out c,d] [--rate N] | check <alan> <url>")
         return 1
     cmd, dom = a[0], a[1]
     if cmd == "set":
@@ -109,7 +120,10 @@ def _main(argv=None) -> int:
             return [x for x in a[a.index(flag) + 1].split(",") if x] if flag in a else []
         p = Path("state/scope") / f"{_host(dom) or dom}.json"
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps({"in": lst("--in"), "out": lst("--out")}, indent=2), encoding="utf-8")
+        doc = {"in": lst("--in"), "out": lst("--out")}
+        if "--rate" in a:
+            doc["rate"] = int(a[a.index("--rate") + 1])
+        p.write_text(json.dumps(doc, indent=2), encoding="utf-8")
         print("yazıldı:", p)
     sc = Scope.load(dom)
     if cmd == "check" and len(a) > 2:
