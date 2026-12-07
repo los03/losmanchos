@@ -40,3 +40,20 @@ def test_persona_override_prompta_yansir(loop, monkeypatch):
     persona.save({"ad": "Zeynep", "soyad": "Kod"}, base=config.CONFIG.base_dir)
     assert "Zeynep" in loop._identity_prefix()
     assert "Zeynep" in loop._system_prompt("full")
+
+
+def test_ilgili_skill_otomatik_yuklenir(loop, monkeypatch):
+    import config
+    from pathlib import Path
+    monkeypatch.setattr(config.CONFIG, "base_dir", Path(__file__).resolve().parent.parent)
+    loop._original_message = "bu web sayfasından veri çek ve markdown yap"
+    sp = loop._system_prompt("full")
+    assert "AKTİF SKILL" in sp
+
+
+def test_lean_istemde_skill_govdesi_yok(loop, monkeypatch):
+    import config
+    from pathlib import Path
+    monkeypatch.setattr(config.CONFIG, "base_dir", Path(__file__).resolve().parent.parent)
+    loop._original_message = "bu web sayfasından veri çek ve markdown yap"
+    assert "AKTİF SKILL" not in loop._system_prompt("chat")

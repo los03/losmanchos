@@ -45,6 +45,11 @@ def test_katalog_genisledi_ve_installed_bayragi():
                "postgres", "sequential-thinking", "everything"):
         assert ad in mcp_hub.CATALOG, ad
     assert len(mcp_hub.CATALOG) >= 14
+    for ad in ("firecrawl", "exa", "context7", "notion", "linear", "sentry"):
+        assert ad in mcp_hub.CATALOG, ad
+    assert mcp_hub.suggest("temiz markdown scrape")[0]["name"] == "firecrawl"
+    assert mcp_hub.suggest("güncel kütüphane dokümanı")[0]["name"] == "context7"
+    assert mcp_hub.suggest("semantik derin araştırma exa")[0]["name"] == "exa"
     # suggest kurulu-farkındalık bayrağı taşır
     s = mcp_hub.suggest("tarayıcı ile js sayfa render et")
     assert s and "installed" in s[0]

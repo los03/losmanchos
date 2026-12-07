@@ -44,6 +44,18 @@ CATALOG = {
                             "install": "npm install -g @modelcontextprotocol/server-sequential-thinking", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]},
     "everything": {"desc": "Referans/deneme sunucusu (tüm MCP özellikleri)", "kw": ["ornek", "referans", "deneme", "test", "everything"],
                    "install": "npm install -g @modelcontextprotocol/server-everything", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-everything"]},
+    "firecrawl": {"desc": "Web'i temiz Markdown olarak çeker (token-dostu scraping)", "kw": ["scrape", "markdown", "temiz", "firecrawl", "sayfa", "crawl", "icerik"],
+                  "install": "npm install -g firecrawl-mcp", "command": "npx", "args": ["-y", "firecrawl-mcp"]},
+    "exa": {"desc": "Derin/semantik web araması", "kw": ["derin arama", "exa", "semantik", "arastirma", "research", "kaynak"],
+            "install": "npm install -g exa-mcp-server", "command": "npx", "args": ["-y", "exa-mcp-server"]},
+    "context7": {"desc": "Güncel kütüphane/paket dokümanı", "kw": ["dokuman", "kutuphane", "context7", "api docs", "surum", "paket doc"],
+                 "install": "npm install -g @upstash/context7-mcp", "command": "npx", "args": ["-y", "@upstash/context7-mcp"]},
+    "notion": {"desc": "Notion sayfa/veritabanı işlemleri", "kw": ["notion", "not", "sayfa", "veritabani", "doc"],
+               "install": "npm install -g @notionhq/notion-mcp-server", "command": "npx", "args": ["-y", "@notionhq/notion-mcp-server"]},
+    "linear": {"desc": "Linear issue/görev yönetimi", "kw": ["linear", "issue", "gorev", "ticket", "sprint"],
+               "install": "npm install -g mcp-linear", "command": "npx", "args": ["-y", "mcp-linear"]},
+    "sentry": {"desc": "Sentry hata/log sorgulama", "kw": ["sentry", "hata", "log", "error", "crash", "izleme"],
+               "install": "npm install -g @sentry/mcp-server", "command": "npx", "args": ["-y", "@sentry/mcp-server"]},
 }
 
 

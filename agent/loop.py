@@ -146,9 +146,16 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         # Tembel skill index'i (sadece ad+açıklama; tam metin talep üzerine yüklenir)
         try:
             from agent import skillbook
-            _sk = skillbook.index(getattr(self, "_original_message", "") or "")
+            _msg = getattr(self, "_original_message", "") or ""
+            _sk = skillbook.index(_msg)
             if _sk and '{skills}' not in SYSTEM_BASE:
                 result += "\n\n" + _sk
+            if not lean and _msg:                       # en ilgili 1 skill'in TAM gövdesini otomatik yükle (≤1200 krk)
+                _top = skillbook.match(_msg, k=1)
+                if _top:
+                    _body = (skillbook.load(_top[0]) or "")[:1200]
+                    if _body:
+                        result += f"\n\n## AKTİF SKILL: {_top[0]}\n{_body}"
         except Exception:
             pass
         try:
