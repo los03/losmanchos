@@ -19,7 +19,7 @@ def _orb_src():
 def test_orb_yapi_arka_katman_ve_kapatma():
     assert T.index('id="orbw"') < T.index('<canvas id="c">')      # graf canvas'ının ARKASINDA
     assert "pointer-events:none" in T.split('id="orbcss"')[1].split("</style>")[0]
-    assert "/[?&]noorb/.test(location.search)" in T and "body.orboff #orbw{display:none}" in T
+    assert "/[?&]orb\\b/.test(location.search)" in T and "body.orboff #orbw{display:none}" in T  # orb varsayılan kapalı, ?orb açar
     assert T.count("<script>") == T.count("</script>")
 
 
