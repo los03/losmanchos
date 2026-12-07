@@ -4,6 +4,15 @@ import json
 import agent.bugbounty_auto as A
 
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _pano_izole(monkeypatch):
+    """Testler GERÇEK board/events.jsonl'a (ve sync=True ile git'e) görev yazmasın."""
+    monkeypatch.setattr("agent.autopilot.add_task", lambda text, **k: "test-id")
+
+
 def _stub_expert(monkeypatch, report="## r\n- [CRITICAL] x — http://t.io\n- [HIGH] y — http://t.io\n"):
     import agent.bugbounty as bb
     monkeypatch.setattr(bb, "run_expert_mode", lambda target, client, scanner, log=print: report)
