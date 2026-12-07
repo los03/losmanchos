@@ -871,3 +871,15 @@ def test_prompt_kod_baglamini_enjekte_eder(monkeypatch):
     _fake_cg(monkeypatch, nodes)
     p = bg._prompt("beyin_graph dosyası kaç satır", hist=None, node=None)
     assert "codegraph aracı" in p and "tools/beyin_graph.py" in p
+
+
+def test_cli_set_rm(monkeypatch, capsys):
+    cagri = {}
+    monkeypatch.setattr(bg, "custom_set", lambda spec: cagri.update(set=spec) or {"committed": True, "commit": "abc", "pushed": True, "name": spec.get("name", "")})
+    monkeypatch.setattr(bg, "custom_remove", lambda name: cagri.update(rm=name) or {"committed": True, "commit": "def", "pushed": True, "name": name})
+    assert bg.main(["set", '{"name":"x","color":"mavi"}']) == 0
+    assert cagri["set"] == {"name": "x", "color": "mavi"}
+    assert "x" in capsys.readouterr().out
+    assert bg.main(["rm", "x"]) == 0
+    assert cagri["rm"] == "x"
+    assert bg.main(["set", "bozuk-json"]) == 2   # geçersiz JSON -> hata, git'e dokunmaz

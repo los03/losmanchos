@@ -1173,6 +1173,18 @@ def main(argv=None):
         _maybe_start_evolve()
         serve(int(a[1]) if len(a) > 1 else 8099)
         return 0
+    if a and a[0] in ("set", "rm"):
+        try:
+            if a[0] == "rm":
+                g = custom_remove(" ".join(a[1:]))
+            else:
+                spec = json.loads(a[1]) if len(a) > 1 else {}
+                g = custom_set(spec)
+            print(_git_txt(g) + " · " + g.get("name", ""))
+            return 0
+        except (ValueError, json.JSONDecodeError) as e:
+            print("hata: %s" % e)
+            return 2
     out = Path(a[0]) if a else ROOT / "reports" / "beyin.html"
     data = build()
     data["changes"]["dirty"] = []  # statik görüntüde "commit edilmemiş" listesi commit sonrası eskir; yalnız --serve canlı gösterir

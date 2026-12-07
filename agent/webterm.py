@@ -322,8 +322,9 @@ def _plain(s):
     return _ANSI.sub("", s).replace("\r\n", "\n").replace("\r", "")
 
 
-_HINT = ("[beyin sohbeti; kısa yanıtla] %sGrafa nokta eklemek/silmek için: python -c \"from tools.beyin_graph import custom_set, custom_remove; "
-         "custom_set({'name':'ad','color':'mavi','shape':'circle|triangle|square|diamond|hex|star','glow':True,'links':['agent.loop']})\". İstek: ")
+_HINT = ("[beyin sohbeti; kısa yanıtla] %sYalnızca kullanıcı AÇIKÇA graf düğümü isterse: "
+         "python -m tools.beyin_graph set '{\"name\":\"ad\",\"color\":\"mavi\",\"shape\":\"circle|triangle|square|diamond|hex|star\",\"glow\":true,\"links\":[\"agent.loop\"]}' "
+         "(silmek: python -m tools.beyin_graph rm ad). Başka istekte graf adımı EKLEME. İstek: ")
 
 
 def chat_log(q, a, path=None, keep=200):
