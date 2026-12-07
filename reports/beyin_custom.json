@@ -1,9 +1,3 @@
 {
- "nodes": [
-  {
-   "name": "deneme_cli",
-   "color": "#0a84ff",
-   "shape": "star"
-  }
- ]
+ "nodes": []
 }
