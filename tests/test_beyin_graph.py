@@ -883,3 +883,17 @@ def test_cli_set_rm(monkeypatch, capsys):
     assert bg.main(["rm", "x"]) == 0
     assert cagri["rm"] == "x"
     assert bg.main(["set", "bozuk-json"]) == 2   # geçersiz JSON -> hata, git'e dokunmaz
+
+
+def test_template_yakilmis_altyazi_short_gated():
+    # Muted izleyici için yakılmış altyazı (video retention): yalnız SHORT, ?noaltyazi kapatır.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert 'cap.id="cap"' in html                       # altyazı elemanı
+    assert "YAKILMIŞ ALTYAZI" in html
+    assert "/[?&]noaltyazi\\b/.test(location.search)" in html   # kapatma anahtarı
+    # SHORT dışı (canlı yapıt) altyazı oluşturmaz
+    blk = html.split("YAKILMIŞ ALTYAZI")[1][:400]
+    assert 'typeof SHORT==="undefined"||!SHORT' in blk
+    # stageShow'a bağlı (her adımda metin)
+    assert "STGM[step]" in html
