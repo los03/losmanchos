@@ -144,3 +144,24 @@ def test_rapor_nuclei_info_dusuk_rapora_girmez():
 def test_rapor_client_yoksa_bos():
     nuc = [{"severity": "high", "template": "x", "name": "y", "url": "z", "type": "http"}]
     assert BB.write_bug_report("http://a.com", [], None, nuclei=nuc) == ""
+
+
+# --- recon_gau (ağsız) ---
+def test_recon_gau_arac_yoksa_bos(monkeypatch):
+    monkeypatch.setattr(BB.shutil, "which", lambda n: None)
+    assert BB.recon_gau("a.com") == []
+
+
+def test_recon_gau_paramli_url_one_alinir(monkeypatch):
+    monkeypatch.setattr(BB.shutil, "which", lambda n: "/usr/bin/gau")
+    monkeypatch.setattr(BB, "_run", lambda *a, **k: "\n".join([
+        "http://a.com/static/x.js",
+        "http://a.com/search?q=1",
+        "http://a.com/static/x.js",   # tekrar → tekilleşir
+        "noturl",
+        "http://a.com/p?id=5",
+    ]))
+    res = BB.recon_gau("a.com")
+    assert len(res) == 3                     # tekil + geçerli
+    assert res[0].endswith(("?q=1", "?id=5")) # paramlı URL'ler önce
+    assert res[-1] == "http://a.com/static/x.js"

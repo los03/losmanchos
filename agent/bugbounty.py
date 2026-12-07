@@ -344,6 +344,22 @@ def recon_katana(target: str, log=print, limit=200) -> list:
     out = _run(["katana", "-u", target, "-silent", "-d", "2", "-jc"], timeout=180, log=log)
     return [l.strip() for l in out.splitlines() if l.strip()][:limit]
 
+def recon_gau(domain: str, log=print, limit=400) -> list:
+    """gau (getallurls): wayback + commoncrawl + otx + urlscan — wayback'ten çok daha
+    geniş URL/endpoint havuzu. Saldırı yüzeyi keşfini nuclei dışına genişletir."""
+    if not domain or not shutil.which("gau"):
+        return []
+    out = _run(["gau", "--subs", "--threads", "5", domain], timeout=120, log=log)
+    urls = [l.strip() for l in out.splitlines() if l.strip().startswith("http")]
+    # tekilleştir, parametreli (?=) olanları öne al (test için değerli)
+    seen, params, plain = set(), [], []
+    for u in urls:
+        if u in seen:
+            continue
+        seen.add(u)
+        (params if "?" in u and "=" in u else plain).append(u)
+    return (params + plain)[:limit]
+
 def recon_nuclei(targets, log=print, severity="low,medium,high,critical",
                  timeout=600, limit=50) -> list:
     """nuclei ile zafiyet taraması (CVE/misconfig/exposure). Canlı URL listesini
@@ -503,6 +519,14 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
 
     log("  wayback...")
     recon["wayback"] = recon_wayback(domain, log=log)
+
+    if tools.get("gau"):
+        log("  gau (geniş URL havuzu)...")
+        gau_urls = recon_gau(domain, log=log)
+        # wayback ile birleştir, tekilleştir (sıra korunur: gau paramlı URL'leri öne alır)
+        _seen = set(recon["wayback"])
+        recon["wayback"].extend(u for u in gau_urls if not (u in _seen or _seen.add(u)))
+        log(f"   toplam URL: {len(recon['wayback'])}")
 
     if tools.get("nmap"):
         log("  nmap...")
