@@ -42,3 +42,13 @@ def test_kopyala_sirayla(tmp_path, monkeypatch):
     monkeypatch.setattr(P.subprocess, "run", lambda c, input=None, **k: got.append(input.decode()))
     P.kopyala(str(f), _input=lambda m: "")
     assert got[0].endswith("#Shorts") and len(got) == 4 and "Which task" in got[3]
+
+
+def test_title_hook_fallback_slug_degil():
+    import tools.yt_paket as Y
+    # baslik yoksa hook kullanılır (slug DEĞİL) — CTR için
+    assert Y._title({"ad": "hata-avi", "hook": "Why does AI fail?"}) == "Why does AI fail? #Shorts"
+    # baslik varsa o önceliklidir
+    assert Y._title({"ad": "x", "hook": "h", "baslik": "B"}) == "B #Shorts"
+    # ikisi de yoksa slug
+    assert Y._title({"ad": "sadece-slug"}) == "sadece-slug #Shorts"

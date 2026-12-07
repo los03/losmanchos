@@ -1,0 +1,88 @@
+name: ShortDaily
+# Her gün OTOMATİK bir dikey (9:16) Short üretir: senaryo gün-sırasına göre döner (tekrar yok),
+# video + hazır YouTube paketi (başlık/açıklama/hashtag) + kapak üretilir.
+# Amaç: düzenli içerik = izleyici = gelir. Kullanıcı sadece artifact'i indirip yükler.
+# Çıktı: artifact `daily-short` + `daily-short` dalı (mp4 + .txt paket + kapak).
+on:
+  schedule:
+    - cron: "41 13 * * *"   # her gün 13:41 UTC (jitter: :00 ve 6-9 PT sıkışmasından uzak)
+  workflow_dispatch:
+    inputs:
+      senaryo: { description: "Senaryo (boş = güne göre otomatik seç)", default: "" }
+      seconds: { description: "Süre (sn, en çok 178)", default: "150" }
+      hiz: { description: "Hız çarpanı (0.3 yavaş … 1 hızlı)", default: "0.3" }
+permissions:
+  contents: write
+concurrency:
+  group: short-daily
+  cancel-in-progress: false
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/continue }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt
+      - id: pick
+        name: Senaryo seç (güne göre döner)
+        env:
+          MANUAL: ${{ github.event.inputs.senaryo }}
+        run: |
+          python3 - <<'PY'
+          import json, datetime, os
+          # caption-hazır senaryolar (yt_paket kaynağı): hem render edilir hem YouTube paketi üretilir
+          d = json.load(open("tools/senaryolar.json", encoding="utf-8"))
+          names = [x["ad"] for x in d if x.get("ad")]
+          man = (os.environ.get("MANUAL") or "").strip()
+          if man and man in names:
+              s = man
+          else:
+              doy = datetime.date.today().timetuple().tm_yday
+              s = names[doy % len(names)] if names else "hata-avi"
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"senaryo={s}\n")
+          print("seçilen senaryo:", s)
+          PY
+      - run: python -m tools.beyin_demo reports/beyin-demo.html
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.49.1-${{ runner.os }}
+      - run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg fonts-noto-color-emoji
+      - name: Video render
+        env:
+          VIDEO_S: ${{ steps.pick.outputs.senaryo }}
+          VIDEO_HIZ: ${{ github.event.inputs.hiz || '0.3' }}
+        run: node tools/render_short.mjs reports/beyin-demo.html "reports/daily-${{ steps.pick.outputs.senaryo }}.mp4" ${{ github.event.inputs.seconds || 150 }}
+      - name: YouTube paketi (başlık/açıklama/hashtag)
+        run: python -m tools.yt_paket paket "${{ steps.pick.outputs.senaryo }}" > "reports/daily-${{ steps.pick.outputs.senaryo }}.txt" || true
+      - name: Kapak üret + mp4'a göm
+        run: |
+          pip install -q pillow
+          python -m tools.kapak "${{ steps.pick.outputs.senaryo }}" "reports/kapak-${{ steps.pick.outputs.senaryo }}.png" || echo "::warning::kapak üretilemedi"
+          python -m tools.kapak --gom "reports/daily-${{ steps.pick.outputs.senaryo }}.mp4" "reports/kapak-${{ steps.pick.outputs.senaryo }}.png" || echo "::warning::kapak gömülemedi"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-short
+          path: |
+            reports/daily-*.mp4
+            reports/daily-*.txt
+            reports/kapak-*.png
+          if-no-files-found: warn
+      - name: daily-short dalına yaz (temiz klasör, tek commit)
+        run: |
+          set -e
+          d=$(mktemp -d)
+          cp reports/daily-*.mp4 "$d"/ 2>/dev/null || true
+          cp reports/daily-*.txt "$d"/ 2>/dev/null || true
+          cp reports/kapak-*.png "$d"/ 2>/dev/null || true
+          echo "Son güncelleme: $(date -u) · senaryo: ${{ steps.pick.outputs.senaryo }}" > "$d/README.txt"
+          cd "$d"; git init -q; git config user.name github-actions; git config user.email actions@users.noreply.github.com
+          git add -A; git commit -qm "daily-short ${{ github.run_id }} (${{ steps.pick.outputs.senaryo }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/daily-short
