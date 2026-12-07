@@ -92,4 +92,4 @@ Sandbox'tan DEĞİL, GitHub Actions'tan (live.yml / live-guard.yml). Ayrıntı: 
 ## MCP
 - agent/mcp_server.py: projeyi MCP sunucusu olarak açar (stdio/http, izin listeli).
 - agent/mcp_client.py: mcp.json'daki harici sunuculara bağlanır (McpManager.call('sunucu.arac', args)); allow listesi, zaman aşımı korumalı.
-- agent/mcp_hub.py: katalog(20) + suggest(metin) + ensure(ad) + create_server(ad, aciklama) (agent/mcp_servers/<ad>.py şablonu). CLI: `python -m agent.mcp_hub suggest "<görev>"` (≤2 ilgili MCP), `ensure <ad> [--kur]`, `liste`. Loop istemi görev başına en ilgili skill'i (AKTİF SKILL) + ≤2 MCP'yi (İLGİLİ MCP) otomatik yüzeye çıkarır.
+- agent/mcp_hub.py: katalog(21) + suggest(metin) + ensure(ad) + create_server(ad, aciklama) (agent/mcp_servers/<ad>.py şablonu). CLI: `python -m agent.mcp_hub suggest "<görev>"` (≤2 ilgili MCP), `ensure <ad> [--kur]`, `liste`. Loop istemi görev başına en ilgili skill'i (AKTİF SKILL) + ≤2 MCP'yi (İLGİLİ MCP) otomatik yüzeye çıkarır.

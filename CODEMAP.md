@@ -84,7 +84,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - loop_prompts_en.py (81) ←1 English (token-cheaper) twin of loop_prompts.SYSTEM_BASE. Internal lan
 - loop_ui.py (118) ←1 AgentLoop parcasi: Arayuz komutlari ve yardimcilar
 - mcp_client.py (156) ←1 LOSMANCHOS MCP istemcisi: bağımlılıksız, elle JSON-RPC 2.0 (stdio)
-- mcp_hub.py (208) ←2 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
+- mcp_hub.py (211) ←2 MCP hub: katalog + öneri + kurulum komutu + şablondan yeni MCP sunucus
 - mcp_server.py (226) ←0 LOSMANCHOS MCP sunucusu: bağımlılıksız (Termux dostu), elle JSON-RPC 2
 - memory.py (306) ←4
 - method.py (882) ←3 MethodRunner — uzmanlik metodolojisini adim adim uygulayan genel motor

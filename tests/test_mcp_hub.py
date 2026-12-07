@@ -72,3 +72,12 @@ def test_cli(capsys):
     assert mcp_hub._cli(["liste"]) == 0
     assert "context7" in capsys.readouterr().out
     assert mcp_hub._cli([]) == 0            # yardım
+
+
+def test_rea_katalogda_ve_surum_sabit():
+    from agent import mcp_hub
+    e = mcp_hub.CATALOG["rea"]
+    assert e["command"] == "npx" and e["args"][-1] == "mcp"
+    assert any(a.startswith("rea-agents@") and a[len("rea-agents@"):][0].isdigit() for a in e["args"])   # @latest değil, sabit sürüm
+    assert "rea-agents@" in e["install"]
+    assert mcp_hub.suggest("binary decompile et tersine")[0]["name"] == "rea"

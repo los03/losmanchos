@@ -32,4 +32,5 @@ Hedef/hash · yöntem · bulgular (kanıtlı) · belirsizler · sınırlar (ne Y
 ## Losmanchos'ta
 - Termux araçları (varsa): `file`, `strings`, `readelf`, `objdump`, `unzip`, `jadx`, `apktool`, `node` (asar için `npx asar extract`). Yoksa İHTİYAÇ bildir (kurulum), olmayan aracı "kullandım" deme.
 - Android paketleri için ayrıca `apk-tersine` skili var; bu skill genel çerçeve ve kanıt disiplini.
-- Resmî REA (MCP sunucusu, ayrı kurulum): `/plugin marketplace add morluto/rea`. Skill tek başına araç eklemez; MCP olmadan yukarıdaki elle yol geçerli.
+- Resmî REA MCP sunucusu (npm `rea-agents`, MIT; yalnız github.com/morluto/rea / npm paketi resmîdir, benzer adlı repo/kopya indirme): `python -m agent.mcp_hub ensure rea --kur` (sürüm sabit 6.10.1; Node>=22 gerekir; ~220 MB). Önce `rea doctor` (salt-okunur) ne eksik gösterir. Statik JS/Electron analizi motor istemez; native decompile Ghidra+JDK ister (Termux'ta çoğunlukla YOK → İHTİYAÇ bildir). Kurulu değilse yukarıdaki elle yol geçerli.
+- `rea setup` agent yapılandırma dosyalarını yeniden yazar: otomatik çalıştırma, kullanıcıya sor.

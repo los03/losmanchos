@@ -16,6 +16,9 @@ SERVERS_DIR = ROOT / "agent" / "mcp_servers"
 _NAME = re.compile(r"^[a-z][a-z0-9_]{1,30}$")
 
 CATALOG = {
+    "rea": {"desc": "REA: derlenmiş yazılımı (ikili, Electron/JS, paket) decompile edip kanıtlı çözümler — YALNIZ yetkili hedef; Node>=22 ister, yerel native analiz Ghidra/JDK ister",
+            "kw": ["rea", "tersine", "decompile", "disassemble", "binary", "ikili", "electron", "asar", "reverse", "firmware"],
+            "install": "npm install --global rea-agents@6.10.1", "command": "npx", "args": ["-y", "rea-agents@6.10.1", "mcp"]},
     "github": {"desc": "GitHub repo, issue, PR, commit işlemleri", "kw": ["github", "repo", "issue", "pr", "pull", "commit", "branch", "dal"],
                "install": "npm install -g @modelcontextprotocol/server-github", "command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"]},
     "filesystem": {"desc": "Dosya okuma/yazma/arama", "kw": ["dosya", "file", "klasor", "dizin", "oku", "yaz", "ara"],
