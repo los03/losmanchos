@@ -40,3 +40,17 @@ def test_genis_alan_ve_tek_satir(tmp_path):
     assert len({t["id"] for t in ts}) >= 10                # çok alanlı
     for t in ts:
         assert "\n" not in evalgen.E._prompt(t, str(tmp_path))
+
+
+def test_evrim_kapisi_genel_skor_asiri_uyumu_reddeder():
+    from agent.evolution_engine import is_improvement
+    b = {"score": 0.8, "tests_failed": 0, "genel_score": 0.9}
+    assert not is_improvement(b, {"score": 0.95, "tests_failed": 0, "genel_score": 0.6})   # sabit↑ genel↓ = aşırı uyum
+    assert is_improvement(b, {"score": 0.85, "tests_failed": 0, "genel_score": 0.85})      # tolerans içi
+    assert is_improvement({"score": 0.8}, {"score": 0.8, "tests_failed": 0})               # ölçüm yok: eski davranış
+
+
+def test_eval_yml_genel_kosu_var():
+    import pathlib
+    y = pathlib.Path(".github/workflows/eval.yml").read_text(encoding="utf-8")
+    assert "agent.evalgen run" in y and "eval_genel.jsonl" in y

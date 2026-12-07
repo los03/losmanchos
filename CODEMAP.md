@@ -49,7 +49,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - evalgen.py (210) ←0 Genel yetenek (ezber-karşıtı) değerlendirme: SABİT cevaplı görevler ye
 - evalset.py (319) ←3 Yetenek degerlendirme seti: ajan GERCEKTEN daha mi iyi oluyor?
 - events.py (33) ←1 Event bus — plugin'ler her şeyi dinleyebilir
-- evolution_engine.py (310) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
+- evolution_engine.py (318) ←6 Evrim motoru: FITNESS (uygunluk skoru) + VERSİYON SOYAĞACI (nesiller)
 - evolution_gate.py🔒 (33) ←1 Kullanıcı onay kapısı. Terminal + bildirim
 - evolution_intent.py (79) ←0 Evrim niyeti tespiti — LLM'e sorar, kalıp kullanmaz
 - evolve_diag.py (123) ←1 Evrimin GÖZÜ + HAFIZASI: boşta oto-evrim LLM'ine uydurma fikir yerine

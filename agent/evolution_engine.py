@@ -225,10 +225,18 @@ def rollback_plan(gen: int) -> dict:
             "inspect_cmd": f"git diff {head}..HEAD"}
 
 
+GENEL_TOL = 0.1          # genel skor düşüş toleransı (seed başına varyans: 11 görev)
+
+
 def is_improvement(before: dict, after: dict) -> bool:
     """after, before'dan en az eşit mi (test KIRMADI ve fitness düşmedi)?
     Organizma kuralı: işe yaramayan (fitness düşüren) mutasyon KABUL EDİLMEZ."""
     if after.get("tests_failed", 0) > 0:
+        return False
+    # GENEL yetenek (agent.evalgen, ezber-karşıtı) iki tarafta da ölçüldüyse: sabit set/test iyileşirken
+    # genel skor belirgin düşüyorsa aşırı uyum -> reddet. Ölçüm yoksa eski davranış (geriye uyumlu).
+    bg, ag = before.get("genel_score"), after.get("genel_score")
+    if bg is not None and ag is not None and ag < bg - GENEL_TOL:
         return False
     return after.get("score", 0) >= before.get("score", 0)
 
