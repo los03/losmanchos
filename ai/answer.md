@@ -5,7 +5,7 @@
 
 ## Soru
 
-Merhaba, tek cümlede kendini tanıt.
+Merhaba! Kendini tek cümleyle tanıt. (deneme 3)
 
 ## Cevap
 
