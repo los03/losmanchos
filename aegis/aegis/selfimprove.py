@@ -5,7 +5,7 @@ from pathlib import Path
 from . import policy
 def pytest_runner(cwd, timeout=300):
     t = time.time()
-    p = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    p = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"], cwd=cwd, capture_output=True, text=True, timeout=timeout, env={**__import__("os").environ, "PYTHONDONTWRITEBYTECODE": "1"})
     m = re.search(r"(\d+) passed", p.stdout)
     return p.returncode, int(m.group(1)) if m else 0, round(time.time() - t, 2)
 class SelfImprovement:
@@ -30,6 +30,7 @@ class SelfImprovement:
         d, p = self._copy()
         try:
             brc, bpass, bdur = self.runner(p)  # önceki sürüm
+            for pc in p.rglob("__pycache__"): shutil.rmtree(pc, ignore_errors=True)  # eski bytecode değerlendirmeyi yanıltmasın
             for path, content in changes.items():
                 f = p / path; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(content)
             nrc, npass, ndur = self.runner(p)
