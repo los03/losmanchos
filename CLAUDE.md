@@ -48,6 +48,14 @@ Bu kurallar hem insan hem kod ajanı için: gereksiz tur/çıktı = maliyet.
 6. **Tek amaç/tur.** Aynı turda hem büyük keşif hem büyük feature şişirmesi yok.
 7. **HANDOFF kısa.** Her oturum sonu 3–8 satır; roman yazma.
 
+## TOKEN & ARAÇ TASARRUFU PROTOKOLÜ (zorunlu, her oturum)
+1. Giriş/nezaket/kapanış cümlesi yok; doğrudan sonuç. Kısa, net, emir kipi. Tekrar yok.
+2. Tüm Skill/MCP/araç şemasını bağlamda tutma. Görev başına en uygun **≤2 skill + ≤2 MCP/araç** seç (skillbook.match/mcp_hub.suggest ile), iş bitince bağlamdan düşür. Seçilmeyenin detayını yükleme.
+3. Büyük araç/MCP/komut çıktısını HAM alma; filtrele/özetle, yalnız gerekli alan (`hizli kos/fark`, dar okuma, graf sorgusu).
+4. Kod/JSON/çıktıda gereksiz yorum/boşluk/süs yok.
+5. Olmayan aracı "kullandım" deme; yoksa İHTİYAÇ bildir (kurulum/anahtar).
+6. Uzun geçmişte eski turları özetle, yalnız güncel bağlamı tut.
+
 ## KURALLAR (bozma)
 - **Hakem dosyaları** (`CONFIG.judge_files`: guard.py, selfheal.py, agent/handoff.py,
   self_test.py, test_runner.py, evolution_gate.py, self_tools.py) ajan tarafından
