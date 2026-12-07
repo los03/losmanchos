@@ -498,6 +498,9 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
     u = urlparse(target if "://" in target else "http://" + target)
     domain = u.netloc.split(":")[0]
     log(f"\n🔬 UZMAN MODU: {domain}")
+    from agent.scope import Scope
+    scope = Scope.load(domain)
+    log(f"  🛡 {scope.describe()}")
 
     # 1) Araçları hazırla
     log("\n[1/4] Araç kontrolü...")
@@ -516,6 +519,10 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         log("  subfinder...")
         recon["subdomains"].extend(recon_subfinder(domain, log=log))
     recon["subdomains"] = sorted(set(recon["subdomains"]))
+    recon["subdomains"], _d = scope.filter(recon["subdomains"])
+    if _d:
+        log(f"  🛡 kapsam dışı {len(_d)} alt alan ATLANDI (örn: {_d[:3]})")
+    recon["scope_dropped"] = list(_d)
 
     log("  wayback...")
     recon["wayback"] = recon_wayback(domain, log=log)
@@ -527,8 +534,13 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
         _seen = set(recon["wayback"])
         recon["wayback"].extend(u for u in gau_urls if not (u in _seen or _seen.add(u)))
         log(f"   toplam URL: {len(recon['wayback'])}")
+    recon["wayback"], _dw = scope.filter(recon["wayback"])
+    if _dw:
+        log(f"  🛡 kapsam dışı {len(_dw)} URL elendi")
 
-    if tools.get("nmap"):
+    if tools.get("nmap") and not scope.allows(domain):
+        log("  🛡 nmap: ana alan kapsam dışı, atlandı")
+    elif tools.get("nmap"):
         log("  nmap...")
         recon["ports"] = recon_nmap(domain, log=log)
 
@@ -547,8 +559,13 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
                 live.append(tok[0])
         if not live:
             live = [target if "://" in target else "http://" + domain]
+        live, _d2 = scope.filter(live)
+        if _d2:
+            log(f"  🛡 kapsam dışı {len(_d2)} canlı URL nuclei'den ATLANDI")
+        if not live:
+            log("  nuclei: kapsamda canlı hedef yok, atlandı")
         log(f"  nuclei ({len(live)} host)...")
-        recon["nuclei"] = recon_nuclei(live[:25], log=log)
+        recon["nuclei"] = recon_nuclei(live[:25], log=log) if live else []
         log(f"   nuclei bulgu: {len(recon['nuclei'])}")
 
     # 3) LLM analiz
@@ -611,6 +628,8 @@ def parallel_recon(domain: str, tools: dict = None, log=print,
     tools = tools or {}
     timeouts = timeouts or {"crtsh": 25, "wayback": 35, "nmap": 60}
     out = {"subdomains": [], "wayback": [], "ports": []}
+    from agent.scope import Scope
+    scope = Scope.load(domain)
 
     jobs = {}
     ex = _cf.ThreadPoolExecutor(max_workers=3)
@@ -619,7 +638,7 @@ def parallel_recon(domain: str, tools: dict = None, log=print,
                               timeouts["crtsh"])
         jobs["wayback"] = (ex.submit(recon_wayback, domain, log=lambda *a: None),
                            timeouts["wayback"])
-        if tools.get("nmap"):
+        if tools.get("nmap") and scope.allows(domain):
             jobs["ports"] = (ex.submit(recon_nmap, domain, log=lambda *a: None),
                              timeouts["nmap"])
         for key, (fut, to) in jobs.items():
@@ -634,4 +653,8 @@ def parallel_recon(domain: str, tools: dict = None, log=print,
                 log(f"   {key}: hata ({type(e).__name__})")
     finally:
         ex.shutdown(wait=False)
+    for k in ("subdomains", "wayback"):                       # kapsam dışı bulguları ele
+        out[k], _d = scope.filter(out[k])
+        if _d:
+            log(f"   🛡 {k}: kapsam dışı {len(_d)} öğe elendi")
     return out

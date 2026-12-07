@@ -33,6 +33,8 @@ def recon(target: str, client=None, log=print) -> dict:
     tools = detect_tools()
     out = {"target": target, "domain": domain,
            "subdomains": [], "wayback": [], "ports": []}
+    from agent.scope import Scope
+    scope = Scope.load(domain)
 
     try:
         out["subdomains"] = recon_crtsh(domain, log=log)
@@ -46,7 +48,12 @@ def recon(target: str, client=None, log=print) -> dict:
     except Exception as e:
         log(f"  wayback hata: {e}")
 
-    if tools.get("nmap"):
+    for _k in ("subdomains", "wayback"):                       # kapsam dışını ele (aktif araçlara gitmesin)
+        out[_k], _d = scope.filter(out[_k])
+        if _d:
+            log(f"  🛡 {_k}: kapsam dışı {len(_d)} öğe elendi")
+
+    if tools.get("nmap") and scope.allows(domain):
         try:
             out["ports"] = recon_nmap(domain, log=log)
             log(f"  nmap: {len(out['ports'])} port")

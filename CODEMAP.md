@@ -23,7 +23,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - autopilot.py (622) ←4 Otopilot + ortak görev panosu — GİT = SUNUCU
 - autopull.py (109) ←1 OTO-ÇEKME — Termux, git'teki (claude/continue) değişiklikleri kendiliğ
 - budget.py (79) ←3 Gunluk token butcesi: state/meter.jsonl toplamindan TASARRUF/DUR durum
-- bugbounty.py (638) ←3 Bug bounty odaklı analiz — web, api, android, recon
+- bugbounty.py (661) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (173) ←3 Canlı yetenek envanteri + öz-denetim
 - claude_bridge.py (117) ←2 Claude köprüsü: ajan, LLM hatasında git üzerinden Claude'a (sohbetteki
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
@@ -43,7 +43,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - diary.py (89) ←3 Oturum günlüğü (diary) — oturumlar ARASI kalıcı hafıza
 - doctor.py (241) ←1 Kurulum/sağlık tanısı (Hermes 'doctor' esinli): `python -m agent.docto
 - domains/__init__.py⚡ (76) ←0 Domain registry — otomatik keşif
-- domains/bugbounty/__init__.py⚡ (99) ←0 Bug bounty domain eklentisi
+- domains/bugbounty/__init__.py⚡ (106) ←0 Bug bounty domain eklentisi
 - durum.py (134) ←0 Tek komutla kısa durum özeti (token tasarrufu): python -m agent.durum
 - errfix.py (126) ←1 Komut hatasi siniflandirma + kendini onaran calistirma
 - evalgen.py (210) ←0 Genel yetenek (ezber-karşıtı) değerlendirme: SABİT cevaplı görevler ye
@@ -109,6 +109,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - router.py🔒 (130) ←2
 - safety.py (116) ←4
 - scanner.py (1057) ←2 Losmanchos - Genel guvenlik tarayici
+- scope.py (124) ←2 Bug bounty KAPSAM (scope) koruması: aktif tarama yalnızca program kaps
 - self_editor.py (213) ←2 Kendi kodunu güvenli şekilde düzenle
 - self_model.py (139) ←2 Ajanın kendi kod tabanının haritası. LLM'e enjekte edilir
 - self_test.py🔒 (104) ←1 Kod değişikliği sonrası otomatik test
@@ -191,4 +192,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 182 kaynak, 255 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 183 kaynak, 256 test.
