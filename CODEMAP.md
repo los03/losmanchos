@@ -4,7 +4,7 @@ Düğüm başına 1 satır: `dosya (satır) ←kullanan sayısı — özet`. �
 Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impact|find ...`. Yenile: `build`.
 
 ## (kök)
-- config.py (159) ←75
+- config.py (162) ←75
 - gizli_pdf.py (29) ←0
 - guard.py🔒 (374) ←0 LOS bekçisi: losmanchos.py'yi alt süreçte çalıştırır, çökerse programı
 - losmanchos.py (681) ←2
@@ -23,12 +23,12 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - autopilot.py (622) ←4 Otopilot + ortak görev panosu — GİT = SUNUCU
 - autopull.py (109) ←1 OTO-ÇEKME — Termux, git'teki (claude/continue) değişiklikleri kendiliğ
 - budget.py (79) ←3 Gunluk token butcesi: state/meter.jsonl toplamindan TASARRUF/DUR durum
-- bugbounty.py (534) ←3 Bug bounty odaklı analiz — web, api, android, recon
+- bugbounty.py (638) ←3 Bug bounty odaklı analiz — web, api, android, recon
 - capabilities.py (173) ←3 Canlı yetenek envanteri + öz-denetim
 - claude_bridge.py (117) ←2 Claude köprüsü: ajan, LLM hatasında git üzerinden Claude'a (sohbetteki
 - claude_client.py (159) ←1 Claude Code (claude CLI) tabanlı LLM istemcisi — DeepSeek'e alternatif
 - claude_pulse.py (42) ←0 Claude'un o an ne yaptığını beyin sayfasına bildirir: boş 'pulse: ...'
-- client.py (585) ←18
+- client.py (607) ←18
 - code_memory.py (103) ←2 Kod evrim hafızası — başarılı patch'ler, desenler
 - codegraph.py (395) ←6 Kod grafı: her .py dosyası bir DÜĞÜM, importlar KENAR
 - commands_help.py (29) ←1 Komut referansı (/komutlar): tüm slash komutları tek bakışta
@@ -69,7 +69,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - kapasite_bus.py (215) ←2 Kapasite veri yolu — oturumlar birbirinin yeteneklerini GitHub uzerind
 - lang.py (41) ←0
 - learned_router.py (162) ←2 Öğrenme-katmanı-önce yönlendirme: LLM'i olabildiğince AZ kullan
-- livesync.py (209) ←13 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
+- livesync.py (209) ←14 Canlı git senkronu — ajanın Termux'ta yaptığı HER ŞEY anında claude/co
 - local_client.py (98) ←3 Yerel model istemcisi: OpenAI uyumlu /v1/chat/completions (llama.cpp `
 - loop.py (883) ←3
 - loop_bugbounty.py (614) ←1 AgentLoop parcasi: Bug bounty kisayolu, oz elestiri ve MethodRunner sa
@@ -128,7 +128,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - tools.py (78) ←3
 - toolsets.py (177) ←4 Toolset sistemi: adlandırılmış araç grupları (Hermes Agent esinli, sıf
 - web_search.py (111) ←2 Internet aramasi — GitHub, Wikipedia, DuckDuckGo
-- webterm.py (861) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
+- webterm.py (862) ←0 BİRLEŞİK ARAYÜZ — beyin sayfası (nöron ekranı) + losmanchos.py REPL'i
 
 ## scripts
 - ask_once.py (60) ←0 Tek-atış: soruyu AgentLoop'a sor (losmanchos.py ile AYNI ajan), temiz
@@ -142,7 +142,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - backup.py⚡ (117) ←2
 - beyin_demo.py⚡ (151) ←0 Beyin sayfası DEMO'su: gerçek repo grafı + sahte mesaj yolculukları (T
 - beyin_events.py⚡ (71) ←3 Beyin sayfası için hafif olay günlüğü: state/beyin_events.jsonl (yalnı
-- beyin_graph.py⚡ (1189) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
+- beyin_graph.py⚡ (1201) ←2 Beyin grafı: bütün repo = nöronlar (modüller), sinapslar (import), ara
 - board_graph.py⚡ (122) ←0 Görev grafı: board/events.jsonl + git log -> düğüm/kenar JSON ve tek d
 - claude_watch.py⚡ (90) ←0 Claude tarafı araçları (sohbetteki Claude kullanır; ajan agent/claude_
 - code_tools.py⚡ (27) ←0 Kod tabaninda hedefli calisma araclari — ajana 'benim gibi dusunmeyi'
@@ -182,7 +182,7 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - video_kontrol.py⚡ (112) ←0 tools/video_kontrol: uretilen Shorts mp4'ini ffprobe/ffmpeg ile otomat
 - web.py⚡ (174) ←1 Web erisimi — ajan bulundugu ortamda internete DOKUNUR (ortamin sundug
 - websearch.py⚡ (43) ←0
-- yt_paket.py⚡ (165) ←1 Elle YouTube yuklemesi icin hazir paket: baslik, aciklama, hashtag, et
+- yt_paket.py⚡ (167) ←1 Elle YouTube yuklemesi icin hazir paket: baslik, aciklama, hashtag, et
 
 ## ui
 - code_display.py (232) ←7 Kod/renkli gosterim yardimcilari — agent calisirken ne yaptigini goste
@@ -190,4 +190,4 @@ Ayrıntı/bağlantı için dosyayı açma: `python -m agent.codegraph show|impac
 - split.py (74) ←1 Basit iki bölüm — sohbet ve komut ayrı görünsün
 - thinking_display.py (137) ←1 Agent'in 'dusunme' akisini renkli, ayrismis, kaymayan sekilde gosterir
 
-⚡ = dinamik yüklenir (import yok). Toplam: 181 kaynak, 253 test.
+⚡ = dinamik yüklenir (import yok). Toplam: 181 kaynak, 254 test.

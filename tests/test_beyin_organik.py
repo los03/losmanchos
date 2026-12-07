@@ -151,3 +151,10 @@ def test_evrimde_renk_kaymasi_hshift():
     assert "function hshift(" in TPL                 # hue döndürme yardımcısı
     assert "function hshift(" in TPL and "n._ev>now())?hshift(" not in TPL   # renk kayması kaldırıldı (sabit renk)
     assert "n._ev=now()+2200" in TPL                 # evolveFx damgası
+
+
+def test_arac_cagrisinda_kure_cagirana_girer():
+    # #ba2b43: toolEv araç küresine _in (çağıran=agent.loop, süre) damgası; sphereSet içeri çeker + yarıçapı küçültür, bitince çıkar
+    assert "_tn._in={h:_hn" in TPL
+    assert "İÇİNE GİR (#ba2b43)" in TPL
+    assert "*(1-.5*_ie)}}" in TPL
