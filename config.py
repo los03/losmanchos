@@ -48,6 +48,9 @@ class Config:
     # Bazı OpenAI-uyumlu sağlayıcılar "Authorization: Bearer ..." yerine kendi header'ını ister
     # (ör. SAYZEK/EVREN platformu: "X-API-Key: <anahtar>", prefiksiz). Varsayılan standart davranışı korur.
     openai_api_key_header: str = os.getenv("LOS_OPENAI_API_KEY_HEADER", "Authorization")
+    # GitHub Models (GitHub'in ÜCRETSİZ AI'si): provider=github — GH token (state/gh_token) ile OpenAI-uyumlu
+    github_base_url: str = os.getenv("LOS_GITHUB_BASE_URL", "https://models.github.ai/inference")
+    github_model: str = os.getenv("LOS_GITHUB_MODEL", "openai/gpt-4o-mini")
     thinking: bool = field(default_factory=lambda: _env_bool("LOS_THINKING", False))
     search: bool = field(default_factory=lambda: _env_bool("LOS_SEARCH", False))
 
