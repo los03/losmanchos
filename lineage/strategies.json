@@ -13,7 +13,8 @@
         "cd /home/runner/work/losmanchos/losmanchos && ls -la && echo '---' && git log --oneline -5 && echo '---' && grep -rIl --include='*.py' --include='*.js' --include='*.html' -E 'mitoz|mitosis|dalga|wave|küre|sphere|buyume|büyüme' . | head -50",
         "ls ui/ && grep -rn \"mitoz\\|dalga\\|sphere\\|küre\\|timeline\\|animate\" ui/ --include=*.py --include=*.js --include=*.html | head -50"
       ],
-      "uses": 1
+      "uses": 1,
+      "fails": 0
     },
     {
       "ts": 1796603247.1012313,
@@ -24,7 +25,8 @@
       "commands": [
         "cat CLAUDE.md 2>/dev/null | head -100; echo \"---\"; ls; echo \"---\"; git status --short; echo \"---\"; git log --oneline -3"
       ],
-      "uses": 1
+      "uses": 1,
+      "fails": 0
     }
   ]
 }
