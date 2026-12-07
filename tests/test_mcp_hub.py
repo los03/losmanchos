@@ -61,3 +61,14 @@ def test_ensure_zaten_kuruluyu_atlar(monkeypatch):
     monkeypatch.setattr(mcp_hub, "installed", lambda n: True)
     out = mcp_hub.ensure("git", calistir=True)
     assert "zaten kurulu" in out   # pip çalıştırılmadı
+
+
+def test_cli(capsys):
+    assert mcp_hub._cli(["suggest", "temiz markdown web sayfası çek"]) == 0
+    assert "firecrawl" in capsys.readouterr().out
+    assert mcp_hub._cli(["ensure", "exa"]) == 0
+    assert "exa-mcp-server" in capsys.readouterr().out
+    assert mcp_hub._cli(["ensure", "yokboyle"]) == 2
+    assert mcp_hub._cli(["liste"]) == 0
+    assert "context7" in capsys.readouterr().out
+    assert mcp_hub._cli([]) == 0            # yardım

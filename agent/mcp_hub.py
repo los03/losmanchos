@@ -166,3 +166,42 @@ def create_server(name, desc="", register=True):
         cfg.setdefault("servers", {})[name] = {"command": "python", "args": ["-m", "agent.mcp_servers." + name]}
         cfg_path.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
     return str(path.relative_to(ROOT))
+
+
+def _cli(argv):
+    """python -m agent.mcp_hub <alt> ...
+      suggest <görev metni>   görev başına ≤2 ilgili MCP (ad/açıklama/kurulu)
+      ensure  <ad> [--kur]    kurulu değilse kurulum komutu (ya da --kur ile kur)
+      liste                   tüm katalog
+    """
+    if not argv or argv[0] in ("-h", "--help"):
+        print(_cli.__doc__); return 0
+    alt = argv[0]
+    if alt == "liste":
+        for ad, v in sorted(CATALOG.items()):
+            print(f"{'✓' if installed(ad) else ' '} {ad:20} {v['desc']}")
+        return 0
+    if alt == "suggest":
+        metin = " ".join(argv[1:]).strip()
+        if not metin:
+            print("kullanım: suggest <görev metni>"); return 2
+        s = suggest(metin)[:2]
+        if not s:
+            print("eşleşen MCP yok"); return 0
+        for m in s:
+            print(f"{'✓kurulu' if m['installed'] else '✗kur   '}  {m['name']:14} {m['desc']}")
+        return 0
+    if alt == "ensure":
+        if len(argv) < 2:
+            print("kullanım: ensure <ad> [--kur]"); return 2
+        try:
+            print(ensure(argv[1], calistir="--kur" in argv[2:]))
+        except KeyError:
+            print(f"katalogda yok: {argv[1]}"); return 2
+        return 0
+    print(f"bilinmeyen alt komut: {alt}"); return 2
+
+
+if __name__ == "__main__":  # pragma: no cover
+    import sys as _sys
+    raise SystemExit(_cli(_sys.argv[1:]))
