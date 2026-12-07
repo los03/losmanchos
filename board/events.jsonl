@@ -66,3 +66,4 @@
 {"ts": "2026-12-07T04:07:21+00:00", "ev": "release", "id": "ba2b43", "who": "claude-2026-12-07", "note": ""}
 {"ts": "2026-12-07T04:07:31+00:00", "ev": "add", "id": "6842fb", "who": "claude-2026-12-07", "text": "[bugbounty] sadece nuclei değil: recon zincirine katana+gau URL toplama ve parallel_recon'a nuclei+httpx ekle (çok araçlı)"}
 {"ts": "2026-12-07T04:11:17+00:00", "ev": "cancel", "id": "2cf16b", "who": "claude-2026-12-07", "note": "claude: tamamlandı 66b90be (SHORT altyazı)"}
+{"ts": "2026-12-07T04:12:06+00:00", "ev": "cancel", "id": "6842fb", "who": "claude-2026-12-07", "note": "claude: gau eklendi (recon genişledi)"}
