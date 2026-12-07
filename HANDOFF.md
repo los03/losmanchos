@@ -64,3 +64,6 @@ Parça biter bitmez buraya 1-2 satır yaz (token bitebilir).
 - [20:30] evrim commit: evrim: agent/method_exec.py (diff)
 - [01:45] evrim commit: evrim: agent/git_analyzer.py (diff)
 <!-- OPEN:END -->
+
+## AEGIS AI (aegis/ klasörü, dal aegis/faz1)
+Faz 1 tamam: mimari+şema (aegis/docs), RBAC, hash zincirli audit, kuyruk, onay, kill switch, kapsam denetimi, FastAPI, 8 test yeşil. Sırada Faz 2: orchestrator+LLM arayüzü, ajan mantığı.
