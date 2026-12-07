@@ -114,3 +114,33 @@ def test_recon_nuclei_timeout_bos(monkeypatch):
         raise BB.subprocess.TimeoutExpired(cmd="nuclei", timeout=1)
     monkeypatch.setattr(BB.subprocess, "run", boom)
     assert BB.recon_nuclei(["http://a.com"]) == []
+
+
+# --- write_bug_report: nuclei bulguları rapora girer (para yolu) ---
+class _EchoClient:
+    """complete() verilen prompt'u aynen döndürür — prompt içeriğini test etmek için."""
+    def __init__(self):
+        self.last = None
+    def complete(self, prompt, system_prompt="", task_type="chat"):
+        self.last = (prompt, system_prompt)
+        yield "RAPOR>>> " + prompt
+
+
+def test_rapor_sadece_nuclei_ile_uretilir():
+    c = _EchoClient()
+    nuc = [{"severity": "critical", "template": "CVE-2021-44228", "name": "Log4Shell", "url": "http://a.com", "type": "http"}]
+    out = BB.write_bug_report("http://a.com", [], c, nuclei=nuc)
+    assert out  # scanner bulgusu olmasa da nuclei kritiği rapor üretir
+    assert "CVE-2021-44228" in out and "Log4Shell" in out
+    assert "CVSS" in out  # submit'e hazır format istendi
+
+
+def test_rapor_nuclei_info_dusuk_rapora_girmez():
+    c = _EchoClient()
+    nuc = [{"severity": "info", "template": "tech-detect", "name": "Nginx", "url": "http://a.com", "type": "http"}]
+    assert BB.write_bug_report("http://a.com", [], c, nuclei=nuc) == ""
+
+
+def test_rapor_client_yoksa_bos():
+    nuc = [{"severity": "high", "template": "x", "name": "y", "url": "z", "type": "http"}]
+    assert BB.write_bug_report("http://a.com", [], None, nuclei=nuc) == ""

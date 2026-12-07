@@ -425,38 +425,52 @@ Yanıtı SADECE JSON olarak ver:
         log(f"  LLM analiz hata: {e}")
     return {"summary": "", "interesting": [], "next_tests": []}
 
-def write_bug_report(target: str, findings: list, client, log=print) -> str:
-    """LLM HackerOne formatında rapor yazsın."""
-    if not client or not findings:
+def write_bug_report(target: str, findings: list, client, log=print, nuclei: list = None) -> str:
+    """LLM HackerOne SUBMIT'e hazır rapor yazsın. Scanner bulguları + nuclei bulguları.
+    nuclei kritikleri de rapora girer (para yolu: nuclei bulur → düzgün rapor → submit)."""
+    nuclei = nuclei or []
+    # nuclei'den düşük/bilgi seviyesini rapordan çıkar (triage'da gürültü, reddedilir)
+    nuc_report = [n for n in nuclei if n.get("severity") in ("critical", "high", "medium")]
+    if not client or (not findings and not nuc_report):
         return ""
+    findings = findings or []
     confirmed = [f for f in findings if f.ok and getattr(f, "confidence", 0.5) >= 0.6]
     maybe = [f for f in findings if f.ok and getattr(f, "confidence", 0.5) < 0.6]
     findings_text = "\n".join(
         f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail}"
         for f in confirmed
     )
+    if nuc_report:
+        findings_text += ("\n\n(nuclei bulguları — template doğrulanmış, rapora DAHIL ET:)\n"
+                          + "\n".join(
+            f"- [{n['severity']}] {n.get('name') or n['template']} (template: {n['template']}) @ {n.get('url','')}"
+            for n in nuc_report))
     if maybe:
         findings_text += "\n\n(Dusuk guvenli, rapora DAHIL ETME, sadece bilgi icin:)\n" + "\n".join(
             f"- [{f.severity}|%{int(getattr(f, 'confidence', 0.5)*100)}] {f.kind}: {f.detail}"
             for f in maybe
         )
-    if not confirmed:
+    if not confirmed and not nuc_report:
         return ""
     prompt = f"""Sen bir bug bounty raporu yazıyorsun. Hedef: {target}
 
 Bulgular:
 {findings_text}
 
-Her bulgu için HackerOne formatında rapor yaz:
+Her bulgu için HackerOne'a SUBMIT edilebilir formatta rapor yaz:
 ### [Severity] Title
-**Description:** ...
-**Steps to Reproduce:** ...
-**Impact:** ...
-**Remediation:** ...
+**Severity (CVSS v3.1):** <severity> (<CVSS vektörü, örn: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N>)
+**Description:** <net, teknik>
+**Steps to Reproduce:** <numaralı, tekrarlanabilir adımlar; varsa örnek istek/PoC>
+**Proof / Evidence:** <kanıt: yanıt parçası, template-id, URL>
+**Impact:** <saldırganın ne kazandığı — iş etkisi>
+**Remediation:** <somut düzeltme>
+**References:** <CVE/template-id/OWASP; nuclei template-id'sini yaz>
 
-Sadece en kritik 3 bulgu için yaz. Türkçe. Kısa ve net."""
+Sadece en kritik 3 bulgu için yaz. Türkçe açıklama, başlıklar İngilizce (HackerOne).
+Spekülasyon yok; yalnız yukarıdaki bulgulara dayan."""
     try:
-        return _llm_complete(client, prompt, system_prompt="Sen deneyimli bir bug bounty raporu yazarsin. HackerOne formatinda, net ve kisa yaz.")
+        return _llm_complete(client, prompt, system_prompt="Sen deneyimli bir bug bounty raporu yazarsin. HackerOne'a submit edilebilir, CVSS'li, net ve kisa yaz.")
     except Exception as e:
         log(f"  Rapor hata: {e}")
         return ""
@@ -525,9 +539,9 @@ def run_expert_mode(target: str, client, scanner, log=print) -> str:
     result = scanner.run()
     found = [f for f in result.findings if f.ok]
 
-    # 5) Rapor
+    # 5) Rapor (scanner + nuclei bulguları birlikte)
     log("\n📝 Rapor yazılıyor...")
-    report = write_bug_report(target, found, client, log=log)
+    report = write_bug_report(target, found, client, log=log, nuclei=recon.get("nuclei"))
 
     # Özet
     lines = [
