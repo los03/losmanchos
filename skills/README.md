@@ -5,7 +5,7 @@ Tembel yüklenen yetenekler. Her biri `skills/<ad>/SKILL.md`: YAML frontmatter
 (ad: küçük harf/tire, ≤64; description ≤1024). Ajan ilgili skill'i `load_skill(ad)`
 ile talep üzerine yükler — hepsi aynı anda prompt'a girmez.
 
-Toplam: **34** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
+Toplam: **35** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 
 | Skill | Ne işe yarar | Etiketler |
 |---|---|---|
@@ -29,6 +29,7 @@ Toplam: **34** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 | [`pdf-isle`](./pdf-isle/SKILL.md) | PDF oku/çıkar/birleştir/böl/doldur — metin+tablo çıkarımı, OCR (taranmış), sayfa işlemleri | pdf, metin cikar, tablo, ocr, birlestir, bol, form, belge |
 | [`performans`](./performans/SKILL.md) | Performans iyileştir — önce ölç, darboğazı bul, algoritma/IO düzelt, token/bellek tutumlu | performans, hiz, profil, darbogaz, algoritma, io, bellek, token |
 | [`prompt-iyilestir`](./prompt-iyilestir/SKILL.md) | LLM istemini iyileştir — net görev, bağlam, kısıt, çıktı biçimi; ezber değil prensiple düşün | prompt, istem, llm, deepseek, baglam, cikti bicimi, netlik |
+| [`rea`](./rea/SKILL.md) | Kaynağı olmayan derlenmiş yazılımı (ikili, paket, Electron/asar, firmware, jar) decompile edip İSPATLI analiz et; REA (Reverse Engineer Anything) yaklaşımı — yetki kapısı, kanıt-önce, sürüm karşılaştırma | rea, tersine, mühendislik, reverse, decompile, decompiler, ikili, binary, asar, electron, firmware, paket, jar, kaynak, çöz, deobfuscate, disassemble, kanıt |
 | [`recon-pasif`](./recon-pasif/SKILL.md) | Pasif keşif — subdomain, arşiv URL, sertifika (hedefe dokunmadan) | recon, kesif, subdomain, wayback, crt.sh, pasif, bug bounty, osint |
 | [`sadelestir`](./sadelestir/SKILL.md) | Kodu yeniden-kullanım/sadelik/verim için temizle (hata avı DEĞİL) — tekrarı tek yere al, ölü kodu sil | sadelestir, simplify, refactor, tekrar, dry, olu kod, verim, temizlik |
 | [`sistem-bilgi`](./sistem-bilgi/SKILL.md) | Cihaz/sistem bilgisi — disk, bellek, CPU, paketler | sistem, bilgi, disk, bellek, ram, cpu, depolama, durum, cihaz |
