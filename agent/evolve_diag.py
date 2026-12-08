@@ -89,6 +89,10 @@ def dead_code(root, limit=5, nodes=None):
             and o.split("/")[0] in SCAN_DIRS][:limit]
 
 
+# Yalnız kullanıcının (telefonda/elle) yapabileceği maddeler otopilota öneri olmasın.
+_USER_SIDE = re.compile(r"TERMUX DO[ĞG]RULAMA|kullan[ıi]c[ıi]\s+telefonda|kullan[ıi]c[ıi]dan\s+(veri|token|sonu[çc])|iptal edilmeli|Termux'ta\s+`", re.I)
+
+
 def open_handoff(root, limit=3):
     """HANDOFF.md'deki açık '[ ]' / '[~]' maddelerinin ilk ~110 karakteri (en yeni üstte)."""
     try:
@@ -98,8 +102,33 @@ def open_handoff(root, limit=3):
     out = []
     for ln in txt.splitlines():
         m = re.match(r"\s*-\s*(?:\[[\d-]+\]\s*)?\[( |~)\]\s*(.+)", ln)
-        if m:
+        if m and not _USER_SIDE.search(m.group(2)):
             out.append(m.group(2).strip()[:110])
+    return out[:limit]
+
+
+_BT = {"at": 0.0, "v": []}
+
+
+def broken_tests(root, limit=3, ttl=1800, timeout=60):
+    """pytest TOPLAMA hataları (import/sözdizimi → test dosyası hiç yüklenmiyor): ['tests/x.py', ...]. Tam test koşmaz
+    (pahalı); sonuç `ttl` sn önbelleklenir, süre/araç yoksa boş döner."""
+    import subprocess
+    import sys
+    import time
+    if time.time() - _BT["at"] < ttl:
+        return _BT["v"][:limit]
+    out = []
+    try:
+        r = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+                           cwd=str(root), capture_output=True, text=True, timeout=timeout)
+        for ln in (r.stdout + r.stderr).splitlines():
+            m = re.match(r"ERROR\s+(tests/[\w./-]+\.py)", ln.strip())
+            if m and m.group(1) not in out:
+                out.append(m.group(1))
+    except Exception:  # noqa: BLE001 — pytest yok/zaman aşımı: kanıt yok
+        out = []
+    _BT.update(at=time.time(), v=out)
     return out[:limit]
 
 
@@ -112,7 +141,7 @@ def diagnose(root, rows=None):
             parts.append("SON DENEMELER (tekrarlama): " + "; ".join(ls))
     except Exception:  # noqa: BLE001
         pass
-    for label, fn in (("AÇIK HANDOFF", open_handoff), ("ÖLÜ KOD (öksüz)", dead_code), ("TESTSİZ MODÜLLER", untested), ("UZUN FONKSİYONLAR", long_functions)):
+    for label, fn in (("KIRIK TEST (toplanamıyor)", broken_tests), ("AÇIK HANDOFF", open_handoff), ("ÖLÜ KOD (öksüz)", dead_code), ("TESTSİZ MODÜLLER", untested), ("UZUN FONKSİYONLAR", long_functions)):
         try:
             v = fn(root)
             if v:

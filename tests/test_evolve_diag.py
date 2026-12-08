@@ -62,3 +62,37 @@ def test_dead_code_hakem_haric(tmp_path):
              "agent/guard.py": {"kind": "src", "imported_by": [], "dynamic": False},
              "agent/canli.py": {"kind": "src", "imported_by": ["x"], "dynamic": False}}
     assert D.dead_code(tmp_path, nodes=nodes) == ["agent/olu.py"]
+
+
+def test_broken_tests_toplama_hatasi(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_ok.py").write_text("def test_a():\n    assert True\n")
+    (tmp_path / "tests" / "test_kirik.py").write_text("import yok_boyle_modul\n")
+    D._BT.update(at=0.0, v=[])
+    assert D.broken_tests(tmp_path, ttl=0) == ["tests/test_kirik.py"]
+    D._BT.update(at=0.0, v=[])
+
+
+def test_oto_evrim_istemi_gercek_kaniti_tasir(monkeypatch):
+    """Uçtan uca: idle_evolve.propose → LLM'e giden istem diagnose kanıtını (açık HANDOFF) içerir."""
+    from agent import idle_evolve as IE
+    D._BT.update(at=9e12, v=["tests/test_sahte_kirik.py"])         # önbellekte kırık test: pytest koşmasın
+    seen = []
+
+    class Fake:
+        def complete(self, prompt, task_type="chat"):
+            seen.append(prompt)
+            return iter(["loop.py uzun fonksiyonu böl"])
+
+    assert IE.propose(client=Fake()) == "loop.py uzun fonksiyonu böl"
+    assert "KIRIK TEST (toplanamıyor): tests/test_sahte_kirik.py" in seen[0]
+    assert "AÇIK HANDOFF" in seen[0]
+    D._BT.update(at=0.0, v=[])
+
+
+def test_open_handoff_kullanici_tarafi_maddeleri_elenir(tmp_path):
+    (tmp_path / "HANDOFF.md").write_text(
+        "- [2026-12-03] [~] TERMUX DOGRULAMA (kullanici telefonda): git pull\n"
+        "- [2026-12-04] [~] sizdirilan token iptal edilmeli\n"
+        "- [2026-12-04] [~] loop.py'yi bol\n")
+    assert D.open_handoff(tmp_path) == ["loop.py'yi bol"]

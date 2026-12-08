@@ -504,12 +504,14 @@ function runJS(code,hk){code=String(code||"");return new Promise(function(res){
  tm=setTimeout(function(){fin("zaman aşımı (6 sn) — işlem durduruldu")},6000)})}
 async function runPy(code){if(!LIVE||(typeof OFFLINE!=="undefined"&&OFFLINE))return{out:"",files:[],err:"Python için Termux sunucusu gerekir: python -m agent.webterm (açılışta basılan ?k=… adresini aç)"};
  try{var j=await post("/py",{code:String(code||"")});return{out:String(j.out||""),files:(j.files||[]).slice(0,8),err:j.err||j.error||""}}catch(e){return{out:"",files:[],err:"sunucuya ulaşılamadı (/py)"}}}
+var FILES={};var _info=info;info=function(n){_info(n);try{if(n&&/^nokta:/.test(n.id)){var f=FILES[n.id.slice(6)];if(f!=null)outShow({t:"metin",b:f.slice(0,1500)+(f.length>1500?"\n… (+"+(f.length-1500)+" kr · tamamı için ⬇ indir)":""),f:n.id.slice(6)})}}catch(e){}};
+window.__emu={info:function(id){info(byId[id])},spy:function(f){outShow=f}};
 function fileChip(name,text,rs){var d=bubble("a","📄 "+name+" ("+text.length+" kr) ");var mk=function(t,fn){var b=document.createElement("button");b.textContent=t;b.style.cssText="margin-left:6px;padding:2px 8px;border-radius:8px;border:1px solid var(--ln,#444);background:transparent;color:inherit";b.onclick=fn;d.appendChild(b)};
  mk("👁 aç",function(){try{outShow({t:"metin",b:text.slice(0,1500),f:name})}catch(e){}});
  mk("⬇ indir",async function(){if(!dl){feed("indirme bu görünümde yok","#ff9f0a");return}var fn=/\.(txt|json|md|csv|html|svg|pdf|zip|docx|xlsx|pptx|png|jpe?g|gif|webp)$/i.test(name)?name:name+".txt";try{await dl.save({filename:fn,data:text});feed("⬇ "+fn,"#30d158")}catch(e){feed("indirilemedi: "+((e&&e.code)||"hata"),"#ff9f0a")}});
  if(!rs){persist("dosyalar",{name:name,text:text.slice(0,100000)});try{outShow({t:"metin",b:text.slice(0,1500),f:name})}catch(e){}
   try{addCustom(name.slice(0,30),"#30d158",["agent.loop"].filter(function(i){return byId[i]}),"📄 "+text.slice(0,100).replace(/\s+/g," "),"square",true)}catch(e){}}
- return d}
+ FILES[name.slice(0,30)]=text;return d}
 async function codeRun(q){var py=/^\s*(py:|python:)/i.test(q)||/^\s*```(py|python)\b/i.test(q);var code=q.replace(/^\s*(kod:|js:|py:|python:)\s*/i,"").replace(/^\s*```\w*\n?/,"").replace(/\n?```\s*$/,"");bubble("u",(py?"🐍 ":"💻 ")+code.slice(0,400));roomSend("kod",code,"");
  var path=["ext:KULLANICI","losmanchos","agent.loop"].filter(function(i){return byId[i]});if(path.length>1)pulse(path,UC,5);busy=true;$("go").disabled=true;var gen=++GEN;
  var hk={log:function(){if(path.length>1)pulse(path,LC,2);light("agent.loop",700)},file:function(){light("agent.loop",1200)}};

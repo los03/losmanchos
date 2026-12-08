@@ -34,3 +34,8 @@ def test_emulator_v2_ozellikler():
 def test_emulator_v2_py_sunucu_ucu():
     w = (Path(__file__).resolve().parent.parent / "agent" / "webterm.py").read_text(encoding="utf-8")
     assert 'self.path == "/py"' in w and "run_python(d.get" in w
+
+
+def test_dugum_tiklaninca_dosya_acilir():
+    assert "var FILES={};var _info=info;info=function(n){_info(n);" in T and 'FILES[name.slice(0,30)]=text' in T
+    assert "tamamı için ⬇ indir" in T
