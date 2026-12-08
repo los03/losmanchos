@@ -13,6 +13,24 @@ def test_emulator_yapisi():
 
 
 def test_emulator_yonlendirme_ve_claude_araclari():
-    assert 'if(mode==="code"||/^\\s*(```|kod:|js:)/i.test(q))return codeRun(q);' in T
+    assert 'if(mode==="code"||/^\\s*(```|kod:|js:|py:|python:)/i.test(q))return codeRun(q);' in T
     assert 'name:"run_js"' in T and 'name:"write_file"' in T and "run_js için" not in T
     assert "kod: console.log(1+1)" in T                                                  # giris kutusu ipucu
+
+
+def test_emulator_v2_ozellikler():
+    # 1 kalici calisma alani, 2 kure tepkisi, 5 dosya dugumu, 3 python koprusu, 4 ajan dongusu, 6 mikrofon, 7 oda
+    assert 'persist("calisma"' in T and 'persist("dosyalar"' in T and "async function restoreWork(" in T
+    assert 'orderBy("ts","desc")' in T and "ts:t0" in T                                   # cevap sirasi korunur
+    assert "hk={log:function(){" in T and 'light("agent.loop"' in T and '"#ff453a"' in T   # log=sinyal, hata=kirmizi
+    assert 'addCustom(name.slice(0,30),"#30d158"' in T                                    # dosya -> kalici nano dugum
+    assert "async function runPy(" in T and 'post("/py"' in T and 'name:"run_python"' in T
+    assert "en çok 3 kez tekrar dene" in T and "🧬 nesil" in T
+    assert 'claude.use("dictation")' in T and 'id="mic"' in T
+    assert 'claude.use("room")' in T and 'room.on("calis"' in T and "m.isMe" in T
+    assert "py:|python:" in T
+
+
+def test_emulator_v2_py_sunucu_ucu():
+    w = (Path(__file__).resolve().parent.parent / "agent" / "webterm.py").read_text(encoding="utf-8")
+    assert 'self.path == "/py"' in w and "run_python(d.get" in w

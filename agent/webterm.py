@@ -70,6 +70,32 @@ def parse_options(text, limit=8):
     return [{"n": n, "label": out[n]} for n in sorted(out)][:limit]
 
 
+def run_python(code, timeout=20, max_files=8):
+    """Termux'ta kısa Python çalıştırır (emülatörün `py:` kodu). Geçici klasör, -I (izole), süre sınırı;
+    klasörde oluşan metin dosyaları geri döner. SANDBOX DEĞİL: yalnız token'lı yerel sunucudan çağrılır."""
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    code = str(code or "")[:20000]
+    with tempfile.TemporaryDirectory(prefix="los_py_") as d:
+        try:
+            p = subprocess.run([sys.executable, "-I", "-c", code], cwd=d, capture_output=True, text=True, timeout=timeout,
+                               env={"PATH": os.environ.get("PATH", ""), "HOME": d, "PYTHONIOENCODING": "utf-8"})
+            out, err, rc = p.stdout[-4000:], p.stderr.strip()[-800:], p.returncode
+        except subprocess.TimeoutExpired:
+            out, err, rc = "", "zaman aşımı (%d sn)" % timeout, -9
+        files = []
+        for name in sorted(os.listdir(d))[:max_files]:
+            fp = os.path.join(d, name)
+            try:
+                if os.path.isfile(fp) and os.path.getsize(fp) <= 200_000:
+                    files.append({"name": name, "text": open(fp, encoding="utf-8").read()})
+            except (UnicodeDecodeError, OSError):
+                pass
+    return {"out": out, "err": err if rc else "", "rc": rc, "files": files}
+
+
 class Term:
     def __init__(self, path=None):
         self._lock = threading.Lock()
@@ -720,6 +746,13 @@ def make_handler(term, token):
                 return self._send(403, {"error": "yetki"})
             if self.path == "/ask":
                 return self._ask_agent()
+            if self.path == "/py":                              # emülatör: Python çalıştır (token'lı)
+                try:
+                    n = min(int(self.headers.get("Content-Length") or 0), 40000)
+                    d = json.loads(self.rfile.read(n) or b"{}")
+                except (ValueError, OSError):
+                    return self._send(400, {})
+                return self._send(200, run_python(d.get("code", "")))
             if self.path in ("/run", "/answer", "/stop"):
                 try:
                     n = min(int(self.headers.get("Content-Length") or 0), MAX_CMD * 4)
