@@ -137,6 +137,46 @@ class ParseMixin:
                 + (f", {orient} yönelim" if orient else "")
                 + "). Sonucu kabul etmeden önce doğrulanamayan adımları kontrol et.")
 
+    def _detect_needs(self) -> list:
+        """GÖREV BAŞARISIZ/EKSİK kaldığında NEDEN'i otomatik teşhis et ve KULLANICIDAN ne
+        gerektiğini söyle — sistem kendi eksiğini bulsun, sessizce 'yapılamadı' deyip susmasın.
+        Gözlem imzalarından (tarayıcı yok, kimlik doğrulama, canlı-veri boş) eyleme dönük
+        ihtiyaçlar çıkarır. Döner: kısa ihtiyaç cümleleri (benzersiz, sıralı)."""
+        needs, seen = [], set()
+
+        def _add(key, msg):
+            if key not in seen:
+                seen.add(key); needs.append(msg)
+
+        for r in self.results:
+            obs = r.observation
+            detail = (obs.detail or "").lower()
+            reason = (obs.reason or "").lower()
+            if reason == "browser_unavailable" or "playwright" in detail or "tarayıcı burada çalışmıyor" in detail:
+                _add("browser", "Bu görev JS/dinamik (bot-korumalı) sayfa gerektiriyor; burada tarayıcı yok "
+                                "→ GitHub Actions'ta çalıştır (orada Playwright var) ya da sayfanın API'sini kullan.")
+            if obs.status in (401, 403) or any(w in detail for w in
+                    ("unauthorized", "forbidden", "api key", "api anahtar", "token gerek", "kimlik doğrula", "401", "403")):
+                _add("auth", "Bu kaynak kimlik doğrulama istiyor; çalışması için bir API anahtarı/token ver "
+                             "(ben güvenli şekilde kullanırım, state/'e yazılır, git'e girmez).")
+            if obs.extra.get("output_zero_result") and r.exec_kind in ("http", "shell", "browser"):
+                _add("livedata", "Canlı/dinamik veri (ör. fiyat/stok) statik çekimle gelmiyor; güvenilir sonuç için "
+                                 "bir API anahtarı (ör. bu servisin resmi API'si) ya da Actions'ta tarayıcı gerekir.")
+            if obs.extra.get("output_corrupt_download"):
+                _add("baddl", "İndirilen dosya resim/binary değil (hata sayfası/boş geldi); URL yanlış ya da "
+                              "erişim engelli olabilir — doğru/erişilebilir bir kaynak URL'si ya da resmi API gerekir.")
+            _lw = obs.extra.get("login_required")
+            if _lw:
+                _add("login", f"Bu sayfa GİRİŞ istiyor; giriş olmadan bilgi gelmiyor. '{_lw}' için giriş "
+                              f"bilgisini (parolayı sohbete YAZMADAN) şununla ver: "
+                              f"`python -m agent.sitelogin ekle {_lw} <kullanıcı> <parola>` — sonra tekrar deneyeyim.")
+            _cap = obs.extra.get("captcha_required")
+            if _cap:
+                _add("captcha", f"'{_cap}' sayfasında CAPTCHA/insan-doğrulama (veya 2FA) var. Bunu OTOMATİK "
+                                f"çözmem (bot korumasını aşmak olur). Görünür bir tarayıcıda sen çöz; ya da "
+                                f"siteyi kendi tarayıcında açıp giriş/doğrulamayı tamamla, sonra bilgiyi birlikte alalım.")
+        return needs
+
     def _format_report(self) -> str:
         lines = [f"## METODOLOJI RAPORU: {self.exp.get('domain', 'genel')}",
                  self._completion_verdict(), ""]
@@ -218,6 +258,13 @@ class ParseMixin:
 
         resolved = sum(1 for r in self.results if r.resolved and not r.orientation_only)
         lines.append(f"ÖZET: {resolved}/{len(self.results)} adim basarili")
+        # Tam başarılı DEĞİLSE: sistem kendi eksiğini söylesin (sessiz 'yapılamadı' değil)
+        if resolved < len(self.results):
+            needs = self._detect_needs()
+            if needs:
+                lines.append("\n## İHTİYAÇ / SONRAKİ ADIM (bunlar olmadan tamamlanamaz)")
+                for n in needs:
+                    lines.append(f"  → {n}")
         if self.memory_notes:
             lines.append("\n## NOTLAR (memory'ye yazilacak)")
             for n in self.memory_notes:

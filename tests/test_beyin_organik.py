@@ -66,7 +66,8 @@ def test_kullanici_zoom_pan_kamerayi_duraklatir():
     assert "let ptr={},moved=0,drag=null,UCAMT=0" in TPL
     assert "if(ids.length===2||!drag)UCAMT=now()" in TPL          # pinch + pan damgası
     assert "V.k*(e.deltaY<0?1.1:.9)));UCAMT=now()" in TPL         # wheel zoom damgası
-    assert "now()-UCAMT<6000){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # 6 sn kamera durur
+    assert "now()-UCAMT<6000)" in TPL                             # 6 sn kamera durur (paused)
+    assert "if(paused){CAMV.k=V.k;CAMV.x=V.x;CAMV.y=V.y}" in TPL  # duraklamada V ezilmez
 
 
 def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
@@ -75,7 +76,7 @@ def test_bitis_yesili_soner_ve_sohbet_ayri_panel():
     assert "holdEnd=waveEnd+2600" in TPL
     # sohbet AYRI panel: canlı küre modunda tüm geçmiş kaydırılabilir (yalnız son mesaj değil)
     assert "SOHBET AYRI PANEL" in TPL
-    assert "max-height:40vh" in TPL
+    assert "max-height:46vh" in TPL
     assert "body.short.lv #dock .msgs .m{display:inline-block" in TPL
     # sohbet aç/kapa düğmesi
     assert 'ctg.classList.toggle("on")' in TPL
@@ -104,3 +105,56 @@ def test_serve_surekli_evrim_opt_in():
     assert 'os.environ.get("LOS_BEYIN_EVOLVE", "0") != "1"' in src   # varsayılan KAPALI
     assert "idle_evolve.start(" in src
     assert "_maybe_start_evolve()" in src                             # main --serve içinde çağrılır
+
+
+def test_mobil_cift_dokun_yakinlas_ve_arama_sifirla_var():
+    # #439342 mobil cila: çift dokun=yakınlaş (yeni), arama paleti + sıfırla (mevcut, korunur)
+    assert "function dblZoom(" in TPL
+    assert "let lastTap=" in TPL
+    assert "_dt<320" in TPL                       # çift dokun eşiği
+    assert "V.k*1.9" in TPL                        # hit noktasına yakınlaşma
+    assert "if(V.k>=2.6){" in TPL and "fit()" in TPL   # çok yakınsa sıfırla
+    assert "UCAMT=now()" in TPL                    # kamerayı duraklat (ezilmesin)
+    # zaten var olan mobil erişim korunur: düğüm arama paleti + görünümü sıfırla düğmesi
+    assert "function palOpen(" in TPL
+    assert '$("bf").onclick=()=>{window.UZ=false;fit()}' in TPL
+
+
+def test_kure_karakteri_ultron_nefes_ve_salinim():
+    # 3D kürelere karakter: yavaş nefes (faz düğüme özel) + boşta tedirgin salınım,
+    # aktif/odaklı kürede sakinleşir; ?nochar ile kapanır; hit-test bozulmaz (n.x atanmadan uygulanır)
+    assert "var CHAR=" in TPL and "?char" in TPL   # varsayılan KAPALI, ?char açar
+    assert "KARAKTER (Ultron)" in TPL
+    assert "breath=1+.045*Math.sin(T*1.05+n._ph)" in TPL     # nefes
+    assert 'CHAR&&n.kind!=="ext"' in TPL                      # ext küreler hariç, salınım
+    assert "*_rest" in TPL                                    # aktif/odakta salınım kesilir
+    assert "(CHAR?breath:1)" in TPL                           # yarıçapa nefes uygulanır
+
+
+def test_klasik_grafta_da_ultron_karakteri_harman():
+    # Harman (kullanıcı: 'Ultron modu klasik de olsun'): klasik grafta da nefes+salınım.
+    assert "function chR(" in TPL and "function chB(" in TPL and "function chPh(" in TPL
+    # küre kendi yapar -> klasik salınım yalnız sphere dışında (çift uygulama yok)
+    assert "window.__SPH" in TPL and 'n.kind==="ext"' in TPL
+    # aktif/odaktaki (sel) düğüm sakinleşir
+    assert "sel===n" in TPL and "(n.act||0)*1.6" in TPL
+    # X/Y salınımı taşır (çizim + hit-test aynı transform -> tıklama bozulmaz)
+    assert "chR(n)" in TPL and "Math.sin(now()/650+chPh(n))" in TPL
+    # yarıçap nefesi klasik çizimde uygulanır
+    assert "*chB(n,ts)*V.k*DPR" in TPL
+    # CHAR tek kaynak (blok 1), küre+klasik ortak
+    assert TPL.count("var CHAR=") == 1
+
+
+def test_evrimde_renk_kaymasi_hshift():
+    # #ac1b5b: evrim sırasında (n._ev aktif) düğüm rengi geçici hue döndürmesiyle kayar
+    assert "function hshift(" in TPL                 # hue döndürme yardımcısı
+    assert "function hshift(" in TPL and "n._ev>now())?hshift(" not in TPL   # renk kayması kaldırıldı (sabit renk)
+    assert "n._ev=now()+2200" in TPL                 # evolveFx damgası
+
+
+def test_arac_cagrisinda_kure_cagirana_girer():
+    # #ba2b43: toolEv araç küresine _in (çağıran=agent.loop, süre) damgası; sphereSet içeri çeker + yarıçapı küçültür, bitince çıkar
+    assert "_tn._in={h:_hn" in TPL
+    assert "İÇİNE GİR (#ba2b43)" in TPL
+    assert "*(1-.5*_ie)}}" in TPL

@@ -322,8 +322,9 @@ def _plain(s):
     return _ANSI.sub("", s).replace("\r\n", "\n").replace("\r", "")
 
 
-_HINT = ("[beyin sohbeti; kısa yanıtla] %sGrafa nokta eklemek/silmek için: python -c \"from tools.beyin_graph import custom_set, custom_remove; "
-         "custom_set({'name':'ad','color':'mavi','shape':'circle|triangle|square|diamond|hex|star','glow':True,'links':['agent.loop']})\". İstek: ")
+_HINT = ("[beyin sohbeti; kısa yanıtla] %sYalnızca kullanıcı AÇIKÇA graf düğümü isterse: "
+         "python -m tools.beyin_graph set '{\"name\":\"ad\",\"color\":\"mavi\",\"shape\":\"circle|triangle|square|diamond|hex|star\",\"glow\":true,\"links\":[\"agent.loop\"]}' "
+         "(silmek: python -m tools.beyin_graph rm ad). Başka istekte graf adımı EKLEME. İstek: ")
 
 
 def chat_log(q, a, path=None, keep=200):
@@ -346,10 +347,82 @@ _VIEWER_HINT = ("[canlı yayın izleyicisi; araç/komut/dosya YOK; yalnız sohbe
 
 
 def agent_ask(term, execute, q, node="", viewer=False):
-    """viewer=True: izleyici mesajı -> gösteri modu (araç/shell/dosya yazımı kapalı, '/komut' yok)."""
-    if not viewer:
-        return _agent_ask(term, execute, q, node)
-    return _agent_ask_viewer(term, execute, q, node)
+    """viewer=True: izleyici mesajı -> gösteri modu (araç/shell/dosya yazımı kapalı, '/komut' yok).
+    Aksi halde kullanıcı kararı 'tüm istekler Actions'ta': uygunsa istek GitHub Actions'ta
+    (tam ajan, çalışan LLM sırlarıyla) koşar; değilse YEREL ajan. '/komut' her zaman yerel."""
+    if viewer:
+        return _agent_ask_viewer(term, execute, q, node)
+    try:
+        from agent import actions_ask
+        if actions_ask.enabled() and not q.lstrip().startswith("/"):
+            # YEREL ÖNCE: hızlı + adımlar canlı akar. Yalnız sonuç 'tarayıcı/Actions
+            # gerekir' İHTİYACI verince (ya da yerel LLM yoksa) Actions'a tırman.
+            return _agent_ask_local_first(term, execute, q, node)
+    except Exception:  # noqa: BLE001
+        pass
+    return _agent_ask(term, execute, q, node)
+
+
+def _needs_actions_escalation(text: str) -> bool:
+    """Yerel sonuç GitHub Actions'a tırmanmayı gerektiriyor mu? (tarayıcı/Playwright
+    İHTİYACI ya da yerel LLM yok/kota). Actions sonucu ASLA yeniden tırmanmaz."""
+    t = (text or "").lower()
+    if "actions'ta" in t and ("tarayıcı" in t or "tarayici" in t or "playwright" in t or "çalıştır" in t or "calistir" in t):
+        return True
+    return any(m in t for m in ("llm yok", "sağlayıcı yok", "saglayici yok",
+                                "yedek sağlayıcı yok", "yedek saglayici yok",
+                                "rate limit", "kota dol", "boş yanıt", "bos yanit"))
+
+
+def _agent_ask_local_first(term, execute, q, node=""):
+    """Önce YEREL ajan (hızlı, adımlar görünür); sonuç tarayıcı/Actions İHTİYACI
+    verirse GitHub Actions'a tırman (tam ajan + sırlar). Actions da olmazsa yerel sonucu ver."""
+    final = ""
+    for kind, payload in _agent_ask(term, execute, q, node):
+        if kind == "t":
+            final = payload or ""
+        else:
+            yield kind, payload          # adım/prompt/seçenek canlı aksın
+    if not _needs_actions_escalation(final):
+        yield "t", final
+        return
+    yield "s", "↑ Bu iş tarayıcı/Actions gerektiriyor — GitHub Actions'a tırmanılıyor"
+    try:
+        from agent import actions_ask
+        for kind, payload in actions_ask.run(q):
+            if kind == "s":
+                yield "s", payload
+            elif kind == "ok":
+                yield "t", payload
+                return
+            elif kind == "fail":
+                yield "s", "↻ Actions kullanılamadı (%s)" % payload[:80]
+                break
+    except Exception as e:  # noqa: BLE001
+        yield "s", "↻ Actions hatası (%s)" % str(e)[:80]
+    yield "t", final                     # Actions da olmadı: yerel sonucu dürüstçe ver
+
+
+def _agent_ask_actions(term, execute, q, node=""):
+    """İsteği GitHub Actions'ta çalıştır (ask.yml); sonucu sohbete yaz. Dispatch edilemez/
+    zaman aşımı/hata -> YEREL ajana düş (asla 'yapamam' değil)."""
+    from agent import actions_ask
+    got = False
+    try:
+        for kind, payload in actions_ask.run(q):
+            if kind == "s":
+                yield "s", payload
+            elif kind == "ok":
+                got = True
+                yield "t", payload
+                return
+            elif kind == "fail":
+                yield "s", "↻ Actions kullanılamadı (%s) — yerelde deneniyor" % payload[:90]
+                break
+    except Exception as e:  # noqa: BLE001
+        yield "s", "↻ Actions hatası (%s) — yerelde" % (str(e)[:80])
+    if not got:
+        yield from _agent_ask(term, execute, q, node)
 
 
 def _agent_ask_viewer(term, execute, q, node=""):
@@ -762,6 +835,9 @@ def main():
         livesync.save_token(env_tok)                       # state/gh_token (0600); sonraki oturumlarda env gerekmez
     os.environ.pop("GH_TOKEN", None)
     os.environ.pop("GITHUB_TOKEN", None)                   # ajanın alt süreçlerine sızmasın
+    # Kullanıcı kararı (2026-12-05): "tüm istekler GitHub Actions'ta çalışsın" (yerelde LLM
+    # kotası boş; Actions'ta çalışan sırlar var). Sunucuda varsayılan AÇIK; kapat: LOS_ASK_ACTIONS=0.
+    os.environ.setdefault("LOS_ASK_ACTIONS", "1")
     execute = wrap_execute(inner)
     livesync.start_watcher(lambda: term.busy, term.write)
     from agent import autopull
@@ -773,7 +849,7 @@ def main():
     srv = make_server(term, execute, token, port)
     from tools import beyin_graph as B
     B._start_fetcher()
-    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · canlı git: {'AÇIK' if livesync.token() else 'KAPALI — GH_TOKEN yok'} · durdur: Ctrl+C)\n")
+    real_out.write(f"\nLOS arayüz: http://127.0.0.1:{port}/?k={token}\n(beyin + terminal tek sayfada · canlı git: {'AÇIK' if livesync.token() else 'KAPALI — GH_TOKEN yok'} · sohbet→Actions: {'AÇIK' if (os.environ.get('LOS_ASK_ACTIONS')=='1' and livesync.token()) else 'KAPALI'} · durdur: Ctrl+C)\n")
     real_out.flush()
     try:
         srv.serve_forever()

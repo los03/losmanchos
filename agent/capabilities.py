@@ -64,9 +64,11 @@ def awareness(max_chars: int = 520) -> str:
 
 
 def _probe_for(name: str, tags: str) -> str:
-    """Skill'in KENDİ etiketinden Türkçe ekli bir sorgu üret (eşleşme + köklemeyi sınar)."""
+    """Skill'in KENDİ etiketinden Türkçe ekli bir sorgu üret (eşleşme + köklemeyi sınar).
+    Jenerik dolgu (ile ilgili yardım…) YOK: kütüphane büyüyünce o kelimeler uzun-açıklamalı
+    skill'lere n-gram gürültüsü verip ilgili skill'i alt sıraya itiyordu; sadece köklenen etiket."""
     words = [w.strip() for w in (tags or "").split(",") if len(w.strip()) >= 5] or [name.split("-")[0]]
-    return f"{words[0]}ları ile ilgili yardım eder misin"
+    return f"{words[0]}ları"
 
 
 def selfcheck() -> list:

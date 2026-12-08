@@ -193,3 +193,25 @@ def test_fix_tmp_yalniz_kok_tmp_cevrilir(tmp_path):
     for degismez in ("cat /data/data/com.termux/files/usr/tmp/p/big.txt",
                      "cat $PREFIX/tmp/a", "cat ${PREFIX}/tmp/a", "cat ~/tmp/a", "cat ../tmp/a"):
         assert E.fix_tmp(degismez, w) == degismez
+
+
+def test_hang_prone_komut_kisa_timeout(monkeypatch):
+    """termux-* API komutu açık timeout verilmediyse kısa tavana (_HANG_CAP) çekilir;
+    normal komut CONFIG.cmd_timeout kullanır (gerçek: termux-battery-status 200s asıldı)."""
+    seen = {}
+
+    def _fake_fg(command, cwd, timeout):
+        seen["t"] = timeout
+        return (None, "ok", 0, False)
+
+    monkeypatch.setattr(E, "_exec_foreground", _fake_fg)
+    monkeypatch.setattr(config.CONFIG, "cmd_timeout", 200)
+
+    E.run("termux-battery-status")
+    assert seen["t"] == E._HANG_CAP          # 200 değil ~20
+
+    E.run("echo merhaba")
+    assert seen["t"] == 200                  # normal komut tam süre
+
+    E.run("termux-battery-status", timeout=120)
+    assert seen["t"] == 120                  # açık timeout'a saygı

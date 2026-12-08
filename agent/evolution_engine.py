@@ -160,15 +160,30 @@ def _bump(version: str) -> str:
     return ".".join(parts[:3])
 
 
+def _git_head() -> str:
+    """O anki git commit'i (kısa sha) — her neslin GERİ-ALMA çıpası. Başarısızsa ''."""
+    try:
+        from config import CONFIG
+        r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=str(CONFIG.base_dir),
+                           capture_output=True, text=True, timeout=10)
+        return r.stdout.strip()
+    except Exception:
+        return ""
+
+
 def accept_generation(fitness: dict, note: str = "") -> dict:
     """Bir mutasyon fitness'ı koruyarak/artırarak geçti -> yeni NESİL kaydet.
-    Versiyonu yükseltir, soyağacına ekler. Dönen: yeni soyağacı başı."""
+    Versiyonu yükseltir, soyağacına ekler, o neslin git commit'ini (head) ÇIPA olarak
+    saklar — böylece sonra o nesle tek tek geri dönülebilir (lider kendini geliştiren
+    ürünlerin 'update history + rollback' özelliği; Prime Intellect / Ouroboros 2026).
+    Dönen: yeni soyağacı başı."""
     lin = load_lineage()
     new_version = _bump(lin.get("version", "0.1.0"))
     gen = lin.get("generation", 0) + 1
     entry = {"generation": gen, "version": new_version, "ts": time.time(),
              "fitness": fitness.get("score", 0),
              "tests_passed": fitness.get("tests_passed", 0),
+             "head": _git_head(),
              "note": (note or "")[:200]}
     lin["version"] = new_version
     lin["generation"] = gen
@@ -182,10 +197,46 @@ def accept_generation(fitness: dict, note: str = "") -> dict:
     return entry
 
 
+def find_generation(gen: int) -> dict:
+    """Soyağacından bir neslin kaydını döndür (yoksa {})."""
+    for e in load_lineage().get("history", []):
+        if e.get("generation") == gen:
+            return e
+    return {}
+
+
+def rollback_plan(gen: int) -> dict:
+    """Bir nesle GERİ DÖNME planı (tavsiye; git'i KENDİ çalıştırmaz — güvenlik + dal
+    politikası: force-push/history yeniden yazma YOK). O neslin git çıpasını (head) ve
+    güvenli, yıkıcı-olmayan komutları döndürür: o neslden sonrasını geri alan 'git revert'
+    ve farkı inceleme komutu. head yoksa plan yapılamaz. Dönen: {var, gen, version, head,
+    revert_cmd, inspect_cmd, note}."""
+    e = find_generation(gen)
+    if not e:
+        return {"var": False, "reason": f"nesil {gen} soyağacında yok"}
+    head = (e.get("head") or "").strip()
+    if not head:
+        return {"var": False, "gen": gen, "reason": "bu neslin git çıpası (head) kayıtlı değil "
+                "(eski kayıt); yalnız head'li nesiller geri alınabilir"}
+    return {"var": True, "gen": gen, "version": e.get("version", ""), "head": head,
+            "note": e.get("note", ""),
+            # yıkıcı değil: history yeniden yazılmaz, yeni 'revert' commit'leri üretir
+            "revert_cmd": f"git revert --no-edit {head}..HEAD",
+            "inspect_cmd": f"git diff {head}..HEAD"}
+
+
+GENEL_TOL = 0.1          # genel skor düşüş toleransı (seed başına varyans: 11 görev)
+
+
 def is_improvement(before: dict, after: dict) -> bool:
     """after, before'dan en az eşit mi (test KIRMADI ve fitness düşmedi)?
     Organizma kuralı: işe yaramayan (fitness düşüren) mutasyon KABUL EDİLMEZ."""
     if after.get("tests_failed", 0) > 0:
+        return False
+    # GENEL yetenek (agent.evalgen, ezber-karşıtı) iki tarafta da ölçüldüyse: sabit set/test iyileşirken
+    # genel skor belirgin düşüyorsa aşırı uyum -> reddet. Ölçüm yoksa eski davranış (geriye uyumlu).
+    bg, ag = before.get("genel_score"), after.get("genel_score")
+    if bg is not None and ag is not None and ag < bg - GENEL_TOL:
         return False
     return after.get("score", 0) >= before.get("score", 0)
 
@@ -213,7 +264,54 @@ def history_text(n: int = 15) -> str:
         f = e.get("fitness", 0)
         arrow = "" if prev is None else (" ↑" if f > prev else (" ↓" if f < prev else " ="))
         ts = _t.strftime("%m-%d %H:%M", _t.localtime(e.get("ts", 0)))
+        head = e.get("head") or ""
+        anchor = f" · {head}" if head else ""     # geri-alma çıpası (git commit)
         lines.append(f"  nesil {e.get('generation','?')} · v{e.get('version','?')} · "
-                     f"fitness {f}{arrow} · {ts}")
+                     f"fitness {f}{arrow} · {ts}{anchor}")
         prev = f
+    if any(e.get("head") for e in h[-n:]):
+        lines.append("  (geri alma: python -m agent.evolution_engine rollback <nesil>)")
     return "\n".join(lines)
+
+
+def _rollback_cli(gen: int, uygula: bool) -> int:
+    """CLI yardımcısı: planı yazdır; --uygula ile yıkıcı-olmayan revert'i çalıştır."""
+    plan = rollback_plan(gen)
+    if not plan.get("var"):
+        print(f"❌ {plan.get('reason', 'plan yapılamadı')}")
+        return 1
+    print(f"🧬 Nesil {plan['gen']} (v{plan['version']}) · çıpa {plan['head']}")
+    if plan.get("note"):
+        print(f"   not: {plan['note']}")
+    print(f"   incele:  {plan['inspect_cmd']}")
+    print(f"   geri al: {plan['revert_cmd']}  (yıkıcı değil — yeni revert commit'leri)")
+    if not uygula:
+        print("   (çalıştırmak için: ... rollback <nesil> --uygula)")
+        return 0
+    from config import CONFIG
+    r = subprocess.run(plan["revert_cmd"].split(), cwd=str(CONFIG.base_dir),
+                       capture_output=True, text=True, timeout=120)
+    print((r.stdout or "")[-800:])
+    if r.returncode != 0:
+        print(f"⚠ revert başarısız (çakışma olabilir): {(r.stderr or '')[-400:]}")
+        print("   çözüm: çakışmaları elle gider veya 'git revert --abort'")
+        return r.returncode
+    print("✅ geri alındı (yeni revert commit'leri). Push etmeyi unutma.")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    args = sys.argv[1:]
+    cmd = args[0] if args else "history"
+    if cmd == "rollback" and len(args) >= 2:
+        try:
+            _gen = int(args[1])
+        except ValueError:
+            print("kullanım: python -m agent.evolution_engine rollback <nesil> [--uygula]")
+            sys.exit(2)
+        sys.exit(_rollback_cli(_gen, "--uygula" in args))
+    elif cmd == "summary":
+        print(summary())
+    else:
+        print(history_text())

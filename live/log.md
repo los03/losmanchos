@@ -1,2 +1,35 @@
 - 2026-12-03T17:34:17Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
 - 2026-12-03 21:10:04 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06 18:09:34 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06 18:22:59 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06 18:24:16 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06T15:26:07Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T15:26:37Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T15:27:07Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T15:27:37Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T15:28:07Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T15:28:37Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:13:17Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:13:47Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:14:17Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:14:47Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:27:48Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:37:25Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:37:55Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:38:25Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:38:55Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:39:25Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T21:39:56Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-07 00:43:13 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06T22:08:33Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-07 01:16:12 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06T22:18:49Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T22:28:38Z oto-evrim: done tamam
+- 2026-12-07 01:37:08 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-06T22:56:59Z oto-evrim: done tamam
+- 2026-12-06T22:57:29Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-06T22:57:59Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-07T00:41:38Z oto-evrim: atla yerel takipli değişiklik var (commit/stash et)
+- 2026-12-07 03:42:35 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-07 03:43:51 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`
+- 2026-12-07 03:45:18 ✓ `[beyin sohbeti; kısa yanıtla] Grafa nokta eklemek/silmek için: python -c "from tools.beyin_graph import custom_set, custom_remove; custom_se`

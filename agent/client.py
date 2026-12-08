@@ -488,6 +488,28 @@ def _make_client_base(provider: str = None):
         except OpenAICompatError as e:
             print(f"  ⚠ OpenAI-uyumlu sağlayıcı kullanılamadı ({e}); DeepSeek'e düşülüyor.")
             return DeepSeekClient()
+    if prov in ("github", "github-models"):
+        # GitHub Models (ücretsiz): GH token (GITHUB_TOKEN/GH_TOKEN/state/gh_token) ile OpenAI-uyumlu uç.
+        import os as _os
+        from agent import livesync
+        tok = (_os.getenv("GITHUB_TOKEN") or _os.getenv("GH_TOKEN") or livesync.token() or "").strip()
+        if not tok:
+            print("  ⚠ provider=github ama GH token yok (GH_TOKEN / state/gh_token); DeepSeek'e düşülüyor.")
+            return DeepSeekClient()
+        from agent.openai_client import OpenAIClient, OpenAICompatError
+        keys = {"LOS_OPENAI_BASE_URL": getattr(CONFIG, "github_base_url", "https://models.github.ai/inference"),
+                "LOS_OPENAI_MODEL": getattr(CONFIG, "github_model", "openai/gpt-4o-mini"),
+                "LOS_OPENAI_API_KEY": tok, "LOS_OPENAI_API_KEY_HEADER": "Authorization"}
+        old = {k: _os.environ.get(k) for k in keys}
+        try:
+            _os.environ.update(keys)
+            return OpenAIClient()
+        except OpenAICompatError as e:
+            print(f"  ⚠ GitHub Models kullanılamadı ({e}); DeepSeek'e düşülüyor.")
+            return DeepSeekClient()
+        finally:
+            for k, v in old.items():
+                _os.environ.pop(k, None) if v is None else _os.environ.__setitem__(k, v)
     if prov == "claude":
         from agent.claude_client import ClaudeCodeClient, ClaudeCodeError
         try:

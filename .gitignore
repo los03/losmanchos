@@ -61,7 +61,15 @@ inbox/app.apk
 reports/app.json
 
 # uretilmis beyin ciktilari (python -m tools.beyin_demo; Actions short.yml uretir)
+reports/beyin.html
 reports/beyin-demo.html
 reports/beyin-short.html
 reports/beyin-short.html.png
 reports/beyin-live.html
+
+# token tasarrufu: uretilen/ilgisiz rapor dokumleri (ripgrep atlar)
+reports/skills-*
+reports/beyin.json
+
+aegis/deploy/aegis_key
+aegis/.aegis_backups/

@@ -24,7 +24,9 @@ BLOCKS = ("BASLIK", "ACIKLAMA", "ETIKETLER", "ALTERNATIF BASLIKLAR", "SABIT YORU
 
 
 def _title(s: dict) -> str:
-    base = re.sub(r"\s*#shorts\s*$", "", s.get("baslik", s["ad"]), flags=re.I).strip()
+    # başlık = CTR'ın 1 numaralı etkeni: baslik > hook > slug (slug en son, zayıf)
+    raw = s.get("baslik") or s.get("hook") or s["ad"]
+    base = re.sub(r"\s*#shorts\s*$", "", raw, flags=re.I).strip()
     return base[:92].rstrip() + " #Shorts"
 
 

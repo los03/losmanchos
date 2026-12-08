@@ -1,0 +1,93 @@
+name: ask
+# Beyin sohbeti (/ask) isteğini Actions'ta tam ajanla çalıştırır ve yanıtı ask-results
+# dalına (live/ask/<id>.json) yazar. Kullanıcı kararı: "tüm istekler Actions'ta çalışsın"
+# (yerelde LLM kotası boş; Actions'ta DEEPSEEK/EVREN sırları var). Dispatch: agent/actions_ask.py.
+on:
+  workflow_dispatch:
+    inputs:
+      q:
+        description: "soru"
+        required: true
+      id:
+        description: "istek id (sonuç dosya adı)"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: ask-${{ github.event.inputs.id }}
+  cancel-in-progress: false
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip                    # requirements.txt anahtarlı pip önbelleği -> her soruda yeniden indirmez (gecikme azalır)
+      - run: pip install -q -r requirements.txt deepseek-pow playwright   # PoW cozucusu + JS/dinamik sayfalar icin gercek tarayici (kind=browser)
+      - name: Chromium önbelleği
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-v1
+      - run: python -m playwright install chromium   # tarayici_git icin — JS/bot-korumali (ucus vb.) sayfalar render edilir
+      - name: Ajana sor (tek-atış)
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+          LOS_OPENAI_API_KEY: '${{ secrets.LOS_OPENAI_API_KEY }}'
+          LOS_OPENAI_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
+          LOS_OPENAI_API_KEY_HEADER: X-API-Key
+          LOS_OPENAI_MODEL: auto
+          # EVREN'i PoW'suz YEDEK yap: DeepSeek PoW cokerse ajan yine de dusunur (bos yanit degil)
+          LOS_FALLBACK_BASE_URL: https://evren-llmapi.ssyz.org.tr/v1
+          LOS_FALLBACK_API_KEY: '${{ secrets.LOS_OPENAI_API_KEY }}'
+          LOS_FALLBACK_API_KEY_HEADER: X-API-Key
+          LOS_FALLBACK_MODEL: auto
+          LOS_AUTOUPDATE: "0"
+          LOS_WORK_DIR: ${{ github.workspace }}
+          Q: ${{ github.event.inputs.q }}
+          AID: ${{ github.event.inputs.id }}
+        run: |
+          mkdir -p state
+          [ -n "$DEEPSEEK_TOKEN" ] && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
+          set +e
+          timeout 600 python -m scripts.ask_once
+          echo "ask_once exit=$?"
+          rm -f state/token
+      - name: Yanıtı ask-results dalına yaz
+        if: always()
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          AID: ${{ github.event.inputs.id }}
+        run: |
+          git config user.name github-actions
+          git config user.email actions@users.noreply.github.com
+          git fetch origin ask-results 2>/dev/null || true
+          if git rev-parse -q --verify origin/ask-results >/dev/null; then
+            git checkout -q -B ask-results origin/ask-results
+          else
+            git checkout -q --orphan ask-results
+            git rm -rqf . 2>/dev/null || true
+            echo "beyin sohbeti Actions yanıtları (veri; kod yok)" > README.md
+            git add README.md
+          fi
+          mkdir -p live/ask
+          if [ -f /tmp/ask_answer.json ]; then
+            cp /tmp/ask_answer.json "live/ask/$AID.json"
+          else
+            printf '{"text":"(ajan çıktısı üretemedi)"}' > "live/ask/$AID.json"
+          fi
+          git add "live/ask/$AID.json" README.md 2>/dev/null || git add "live/ask/$AID.json"
+          git commit -qm "ask $AID" || { echo "değişiklik yok"; exit 0; }
+          for i in 1 2 3 4 5; do
+            git push origin ask-results && { echo "yazıldı: live/ask/$AID.json"; exit 0; }
+            git fetch origin ask-results 2>/dev/null || true
+            git rebase origin/ask-results 2>/dev/null || git rebase --abort 2>/dev/null || true
+            sleep $((RANDOM % 3 + 1))
+          done
+          echo "push başarısız"; exit 1

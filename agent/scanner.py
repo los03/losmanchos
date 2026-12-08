@@ -123,6 +123,30 @@ class ScanResult:
         return "\n".join(lines)
 
 
+
+def scope_blocked(target: str, root=None):
+    """Hedef program kapsamı dışındaysa neden metni, izinliyse None döndürür.
+    Kapsam dosyası alan adı (apex) ile anahtarlanır: host'tan başlayıp üst alan adlarına bakılır;
+    hiçbiri yoksa konservatif varsayılan (hedef + alt alanları) uygulanır."""
+    from pathlib import Path
+    from agent.scope import Scope, _host
+    h = _host(target)
+    if not h:
+        return f"hedef çözümlenemedi: {target!r}"
+    parts = h.split(".")
+    base = Path(root or "state/scope")
+    key = h
+    for i in range(max(1, len(parts) - 1)):
+        cand = ".".join(parts[i:])
+        if (base / f"{cand}.json").exists():
+            key = cand
+            break
+    sc = Scope.load(key, root=root)
+    if sc.allows(target):
+        return None
+    return f"{h} kapsam dışı ({sc.describe()})"
+
+
 class Scanner:
     def __init__(self, target: str, timeout: int = 10, agent_loop=None):
         self.target = target.rstrip("/")
@@ -665,6 +689,11 @@ class Scanner:
 
     def run(self, kinds=None):
         """Ana giris: istenen test turlerini calistir."""
+        _why = scope_blocked(self.target)
+        if _why:
+            self.result.add(Finding(kind="Kapsam", ok=False, detail="TARAMA YAPILMADI: " + _why))
+            self.result.raw_log.append("Kapsam koruması: " + _why)
+            return self.result
         if not HAS_REQUESTS:
             self.result.add(Finding(kind="Sistem", ok=False, detail="requests kurulu degil"))
             return self.result
@@ -924,6 +953,11 @@ class ParallelScanner:
         return ([], False)
 
     def run(self, kinds=None, show_progress=True, recon_context=None):
+        _why = scope_blocked(self.target)
+        if _why:
+            self.result.add(Finding(kind="Kapsam", ok=False, detail="TARAMA YAPILMADI: " + _why))
+            self.result.raw_log.append("Kapsam koruması: " + _why)
+            return self.result
         kinds = kinds or {"xss", "sqli", "headers", "dir"}
         tasks = []
         if "headers" in kinds:

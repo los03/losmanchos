@@ -143,6 +143,13 @@ def tarayici_git(url: str) -> str:
         page.goto(u, wait_until="domcontentloaded", timeout=30000)
     except Exception as e:  # noqa: BLE001
         return "gidilemedi: " + _redact(str(e))[:160]
+    # SPA/dinamik sayfalarda (uçuş/fiyat/SPA) içerik JS ile domcontentloaded SONRASI
+    # dolar; ağ durulana dek best-effort bekle ki fiyat/sonuç render metnine girsin.
+    # Durulmazsa (sürekli poll eden sayfa) sessizce eldeki render'la devam et.
+    try:
+        page.wait_for_load_state("networkidle", timeout=8000)
+    except Exception:  # noqa: BLE001
+        pass
     return _durum(page)
 
 
@@ -202,6 +209,37 @@ def tarayici_yaz(alan: str, metin: str) -> str:
     except Exception as e:  # noqa: BLE001
         return "yazilamadi: " + _redact(str(e))[:160]
     return f"'{alan}' alanina yazildi. " + _durum(page)
+
+
+def tarayici_giris(site: str = "") -> str:
+    """Kayitli kimlikle bir siteye GIRIS yap (giris-arkasi bilgiye ulasmak icin). Oturum kalicidir;
+    sonraki tarayici_git cagrilari girisli devam eder. Kimlik yoksa nasil eklenecegini soyler.
+    Ornek: tarayici_giris('ornek.com'). Once ilgili sitenin giris sayfasina gidilir."""
+    try:
+        from agent import sitelogin
+        from config import CONFIG
+    except Exception as e:  # noqa: BLE001
+        return "sitelogin yuklenemedi: " + str(e)[:120]
+    dom = sitelogin._norm_domain(site)
+    c = sitelogin.al(dom, base=CONFIG.base_dir) if dom else None
+    if not c:
+        return (f"'{dom or site}' icin kayitli giris yok. Parolayi sohbete YAZMA; sunu calistir: "
+                f"python -m agent.sitelogin ekle {dom or '<site>'} <kullanici> <parola>")
+    page, hata = _ensure()
+    if hata:
+        return hata
+    # giris sayfasina git (login_url varsa ona, yoksa alan adinin kokune)
+    login_url = c.get("login_url") or ("https://" + dom + "/login")
+    try:
+        u, g = _guard(login_url)
+        if not g:
+            page.goto(u, wait_until="domcontentloaded", timeout=30000)
+    except Exception:  # noqa: BLE001 — giris sayfasi acilmazsa mevcut sayfada dene
+        pass
+    r = sitelogin.giris_yap(dom, page, base=CONFIG.base_dir)
+    if not r.get("ok"):
+        return "giris yapilamadi: " + str(r.get("error", "?"))[:160]
+    return f"'{dom}' sitesine giris yapildi ({r.get('kullanici','')}). " + _durum(page)
 
 
 def tarayici_kapat() -> str:

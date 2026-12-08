@@ -500,8 +500,9 @@ def test_ask_soru_cekmecede_gorunur_ve_secenekler_akar():
     assert "💬 merhaba dunya" in "".join(c["t"] for c in term.read(0)["chunks"])
 
 
-def test_ask_mesgulken_soruyu_tampona_yazmaz():
+def test_ask_mesgulken_soruyu_tampona_yazmaz(monkeypatch):
     from agent import webterm as W
+    monkeypatch.setenv("LOS_ASK_ACTIONS", "0")   # yerel-yol guard'ını test et (Actions kapalı)
     term = W.Term()
     ev = threading.Event()
     term.start(lambda t: ev.wait(3))
@@ -510,3 +511,15 @@ def test_ask_mesgulken_soruyu_tampona_yazmaz():
         next(W.agent_ask(term, lambda t, c: None, "x"))
     assert "💬" not in "".join(c["t"] for c in term.read(0)["chunks"])
     ev.set()
+
+
+def test_needs_actions_escalation():
+    """Yerel-önce routing: yalnız tarayıcı/Actions İHTİYACI ya da yerel LLM yoksa tırman."""
+    e = w._needs_actions_escalation
+    assert e("## İHTİYAÇ: JS gerektiriyor → GitHub Actions'ta çalıştır (Playwright var)")
+    assert e("tarayıcı burada çalışmıyor; Actions'ta çalıştır")
+    assert e("yedek sağlayıcı yok, boş yanıt")
+    # normal başarılı yerel sonuç -> tırmanma YOK (hızlı kalır, adımlar görünür)
+    assert not e("İstanbul-İzmir en ucuz uçuş: 950 TL. İşte liste...")
+    assert not e("dosya oluşturuldu, içine merhaba yazıldı")
+    assert not e("")

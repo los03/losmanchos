@@ -238,3 +238,50 @@ def test_koşucu_kendi_commitini_atip_kapi_kirmiziysa_head_geri_alinir(ortam):
     assert not (a / "k.py").exists()
     assert "evrim: k.py" not in sh(a, "git", "log", "-5", "--format=%s")
     assert head_once
+
+
+# ---------- token soğuması (DeepSeek tasarrufu) ----------
+def test_tokdead_cooldown_yardimcilari(ortam):
+    a, _, at = ortam
+    at(a)
+    assert ap._tokdead_active() is False
+    ap._mark_tokdead(600)
+    assert ap._tokdead_active() is True
+    ap._tokdead_path().write_text("1")          # 1970 -> geçmiş -> pasif
+    assert ap._tokdead_active() is False
+
+
+def test_run_once_invalid_token_isaretler_ve_birakir(ortam):
+    a, _, at = ortam
+    at(a)
+    tid = ap.add_task("iş")
+    runner = lambda p: (False, "hata: INVALID_TOKEN döndü")
+    r = ap.run_once(runner=runner, gate=lambda: (True, ""), who="A")
+    assert r["action"] == "atla"                 # token suçlu, görev değil
+    assert ap._tokdead_active() is True          # soğuma işaretlendi
+    assert ap.fold(ap.read_events())[tid]["status"] == "open"   # görev açık bırakıldı
+
+
+def test_run_once_soguma_varken_doomed_cagriyi_atlar(ortam):
+    a, _, at = ortam
+    at(a)
+    ap.add_task("iş")
+    ap._mark_tokdead(600)
+    r = ap.run_once(runner=None, who="A")        # gerçek yol: runner=None -> soğumada atla
+    assert r["action"] == "atla" and "soğuma" in r["msg"]
+
+
+# ---------- discover: #5a1e62 (yarım HANDOFF + kırık test + ölü kod) ----------
+def test_discover_handoff_tilde_kirik_test_ve_oksuz(tmp_path, monkeypatch):
+    (tmp_path / "HANDOFF.md").write_text(
+        "<!-- OPEN:BEGIN -->\n- [~] yarim is: X modulu bitmedi\n<!-- OPEN:END -->\n",
+        encoding="utf-8")
+    monkeypatch.setattr(ap, "_root", lambda: tmp_path)
+    import agent.codegraph as cg
+    monkeypatch.setattr(cg, "load_nodes", lambda root: {"a.py": {}})
+    monkeypatch.setattr(cg, "orphans", lambda nodes: ["eski_modul.py"])
+    out = ap.discover(gate=lambda: (False, "tests/test_x.py::t failed"))
+    j = "\n".join(out)
+    assert "yarim is: X modulu bitmedi" in j                 # güncel [~] biçimi yakalanır
+    assert "Kırık testleri düzelt" in j and "test_x.py" in j
+    assert "Ölü kod" in j and "eski_modul.py" in j           # öksüz kaynağı eklendi

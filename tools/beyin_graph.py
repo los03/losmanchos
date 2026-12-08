@@ -396,13 +396,48 @@ def _agent_of(w):
     return "actions" if w.startswith("actions") else ("claude" if w.startswith("claude") else "termux")
 
 
+def _gate_stats(steps):
+    """Evrim turlarını kapı sonucuna göre say (#145dd2): geçti/kaldı/atlandı + kaldıysa NEDEN
+    (hakem dosyası / test kapısı / değişiklik yok / koşucu). msg metninden sınıflandırır."""
+    c = {"gecti": 0, "kaldi": 0, "atlandi": 0, "hakem": 0, "test": 0, "degisiklik_yok": 0, "kosucu": 0}
+    for s in steps or []:
+        a = s.get("action")
+        if a == "done":
+            c["gecti"] += 1
+        elif a == "fail":
+            c["kaldi"] += 1
+            m = (s.get("msg") or "").lower()
+            if "hakem" in m:
+                c["hakem"] += 1
+            elif "test kapısı" in m or "test kapisi" in m or "yeni kırık" in m or "yeni kirik" in m:
+                c["test"] += 1
+            elif "değişiklik yok" in m or "degisiklik yok" in m:
+                c["degisiklik_yok"] += 1
+            else:
+                c["kosucu"] += 1
+        else:                      # atla / bos / bilinmeyen
+            c["atlandi"] += 1
+    return c
+
+
+def _yetenek():
+    """Yetenek benchmark trendi (state/eval.jsonl, eval.yml Actions'ta koşar) -> sayfadaki
+    '🎯 yetenek' çipi. 'Ajan gerçekten daha mı iyi?' (sia/OpenTracy gibi benchmark görünürlüğü)."""
+    try:
+        from agent import evalset
+        return evalset.summary()
+    except Exception:  # noqa: BLE001
+        return {"var": False}
+
+
 def _evrim(limit=40):
-    """Boşta oto-evrim günlüğü (state/evrim.jsonl) -> {gen, steps}. Sayfada 'nesil' paneli izler."""
+    """Boşta oto-evrim günlüğü (state/evrim.jsonl) -> {gen, steps, stats}. Sayfada 'nesil' paneli izler."""
     try:
         from agent import idle_evolve as IE
-        return {"gen": IE.generation(), "steps": IE.ledger(limit)}
+        steps = IE.ledger(limit)
+        return {"gen": IE.generation(), "steps": steps, "stats": _gate_stats(steps)}
     except Exception:  # noqa: BLE001
-        return {"gen": 0, "steps": []}
+        return {"gen": 0, "steps": [], "stats": _gate_stats([])}
 
 
 def _ortam():
@@ -683,7 +718,7 @@ def build(prev_path=None):
         if b and b >= cutoff:
             e["born"] = b
     _ch, _sig = _changes(), read_traces()
-    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "ortam": _ortam(), "kapasite": _kapasite(), "cam": _cam(),
+    return {"generated": now, "nodes": nodes, "edges": edges, "signals": _sig, "events": _events(), "board": read_board(), "agents": agents, "changes": _ch, "activity": _activity(agents, _ch, _sig), "usage": _usage(), "say": _say(), "evrim": _evrim(), "yetenek": _yetenek(), "ortam": _ortam(), "kapasite": _kapasite(), "cam": _cam(),
             "stats": {"nodes": len(nodes), "edges": len(edges), "tools": sum(n["kind"] == "tool" for n in nodes),
                       "born_nodes": sum("born" in n for n in nodes), "born_edges": sum("born" in e for e in edges)}}
 
@@ -819,7 +854,7 @@ def code_index(tool_names=(), cap=140_000, node_ids=(), edges=()):
 
 
 
-SHORT_LIVE = "SHORT=!/[?&](normal|klasik)/.test(location.search)"
+SHORT_LIVE = "SHORT=/[?&]short/.test(location.search)"
 
 
 def render(data, live=False):
@@ -833,7 +868,7 @@ def render(data, live=False):
     pat = re.compile("|".join(re.escape(k) for k in subs))
     out = pat.sub(lambda m: subs[m.group(0)], tpl)
     if live:
-        # canli beyin de varsayilan video/SHORT yapisinda (beyin sekli yok, HUD+hikaye+kod paneli+film seridi); ?normal|?klasik = eski gorunum
+        # canli beyin VARSAYILAN normal tam graf (kullanici tercihi 2026-12-07: Pages gorunumu daha sade/guzel); video/HUD opt-in: ?short
         det = "SHORT=/short/.test(location.search)"
         assert det in out
         out = out.replace(det, SHORT_LIVE, 1)
@@ -897,6 +932,71 @@ def _mentions(text, nodes, limit=8):
     return out
 
 
+_WEBQ = re.compile(
+    r"\b(ara|arat|bul|güncel|guncel|son dakika|haber|nedir|kimdir|kim|ne zaman|"
+    r"nerede|resim|görsel|gorsel|internet|web|fiyat|kaç|kac|wikipedia|site|link)\b",
+    re.I)
+
+
+def _web_ctx(q):
+    """Soru dış/güncel bilgi istiyorsa agent.web_search ile KISA web bağlamı getirir.
+    Beyin sohbeti artık düz LLM değil — gap görünce kendi web aracını kullanır
+    (yaparken öğrenme). Tetik kelime yoksa veya ağ hatasında sessizce boş döner."""
+    try:
+        if not q or not _WEBQ.search(q):
+            return ""
+        sys.path.insert(0, str(ROOT))
+        from agent import web_search
+        r = web_search.search_web(q, max_results=3)
+        if r and "sonuc yok" not in r:
+            return "İnternet araması (web_search aracı):\n" + r[:800]
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+_CODEQ = re.compile(
+    r"\b(fonksiyon|modül|modul|dosya|kod|sınıf|sinif|import|tanımlı|tanimli|"
+    r"çağır|cagir|çağrıl|cagril|nerede|ne yapar|ne yapıyor|ne yapiyor|"
+    r"nasıl çalış|nasil calis|kaç satır|kac satir|hangi test)\b|\.py\b|\b[a-z_]{2,}\.[a-z_]{2,}\b",
+    re.I)
+
+
+def _code_ctx(q):
+    """Soru kodla ilgiliyse codegraph ile KISA grounding getirir (yol/satır/özet/import —
+    DOSYA İÇERİĞİ YOK, _node_ctx gizlilik kuralıyla aynı). Beyin sohbeti kod sorusunda
+    artık halüsinasyon etmesin, kendi kod-graf aracını kullansın. Tetiksiz/hatada sessiz boş."""
+    try:
+        if not q or not _CODEQ.search(q):
+            return ""
+        sys.path.insert(0, str(ROOT))
+        from agent import codegraph as cg
+        nodes = cg.load_nodes(ROOT)
+        toks = re.findall(r"[A-Za-z_][\w.]{2,}", q)
+        dotted = [t for t in toks if "." in t]           # loop.py / agent.loop: en güçlü ipuçları
+        cand = dotted or toks
+        seen, hits = set(), []
+        for t in cand[:6] or [q]:
+            for rel in cg.find_nodes(nodes, t, limit=4):
+                if rel not in seen:
+                    seen.add(rel)
+                    hits.append(rel)
+            if len(hits) >= 4:
+                break
+        if not hits:
+            return ""
+        lines = ["Kod grafı (codegraph aracı — dosya içeriği değil, yalnız harita):"]
+        for rel in hits[:4]:
+            n = nodes.get(rel) or {}
+            imp = ", ".join((n.get("imports") or [])[:4]) or "-"
+            by = ", ".join((n.get("imported_by") or [])[:4]) or "-"
+            s = (n.get("summary") or "").strip().replace("\n", " ")[:110]
+            lines.append(f"- {rel} ({n.get('lines', '?')} satır, kind={n.get('kind')}): {s} · import:{imp} · kullanan:{by}")
+        return "\n".join(lines)[:900]
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def _prompt(q, hist, node=None):
     ctx = "".join(f"{'Kullanıcı' if h.get('role') == 'user' else 'Asistan'}: {str(h.get('content', ''))[:600]}\n"
                   for h in (hist or [])[-6:])
@@ -904,6 +1004,9 @@ def _prompt(q, hist, node=None):
         extra = _node_ctx(node)
     except Exception:  # noqa: BLE001
         extra = ""
+    for part in (_code_ctx(q), _web_ctx(q)):
+        if part:
+            extra = (extra + "\n" if extra else "") + part
     return (extra + "\n" if extra else "") + f"{ctx}Kullanıcı: {q}"
 
 
@@ -1070,6 +1173,18 @@ def main(argv=None):
         _maybe_start_evolve()
         serve(int(a[1]) if len(a) > 1 else 8099)
         return 0
+    if a and a[0] in ("set", "rm"):
+        try:
+            if a[0] == "rm":
+                g = custom_remove(" ".join(a[1:]))
+            else:
+                spec = json.loads(a[1]) if len(a) > 1 else {}
+                g = custom_set(spec)
+            print(_git_txt(g) + " · " + g.get("name", ""))
+            return 0
+        except (ValueError, json.JSONDecodeError) as e:
+            print("hata: %s" % e)
+            return 2
     out = Path(a[0]) if a else ROOT / "reports" / "beyin.html"
     data = build()
     data["changes"]["dirty"] = []  # statik görüntüde "commit edilmemiş" listesi commit sonrası eskir; yalnız --serve canlı gösterir

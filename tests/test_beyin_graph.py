@@ -592,3 +592,308 @@ def test_arac_olayi_url_temizlenir_sir_sizmaz(tmp_path, monkeypatch):
     assert "SIR" not in u and "pw" not in u and "frag" not in u
     assert _safe_url({"a": "url yok", "n": 3}) == ""
     assert _safe_url(None) == ""
+
+
+def test_web_ctx_tetikte_arama_bagsiz_degil(monkeypatch):
+    # Beyin sohbeti artık web aracını kullanır: tetik kelimede web_search çağrılır,
+    # sonuç prompt'a girer; tetiksizse ağa ÇIKMAZ (boş).
+    import agent.web_search as W
+    cagri = {"n": 0}
+
+    def fake(q, max_results=3):
+        cagri["n"] += 1
+        return "### Wikipedia: " + q + "\n- Bir: aciklama"
+
+    monkeypatch.setattr(W, "search_web", fake)
+    out = bg._web_ctx("Barış Manço kimdir")
+    assert "web_search" in out and "Wikipedia" in out and cagri["n"] == 1
+
+    # tetik kelimesi yok -> ağa çıkmaz
+    assert bg._web_ctx("merhaba nasılsın") == "" and cagri["n"] == 1
+
+    # ağ hatası sessiz (boş döner, çökmez)
+    monkeypatch.setattr(W, "search_web",
+                        lambda q, max_results=3: (_ for _ in ()).throw(OSError("x")))
+    assert bg._web_ctx("güncel haber ara") == ""
+
+
+def test_prompt_web_baglamini_enjekte_eder(monkeypatch):
+    import agent.web_search as W
+    monkeypatch.setattr(W, "search_web",
+                        lambda q, max_results=3: "### Web: " + q + "\n- X: http://y")
+    p = bg._prompt("python nedir", hist=None, node=None)
+    assert "web_search aracı" in p and "### Web:" in p and "Kullanıcı: python nedir" in p
+
+
+def test_gate_stats_kapi_nedeni_siniflandirir():
+    # #145dd2: evrim turları kapı sonucuna göre sayılır; kaldıysa NEDEN kategorisi çıkar.
+    steps = [
+        {"action": "done"},
+        {"action": "done"},
+        {"action": "fail", "msg": "hakem dosyası değişti: guard.py"},
+        {"action": "fail", "msg": "test kapısı kırmızı: 1 failed"},
+        {"action": "fail", "msg": "değişiklik yok (koşucu çıktısı: ...)"},
+        {"action": "fail", "msg": "koşucu başarısız: timeout"},
+        {"action": "atla", "msg": "token soğuması"},
+    ]
+    c = bg._gate_stats(steps)
+    assert c["gecti"] == 2 and c["kaldi"] == 4 and c["atlandi"] == 1
+    assert c["hakem"] == 1 and c["test"] == 1 and c["degisiklik_yok"] == 1 and c["kosucu"] == 1
+    assert bg._gate_stats([])["gecti"] == 0
+
+
+def test_evrim_stats_alani_verir(monkeypatch):
+    import agent.idle_evolve as IE
+    steps = [{"action": "done", "gen": 1}, {"action": "fail", "msg": "hakem dosyası değişti"}]
+    monkeypatch.setattr(IE, "ledger", lambda limit=40: steps)
+    monkeypatch.setattr(IE, "generation", lambda: 1)
+    e = bg._evrim()
+    assert e["gen"] == 1 and e["stats"]["hakem"] == 1 and e["stats"]["gecti"] == 1
+    # hata -> çökmez, boş stats
+    monkeypatch.setattr(IE, "ledger", lambda limit=40: (_ for _ in ()).throw(OSError("x")))
+    assert bg._evrim()["stats"]["gecti"] == 0
+
+
+def test_template_evrim_kapi_istatistigi_paneli_var():
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "E.stats" in html and "kapı reddi" in html and 'id="evstat"' in html
+
+
+def test_template_ingilizce_kanca_varsayilan_yok_opt_in():
+    # Kullanıcı: küre kalsın ama kaplama temiz. İngilizce TikTok kancası artık
+    # yalnız ?hook=metin verilince çıkar; etkileşimli yapıt temiz. Watermark korunur.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "What happens inside an AI's brain when it solves a hard task?" not in html
+    assert '/[?&]hook=([^&]+)/.exec(location.search)' in html
+    assert "@mindenginecore" in html          # watermark (kullanıcı: kalsın)
+
+
+def test_template_sohbet_bilgi_paketi_gorunur():
+    # Kullanıcı: soru/cevap nöronlar arasında görünür bilgi paketi gibi aksın (gelen+giden).
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # soru paketi (giden) ve cevap paketi (gelen) pkt bayrağıyla
+    assert "pulse(lp,UC,7,0,{pkt:1" in html and "pulse(lp.slice().reverse(),LC,7,0,{pkt:1" in html
+    # paket çizimi belirgin: beyaz çekirdek + klasikte de kuyruk + büyük hale
+    assert 'if(q.pkt){' in html and 'q.pkt?24:14' in html and "SHORT||q.pkt" in html
+    # kullanıcı yön görsün: giden/gelen feed notu
+    assert "soru paketi yola çıktı" in html and "cevap paketi döndü" in html
+
+
+def test_template_resim_ara_temel_sistem_yetenegi():
+    # Kullanıcı: 'kim sorarsa sorsun temel sistemden başlasın ve yapabilsin'.
+    # Sohbet, temel sistemdeki wikipedia_image/show_image ile AYNI işi yapan resim_ara aracına sahip.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # araç var ve SYS prompt 'yapamam' demeyi yasaklıyor
+    assert 'name:"resim_ara"' in html
+    assert "resim_ara araçlarını KULLAN" in html or "resim_ara aracını KULLAN" in html
+    assert "ASLA 'yapamam/yapamıyorum' DEME" in html
+    # temel sistemle aynı strateji: ara->başlık, REST summary + pageimages, Wikipedia
+    assert "function losImgSearch(query)" in html
+    assert "api/rest_v1/page/summary/" in html and "prop=pageimages" in html
+    assert "function losShowImage(" in html and 'id="imgview"' in html
+    # logo/imza/svg eleme + utm temizleme (gerçek fotoğraf gelsin, img yüklensin)
+    assert "coat_of_arms" in html and "imza" in html
+    assert 'replace(/\\?.*$/,"")' in html
+
+
+def test_template_yetenek_cipi():
+    # Başkalarının self-improving ajanlarından (sia/OpenTracy): benchmark görünürlüğü.
+    # Beyin sayfasında '🎯 yetenek' çipi data.yetenek'ten (eval.jsonl) dolar.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert 'id="yt"' in html                                  # çip var
+    assert "function updateYt(" in html and "DATA.yetenek" in html
+    assert "updateYt()" in html                               # yenilemede çağrılır
+    assert "🎯" in html
+    # Per-görev regresyon uyarısı: toplam skor yükselse bile önce geçen yetenek
+    # gerilerse çipte ⚠ + 'warn' sınıfı (2026 reward-hacking araştırması).
+    assert "regressions" in html and "reg_count" in html
+    assert "REGRESYON" in html
+    # Held-out aşırı-uydurma uyarısı: görünür skor saklı setten çok yüksekse ⚠uyd.
+    assert "overfit_gap" in html and "held_total" in html
+    assert "AŞIRI-UYDURMA" in html
+
+
+def test_template_actions_dusunme_rozeti():
+    # Kullanıcı: 'tüm istekler Actions'ta çalışsın' + arayüz ayrı. Sohbet Actions'a yönlenince
+    # kullanıcı bunu görsün: akan durum satırından istemci-taraflı 'Actions'ta düşünüyor' rozeti.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "/Actions/i.test(j.s)" in html                    # durum satırı Actions'ı anınca
+    assert 'a.classList.add("remote")' in html and "data-badge" in html
+    assert ".m.a.remote[data-badge]::before" in html         # rozet CSS'i
+    # yanıt gelince rozet temizlenir
+    assert 'a.classList.remove("remote")' in html
+
+
+def test_template_genel_web_temel_sistem_yetenegi():
+    # Kullanıcı: 'Sadece resim olarak düşünme tüm istekler için düşün' +
+    # 'kim sorarsa sorsun her zaman temel sistemden başlasın ve yapabilsin'.
+    # Sohbet, temel sistemdeki search/web_getir ile AYNI işi yapan genel web araçlarına sahip.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # genel web arama + sayfa okuma araçları
+    assert 'name:"web_ara"' in html and 'name:"web_getir"' in html
+    assert "function losWebSearch(q)" in html and "function losWebFetch(url)" in html
+    # temel sistemle aynı: Wikipedia arama (list=search) + CORS-açık fetch
+    assert "list=search" in html
+    # genel ilke SYS prompt'ta: her istek, rol aynı, asla 'yapamam' deme
+    assert "GENEL" in html and "HER istek" in html
+    assert "web_ara" in html and "web_getir" in html
+
+
+def test_template_kullanici_zoomu_kalici():
+    # Kullanıcı: 'kareleri büyütünce tekrar küçülüyor'. Yakınlaştırma (pinch/çift-dokun/
+    # tekerlek) sonrası takip-kamerası 6 sn sonra fit zoom'una geri dönüp küçültüyordu.
+    # UZ bayrağı: kullanıcı yakınlaştırınca zoom KORUNUR (küçülme yok); sığdır/çift-dokun-reset sıfırlar.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "window.UZ=false" in html and "window.UZ=true" in html
+    # takip döngüsü UZ iken kullanıcı zoom'unu (V.k) KORUR; küre her kare fit çağırsa bile
+    # fit, window.UZ iken V'yi EZMEZ (erken return) — küçülme engellenir
+    assert "if(UZ){" in html and "window.UZ)return" in html
+    # sığdır düğmesi ve çift-dokun reset UZ'u sıfırlar
+    assert 'window.UZ=false;fit()' in html
+
+
+def test_template_kure_klasik_kabukta_harman():
+    # Kullanıcı: 'iki yarım küre sayfasının yarım küre kısmını çıkar, küre koy, gerisi güzel'.
+    # Küre artık klasik sayfa kabuğunda (akış+araçlar+sohbet) merkez olarak çizilir.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # SPHON artık SHORT'tan bağımsız (klasikte de açık); düz beyin: ?graf/?flat
+    assert 'SPHON=!/[?&](nosphere|graf|flat|beyin2d)/.test(location.search)' in html
+    assert "&&!!SHORT&&" not in html.split("SPHON=")[1][:80]
+    # klasik için nl (BFS katmanı) hesabı — küre nl'siz çalışmaz
+    assert "function los_nl()" in html
+    assert 'if(SHORT||/[?&](graf|flat|nosphere)/.test(location.search))return' in html
+    # iki-yarımküre beyin silueti küre aktifken çizilmez
+    assert "function drawBrain(){if(SHORT||window.__SPH)return drawHUD()" in html
+    # küre klasik kabukta düzgün sığsın: fit'te sph dalı + akış kısaltma
+    assert "sph=!SHORT&&window.__SPH" in html
+    assert "body.sph .feed{max-height:25vh" in html
+
+
+def test_template_sohbet_dock_acilista_gorunur():
+    # Birleşik tek görünüm: graf + sohbet bir arada; dock açılışta minimize DEĞİL
+    # (sohbet girişi+baloncuklar hemen görünür). .dock.min CSS kuralı durur (toggle için).
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert '<div class="dock" id="dock">' in html
+    assert '<div class="dock min" id="dock">' not in html
+    assert ".dock.min .msgs" in html  # toggle davranışı korunur
+
+
+def test_template_sohbet_kod_penceresiyle_cakismaz():
+    # 'yanıt baloncuğu görünmüyor': küre modunda sohbet (#msgs) kod tiyatrosuyla (#cw) üst üste
+    # biniyordu. Sohbet aktifken tiyatro gizlensin, panel opak+üstte olsun.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # sohbet modu tiyatroyu gizler
+    assert "body.chat #cw,body.chat #story,body.chat #jmp" in html
+    # chatMode yardımcısı ve send()/focus bağlaması
+    assert "function chatMode(on)" in html
+    assert "chatMode(true)" in html
+    # codeShow sohbet modunda çizmez
+    assert 'if(document.body.classList.contains("chat"))return;let c=CODE[k]' in html
+    # mesaj paneli opak (kod arkada kalmasın)
+    assert "background:#0a0c10fa" in html
+
+
+def test_template_sample_tembel_baglama_ve_yukleme_retry():
+    # 'Mesaj gönderince bir şey olmadı' kök sebep: sample bağlama yarışı (window.claude geç gelir).
+    # Düzeltme: yükleme anında window.claude hazır olana dek kısa bekle + gönderirken tembel-bağla.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    # yüklemede retry
+    assert "for(var _i=0;_i<20&&!(window.claude&&claude.use);_i++)await new Promise" in html
+    # send() içinde tembel-bağlama (sample yoksa bir kez daha dene)
+    assert 'if(!sample&&!LIVE&&window.claude&&claude.use){try{sample=await claude.use("sample")' in html
+    # kapı mesajı daha net/eyleme dönük
+    assert "claude.ai'de TAM aç" in html
+
+
+def test_template_selam_sohbette_menu_dokmesin():
+    # Kullanıcı 'selam' deyince sohbet tam yetenek/istatistik menüsü basmasın; kısa doğal karşılasın.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert "yetenek/istatistik DÖKME" in html and "TEKRARLAMA" in html
+
+
+def _fake_cg(monkeypatch, nodes):
+    # codegraph'ı mock'la: gerçek AST build (yavaş) koşmasın.
+    import agent.codegraph as cg
+    monkeypatch.setattr(cg, "load_nodes", lambda root=None: nodes)
+    monkeypatch.setattr(cg, "find_nodes",
+                        lambda n, q, limit=12: [r for r in n if q.lower() in r.lower()][:limit])
+    return cg
+
+
+def test_code_ctx_kod_sorusunda_graf_grounding_dosya_icerik_yok(monkeypatch):
+    # Kod sorusunda beyin halüsinasyon etmesin: codegraph'tan yol/satır/özet/import gelir,
+    # DOSYA İÇERİĞİ gelmez; tetiksiz soruda grafa hiç gidilmez.
+    nodes = {"agent/loop.py": {"lines": 120, "kind": "module", "summary": "ajan döngüsü gövdesi",
+                               "imports": ["agent/client.py"], "imported_by": ["losmanchos.py"],
+                               "symbols": [{"name": "AgentLoop"}]}}
+    cg = _fake_cg(monkeypatch, nodes)
+    cagri = {"n": 0}
+    _orig = cg.load_nodes
+    monkeypatch.setattr(cg, "load_nodes", lambda root=None: (cagri.__setitem__("n", cagri["n"] + 1) or _orig()))
+
+    out = bg._code_ctx("loop.py modülü ne yapar")
+    assert "agent/loop.py" in out and "120 satır" in out and "ajan döngüsü" in out
+    assert "import:" in out and "kullanan:" in out and cagri["n"] == 1
+    # dosya içeriği sızmaz (yalnız harita)
+    assert "def " not in out and "class AgentLoop" not in out
+
+    # tetik kelimesi yok -> grafa ÇIKMAZ (boş)
+    assert bg._code_ctx("merhaba nasılsın") == "" and cagri["n"] == 1
+
+
+def test_code_ctx_hata_ve_bossonuc_sessiz(monkeypatch):
+    import agent.codegraph as cg
+    # eşleşme yok -> boş (çökmeden)
+    _fake_cg(monkeypatch, {"x/y.py": {"lines": 1, "kind": "module"}})
+    assert bg._code_ctx("zzzyok fonksiyon nerede") == ""
+    # istisna sessiz
+    monkeypatch.setattr(cg, "load_nodes",
+                        lambda root=None: (_ for _ in ()).throw(RuntimeError("x")))
+    assert bg._code_ctx("agent.loop ne yapar") == ""
+
+
+def test_prompt_kod_baglamini_enjekte_eder(monkeypatch):
+    nodes = {"tools/beyin_graph.py": {"lines": 1100, "kind": "module", "summary": "beyin grafı",
+                                      "imports": [], "imported_by": []}}
+    _fake_cg(monkeypatch, nodes)
+    p = bg._prompt("beyin_graph dosyası kaç satır", hist=None, node=None)
+    assert "codegraph aracı" in p and "tools/beyin_graph.py" in p
+
+
+def test_cli_set_rm(monkeypatch, capsys):
+    cagri = {}
+    monkeypatch.setattr(bg, "custom_set", lambda spec: cagri.update(set=spec) or {"committed": True, "commit": "abc", "pushed": True, "name": spec.get("name", "")})
+    monkeypatch.setattr(bg, "custom_remove", lambda name: cagri.update(rm=name) or {"committed": True, "commit": "def", "pushed": True, "name": name})
+    assert bg.main(["set", '{"name":"x","color":"mavi"}']) == 0
+    assert cagri["set"] == {"name": "x", "color": "mavi"}
+    assert "x" in capsys.readouterr().out
+    assert bg.main(["rm", "x"]) == 0
+    assert cagri["rm"] == "x"
+    assert bg.main(["set", "bozuk-json"]) == 2   # geçersiz JSON -> hata, git'e dokunmaz
+
+
+def test_template_yakilmis_altyazi_short_gated():
+    # Muted izleyici için yakılmış altyazı (video retention): yalnız SHORT, ?noaltyazi kapatır.
+    import pathlib
+    html = pathlib.Path("tools/beyin_template.html").read_text(encoding="utf-8")
+    assert 'cap.id="cap"' in html                       # altyazı elemanı
+    assert "YAKILMIŞ ALTYAZI" in html
+    assert "/[?&]noaltyazi\\b/.test(location.search)" in html   # kapatma anahtarı
+    # SHORT dışı (canlı yapıt) altyazı oluşturmaz
+    blk = html.split("YAKILMIŞ ALTYAZI")[1][:400]
+    assert 'typeof SHORT==="undefined"||!SHORT' in blk
+    # stageShow'a bağlı (her adımda metin)
+    assert "STGM[step]" in html

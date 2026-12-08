@@ -1,0 +1,26 @@
+name: aegis-ci
+on:
+  push: {paths: ['aegis/**', '.github/workflows/aegis-ci.yml']}
+  pull_request: {paths: ['aegis/**']}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: aegis}}
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: {POSTGRES_PASSWORD: ci, POSTGRES_DB: aegis_test}
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 10
+    env:
+      AEGIS_PG_TEST_DSN: postgresql://postgres:ci@localhost:5432/aegis_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements.txt -r requirements-dev.txt 'psycopg[binary]' pip-audit
+      - run: python -m pytest -q
+      - run: pip-audit -r requirements.txt
+      - name: sır taraması (basit)
+        run: "! grep -rEn 'ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}' . --include='*'"

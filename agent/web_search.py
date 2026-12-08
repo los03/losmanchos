@@ -1,22 +1,29 @@
 """Internet aramasi — GitHub, Wikipedia, DuckDuckGo."""
 
 import json
+import time
 import urllib.request
 import urllib.parse
 import re
 from typing import Optional
 
 
-def _http_get(url: str, timeout: int = 10) -> Optional[str]:
-    try:
-        req = urllib.request.Request(url, headers={
-            "User-Agent": "losmanchos-evolution/1.0",
-            "Accept": "application/json",
-        })
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.read().decode("utf-8", errors="replace")
-    except Exception:
-        return None
+def _http_get(url: str, timeout: int = 10, retries: int = 2) -> Optional[str]:
+    """GET. Gecici ag/proxy hatasinda kisa beklemeyle retries kez yeniden dener.
+    (Tek seferlik hata search_web'i bos donduruyordu; Wikipedia'da kesin sonuc olan
+    sorgular bile 'sonuc yok' veriyordu — retry bunu cozer.)"""
+    for i in range(max(1, retries + 1)):
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "losmanchos-evolution/1.0",
+                "Accept": "application/json",
+            })
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read().decode("utf-8", errors="replace")
+        except Exception:
+            if i < retries:
+                time.sleep(0.6 * (i + 1))
+    return None
 
 
 def search_github(query: str, language: str = "python", max_results: int = 5) -> str:
@@ -70,10 +77,15 @@ def search_web(query: str, max_results: int = 3) -> str:
         timeout=10,
     )
     if raw:
+        # DDG lite HTML'i degisebilir: once result-link sinifi, sonra genel http baglanti yedegi.
         results = re.findall(
-            r'<a[^>]*class="result-link"[^>]*href="([^"]+)"[^>]*>([^<]+)</a>',
-            raw,
+            r'<a[^>]*class="result-link"[^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+            raw, re.S,
+        ) or re.findall(
+            r'<a[^>]+href="(https?://[^"]+)"[^>]*>(.*?)</a>', raw, re.S,
         )
+        results = [(h, re.sub(r"<[^>]+>", "", t).strip()) for h, t in results
+                   if re.sub(r"<[^>]+>", "", t).strip()]
         if results:
             lines = [f"### Web: {query}"]
             for href, title in results[:max_results]:

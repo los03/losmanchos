@@ -9,7 +9,8 @@ import json  # noqa: F401
 import re  # noqa: F401
 
 from agent.executor import classify_risk
-from agent.method_types import Observation, _http_error_status  # noqa: F401
+from agent.method_types import (  # noqa: F401
+    Observation, _http_error_status, _zero_result, _binary_download_corrupt)
 
 
 class ExecMixin:
@@ -30,8 +31,79 @@ class ExecMixin:
             return self._exec_shell(action, payload)
         if kind == "file":
             return self._exec_file(action, payload)
+        if kind == "browser":
+            return self._exec_browser(action, payload)
         return Observation(kind="skipped", detail=f"bilinmeyen kind: {kind}",
                            payload_sent=payload)
+
+    # Tarayıcı aracından gelen "çalışmıyor/kurulum gerek" mesajlarının imzaları: gerçek
+    # içerik değil, ortam eksikliği — başarı SAYILMAZ, Actions'a tırmanmak gerekir.
+    _BROWSER_FAIL_SIG = (
+        "playwright", "unsupported platform", "desteklemiyor", "gidilemedi",
+        "baslatilamadi", "başlatılamadı", "gecersiz", "geçersiz", "yalniz http",
+        "yalnız http", "kurulum", "pip install", "pkg install",
+    )
+
+    def _exec_browser(self, action: str, payload: str) -> Observation:
+        """JS ile yüklenen / bot-korumalı / dinamik sayfaları GERÇEK tarayıcıyla (Playwright)
+        oku — statik curl'ün göremediği içerik. action/payload içinden URL çıkarır,
+        tools.tarayici.tarayici_git çağırır. Tarayıcı yoksa (ör. Termux: Playwright Android'i
+        desteklemez) başarı DEĞİL, 'Actions'ta çalıştır' gözlemi döner (uydurma 'tamamlandı' yok)."""
+        import re as _re
+        blob = (action or "") + " " + (payload or "")
+        m = _re.search(r"https?://[^\s'\"<>]+", blob)
+        if m:
+            url = m.group(0)
+        else:
+            # URL bulunamadi — son token'i dene, bos liste durumunda guvenli sekilde "" don
+            toks = (payload or action or "").strip().split()
+            url = toks[-1] if toks else ""
+        if not url.startswith("http"):
+            return Observation(kind="error_response", payload_sent=payload,
+                               detail=f"tarayıcı için geçerli URL yok: {(action or '')[:120]}")
+        try:
+            from tools.tarayici import tarayici_git
+            out = str(tarayici_git(url))
+        except Exception as e:  # noqa: BLE001
+            return Observation(kind="no_response", reason="browser_unavailable", payload_sent=payload,
+                               detail=f"tarayıcı yüklenemedi ({type(e).__name__}); bu iş tarayıcı "
+                                      f"gerektiriyor → GitHub Actions'ta çalıştır")
+        low = out.lower()
+        if any(sig in low for sig in self._BROWSER_FAIL_SIG) and len(out) < 400:
+            # ortam tarayıcıyı desteklemiyor/kurulu değil — dürüstçe tırmanma öner
+            return Observation(kind="no_response", reason="browser_unavailable", payload_sent=payload,
+                               detail=f"tarayıcı burada çalışmıyor: {out[:200]} → bu sayfa JS/tarayıcı "
+                                      f"gerektiriyor, GitHub Actions'ta (Playwright var) çalıştır")
+        # giriş-duvarı: sayfa giriş istiyorsa, kayıtlı kimlik varsa OTOMATİK giriş + yeniden dene;
+        # yoksa 'giriş gerekiyor' ihtiyacını bildir (kullanıcının uçak-bileti şikâyeti: bilgi gelmiyordu)
+        try:
+            from agent import sitelogin
+            from config import CONFIG
+            if sitelogin.giris_duvari_mi(icerik=out, url=url):
+                dom = sitelogin._norm_domain(url)
+                if sitelogin.al(dom, base=CONFIG.base_dir):
+                    from tools.tarayici import tarayici_giris, tarayici_git as _git2
+                    tarayici_giris(dom)
+                    out = str(_git2(url))                         # girişten sonra yeniden çek
+                if sitelogin.giris_duvari_mi(icerik=out, url=url):
+                    return Observation(kind="error_response", payload_sent=payload,
+                                       detail=f"sayfa GİRİŞ istiyor (giriş-arkası bilgi): {dom}",
+                                       body_excerpt=out[:3000], extra={"login_required": dom})
+            if sitelogin.captcha_var_mi(icerik=out):     # CAPTCHA/2FA: otomatik çözmeyiz, kullanıcıya devret
+                return Observation(kind="error_response", payload_sent=payload,
+                                   detail="sayfada CAPTCHA/insan-doğrulama var — otomatik çözülmez",
+                                   body_excerpt=out[:3000],
+                                   extra={"captcha_required": sitelogin._norm_domain(url) or url})
+        except Exception:  # noqa: BLE001 — giriş-duvarı denetimi akışı bozmasın
+            pass
+        # render edilmiş içerik geldi — yine de 'sonuç 0' kalite denetimi uygula
+        if _zero_result(out):
+            return Observation(kind="error_response", payload_sent=payload,
+                               detail=f"tarayıcı render etti ama sonuç SIFIR: {out[:200]}",
+                               body_excerpt=out[:3000], extra={"output_zero_result": True})
+        return Observation(kind="success", payload_sent=payload,
+                           detail=f"tarayıcı render etti: {out[:200]}", body_excerpt=out[:3000],
+                           extra={"rendered": True})
 
     @staticmethod
     def _clean_body(body: str):
@@ -159,13 +231,21 @@ class ExecMixin:
             _has_err_sig = (any(sig in _out_l for sig in _err_sig) if _out_l else True) or _http_err is not None
             # "[]" veya "{}" — bos sonuc: basarisiz say (veri yok)
             _empty = _out_l in ("", "[]", "{}", "null", "none")
+            # SONUÇ 0: komut calisti ama ISTENEN veriyi SIFIR buldu ("... SAYISI: 0", "0 results")
+            # -> exit=0 + bos-olmayan ciktiyi yanlis 'dogrulandi' sayma (kanit kalitesi)
+            _zero = _zero_result(out)
+            # BOZUK İNDİRME: `file x.jpg` -> "HTML document/ASCII text" = resim/binary degil
+            # (hata sayfasi/bos geldi). curl exit=0 olsa da basari sayma.
+            _corrupt_dl = _binary_download_corrupt(out)
 
             if r.returncode != 0:
                 kind = "error_response"
                 _why = f"exit={r.returncode}"
-            elif _empty or _has_err_sig:
+            elif _empty or _has_err_sig or _zero or _corrupt_dl:
                 kind = "error_response"
                 _why = (f"exit=0 ama HTTP {_http_err} hatasi" if _http_err
+                        else "exit=0 ama sonuc SIFIR (istenen veri bulunamadi)" if _zero
+                        else "exit=0 ama indirilen dosya resim/binary DEGIL (HTML/metin geldi: hata sayfasi?)" if _corrupt_dl
                         else "exit=0 ama ciktida hata/bos sinyali var")
             else:
                 kind = "success"
@@ -175,7 +255,9 @@ class ExecMixin:
                                body_excerpt=out[:3000], payload_sent=payload,
                                extra={"exit_code": r.returncode,
                                       "output_has_error_signal": _has_err_sig,
-                                      "output_empty": _empty})
+                                      "output_empty": _empty,
+                                      "output_zero_result": _zero,
+                                      "output_corrupt_download": _corrupt_dl})
         except subprocess.TimeoutExpired:
             return Observation(kind="no_response", reason="timeout",
                                detail="komut 60s'de bitmedi", payload_sent=payload)

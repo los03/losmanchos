@@ -70,3 +70,23 @@ def test_eski_add_fact_geriuyumlu(mem):
     mem.add_fact("sade not")       # confidence/validated vermeden
     e = mem.data["semantic"][0]
     assert e["confidence"] == 0.4 and e["validated"] is False
+
+
+def test_recall_require_relevant_alakasizi_atar():
+    """require_relevant: ilgili (ortak kelime) yoksa BOŞ döner — her göreve
+    alakasız 'güvenli/yeni' not enjekte edilip token/gürültü yaratmasın."""
+    from agent.memory import Memory
+    m = Memory()
+    m.data["semantic"] = [
+        {"text": "uçuş arama skyscanner engelliyor", "confidence": 0.9, "hits": 3, "ts": 2},
+        {"text": "nmap 1000 porta kadar iyi", "confidence": 1.0, "hits": 5, "ts": 1},
+    ]
+    # ilgili sorgu -> döner
+    assert any("skyscanner" in t for t in m.recall("skyscanner uçuş", require_relevant=True))
+    # alakasız + require_relevant -> boş
+    assert m.recall("kahve tarifi nasıl", require_relevant=True) == []
+    # fallback (varsayılan) korunur
+    assert m.recall("kahve tarifi nasıl") != []
+    # summary(query) alakasızsa semantic blok eklemez
+    s = m.summary("kahve tarifi nasıl")
+    assert "skyscanner" not in s and "nmap" not in s

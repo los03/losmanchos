@@ -24,6 +24,23 @@ def _save(path, data):
         log.warning(f"Memory yazma: {e}")
 
 
+# "X çalışmaz / erişilemez" gibi OLUMSUZ inanç imleri (tr+en). Doğrulanmış bir ders
+# bile olsa, aynı konuda GERÇEK olumlu gözlem gelince geri alınabilsin diye kullanılır.
+_NEG_MARKERS = (
+    "çalışmıyor", "calismiyor", "çalışmaz", "calismaz", "olmuyor", "olmaz",
+    "yapamıyor", "yapamiyor", "yapılamıyor", "yapilamiyor", "başarısız", "basarisiz",
+    "erişilemiyor", "erisilemiyor", "erişilmiyor", "desteklenmiyor", "imkansız", "imkansiz",
+    "reddedildi", "engellendi", "bozuk", "çöküyor", "cokuyor",
+    "fail", "failed", "fails", "error", "broken", "unreachable", "cannot", "can't",
+    "timeout", "never works", "does not work", "doesn't work",
+)
+
+
+def _is_negative(text: str) -> bool:
+    t = (text or "").lower()
+    return any(m in t for m in _NEG_MARKERS)
+
+
 class Memory:
     def __init__(self):
         self.data = _load(CONFIG.memory_file, {
@@ -52,6 +69,10 @@ class Memory:
                     f["confidence"] = 1.0
                 self._flush()
                 return
+        # YENİ gözlem olumsuz değilse, aynı konuda TAKILI KALMIŞ olumsuz inancı çeliştir
+        # ('X hiç çalışmaz' → sonradan çalıştı). Olumlu/doğrulanmış inançlara dokunmaz.
+        if not _is_negative(text):
+            self.contradict(text)
         self.data["semantic"].append({
             "text": text, "ts": time.time(), "hits": 1,
             "confidence": 1.0 if validated else float(confidence),
@@ -73,12 +94,13 @@ class Memory:
         # :// ve / ayraçlardır -> URL şeması kelimeye yapışmasın (http://x.com -> x.com)
         return {w for w in re.findall(r"[a-zA-Z0-9_.-]{3,}", (s or "").lower())}
 
-    def recall(self, query: str, k: int = 6) -> list:
+    def recall(self, query: str, k: int = 6, require_relevant: bool = False) -> list:
         """Sorguyla (hedef/görev) EN İLGİLİ öğrenilmiş notları döndür.
 
         Ezberden kaçınmanın yolu: körlemesine 'son 5 not' değil, o anki hedefe
         dair geçmiş bilgiyi öne çıkar. İlgili yoksa en çok işe yarayanlara (hits)
-        ve en yenilere düşer.
+        ve en yenilere düşer — AMA require_relevant=True iken ilgili yoksa BOŞ döner
+        (alakasız notu her göreve enjekte edip token/gürültü yaratma).
         """
         facts = self.data.get("semantic", [])
         if not facts:
@@ -93,19 +115,57 @@ class Memory:
             score = (overlap * 3
                      + float(f.get("confidence", 0.4)) * 2
                      + min(f.get("hits", 1), 5) * 0.3)
-            scored.append((score, f.get("ts", 0), f.get("text", "")))
-        # ilgili olanlar (overlap>0) önce; hiç yoksa en yeni/işe yarar
-        relevant = [t for t in scored if t[0] >= 3.0]
+            # ilgi EŞİĞİ yalnız ortak-kelimeye bakar (güven tek başına 'ilgili' yapmasın)
+            scored.append((score, f.get("ts", 0), f.get("text", ""), overlap))
+        # ilgili = en az 1 ortak kelime; require_relevant iken fallback YOK
+        relevant = [t for t in scored if t[3] >= 1]
+        if require_relevant and not relevant:
+            return []
         pool = relevant or scored
         pool.sort(key=lambda t: (t[0], t[1]), reverse=True)
         seen, out = set(), []
-        for _, _, txt in pool:
+        for _, _, txt, _ov in pool:
             if txt and txt not in seen:
                 seen.add(txt)
                 out.append(txt)
             if len(out) >= k:
                 break
         return out
+
+    def contradict(self, observation: str, amount: float = 0.5) -> int:
+        """Çelişen OLUMLU gözlem geldi: aynı konudaki YANLIŞ KALMIŞ olumsuz inancı zayıflat.
+
+        Bellek anketlerinin (ExpeL / 2026) işaret ettiği açık: ajan bir kez 'X hiç
+        çalışmaz' diye not alırsa, DOĞRULANMIŞ ders olarak güven=1.0'da sonsuza dek
+        takılır; recall onu hep öne çıkarır, prune hiç atmaz — gerçek değişse bile asla
+        yeniden denenmez. Burada inanç yalnız GERÇEK çelişki gözlemiyle geri alınır:
+        olumsuz olmayan (olumlu/nötr) bir gözlem aynı konuyu doğrularsa, o olumsuz inancın
+        güveni düşer, 'validated' kalkar (artık kalıcı değil, yeniden test edilebilir) ve
+        yeterince çelişince (güven≤0.1 veya 3 çelişki) tamamen düşer. Olumlu/doğrulanmış
+        inançlara DOKUNMAZ. Zayıflatılan not sayısını döndürür."""
+        obs = (observation or "").strip()
+        if not obs or _is_negative(obs):
+            return 0   # yalnız olumsuz OLMAYAN gözlem çelişki sayılır
+        ow = self._words(obs)
+        if not ow:
+            return 0
+        n = 0
+        survivors = []
+        for f in self.data.get("semantic", []):
+            txt = f.get("text", "")
+            if _is_negative(txt) and len(ow & self._words(txt)) >= 2:
+                f["confidence"] = max(0.0, float(f.get("confidence", 0.4)) - amount)
+                f["contradictions"] = int(f.get("contradictions", 0)) + 1
+                f["validated"] = False       # artık kalıcı değil — yeniden denenebilir
+                f["ts"] = time.time()
+                n += 1
+                if f["confidence"] <= 0.1 or f["contradictions"] >= 3:
+                    continue                 # tamamen düşür (yanlış inanç silindi)
+            survivors.append(f)
+        if n:
+            self.data["semantic"] = survivors
+            self._flush()
+        return n
 
     def add_episode(self, task: str, result: str):
         self.data["episodic"].append({
@@ -226,7 +286,8 @@ class Memory:
         parts = []
         # query verilirse hedefe İLGİLİ notlar; yoksa son notlar
         if query:
-            s = [{"text": t} for t in self.recall(query, k=6)]
+            # alakasızsa semantic blok hiç eklenmez (token/gürültü tasarrufu)
+            s = [{"text": t} for t in self.recall(query, k=6, require_relevant=True)]
         else:
             s = self.data["semantic"][-5:]
         if s:

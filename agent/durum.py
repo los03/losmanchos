@@ -96,8 +96,27 @@ def arsivle(handoff=None, arsiv=None):
     return len(kapali)
 
 
+def cap_lines():
+    """Yetenek benchmark'ı (eval.jsonl) özeti: ajan gerçekten daha mı iyi? (eval.yml Actions'ta koşar)."""
+    try:
+        from agent import evalset
+        s = evalset.summary()
+    except Exception:
+        return []
+    if not s.get("var"):
+        return ["yetenek: kayıt yok (python -m agent.evalset run · Actions: eval.yml)"]
+    line = f"yetenek: {s['passed']}/{s['total']} ({s['score']}) {s['arrow']} nesil {s['gen']} · {s['n']} kayıt"
+    reg = s.get("regressions") or []
+    if reg:   # önce geçen yetenek şimdi başarısız — toplam skor denetimi kaçırır
+        line += f"  ⚠ REGRESYON: {', '.join(reg[:4])}" + (f" +{len(reg)-4}" if len(reg) > 4 else "")
+    gap = s.get("overfit_gap") or 0
+    if s.get("held_total") and gap >= 0.25:   # görünür≫saklı: aşırı-uydurma şüphesi
+        line += f"  ⚠ AŞIRI-UYDURMA (görünür−saklı={gap}, saklı skor {s.get('held_score')})"
+    return [line]
+
+
 def build():
-    return "\n".join(git_lines() + task_lines() + handoff_lines()
+    return "\n".join(git_lines() + task_lines() + handoff_lines() + cap_lines()
                      + ["ayrıntı: docs/HANDOFF_ARSIV.md, docs/MIMARI.md, CODEMAP (graf: agent.codegraph)"])
 
 

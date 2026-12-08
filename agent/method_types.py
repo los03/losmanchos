@@ -81,7 +81,9 @@ def _split_cmd(cmd: str) -> list:
 
 
 # Yönelim: dizin/ortam gösterir, üretmez. echo kasıtlı olarak YOK (main testleri gerçek adım sayar).
-_ORIENT_CMDS = {"ls", "pwd", "cd", "true", ":", "which", "type"}
+_ORIENT_CMDS = {"ls", "pwd", "cd", "true", ":", "which", "type",
+                # saf dosya-denetim: dizin/dosya gösterir, görev çıktısı ÜRETMEZ
+                "stat", "file", "du", "df", "tree", "realpath", "dirname", "basename"}
 _VERSION_FLAGS = {"--version", "-v", "-V", "version"}
 
 
@@ -101,6 +103,11 @@ def _is_orientation_cmd(cmd: str) -> bool:
             return False
         head = toks[0]
         if head in _ORIENT_CMDS:
+            continue
+        # find: yalnız SALT-LİSTELEME yönelimdir; -exec/-delete/-ok gerçek eylem üretir
+        if head == "find" and not any(
+                t in ("-exec", "-execdir", "-delete", "-ok", "-okdir",
+                      "-fprint", "-fprintf", "-fls") for t in toks[1:]):
             continue
         if head == "command" and len(toks) > 1 and toks[1] == "-v":
             continue
@@ -127,6 +134,46 @@ def _http_error_status(out: str):
         if m:
             return int(m.group(1))
     return None
+
+
+# "SONUÇ 0" türü boş-sonuç sinyalleri: komut exit=0 ile biter ama İSTENEN veriyi
+# SIFIR bulur (ör. "BULUNAN FIYAT SAYISI: 0", "0 results", "found 0 flights").
+# Bu, exit=0 + boş-olmayan çıktıyı yanlışlıkla 'doğrulandı' sayan kapıyı kandırıyordu.
+_POS_NOUN = (r"(?:sonu[cç](?:lar)?|results?|matches?|e[sş]le[sş]me|bulundu|bulunan|found|"
+             r"kay[ıi]t|rows?|hits?|[oö][gğ]e|items?|fiyat|price|flights?|u[cç]u[sş])")
+_ZERO_NOUN_RE = re.compile(r"(?i)\b" + _POS_NOUN + r"[^\w\n]{0,6}:?\s*\b0\b")   # "results: 0"
+_ZERO_PRE_RE = re.compile(r"(?i)\b0\s+" + _POS_NOUN + r"\b")                    # "0 results"
+_COUNT_ZERO_RE = re.compile(r"(?i)\b(?:say[ıi]s[ıi]|say[ıi]|count|total|adet|toplam)\s*[:=]\s*0\b")
+_NEG_CTX_RE = re.compile(r"(?i)\b(hata|error|uyar[ıi]|warning|warn|fail|ba[sş]ar[ıi]s[ıi]z|exit)\b")
+
+
+def _zero_result(out: str) -> bool:
+    """Çıktı İSTENEN sonucu SIFIR bulduysa True (başarısız sayılmalı). Satır-bazlı; 'hata/error/
+    uyarı sayısı 0' gibi İYİ haberleri (negatif bağlam) dışlar, 'sonuç/fiyat/kayıt ... 0' yakalar."""
+    for ln in (out or "").splitlines():
+        l = ln.strip()
+        if not l or _NEG_CTX_RE.search(l):      # "0 hata", "hata sayısı: 0" iyi haber — atla
+            continue
+        if _COUNT_ZERO_RE.search(l) or _ZERO_NOUN_RE.search(l) or _ZERO_PRE_RE.search(l):
+            return True
+    return False
+
+
+# Binary indirme doğrulaması: `file x.jpg` -> "HTML document / ASCII text" demek,
+# indirilen dosya RESİM/BINARY DEĞİL (hata sayfası/boş geldi) = başarısız indirme.
+# curl exit=0 olsa da (HTTP katmanı başarılı, içerik hata sayfası) 'başarı' sayma.
+_BIN_EXT = (r"(?:jpg|jpeg|png|gif|webp|bmp|ico|tiff|pdf|mp4|mkv|mov|avi|webm|mp3|wav|"
+            r"ogg|flac|zip|gz|bz2|xz|tar|7z|rar|docx|xlsx|pptx|woff2?|ttf|otf|apk|exe|wasm)")
+_BAD_TYPE = (r"(?:HTML document|XHTML|ASCII text|UTF-8 Unicode text|Unicode text|"
+             r"JSON (?:data|text)|XML(?: \d[\d.]*)? document|CSV text|empty|very short file|"
+             r"HTML|JavaScript source)")
+_BIN_CORRUPT_RE = re.compile(r"(?i)[\w./-]+\.%s\s*:\s*%s" % (_BIN_EXT, _BAD_TYPE))
+
+
+def _binary_download_corrupt(out: str) -> bool:
+    """True: `file` çıktısı binary-uzantılı (.jpg/.png/.pdf/.mp4…) bir dosyanın aslında
+    HTML/metin/boş olduğunu gösteriyor — indirme başarısız (hata sayfası/boş geldi)."""
+    return bool(_BIN_CORRUPT_RE.search(out or ""))
 
 
 def _is_rate_limit_err(e) -> bool:

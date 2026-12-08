@@ -146,9 +146,25 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         # Tembel skill index'i (sadece ad+açıklama; tam metin talep üzerine yüklenir)
         try:
             from agent import skillbook
-            _sk = skillbook.index(getattr(self, "_original_message", "") or "")
+            _msg = getattr(self, "_original_message", "") or ""
+            _sk = skillbook.index(_msg)
             if _sk and '{skills}' not in SYSTEM_BASE:
                 result += "\n\n" + _sk
+            if not lean and _msg:                       # en ilgili 1 skill'in TAM gövdesini otomatik yükle (≤1200 krk)
+                _top = skillbook.match(_msg, k=1)
+                if _top:
+                    _body = (skillbook.load(_top[0]) or "")[:1200]
+                    if _body:
+                        result += f"\n\n## AKTİF SKILL: {_top[0]}\n{_body}"
+        except Exception:
+            pass
+        try:                                             # ≤2 ilgili MCP sunucusu (token protokolü); yalnız ad+açıklama+kurulu
+            if not lean and _msg:
+                from agent import mcp_hub
+                _mc = mcp_hub.suggest(_msg)[:2]
+                if _mc:
+                    _lines = [f"- {m['name']}: {m['desc']}" + ("" if m['installed'] else " (kur: mcp_hub.ensure)") for m in _mc]
+                    result += "\n\n## İLGİLİ MCP\n" + "\n".join(_lines)
         except Exception:
             pass
         try:
@@ -165,6 +181,11 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                     f"- {m}: {', '.join(fs)}" for m, fs in _ext.items() if fs)
         except Exception:
             pass
+        try:
+            from agent import persona
+            result += "\n\n" + persona.prompt_block(CONFIG.base_dir)   # ajanın karakteri (ad/soyad/kişilik)
+        except Exception:
+            pass
         return result
 
     def _identity_prefix(self) -> str:
@@ -177,8 +198,16 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             except Exception:
                 return ""
 
+        def _persona() -> str:         # ajanın insani kimliği (ad/soyad/kişilik); her sohbet turunda gider, kısa
+            try:
+                from agent import persona
+                return persona.prompt_block(CONFIG.base_dir) + " "
+            except Exception:
+                return ""
+
         return (
-            "[KIMLIK] Adin Losmanchos (kisaca Los). Termux'ta calisan OTONOM bir ajansin. "
+            _persona() +
+            "Sistem adın Losmanchos (kısaca Los); Termux'ta çalışan OTONOM bir ajansın. "
             "Mimari: DUSUNEN sensin, ELIN-AYAGIN Termux. Kullanici ne isterse Termux'ta sen yaparsin. "
             f"Ton: {CONFIG.personality_tone}. Kendini asla 'DeepSeek' diye tanitma. Turkce, kisa, net.\n"
             "[ILKE] Ezber yapma, PRENSIPLE dusun. Her isi o konunun uzmani gibi analiz et, kalip cumle kurma. "
@@ -238,6 +267,85 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                         limit = 300
                     history.append(f"{role}: {content[:limit]}")
             return "\n".join(history)
+        except Exception:
+            return ""
+
+    # Mesaj AZ ÖNCEKİ çıktıya atıf yapıyor mu? (grounding'i yalnız gerektiğinde ekle;
+    # düz 'selam'a uçuş özeti dökme). Fiil/işaret/sonuç kelimeleri.
+    _OUTPUT_REF = (
+        "listele", "sırala", "sirala", "göster", "goster", "özetle", "ozetle",
+        "sonuç", "sonuc", "ver ", "ver.", "detay", "pahalı", "pahali", "ucuz",
+        "en iyi", "en düşük", "en dusuk", "fiyat", "liste", "tablo",
+        "onları", "onlari", "bunları", "bunlari", "şunları", "sunlari",
+        "hepsini", "tekrar göster", "ne buldun", "neredeydi", "kaydettin",
+    )
+
+    def _wants_recent_output(self, msg: str) -> bool:
+        """Kullanıcı az önce üretilen sonuca mı atıf yapıyor? Çok kısa takip
+        (≤3 kelime) bir fiille ('listele', 'göster onları') de sayılır."""
+        low = (msg or "").strip().lower()
+        if not low:
+            return False
+        if any(k in low for k in self._OUTPUT_REF):
+            return True
+        # çok kısa + tek fiil: 'listele', 'sun', 'ver' gibi takip
+        words = low.split()
+        return len(words) <= 3 and any(
+            w.rstrip(".!?") in ("listele", "göster", "goster", "sun", "ver", "sırala", "sirala")
+            for w in words)
+
+    def _recent_output_files(self, max_age_s: int = 1800, limit: int = 3) -> list:
+        """work_dir'de son max_age_s içinde üretilen küçük metin dosyaları (json/txt/
+        csv/md/yaml, <64KB), en yeni önce. Grounding + halüsinasyon-kapısı ortak kaynağı."""
+        try:
+            import time as _t
+            wd = Path(CONFIG.work_dir)
+            if not wd.is_dir():
+                return []
+            now = _t.time()
+            cands = []
+            for p in wd.iterdir():
+                try:
+                    if not p.is_file() or p.name.startswith((".", "_")):
+                        continue
+                    if p.suffix.lower() not in (".json", ".txt", ".csv", ".md", ".yaml", ".yml"):
+                        continue
+                    st = p.stat()
+                    if now - st.st_mtime > max_age_s or st.st_size > 64 * 1024:
+                        continue
+                    cands.append((st.st_mtime, p))
+                except Exception:
+                    continue
+            cands.sort(reverse=True)   # en yeni önce
+            return [p for _mt, p in cands[:limit]]
+        except Exception:
+            return []
+
+    def _recent_outputs_ctx(self, max_age_s: int = 1800, limit: int = 3,
+                            budget: int = 2000) -> str:
+        """Ajanın AZ ÖNCE ÜRETTİĞİ çıktı dosyalarından (work_dir, son max_age_s) kısa
+        bir bağlam derler. Amaç: 'sonucu listele/ver' gibi CHAT isteklerinde ajan
+        çağıramayacağı bir komut yazıp susmasın; ÜRETTİĞİ veriyi DOĞRUDAN yanıtlasın.
+        Yalnız küçük, metin-benzeri dosyalar (json/txt/csv/md); dev html/ikili atlanır."""
+        try:
+            files = self._recent_output_files(max_age_s, limit)
+            if not files:
+                return ""
+            parts, used = [], 0
+            for p in files:
+                try:
+                    txt = p.read_text(errors="replace").strip()
+                except Exception:
+                    continue
+                if not txt:
+                    continue
+                room = budget - used
+                if room <= 0:
+                    break
+                excerpt = txt[:room]
+                parts.append(f"— {p.name}:\n{excerpt}")
+                used += len(excerpt)
+            return "\n\n".join(parts)
         except Exception:
             return ""
 
@@ -487,10 +595,20 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
                 full_prompt = user_message
                 if history:
                     full_prompt = f"Onceki konusma gecmisi:\n{history}\n\nKullanici: {user_message}\nAsistan:"
+                # AZ ÖNCE ÜRETİLEN ÇIKTI: 'sonucu ver/listele' deyince ajan komut yazip
+                # susmasin; ürettiği dosyadaki veriyi DOĞRUDAN yanitlasin (grounding).
+                # Alakaya bağlı: düz 'selam'a sonuç dökme.
+                _out_ctx = self._recent_outputs_ctx() if self._wants_recent_output(user_message) else ""
+                _out_block = ""
+                if _out_ctx:
+                    _out_block = ("[AZ ÖNCE ÜRETTİĞİN ÇIKTILAR] Aşağıda az önce oluşturduğun "
+                                  "dosya(lar) var. Kullanıcı sonucu/listeyi istiyorsa BUNLARDAKİ "
+                                  "veriyi DOĞRUDAN, okunur biçimde yaz; 'cat/dosyaya baktım' gibi "
+                                  "KOMUT YAZMA, 'bakayım' deyip erteleme.\n" + _out_ctx + "\n\n")
                 # Sohbette ic format sizmasin (gecmiste metodoloji JSON'u varsa taklit ediyordu)
                 full_prompt = (self._identity_prefix()
                                + "[NOT] Normal, dogal Turkce konus. ASLA JSON, metodoloji, "
-                                 "{\"domain\"...} veya kod blogu dondurme.\n\n" + full_prompt)
+                                 "{\"domain\"...} veya kod blogu dondurme.\n\n" + _out_block + full_prompt)
                 raw = self._ask(full_prompt, task_type="chat")
                 if not raw or not raw.strip():
                     return "🤔 Bos yanit aldim."
@@ -573,11 +691,23 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
             return None
         import re as _re
         self.on_info("⚡ Hızlı yol deneniyor (basit iş, tek çağrı)...")
+        # AZ ÖNCE ÜRETİLEN ÇIKTI: 'listele/sırala/göster' gibi takip işleri SIFIRDAN
+        # yeni görev sanılıp halüsinasyon yapmasın; var olan veriyi kullansın.
+        # Alakaya bağlı: 'dosya oluştur X' gibi YENİ işe eski çıktı karışmasın.
+        _out_ctx = self._recent_outputs_ctx() if self._wants_recent_output(user_message) else ""
+        _out_block = ""
+        if _out_ctx:
+            _out_block = ("\n[AZ ÖNCE ÜRETTİĞİN ÇIKTILAR] Aşağıda az önce oluşturduğun dosya(lar) "
+                          "var. Görev bunları listele/sırala/göster/özetle gibi bir TAKİP işiyse "
+                          "YENİDEN veri çekme; bu dosyalardan oku ve istenen biçimde sun "
+                          "(örn. `cat`, `sort`, `jq`).\n" + _out_ctx + "\n")
         prompt = (
             self._identity_prefix() +
             "Bu görevi yerine getirecek shell komut(lar)ını ver. KURALLAR:\n"
             "- İçerik/metin/parametre LİTERALDİR; anlamlı bir kelime olsa bile onu "
             "görev/araştırma konusu sanma, aynen kullan.\n"
+            "- Görev az önce üretilen bir çıktıya atıfsa (listele/sırala/göster), "
+            "SIFIRDAN veri çekme; aşağıdaki mevcut dosyalardan oku.\n" + _out_block +
             f"- Çalışma dizini: {CONFIG.work_dir} (göreli yol kullan, /tmp YOK).\n"
             f"- MCP isteniyorsa (ara/which YAPMA): cd {CONFIG.base_dir} && python -m tools.mcp_tools listele | oner <istek> | cagir <sunucu.arac> '<json>'\n"
             "- Cevabın SADECE tek ```bash ... ``` bloğu olsun; gerekirse birkaç komut.\n"
@@ -617,6 +747,19 @@ class AgentLoop(BugBountyMixin, EvolutionMixin, UIMixin, LegacyMixin):
         if not cmds or len(cmds) > 8:
             self.on_info("  · hızlı yol: net komut çıkmadı → motora düşülüyor")
             return None
+        # HALÜSİNASYON KAPISI: kullanıcı az önceki sonucu istiyor (listele/sırala) ve
+        # o çıktı dosyaları VARKEN, üretilen komutlar bu dosyaların HİÇBİRİNE değmiyorsa
+        # LLM grounding'i yok saymış, alakasız komut uydurmuş demektir (gerçek kayıt:
+        # 'uçuşları listele' -> `termux-battery-status | sort`, 200s hang). Çalıştırma, motora bırak.
+        if self._wants_recent_output(user_message):
+            _rof = self._recent_output_files()
+            if _rof:
+                _names = [p.name for p in _rof]
+                _blob = " ".join(cmds)
+                if not any(n in _blob for n in _names):
+                    self.on_info("  · hızlı yol: komut üretilen çıktıya değmiyor "
+                                 "(olası halüsinasyon) → motora düşülüyor")
+                    return None
         outs, ran = [], []
         for cmd in cmds:
             r = executor.run(cmd)

@@ -39,6 +39,7 @@ jobs:
           { sudo mkdir -p /sdcard/Download; sudo chown -R "$(id -u):$(id -g)" /sdcard; } 2>/dev/null
           mkdir -p state && printf '%s' "$DEEPSEEK_TOKEN" > state/token && chmod 600 state/token
           if [ -n "$ONLY" ]; then python -m agent.evalset run --only "$ONLY" | tee eval.txt; else python -m agent.evalset run | tee eval.txt; fi
+          python -m agent.evalgen run | tee -a eval.txt || true   # GENEL (ezber-karşıtı): her gün farklı seed, veri+cevap değişir
           rm -f state/token
           { echo "### Yetenek olcumu"; cat eval.txt; } >> "$GITHUB_STEP_SUMMARY"
       - name: Sonucu eval-history dalina ekle
@@ -46,6 +47,7 @@ jobs:
         run: |
           set -e
           cp state/eval.jsonl "$RUNNER_TEMP/new.jsonl"
+          [ -f state/eval_genel.jsonl ] && cp state/eval_genel.jsonl "$RUNNER_TEMP/genel.jsonl" || : > "$RUNNER_TEMP/genel.jsonl"
           git config user.name github-actions
           git config user.email actions@users.noreply.github.com
           git fetch origin eval-history 2>/dev/null || true
@@ -55,6 +57,7 @@ jobs:
             git checkout -q --orphan eval-history; git rm -rfq . || true
           fi
           cat "$RUNNER_TEMP/new.jsonl" >> eval.jsonl
+          if [ -s "$RUNNER_TEMP/genel.jsonl" ]; then cat "$RUNNER_TEMP/genel.jsonl" >> eval_genel.jsonl; tail -n 1000 eval_genel.jsonl > eg.tmp && mv eg.tmp eval_genel.jsonl; git add eval_genel.jsonl; fi
           tail -n 1000 eval.jsonl > eval.tmp && mv eval.tmp eval.jsonl
           git add eval.jsonl
           git commit -qm "eval: ${{ github.run_id }}"

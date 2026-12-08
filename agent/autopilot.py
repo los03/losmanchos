@@ -235,6 +235,29 @@ def _token_dead(out: str) -> bool:
     return "INVALID_TOKEN" in (out or "").upper()
 
 
+def _tokdead_path() -> Path:
+    return Path(CONFIG.state_dir) / "token_dead_until"
+
+
+def _mark_tokdead(cooldown: int = 600):
+    """Token geçersiz çıktı: cooldown sn boyunca LLM çağrısı YAPMA (gereksiz DeepSeek harcaması).
+    state/ gitignore'lu — commit'lenmez."""
+    try:
+        p = _tokdead_path()
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(str(int(time.time()) + max(1, cooldown)), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _tokdead_active() -> bool:
+    """Soğuma sürüyorsa True (doomed çağrı atlanır). Dosya yok/bozuksa False."""
+    try:
+        return time.time() < int(_tokdead_path().read_text(encoding="utf-8").strip())
+    except Exception:
+        return False
+
+
 def claim_next(who: str = None, sync: bool = True):
     """İlk uygun görevi sahiplen. Başkası kazanırsa/yayınlanamazsa None (çifte iş yok)."""
     who = who or who_am_i()
@@ -289,7 +312,13 @@ def discover(gate=None, baseline=None) -> list:
         blk = handoff._get_block((_root() / "HANDOFF.md").read_text(encoding="utf-8"))
         if handoff._is_open(blk):
             line = next((ln for ln in blk.splitlines() if ln.strip().startswith("**Görev:**")), "")
-            out.append("HANDOFF'taki yarım işi tamamla: " + line.replace("**Görev:**", "").strip()[:200])
+            if line:
+                out.append("HANDOFF'taki yarım işi tamamla: " + line.replace("**Görev:**", "").strip()[:200])
+            else:
+                # güncel biçim: açık [~] satırı (eski **Görev:** yoksa)
+                tilde = next((ln for ln in blk.splitlines() if "[~]" in ln), "")
+                if tilde:
+                    out.append("HANDOFF'taki yarım işi tamamla: " + tilde.split("[~]", 1)[1].strip()[:200])
     except Exception:
         pass
     if gate is not None:
@@ -298,6 +327,13 @@ def discover(gate=None, baseline=None) -> list:
             out.append("Kırık testleri düzelt: " + msg[:200])
     elif baseline:
         out.append("Kırık testleri düzelt: " + ", ".join(sorted(baseline))[:200])
+    try:                                           # ölü kod (öksüz) — #5a1e62
+        from agent import codegraph as _cg
+        orf = _cg.orphans(_cg.load_nodes(_root()))[:3]
+        if orf:
+            out.append("Ölü kod (öksüz) incele ve kaldır ya da bağla: " + ", ".join(orf)[:200])
+    except Exception:
+        pass
     return out
 
 
@@ -395,6 +431,10 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
         return {"action": "hata", "msg": f"dal {br!r}; `git checkout {BRANCH}` gerekli"}
     if _git("status", "--porcelain", "--untracked-files=no").stdout.strip():
         return {"action": "atla", "msg": "yerel takipli değişiklik var (commit/stash et)"}
+    if gate is None and _tokdead_active():
+        # Son çağrı token'ı geçersiz dedi; soğuma bitene dek doomed LLM çağrısını ATLA (DeepSeek tasarrufu).
+        # gate=None = gerçek otonom yol (CLI + idle_evolve); enjekte-gate testleri etkilenmez.
+        return {"action": "atla", "msg": "DeepSeek token soğuması — doomed çağrı atlandı (token geçersizdi)"}
     injected = gate is not None
     memo = {}
 
@@ -436,6 +476,7 @@ def run_once(runner=None, gate=None, who: str = None, sync: bool = True) -> dict
 
     if not ok and _token_dead(out):
         # Token olmus: gorev 'fail' SAYILMAZ (suclu token, gorev degil) -> serbest birak, pano temiz kalsin
+        _mark_tokdead()               # soguma: sonraki turlar doomed cagriyi atlasin
         _revert(head0)
         finish("release", task["id"], who, "DeepSeek token geçersiz — görev açık bırakıldı", sync)
         return {"action": "atla", "id": task["id"], "msg": "DeepSeek token geçersiz/süresi dolmuş"}
