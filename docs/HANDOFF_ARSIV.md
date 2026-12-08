@@ -213,3 +213,6 @@
 
 ## Arşivlendi 2026-12-08
 - [2026-12-08] [x] EMULATOR madde 3+5: dosya dugumune tiklayinca icerik acilir (FILES + info sarmali); evolve_diag'a KIRIK TEST (pytest toplama hatasi, 30 dk onbellek) + kullanici-tarafi HANDOFF maddeleri elenir; idle_evolve.propose uctan uca testli.
+
+## Arşivlendi 2026-12-08
+- [2026-12-08] [x] EMULATOR v3: kayitlar kisiye ozel (data/users/<id>/lists/calisma|dosyalar|kodlar; user yoksa kayit TUTULMAZ; dosya dugum notuna icerik yazilmaz), `gecmis` (▶ tekrar/✎ duzenle/🗑 sil), `saglik` (Worker/db/indirme/sample/oda/mikrofon self-test; claude.ai'de gercek dogrulama icin kullaniciya calistirtilir).

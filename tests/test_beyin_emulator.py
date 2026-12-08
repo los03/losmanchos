@@ -39,3 +39,12 @@ def test_emulator_v2_py_sunucu_ucu():
 def test_dugum_tiklaninca_dosya_acilir():
     assert "var FILES={};var _info=info;info=function(n){_info(n);" in T and 'FILES[name.slice(0,30)]=text' in T
     assert "tamamı için ⬇ indir" in T
+
+
+def test_kisisel_kayit_gecmis_ve_saglik():
+    assert 'function pcol(n){return db&&UID?db.collection("data/users/"+UID+"/lists/"+n):null}' in T
+    assert 'db.collection("calisma")' not in T and 'db.collection("dosyalar")' not in T      # paylasilan alana yazma yok
+    assert "içerik kişisel kayıtta" in T and 'persist("kodlar"' in T                           # dugum notuna dosya icerigi sizmaz
+    assert "async function showHistory(" in T and "async function health(" in T
+    assert "ge[çc]mi[şs]|kodlar" in T and "sa[ğg]l[ıi]k|health" in T
+    assert 'via:"worker"' in T and 'via:"iframe"' in T
