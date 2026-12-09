@@ -1,0 +1,51 @@
+name: Video Manco
+# Wikimedia Commons'tan LİSANSLI (CC0/CC BY/CC BY-SA/kamu malı) görsel -> atıflı kısa video.
+# Lisansı uygun görsel yoksa iş başarısız olur (lisanssız görsel kullanılmaz).
+# Çıktı: artifact `video-manco` + `video-out` dalı (mp4 + ATIF.md). Elle tetikle: Actions > Video Manco > Run.
+on:
+  workflow_dispatch:
+    inputs:
+      query: { description: "Commons arama adı", default: "Barış Manço" }
+      seconds: { description: "Süre (sn, 5-30)", default: "10" }
+  push:
+    branches: [claude/continue]
+    paths: [".github/workflows/video-manco.yml", "scripts/commons_video.py"]
+    # push yalnız betik testini koşar (aşağıda `if`); video üretimi yalnız elle tetikte.
+permissions:
+  contents: write
+concurrency:
+  group: video-manco
+  cancel-in-progress: false
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/continue }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          pip install -q pytest pillow
+      - name: Betik testi (ağsız)
+        run: python -m pytest -q tests/test_commons_video.py
+      - name: Video üret (yalnız elle tetik)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: python scripts/commons_video.py --query "${{ github.event.inputs.query }}" --out reports/video --seconds "${{ github.event.inputs.seconds }}"
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        with:
+          name: video-manco
+          path: |
+            reports/video/baris-manco.mp4
+            reports/video/ATIF.md
+          if-no-files-found: error
+      - name: video-out dalına yaz (temiz klasör, tek commit)
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -e
+          d=$(mktemp -d); cp reports/video/baris-manco.mp4 reports/video/ATIF.md "$d"/
+          cd "$d"; git init -q; git config user.name github-actions; git config user.email actions@users.noreply.github.com
+          git add -A; git commit -qm "video ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/video-out

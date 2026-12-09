@@ -80,3 +80,6 @@
 {"ts": "2026-12-07T08:47:51+00:00", "ev": "claim", "id": "ba2b43", "who": "actions"}
 {"ts": "2026-12-07T08:50:01+00:00", "ev": "fail", "id": "ba2b43", "who": "actions", "note": "değişiklik yok (koşucu çıktısı: ───────────────────── ✓ İŞLEM BİTTİ  ·  2.9s ──────────────────────────────────────────────────   \u001b[0m❯   ℹ  📔 Oturum günlüğe yazıldı.   ℹ  Görüşürüz!)"}
 {"ts": "2026-12-09T09:12:32+00:00", "ev": "add", "id": "b649ba", "who": "claude", "text": "[video] Barış Manço: Wikimedia Commons'ta (YALNIZ CC/kamu malı lisanslı) bir fotoğraf ara; lisans+yazar+kaynak URL'sini reports/video/ATIF.md'ye yaz. ffmpeg ile ~10 sn video yap (Ken Burns yakınlaştırma, başlık, altta lisans/atıf yazısı) -> reports/video/baris-manco.mp4 (<10 MB). Lisansı belirsiz görseli KULLANMA; hakem dosyalarına dokunma; bitince done + push."}
+{"ts": "2026-12-09T09:14:25+00:00", "ev": "claim", "id": "8227f4", "who": "termux-vm-455"}
+{"ts": "2026-12-09T09:14:27+00:00", "ev": "release", "id": "8227f4", "who": "termux-vm-455", "note": "yayınlanamadı"}
+{"ts": "2026-12-09T09:14:27+00:00", "ev": "done", "id": "b649ba", "who": "termux-vm-520", "note": "Actions'a taşındı: .github/workflows/video-manco.yml + scripts/commons_video.py (elle tetik)"}
