@@ -117,3 +117,27 @@ def test_index_match_hata_verirse_tam_indeks(monkeypatch):
     monkeypatch.setattr(sb, "_usable", lambda: [{"name": "a", "description": "d"}])
     monkeypatch.setattr(sb, "match", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("x")))
     assert sb.index("x") == sb.index()
+
+
+def _gercek():
+    """Fixture'ın tmp base_dir'li yeniden yüklemesinden etkilenmesin: gerçek dizinle tazele."""
+    import agent.skillbook as S
+    return importlib.reload(S)
+
+
+@pytest.mark.parametrize("istek,beklenen", [
+    ("apk dosyasını tersine mühendislikle incele", "apk-tersine"),
+    ("ağ engelini aş tor proxy", "ag-bypass"),
+    ("webterm sunucusu kapat autopull", "webterm"),
+    ("beyin grafına nokta ekle", "beyin-graf"),
+    ("mcp sunucusu kur", "mcp-kur"),
+    ("yeni skill yaz", "skill-yaz"),
+])
+def test_gercek_skiller_dogru_eslesir(istek, beklenen):
+    """Gerçek skills/ dizini: yanlış skill açılması token kaybıdır; ilk sonuç doğru olmalı."""
+    ad = list(_gercek().match(istek))
+    assert ad and ad[0] == beklenen and len(ad) <= 2
+
+
+def test_selam_skill_yuklemez():
+    assert list(_gercek().match("hello")) == []
