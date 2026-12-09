@@ -3,13 +3,35 @@
 [![Test](https://github.com/los03/losmanchos/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/los03/losmanchos/actions/workflows/test.yml)
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue) ![Lisans](https://img.shields.io/badge/lisans-MIT-green)
 
-Termux'ta çalışan **otonom LLM ajanı**. Mimari: *düşünen* LLM (varsayılan DeepSeek) +
-*eli-ayağı* Termux. Kullanıcı doğal dilde komut verir; ajan Termux'ta yapar: bug bounty
-recon, dosya/komut işleri, Termux ayarı ve **kendi kodunu geliştirme (evrim)**. Ağır/uzun
-işler GitHub Actions'a (ve istenirse Kaggle'a) devredilir.
+**Telefonunda çalışan, kendini geliştiren otonom LLM ajanı.** Düşünen LLM (varsayılan DeepSeek)
++ eli-ayağı Termux: doğal dilde komut ver, ajan Termux'ta yapsın. Ağır işleri GitHub Actions'a
+(istersen Kaggle'a) devreder, kendi kodunu testle korunan bir kapıdan geçirerek geliştirir.
 
 > Yeni oturum buradan değil, **`CLAUDE.md`**'den başlasın (mimari harita + oturum disiplini).
 > Tek komut özet: `python -m agent.durum`.
+
+## Neler yapar
+- **Otonom iş yapar:** dosya/komut işleri, Termux ayarı, bug bounty keşfi (recon), APK/JS analizi.
+- **Kendini geliştirir (evrim):** değişiklik ancak testler ve hakem dosyaları kapısından geçerse kalır, aksi halde geri alınır.
+- **Git = sunucu:** ortak görev panosu + canlı senkron; Termux, Actions ve Claude aynı panodan çalışır.
+- **Tembel yetenekler:** 37 skill, görev başına en fazla 2'si yüklenir; bağlam ve token harcaması ölçülür.
+- **Çökmeye dayanıklı:** `guard.py` süreci izler, çökerse kurtarır; 7/24 çalışma için supervisor ve systemd hazır.
+- **Tek arayüz:** beyin sayfası (modül = nöron, import = sinaps) + terminal çekmecesi aynı sayfada.
+
+## Görseller
+Aşağıdakiler gerçek çıktılardır (bu depodan, bu sürümle üretildi).
+
+**Beyin sayfası:** 257 modül (nöron), 584 import (sinaps), canlı git akışı ve kod önizlemesi.
+
+![Beyin sayfası](docs/img/beyin.png)
+
+**Gerçek test koşusu:** tüm suite, 2476 test geçti.
+
+![pytest çıktısı](docs/img/terminal-test.png)
+
+**Token tasarrufu araçları:** oturum başı maliyet ve tembel skill seçimi.
+
+![Token araçları](docs/img/terminal-tools.png)
 
 ## Tek arayüz
 ```bash

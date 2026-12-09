@@ -4,6 +4,7 @@
 - Token tasarrufu: `CLAUDE.md` 9,6→4,4 KB; konu skill'leri (`webterm`, `beyin-graf`); `rea`/`archify` çekirdek + `DETAY.md`; `skills/README.md` kompakt
 - Yeni araçlar: `agent.hizli boyut|olcum`, `agent.skillbook match`
 - Pano: aynı bulgunun zaman damgalı kopyaları tekrar eklenmez (`autopilot.add_task` tekrar kontrolü)
+- README: tanıtım yenilendi, gerçek test koşusundan ekran görüntüleri (`docs/img/`)
 - Depo düzeni: kök dizindeki `SANDBOX_GROK_INFO.md`, `butterfly.html` → `docs/`, `gizli_pdf.py` → `scripts/`
 
 ## 3.0.0
