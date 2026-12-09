@@ -1,5 +1,8 @@
 # Losmanchos
 
+[![Test](https://github.com/los03/losmanchos/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/los03/losmanchos/actions/workflows/test.yml)
+![Python](https://img.shields.io/badge/python-3.9%2B-blue) ![Lisans](https://img.shields.io/badge/lisans-MIT-green)
+
 Termux'ta çalışan **otonom LLM ajanı**. Mimari: *düşünen* LLM (varsayılan DeepSeek) +
 *eli-ayağı* Termux. Kullanıcı doğal dilde komut verir; ajan Termux'ta yapar: bug bounty
 recon, dosya/komut işleri, Termux ayarı ve **kendi kodunu geliştirme (evrim)**. Ağır/uzun
@@ -40,13 +43,14 @@ scripts/online.sh 8100            # webterm'i çökmede artan beklemeyle ayakta 
 |---|---|
 | `agent/` | Çekirdek: `loop.py` orkestratör, `method.py` adım motoru, `client.py` DeepSeek, `webterm.py` arayüz, `livesync.py`/`autopull.py` canlı git, `autopilot.py` pano, `skillbook.py` skill'ler, `mcp_*.py` MCP, `kaggle_*.py` devir |
 | `tools/` | Ajanın çağırdığı araçlar (dosya, kod, diff, apk, `beyin_graph.py`, `mcp_tools.py`, `meter.py`...) |
-| `skills/` | Tembel yüklenen yetenekler — indeks: [`skills/README.md`](skills/README.md) |
+| `skills/` | 37 tembel yüklenen yetenek (`SKILL.md` + gerekirse `DETAY.md`) — indeks: [`skills/README.md`](skills/README.md) |
+| `aegis/` | AEGIS AI (Faz 1): ayrı FastAPI servisi — bkz. [`aegis/README.md`](aegis/README.md) |
 | `board/` | Ortak görev panosu (`events.jsonl`, append-only) |
 | `live/` | Canlı senkron çıktısı: `log.md`, `chat.jsonl`, `work/` |
 | `lineage/` | Evrim/koşu izleri |
-| `tests/` | Her modül için `test_*.py` — `pytest -q` (1800+ test) |
+| `tests/` | Her modül için `test_*.py` — `pytest -q` (2400+ test) |
 | `scripts/` | Kabuk betikleri: `online.sh` (supervisor), `termux_kurulum.sh`, `gitlive.sh`, `apk_gonder.sh`, `tetikle.sh` |
-| `docs/` | `MIMARI.md`, `NASIL_CALISIR.md`, `ONLINE.md`, `CANLI_TEST.md`, `HANDOFF_ARSIV.md` |
+| `docs/` | `MIMARI.md`, `NASIL_CALISIR.md`, `ONLINE.md`, `CANLI_TEST.md`, `HANDOFF_ARSIV.md`, arşiv notları |
 | `.github/workflows/` | `test.yml`, `live.yml`, `otopilot.yml`, `apk.yml`, `beyin.yml`, `run-agent.yml`... |
 | `state/` | **git'e girmez**: token (`gh_token`, `token`), çalışma-anı verisi |
 | `mcp.json` | Dış MCP sunucuları (allow listeli) |
@@ -74,6 +78,13 @@ python -m agent.codegraph find <kelime>|show <dosya>|impact <dosya>
 - Hakem dosyaları (guard.py, selfheal.py, agent/handoff.py, self_test.py, test_runner.py,
   evolution_gate.py, self_tools.py) ajan tarafından değiştirilmez.
 - Çökme koruması: `python guard.py` (alt süreçte çalıştırır, çökerse kurtarır/onarır).
+
+## Token tasarrufu
+```bash
+python -m agent.hizli boyut              # oturum başı sabit maliyet (dosya bayt/~token)
+python -m agent.skillbook match "<görev>"  # ≤2 ilgili skill adı (dizini okumadan)
+python -m agent.hizli olcum --baseline   # sonra görev koştur → `olcum` önce/sonra farkı
+```
 
 ## Oturumlar arası devir
 İş yarıda kalırsa durum git'te: `python -m agent.handoff status` (ya da `HANDOFF.md` "Açık oturum").
