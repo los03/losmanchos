@@ -5,7 +5,7 @@ Tembel yüklenen yetenekler. Her biri `skills/<ad>/SKILL.md`: YAML frontmatter
 (ad: küçük harf/tire, ≤64; description ≤1024). Ajan ilgili skill'i `load_skill(ad)`
 ile talep üzerine yükler — hepsi aynı anda prompt'a girmez.
 
-Toplam: **35** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
+Toplam: **37** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 
 | Skill | Ne işe yarar | Etiketler |
 |---|---|---|
@@ -14,6 +14,7 @@ Toplam: **35** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 | [`apk-tersine`](./apk-tersine/SKILL.md) | Android APK tersine mühendislik — apktool/jadx/androguard ile manifest, izinler, smali, string/endpoint çıkarımı (yalnızca yetkili/kendi APK'n) | apk, android, tersine, reverse, apktool, jadx, androguard, smali, manifest, dex, decompile, string, endpoint, cert pinning, bug bounty |
 | [`archify`](./archify/SKILL.md) | Mimari/akış/sıra/veri-akışı/durum/ERD/sınıf/ağaç/zaman çizelgesi diyagramı veya tek sayfalık açıklayıcı üret; tek parça HTML+SVG, koyu/açık tema, stil önayarı — çizmeden önce oku | diyagram, mimari, architecture, akis, workflow, sequence, dataflow, lifecycle, erd, svg, html, stil, blueprint, archify, sema, cizim |
 | [`belge-yaz`](./belge-yaz/SKILL.md) | Word (.docx) ve genel belge üret/oku/düzenle — başlık/stil/tablo/görsel; paylaşılacak çıktı | docx, word, belge, rapor, dokuman, tablo, sablon |
+| [`beyin-graf`](./beyin-graf/SKILL.md) | Beyin grafı canlı sayfa (tools/beyin_graph) — sunma, sohbetle düzenleme (@@BEYIN/@@GOREV), şablon değişince test | beyin, graf, beyin_graph, nöron, sinaps, düğüm, @@BEYIN, @@GOREV, canlı sayfa, serve, 8099 |
 | [`derin-arastirma`](./derin-arastirma/SKILL.md) | Bir konuyu çok kaynaktan araştır, karşılaştır, sentezle; tek sayfa yüzeysel özet değil, kaynaklı derli toplu rapor | arastirma, web, search, web_getir, sentez, kaynak, karsilastirma, rapor, deep research |
 | [`dokuman-yaz`](./dokuman-yaz/SKILL.md) | Kod/özellik dokümante et — CODEMAP/docs güncel, kısa docstring, nasıl-çalışır; token-dostu | dokuman, docstring, codemap, docs, aciklama, nasil calisir |
 | [`dosya-ara`](./dosya-ara/SKILL.md) | Dosya/metin arama ve bulma (find, grep, ripgrep) | dosya, ara, bul, find, grep, metin, içerik, search |
@@ -44,5 +45,6 @@ Toplam: **35** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.
 | [`veri-gorsel`](./veri-gorsel/SKILL.md) | Grafik/çizelge/pano üret; doğru grafik türü, erişilebilir renk, net eksen/etiket — çizmeden önce oku | grafik, gorsellestirme, dataviz, chart, pano, renk, svg, rapor, veri |
 | [`web-sayfa`](./web-sayfa/SKILL.md) | Tek dosya HTML sayfa/rapor/pano üret — satıriçi stil, koyu/açık tema, telefonda düzgün | html, web sayfa, rapor, pano, artifact, css, tek dosya, responsive |
 | [`web-vuln`](./web-vuln/SKILL.md) | Web zafiyet testi ipuçları — SQLi, XSS, header, dizin | web, zafiyet, sqli, xss, header, güvenlik, bug bounty, test, dizin, lfi |
+| [`webterm`](./webterm/SKILL.md) | Termux tek arayüz (agent.webterm), canlı git (livesync), oto-çekme (autopull), boşta oto-evrim (idle_evolve) — çalıştırma, ayar, kapatma | webterm, livesync, autopull, idle_evolve, termux, arayüz, canlı git, oto-evrim, sunucu, token, GH_TOKEN |
 
 [Agent Skills]: https://docs.claude.com/en/docs/agents-and-tools/agent-skills
