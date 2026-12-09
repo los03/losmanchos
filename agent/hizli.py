@@ -6,6 +6,7 @@
   python -m agent.hizli test --detay    hatalarda kısa traceback
   python -m agent.hizli fark            değişikliklerin kısa özeti (en çok 15 satır)
   python -m agent.hizli kos -- <komut>  herhangi komut: yalnız son 12 satır + çıkış kodu
+  python -m agent.hizli boyut           oturum başı okunan dosyaların bayt/~token dökümü + en büyük 5 skill
 """
 import re
 import subprocess
@@ -124,12 +125,36 @@ def cmd_kos(args):
     return rc
 
 
+def _tok(n):
+    return max(1, n // 3)  # kaba: ~3 bayt ≈ 1 token (Türkçe/UTF-8)
+
+
+def cmd_boyut(_args):
+    """Oturum başı maliyet: hangi dosya pahalı? (yalnız bayt sayar, içerik basmaz)"""
+    rows = []
+    for f in ("CLAUDE.md", "HANDOFF.md", "skills/README.md"):
+        p = BASE / f
+        if p.exists():
+            rows.append((f, p.stat().st_size))
+    rc, out = _run([sys.executable, "-m", "agent.durum"])
+    rows.append(("agent.durum çıktısı", len(out.encode("utf-8"))))
+    top = int(sum(n for _, n in rows))
+    for name, n in rows:
+        print(f"{name:<22}{n:>7} B  ~{_tok(n):>5} tok")
+    print(f"{'TOPLAM (oturum başı)':<22}{top:>7} B  ~{_tok(top):>5} tok")
+    sk = sorted(((p.stat().st_size, p.parent.name) for p in (BASE / "skills").glob("*/SKILL.md")), reverse=True)
+    print("\nen büyük skill'ler (yalnız yüklenince):")
+    for n, name in sk[:5]:
+        print(f"  {name:<20}{n:>6} B  ~{_tok(n):>5} tok")
+    return 0
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
-    if not a or a[0] not in ("test", "fark", "kos"):
+    if not a or a[0] not in ("test", "fark", "kos", "boyut"):
         print(__doc__)
         return 2
-    return {"test": cmd_test, "fark": cmd_fark, "kos": cmd_kos}[a[0]](a[1:])
+    return {"test": cmd_test, "fark": cmd_fark, "kos": cmd_kos, "boyut": cmd_boyut}[a[0]](a[1:])
 
 
 if __name__ == "__main__":

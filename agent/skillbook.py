@@ -291,6 +291,9 @@ def delete(name: str) -> tuple:
     return True, f"skill silindi: {name} (geri almak için git checkout)"
 
 
+README_DESC_MAX = 90  # indeks satırı üst sınırı (etiketler yalnız SKILL.md'de)
+
+
 # ── skills/README.md indeksi (popüler skill repolarındaki gibi, tekrarlanabilir) ──
 def readme() -> str:
     """skills/README.md içeriği: başlık + her skill için ad/açıklama/etiket satırı.
@@ -303,13 +306,14 @@ def readme() -> str:
         "(ad: küçük harf/tire, ≤64; description ≤1024). Ajan ilgili skill'i `load_skill(ad)`",
         "ile talep üzerine yükler — hepsi aynı anda prompt'a girmez.", "",
         f"Toplam: **{len(sk)}** skill. Bu dosya üretilir: `python -m agent.skillbook readme`.", "",
-        "| Skill | Ne işe yarar | Etiketler |", "|---|---|---|",
+        "| Skill | Ne işe yarar |", "|---|---|",
     ]
     for m in sk:
         name = m.get("name", "")
         desc = (m.get("description") or "").replace("|", "\\|")
-        tags = (m.get("tags") or "").replace("|", "\\|")
-        out.append(f"| [`{name}`](./{name}/SKILL.md) | {desc} | {tags} |")
+        if len(desc) > README_DESC_MAX:  # token tasarrufu: tam metin SKILL.md'de
+            desc = desc[:README_DESC_MAX - 1].rstrip() + "…"
+        out.append(f"| [`{name}`](./{name}/SKILL.md) | {desc} |")
     out += ["", "[Agent Skills]: https://docs.claude.com/en/docs/agents-and-tools/agent-skills"]
     return "\n".join(out) + "\n"
 

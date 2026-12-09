@@ -25,3 +25,10 @@ def test_kos_keser(capsys):
     rc = hizli.main(["kos", "--", "python", "-c", "print('\\n'.join(map(str,range(100))))"])
     out = capsys.readouterr().out
     assert rc == 0 and "kesildi" in out and "99" in out and out.count("\n") <= 15
+
+
+def test_boyut_komutu_calisir(capsys):
+    from agent import hizli
+    assert hizli.main(["boyut"]) == 0
+    out = capsys.readouterr().out
+    assert "TOPLAM" in out and "CLAUDE.md" in out
