@@ -32,3 +32,20 @@ def test_boyut_komutu_calisir(capsys):
     assert hizli.main(["boyut"]) == 0
     out = capsys.readouterr().out
     assert "TOPLAM" in out and "CLAUDE.md" in out
+
+
+def test_olcum_onceki_sonraki(tmp_path, monkeypatch, capsys):
+    import json
+    from agent import hizli
+    from config import CONFIG
+    monkeypatch.setattr(CONFIG, "state_dir", tmp_path)
+    mf = tmp_path / "meter.jsonl"
+    monkeypatch.setattr("tools.meter.get_meter", lambda: type("M", (), {"file": mf})())
+    row = lambda t: json.dumps({"calls": 2, "est_tokens": t, "secs": 1})
+    mf.write_text(row(1000) + "\n" + row(1000) + "\n")
+    assert hizli.main(["olcum", "--baseline"]) == 0
+    mf.write_text(mf.read_text() + row(500) + "\n" + row(700) + "\n")
+    capsys.readouterr()
+    assert hizli.main(["olcum"]) == 0
+    out = capsys.readouterr().out
+    assert "~1000 tok" in out and "~600 tok" in out and "-40%" in out

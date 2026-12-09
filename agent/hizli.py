@@ -6,6 +6,7 @@
   python -m agent.hizli test --detay    hatalarda kısa traceback
   python -m agent.hizli fark            değişikliklerin kısa özeti (en çok 15 satır)
   python -m agent.hizli kos -- <komut>  herhangi komut: yalnız son 12 satır + çıkış kodu
+  python -m agent.hizli olcum           gerçek görev başı ortalama (state/meter.jsonl); --baseline: şimdiki değeri referans kaydet, sonra farkı göster
   python -m agent.hizli boyut           oturum başı okunan dosyaların bayt/~token dökümü + en büyük 5 skill
 """
 import re
@@ -149,12 +150,46 @@ def cmd_boyut(_args):
     return 0
 
 
+def cmd_olcum(args):
+    """Önce/sonra: `olcum --baseline` (değişiklikten önce) → birkaç görev koştur → `olcum` (fark)."""
+    import json
+    sys.path.insert(0, str(BASE))
+    from config import CONFIG
+    from tools.meter import aggregate
+    cur = aggregate()
+    bp = Path(CONFIG.state_dir) / "meter_baseline.json"
+    if "--baseline" in args:
+        bp.parent.mkdir(parents=True, exist_ok=True)
+        bp.write_text(json.dumps(cur), encoding="utf-8")
+        print(f"referans kaydedildi: {cur.get('tasks', 0)} görev, görev başı ~{cur.get('avg_est_tokens', 0)} tok")
+        return 0
+    if not cur.get("tasks"):
+        print("kayıt yok: önce Termux'ta birkaç görev koştur (state/meter.jsonl dolar)")
+        return 0
+    print(f"{cur['tasks']} görev | görev başı ~{cur['avg_est_tokens']} tok, {cur['avg_calls']} çağrı, {cur['avg_secs']} sn")
+    try:
+        base = json.loads(bp.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        print("(referans yok: `olcum --baseline` ile kaydet)")
+        return 0
+    # referanstan SONRAKİ görevleri ayır: toplamdan referans toplamını çıkar
+    dn = cur["tasks"] - base.get("tasks", 0)
+    if dn <= 0:
+        print("referanstan beri yeni görev yok")
+        return 0
+    new_tok = (cur["total_est_tokens"] - base.get("total_est_tokens", 0)) // dn
+    old = base.get("avg_est_tokens", 0)
+    pct = f"{(new_tok - old) * 100 // old:+d}%" if old else "n/a"
+    print(f"referans ~{old} tok → yeni ({dn} görev) ~{new_tok} tok ({pct})")
+    return 0
+
+
 def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
-    if not a or a[0] not in ("test", "fark", "kos", "boyut"):
+    if not a or a[0] not in ("test", "fark", "kos", "boyut", "olcum"):
         print(__doc__)
         return 2
-    return {"test": cmd_test, "fark": cmd_fark, "kos": cmd_kos, "boyut": cmd_boyut}[a[0]](a[1:])
+    return {"test": cmd_test, "fark": cmd_fark, "kos": cmd_kos, "boyut": cmd_boyut, "olcum": cmd_olcum}[a[0]](a[1:])
 
 
 if __name__ == "__main__":
