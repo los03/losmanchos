@@ -132,7 +132,7 @@ def _tok(n):
 def cmd_boyut(_args):
     """Oturum başı maliyet: hangi dosya pahalı? (yalnız bayt sayar, içerik basmaz)"""
     rows = []
-    for f in ("CLAUDE.md", "HANDOFF.md", "skills/README.md"):
+    for f in ("CLAUDE.md", "HANDOFF.md"):   # skills/README.md okunmaz (skillbook match)
         p = BASE / f
         if p.exists():
             rows.append((f, p.stat().st_size))

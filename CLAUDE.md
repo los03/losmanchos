@@ -17,7 +17,7 @@ TEK aktif dal `claude/continue`. Main'e doğrudan push YOK; main yalnız claude/
 3. `CODEMAP.md` (15 KB) ve `docs/HANDOFF_ARSIV.md` (56 KB) OKUMA, yalnız `grep`. `state/`, `*.json` önbelleklerine `grep -r`/`cat` atma.
 4. Script'e yaptır: `python -m agent.hizli test` (değişenin testleri; push öncesi `test --tam`), `fark` (kısa diff), `kos -- <komut>` (son 12 satır). Ham pytest/git diff/pip çıktısını basma. Full suite push öncesi bir kez.
 5. Tek çalışma ağacı: yeniden `git clone` yok. Tek amaç/tur.
-6. **≤2 skill + ≤2 MCP/araç** (`skillbook.match` / `mcp_hub suggest`); `load_skill(ad)` ile yalnız seçileni yükle, bitince düşür. Dizin: `skills/README.md`.
+6. **≤2 skill + ≤2 MCP/araç** (`skillbook.match` / `mcp_hub suggest`); `python -m agent.skillbook match "<görev>"` → ad; `load_skill(ad)` ile yalnız seçileni yükle, bitince düşür. `skills/README.md`'yi OKUMA (insan dizini).
 7. DeepSeek kotası boş/rate-limit iken batch tetikleme.
 8. Olmayan aracı "kullandım" deme; İHTİYAÇ bildir (kurulum/anahtar). Uzun geçmişte eski turları özetle.
 

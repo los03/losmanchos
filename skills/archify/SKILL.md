@@ -20,12 +20,6 @@ Fikir/sistem/kod tabanı → doğrulanmış, tek dosyalık, gezilebilir diyagram
 - Kullanıcı Mermaid verdiyse yalnız topoloji+anlamı oku, sıfırdan çiz (flowchart→workflow, sequenceDiagram→sequence, stateDiagram→lifecycle, erDiagram→erd, classDiagram→class).
 - Kişisel olgu (tarih, tutar) eksikse sor; uydurma.
 
-## 3. Stil önayarı (üçünden biri; yoksa Classic)
-- Classic: nötr, açık zemin, ince çizgi — rapor/doküman.
-- Blueprint: koyu mavi zemin, ızgara, teknik çizim hissi — mimari/altyapı.
-- Signal Flow: akış vurgusu, yönlü hareket/ok animasyonu — pipeline/istek yolu.
-- Renk CSS değişkeniyle (satıriçi renk yok); koyu/açık tema `prefers-color-scheme` + düğme; ok renkleri anlama göre (dış, ön yüz, mesaj kuyruğu, güvenlik, arka yüz, bulut).
-
 ## 4. Çizim kuralları
 - Önce soyutlama düzeyi: ana kullanıcı yolu + gerekli dallar; her düğüm/ok sayısı hedef değil. Ok etiketi gerçek ilişkiyi söylesin.
 - Otomatik yerleşim yok: ızgaraya oturt, çizgi düğüm üstünden geçmesin, çapraz kesişmeyi azalt, etiketlere yer bırak.
@@ -37,6 +31,5 @@ Fikir/sistem/kod tabanı → doğrulanmış, tek dosyalık, gezilebilir diyagram
 - Doğrula: dosya açılıyor, boş/taşan düğüm yok, kenarlar gerçek düğümlere bağlı. Görsel inceleme YAPMADIYSAN "otomatik kontrol, görsel incelenmedi" de.
 - Okunuşu değiştiren her şeyi söyle (atlanan kısım, örnek değerler, eksik kanıt).
 
-## Losmanchos'ta
-- Resmî araç (Node gerekir, opsiyonel): `npx skills add tt-a1i/archify -g`; Termux'ta `pkg install nodejs`. Yoksa yukarıdaki kuralla HTML+SVG'yi kendin yaz.
-- Beyin/görev grafı için ayrı araç var: `tools/beyin_graph.py`, `tools/board_graph.py` — onları bununla değiştirme.
+## Ayrıntı
+Stil önayarları (Classic/Blueprint/Signal Flow) ve resmî araç notu: `skills/archify/DETAY.md` (gerekince oku). Varsayılan: Classic.

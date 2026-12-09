@@ -285,3 +285,21 @@ def test_discover_handoff_tilde_kirik_test_ve_oksuz(tmp_path, monkeypatch):
     assert "yarim is: X modulu bitmedi" in j                 # güncel [~] biçimi yakalanır
     assert "Kırık testleri düzelt" in j and "test_x.py" in j
     assert "Ölü kod" in j and "eski_modul.py" in j           # öksüz kaynağı eklendi
+
+
+def test_ayni_bulgu_zaman_damgali_yolla_tekrar_eklenmez(ortam):
+    a, b, at = ortam
+    t1 = ap.add_task("[bugbounty] t.io: olası bulgu (2 kritik, rapor: reports/bugbounty/t.io-20261203120000.md)", sync=False)
+    t2 = ap.add_task("[bugbounty] t.io: olası bulgu (2 kritik, rapor: reports/bugbounty/t.io-20261209083000.md)", sync=False)
+    assert t1 == t2
+    assert len([t for t in ap.fold(ap.read_events()).values() if t["status"] == "open"]) == 1
+    t3 = ap.add_task("[bugbounty] baska.io: olası bulgu (1 kritik, rapor: reports/bugbounty/baska.io-20261209083000.md)", sync=False)
+    assert t3 != t1
+
+
+def test_kapanan_gorev_yeniden_eklenebilir(ortam):
+    a, b, at = ortam
+    t1 = ap.add_task("[oto-evrim] küçük iyileştirme", sync=False)
+    ap.finish("claim", t1, who="x", sync=False)
+    ap.finish("done", t1, who="x", sync=False)
+    assert ap.add_task("[oto-evrim] küçük iyileştirme", sync=False) != t1

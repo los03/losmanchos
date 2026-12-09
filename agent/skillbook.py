@@ -329,5 +329,7 @@ if __name__ == "__main__":  # pragma: no cover
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "readme":
         print("yazıldı:", write_readme())
+    elif len(sys.argv) > 2 and sys.argv[1] == "match":   # dizini okumadan: görevden ≤2 skill adı
+        print("\n".join(match(" ".join(sys.argv[2:]))) or "(eşleşen skill yok)")
     else:
         print(index() or "(skill yok)")

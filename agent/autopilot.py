@@ -21,6 +21,7 @@ Kimlik: LOS_WHO (varsayılan termux-<host>). Claude oturumları: LOS_WHO=claude-
 """
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -206,7 +207,19 @@ def publish(msg: str) -> bool:
     return False
 
 
+def _dedupe_key(text: str) -> str:
+    """Zaman damgalı yollar (reports/x-20261209...) yüzünden aynı bulgu farklı metin sayılmasın."""
+    return re.sub(r"\d{8,}\S*", "#", (text or "").strip().lower())
+
+
 def add_task(text: str, who: str = None, sync: bool = True) -> str:
+    key = _dedupe_key(text)
+    try:
+        for t in fold(read_events()).values():   # aynı işin açık/sahipli kopyası varsa yenisini ekleme
+            if t["status"] in ("open", "claimed") and _dedupe_key(t["text"]) == key:
+                return t["id"]
+    except Exception:  # noqa: BLE001 — pano okunamazsa eski davranış: ekle
+        pass
     tid = uuid.uuid4().hex[:6]
     append_event("add", id=tid, who=who or who_am_i(), text=text.strip())
     if sync:
