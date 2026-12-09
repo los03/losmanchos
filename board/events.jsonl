@@ -83,3 +83,5 @@
 {"ts": "2026-12-09T09:14:25+00:00", "ev": "claim", "id": "8227f4", "who": "termux-vm-455"}
 {"ts": "2026-12-09T09:14:27+00:00", "ev": "release", "id": "8227f4", "who": "termux-vm-455", "note": "yayınlanamadı"}
 {"ts": "2026-12-09T09:14:27+00:00", "ev": "done", "id": "b649ba", "who": "termux-vm-520", "note": "Actions'a taşındı: .github/workflows/video-manco.yml + scripts/commons_video.py (elle tetik)"}
+{"ts": "2026-12-09T09:17:26+00:00", "ev": "claim", "id": "b649ba", "who": "claude", "note": ""}
+{"ts": "2026-12-09T09:17:26+00:00", "ev": "done", "id": "b649ba", "who": "claude", "note": "Actions'a taşındı: video-manco.yml + scripts/commons_video.py (elle tetik)"}
