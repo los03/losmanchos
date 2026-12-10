@@ -7,7 +7,7 @@ on:
     paths: [".github/workflows/short.yml", "tools/render_short.mjs", "tools/beyin_template.html", "tools/beyin_demo.py"]
   workflow_dispatch:
     inputs:
-      seconds: { description: "Süre (sn, en çok 178)", default: "175" }
+      seconds: { description: "Süre (sn, en çok 900; Short için ≤178)", default: "175" }
       senaryo: { description: "Senaryo adı (python -m tools.beyin_demo --list)", default: "" }
       hiz: { description: "Hız çarpanı (0.3 yavaş … 1 eski hız)", default: "0.3" }
       gorev: { description: "Özel kullanıcı mesajı (1. adımda gösterilir)", default: "" }

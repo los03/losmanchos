@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       senaryo: { description: "Senaryo (boş = güne göre otomatik seç)", default: "" }
-      seconds: { description: "Süre (sn, en çok 178)", default: "150" }
+      seconds: { description: "Süre (sn, en çok 900; Short için ≤178)", default: "150" }
       hiz: { description: "Hız çarpanı (0.3 yavaş … 1 hızlı)", default: "0.3" }
 permissions:
   contents: write

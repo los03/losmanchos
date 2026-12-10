@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Video: render süre tavanı 178→900 sn (görev bitince yine erken kesilir); yavaş çekim (`hiz` 0.15) tüm olayları kesmeden gösterir
 
 ## 3.1.0 (final)
 - Depo kimliği: tüm commit'ler tek yazar `los03`; CI/otomasyon commit'leri de aynı kimlikle atılır; yazar/lisans sahibi `los03`

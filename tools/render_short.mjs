@@ -13,7 +13,7 @@ process.on("unhandledRejection", (e) => { ann("rejection: " + (e && e.stack || e
 
 const HTML = path.resolve(process.argv[2] || "reports/beyin-demo.html");
 const OUT = path.resolve(process.argv[3] || "reports/beyin-short.mp4");
-const SECS = Math.min(178, parseInt(process.argv[4] || "40", 10));   // en cok 178 sn (Shorts 3 dk altinda)
+const SECS = Math.min(900, parseInt(process.argv[4] || "40", 10));   // en cok 900 sn; gorev bitince erken kesilir (Short icin <=178 ver)
 const PREVIEW = process.argv[5] === "onizleme";
 const FPS = 30, DIR = process.env.FRAMES_DIR || "/tmp/beyin_frames";
 rmSync(DIR, { recursive: true, force: true });
