@@ -68,6 +68,9 @@ uret() {   # $1 = senaryo adi
     sleep 15
   done
   [ $OK = 1 ] && echo "Indi: $F.mp4" || { rm -f "$F.mp4"; echo "Indirilemedi: $S"; return 1; }
+  if [ -d ~/storage/movies ]; then   # galeri/YouTube gorsun: Movies'e kopyala + medya taramasi (elle islem gerekmez)
+    cp "$F.mp4" ~/storage/movies/ 2>/dev/null && { termux-media-scan ~/storage/movies/"$(basename "$F.mp4")" >/dev/null 2>&1; echo "Galeri: Movies/$(basename "$F.mp4")"; }
+  fi
   curl -fL -s -H "$H" -o "$F-kapak.png" "https://raw.githubusercontent.com/$R/${SHA:-short-out}/kapak-$S.png" && echo "Kapak: $F-kapak.png" || rm -f "$F-kapak.png"
   python -m tools.beyin_demo --info "$S" > "$F.txt" 2>/dev/null && echo "Yukleme paketi (baslik/aciklama/hashtag/etiket): $F.txt"
   echo "Elle yukle: python -m tools.yt_paket kopyala $F.mp4"

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- video.sh: indirilen video otomatik `Movies/`a kopyalanır + medya taraması (YouTube/galeri görsün)
 - Video: render süre tavanı 178→900 sn (görev bitince yine erken kesilir); yavaş çekim (`hiz` 0.15) tüm olayları kesmeden gösterir
 
 ## 3.1.0 (final)
