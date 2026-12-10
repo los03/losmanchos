@@ -9,7 +9,7 @@ description = "Otonom DeepSeek ajanı — Termux için yapay zeka asistanı"
 readme = "README.md"
 license = {text = "MIT"}
 authors = [
-    {name = "Losmanchos Contributors"}
+    {name = "los03"}
 ]
 requires-python = ">=3.9"
 keywords = ["ai", "agent", "termux", "deepseek", "automation", "llm"]
