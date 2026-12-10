@@ -12,7 +12,7 @@ Parça biter bitmez buraya 1-2 satır yaz (token bitebilir).
 - [2026-12-02] [~] BEYIN MESAJ-HIKAYESI v2: stage() + hikaye karti kodda; gercek tarayici/DeepSeek ile denenmedi. Siradaki: token halkasi+maliyet, animasyon presetleri, TikTok yorum koprusu.
 - [2026-12-04] [~] TOKEN TASARRUFU: kalan (veri gerekir): Termux'ta gorev kosunca `python -m tools.meter summary` -> SYSTEM_BASE EVOLUTION on filtre; LOS_DAILY_TOKENS varsayilani. [2026-12-09] Olcum hazir: Termux'ta `python -m agent.hizli olcum --baseline` (simdiki ortalamayi kaydet) -> 3-5 gorev kos -> `python -m agent.hizli olcum` (onceki/sonraki fark); REPL'de `/tasarruf` baglam dokumu. Oturum basi sabit maliyet: `python -m agent.hizli boyut`.
 - [2026-12-04] [~] ACTIONS: acik: DeepSeek kota dolu (canli LLM+meter dogrulanamadi, kota gelince live.yml tekrar kos).
-- Guvenlik: sizdirilan GitHub token'lari iptal edilmeli; push icin yeni token kullanicidan istenir.
+- Guvenlik: sizdirilan GitHub token'lari iptal edilmeli (hala acik); push icin yeni token kullanicidan istenir.
 - [20:30] evrim commit: evrim: agent/method_exec.py (diff)
 - [01:45] evrim commit: evrim: agent/git_analyzer.py (diff)
 <!-- OPEN:END -->

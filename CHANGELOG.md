@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+
+## 3.1.0
+- GitHub Models sağlayıcısı: `config.github_base_url`/`github_model`, `client._make_client_base` provider=github (`LOS_PROVIDER=github`); Termux'ta gerçek ağ + Models izinli PAT ile doğrulanmalı
+- Beyin sakin görünüm: orb sürüsü ve bloom varsayılan kapalı (`?orb`, `?bloom`), evrim hue kayması kaldırıldı, olay flare'i küçültüldü
+- Video: Commons'tan lisanslı görselle atıflı video (`scripts/commons_video.py`, `video-manco.yml`)
 - Token tasarrufu: `CLAUDE.md` 9,6→4,4 KB; konu skill'leri (`webterm`, `beyin-graf`); `rea`/`archify` çekirdek + `DETAY.md`; `skills/README.md` kompakt
 - Yeni araçlar: `agent.hizli boyut|olcum`, `agent.skillbook match`
 - Pano: aynı bulgunun zaman damgalı kopyaları tekrar eklenmez (`autopilot.add_task` tekrar kontrolü)
