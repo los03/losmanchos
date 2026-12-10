@@ -65,8 +65,8 @@ jobs:
           GH_TOKEN: '${{ github.token }}'
           AID: ${{ github.event.inputs.id }}
         run: |
-          git config user.name github-actions
-          git config user.email actions@users.noreply.github.com
+          git config user.name los03
+          git config user.email 34426628+los03@users.noreply.github.com
           git fetch origin ask-results 2>/dev/null || true
           if git rev-parse -q --verify origin/ask-results >/dev/null; then
             git checkout -q -B ask-results origin/ask-results

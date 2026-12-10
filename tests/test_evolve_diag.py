@@ -77,6 +77,7 @@ def test_oto_evrim_istemi_gercek_kaniti_tasir(monkeypatch):
     """Uçtan uca: idle_evolve.propose → LLM'e giden istem diagnose kanıtını (açık HANDOFF) içerir."""
     from agent import idle_evolve as IE
     D._BT.update(at=9e12, v=["tests/test_sahte_kirik.py"])         # önbellekte kırık test: pytest koşmasın
+    monkeypatch.setattr(D, "open_handoff", lambda *a, **k: ["sahte açık iş"])   # gerçek HANDOFF'a bağımlı olma
     seen = []
 
     class Fake:

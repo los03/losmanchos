@@ -46,7 +46,7 @@ def say(msg):
 
 
 def git(*args):
-    r = subprocess.run(["git", "-c", "user.name=losmanchos", "-c", "user.email=local@local", *args],
+    r = subprocess.run(["git", "-c", "user.name=los03", "-c", "user.email=34426628+los03@users.noreply.github.com", *args],
                        cwd=str(BASE), capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip()
 

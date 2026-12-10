@@ -48,8 +48,8 @@ jobs:
           set -e
           cp state/eval.jsonl "$RUNNER_TEMP/new.jsonl"
           [ -f state/eval_genel.jsonl ] && cp state/eval_genel.jsonl "$RUNNER_TEMP/genel.jsonl" || : > "$RUNNER_TEMP/genel.jsonl"
-          git config user.name github-actions
-          git config user.email actions@users.noreply.github.com
+          git config user.name los03
+          git config user.email 34426628+los03@users.noreply.github.com
           git fetch origin eval-history 2>/dev/null || true
           if git rev-parse -q --verify origin/eval-history >/dev/null; then
             git checkout -q -B eval-history origin/eval-history

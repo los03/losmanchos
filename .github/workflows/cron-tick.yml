@@ -20,8 +20,8 @@ jobs:
         with: { fetch-depth: 0 }
       - name: agent-work lineage al (kod main kalsin)
         run: |
-          git config user.name github-actions
-          git config user.email actions@users.noreply.github.com
+          git config user.name los03
+          git config user.email 34426628+los03@users.noreply.github.com
           git fetch origin agent-work 2>/dev/null || true
           if git rev-parse -q --verify origin/agent-work >/dev/null; then
             git checkout -q origin/agent-work -- lineage/ 2>/dev/null || true

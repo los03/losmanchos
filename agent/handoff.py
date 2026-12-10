@@ -40,7 +40,7 @@ Yeni oturum başlarken: `python -m agent.handoff status` çalıştır ya da bu d
 
 
 def _git(*args, check=False):
-    r = subprocess.run(["git", "-c", "user.name=losmanchos", "-c", "user.email=local@local", *args],
+    r = subprocess.run(["git", "-c", "user.name=los03", "-c", "user.email=34426628+los03@users.noreply.github.com", *args],
                        cwd=str(BASE), capture_output=True, text=True)
     if check and r.returncode != 0:
         raise RuntimeError(r.stderr.strip()[:300])

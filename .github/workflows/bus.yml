@@ -24,6 +24,6 @@ jobs:
           LOS_WORK_DIR: ${{ github.workspace }}
           LOS_WHO: actions
         run: |
-          git config user.name github-actions
-          git config user.email actions@users.noreply.github.com
+          git config user.name los03
+          git config user.email 34426628+los03@users.noreply.github.com
           python -c "from agent import kapasite_bus as K; print('islenen istek:', K.serve_once())"

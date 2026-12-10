@@ -254,7 +254,7 @@ def _git_commit(path, msg):
             return r
         rel = str(Path(path).relative_to(ROOT))
         _git("add", "--", rel)
-        ident = [] if _git("config", "user.email").strip() else ["-c", "user.name=Claude", "-c", "user.email=noreply@anthropic.com"]
+        ident = [] if _git("config", "user.email").strip() else ["-c", "user.name=los03", "-c", "user.email=34426628+los03@users.noreply.github.com"]
         cp = subprocess.run(["git", *ident, "commit", "-q", "-m", msg, "--", rel], cwd=str(ROOT), capture_output=True, text=True, timeout=30)
         if cp.returncode != 0:
             r["note"] = ("değişiklik yok" if "nothing" in (cp.stdout + cp.stderr) else (cp.stderr or cp.stdout)[:120])

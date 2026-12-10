@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-## 3.1.0
+## 3.1.0 (final)
+- Depo kimliği: tüm commit'ler tek yazar `los03`; CI/otomasyon commit'leri de aynı kimlikle atılır; yazar/lisans sahibi `los03`
+- Test: `test_oto_evrim_istemi_gercek_kaniti_tasir` gerçek HANDOFF içeriğinden bağımsız
 - GitHub Models sağlayıcısı: `config.github_base_url`/`github_model`, `client._make_client_base` provider=github (`LOS_PROVIDER=github`); Termux'ta gerçek ağ + Models izinli PAT ile doğrulanmalı
 - Beyin sakin görünüm: orb sürüsü ve bloom varsayılan kapalı (`?orb`, `?bloom`), evrim hue kayması kaldırıldı, olay flare'i küçültüldü
 - Video: Commons'tan lisanslı görselle atıflı video (`scripts/commons_video.py`, `video-manco.yml`)

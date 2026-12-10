@@ -81,8 +81,8 @@ jobs:
       - name: Cevabi branch'e yaz
         if: always()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "los03"
+          git config user.email "34426628+los03@users.noreply.github.com"
           git add ai/answer.md ai/debug.txt
           git diff --cached --quiet || git commit -m "ai: GitHub Models cevabi"
           git pull --rebase origin "${{ github.ref_name }}" || true

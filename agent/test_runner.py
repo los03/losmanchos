@@ -209,8 +209,8 @@ def git_commit_file(file_path: Path, repo_root: Path, message: str) -> Tuple[boo
         # add + commit
         _run_cmd(["git", "add", str(rel)], repo_root, timeout=10)
         code, out = _run_cmd(
-            ["git", "-c", "user.name=losmanchos",
-             "-c", "user.email=local@local",
+            ["git", "-c", "user.name=los03",
+             "-c", "user.email=34426628+los03@users.noreply.github.com",
              "commit", "-m", message[:200]],
             repo_root, timeout=15,
         )
