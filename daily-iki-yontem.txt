@@ -1,0 +1,28 @@
+=== BASLIK ===
+Same task, two methods: which one is faster for an AI? #Shorts
+
+=== ACIKLAMA ===
+What happens inside an AI's brain when it solves one task in two different ways?
+
+One question, two search strategies: plain text grep vs a code graph. We time both inside the AI's brain.
+
+▶ Next: A full minute inside the brain
+
+👍 Like if you want more AI experiments
+🔔 Subscribe: @mindenginecore
+
+⚠️ Animated visualization of how an AI agent works (demo flow built from the agent's real modules), not a live screen recording.
+
+#Shorts #AI #CodeSearch #Benchmark #AIAgent #Python
+
+=== ETIKETLER ===
+AI, CodeSearch, Benchmark, AIAgent, AI agent, autonomous AI, AI demo, Python, Termux, LLM, coding with AI, AI automation, Mind Engine Core
+
+=== ALTERNATIF BASLIKLAR ===
+What happens inside an AI's brain when it solves one task in two different ways? #Shorts
+🤖 Same task, two methods: which one is faster for an AI? #Shorts
+
+=== SABIT YORUM ===
+Which task should I give the AI next? 👇
+A full minute inside the brain
+
