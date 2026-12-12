@@ -1,0 +1,1 @@
+reports/beyin.html: 256 nöron, 583 sinaps, 78 araç, 40 sinyal, yeni: 0n/0s
